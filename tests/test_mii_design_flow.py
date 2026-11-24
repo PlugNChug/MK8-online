@@ -205,6 +205,30 @@ class MiiDesignFlowTests(unittest.TestCase):
         page.locator('#mii-continue').click()
         expect(page.locator('#mii-workshop-title')).to_have_text('Personalize Teste')
 
+    def test_creation_works_without_webgl(self):
+        # Issue #149: with no WebGL (GPU blocked / acceleration off in WebView2) the 3D stage threw before the profiles
+        # loaded, so "Criar e personalizar" stayed disabled with a valid name.
+        page = self.browser.new_page(locale='pt-BR', viewport={'width':1440,'height':1000})
+        page.on('pageerror', lambda error: self.errors.append(str(error)))
+        page.add_init_script('''(() => {
+            const original = HTMLCanvasElement.prototype.getContext;
+            HTMLCanvasElement.prototype.getContext = function(kind, ...rest) {
+                return /webgl/i.test(kind) ? null : original.call(this, kind, ...rest);
+            };
+        })();''')
+        page.route('**/api/mii/composer/download', lambda route: route.fulfill(json={
+            'ok':True, 'data':{'state':'failed','detail':'Biblioteca indisponível neste teste offline.'}}))
+        page.goto(self.url+'/#miis')
+        expect(page.locator('#mii-status')).to_contain_text('WebGL', timeout=30000)
+        page.locator('#mii-name').fill('SemGL')
+        expect(page.locator('#mii-continue')).to_be_enabled()
+        page.locator('#mii-continue').click()
+        expect(page.locator('#mii-workshop')).to_be_visible()
+        expect(page.locator('#mii-step-customize')).to_be_enabled()
+        self.assertEqual(json.loads((self.local/'mii-profile.json').read_text(encoding='utf-8'))['appearance']['name'],
+                         'SemGL')
+        page.close()
+
 
 if __name__ == '__main__':
     unittest.main()

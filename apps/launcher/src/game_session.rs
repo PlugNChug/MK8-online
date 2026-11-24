@@ -272,6 +272,21 @@ pub fn exit_reason(log: &str, code: Option<i32>, language: &str) -> Option<Strin
             "Nextendo aceptó el inicio de sesión, pero no entregó el token del juego a tiempo. Revisa la conexión e inténtalo de nuevo; si sigue pasando, el servidor de Nextendo puede no estar disponible.",
         ).to_owned());
     }
+    // Linux dynamic loader (#154): the build links the FFmpeg/SDL of the environment it was compiled in, so a game
+    // built in a container and started outside it (or after a system update) cannot find them.
+    if let Some(library) = log.lines().find_map(|line| {
+        line.split_once("error while loading shared libraries: ")
+            .and_then(|(_, rest)| rest.split_once(':'))
+            .map(|(name, _)| name.trim())
+            .filter(|name| !name.is_empty())
+    }) {
+        let library: String = library.chars().take(120).collect();
+        return Some(match crate::language::pick(language, "pt", "en", "es") {
+            "pt" => format!("O sistema não encontrou {library}, que a build do jogo usa. Abra o launcher no mesmo ambiente em que o jogo foi compilado (por exemplo, o mesmo Distrobox) ou atualize a build neste ambiente."),
+            "es" => format!("El sistema no encontró {library}, que usa la build del juego. Abre el launcher en el mismo entorno donde se compiló el juego (por ejemplo, el mismo Distrobox) o actualiza la build en este entorno."),
+            _ => format!("The system could not find {library}, which the game build uses. Start the launcher in the same environment the game was built in (for example the same Distrobox), or update the build in this environment."),
+        });
+    }
     let reason = match code.map(|n| n as u32) {
         Some(0xc0000135) => pick(
             "O Windows não encontrou uma DLL necessária para iniciar o jogo.",
@@ -325,6 +340,15 @@ mod tests {
             None
         );
         assert_eq!(exit_reason("[vk] loader initialized", Some(1), "en"), None);
+        let loader = "/data/builds/abc/host-optimized/mk8drecomp: error while loading shared libraries: libavformat.so.63: cannot open shared object file: No such file or directory\n";
+        let en = exit_reason(loader, Some(127), "en").unwrap();
+        assert!(en.contains("libavformat.so.63") && en.contains("same environment"));
+        assert!(exit_reason(loader, Some(127), "pt-BR")
+            .unwrap()
+            .contains("mesmo ambiente"));
+        assert!(exit_reason(loader, Some(127), "es")
+            .unwrap()
+            .contains("mismo entorno"));
     }
 
     #[test]

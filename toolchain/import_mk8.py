@@ -163,7 +163,11 @@ def write_verified_member(stream, index, member, size, digest, target):
             out.write(data)
             hashed.update(data)
         if out.tell() != size or hashed.hexdigest() != digest:
-            raise ValueError("Hash do conteúdo diverge do perfil 4.0.1.")
+            # (#144) Name the content and its encoding so a report tells a damaged dump from an unsupported NSZ.
+            kind = "compactado NCZ (.nsz)" if member.endswith(b".ncz") else "NCA"
+            raise ValueError(f"Hash do conteúdo diverge do perfil 4.0.1: {member.decode(errors='replace')} ({kind}, "
+                             f"{out.tell()} de {size} bytes). O arquivo está danificado ou não é o conteúdo 4.0.1 "
+                             "verificado; gere o dump/pacote de novo a partir do console e tente outra vez.")
 
 
 def tickets(stream, index):

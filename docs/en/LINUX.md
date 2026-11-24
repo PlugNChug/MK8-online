@@ -39,6 +39,14 @@ sudo apt install build-essential clang lld llvm cmake pkg-config python3.12-venv
 
 The tools step needs a 64-bit **Python 3.12**. Distributions that ship a newer `python3` usually have no `python3.12`: install it from the AUR (`python312`), with `pyenv install 3.12` or with `uv python install 3.12`. The launcher looks for `MK8_PYTHON312`, `python3.12`, a `python3` that is 3.12, and the pyenv, uv and asdf installs; to point at a specific one, start the launcher with `MK8_PYTHON312=/path/to/python3.12`.
 
+On Arch, the equivalent build packages are:
+
+```sh
+sudo pacman -S --needed base-devel clang lld llvm cmake ninja pkgconf curl vulkan-headers vulkan-icd-loader   shaderc ffmpeg webkit2gtk-4.1 libx11 libxext libxrandr libxcursor libxi libxss wayland wayland-protocols   libxkbcommon libdecor alsa-lib libpulse pipewire ttf-dejavu
+```
+
+The game uses the libraries (FFmpeg, SDL) of the environment it was built in. On immutable systems (SteamOS, Bazzite, Fedora Atomic), build **and start** the launcher inside the same Distrobox; starting it outside fails with `error while loading shared libraries`. Without DejaVu Sans, the game uses a TrueType font that fontconfig points to.
+
 ### Steam Deck: Ubuntu via Distrobox
 
 ```sh

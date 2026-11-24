@@ -43,8 +43,12 @@ def prepare_host_sources(source, output):
     shutil.copytree(source/'runtime', runtime, dirs_exist_ok=True)
     from packed_color import prepare as prepare_packed_color
     from scene_scale import prepare as prepare_scene_scale
+    from game_languages import prepare as prepare_game_languages
+    from cursor_autohide import prepare as prepare_cursor_autohide
     prepare_packed_color(runtime)
     prepare_scene_scale(runtime)
+    prepare_game_languages(runtime)
+    prepare_cursor_autohide(runtime)
     for dependency in ('zstd', 'bcdec'):
         shutil.copytree(source/'third_party'/dependency, output/'third_party'/dependency, dirs_exist_ok=True)
     settings = runtime/'settings.c'
@@ -154,6 +158,22 @@ def prepare_host_sources(source, output):
     if text.count(boundary) != 1:
         raise ValueError('Shared font file boundary changed upstream')
     text = text.replace(boundary, (ROOT/'runtime/mk8/services/font_path.inc').read_text(encoding='utf-8')+'\n'+boundary)
+    # Issue #155: without DejaVu Sans at the fixed paths, Linux asks fontconfig for a TrueType font; the fatal
+    # message then says what to install instead of only that nothing was found.
+    loader = 'static void load_fonts(void) {'
+    fatal = '    if (!fonts[0].addr) FATAL("no usable system font substitute\\n");'
+    if text.count(loader) != 1 or text.count(fatal) != 1:
+        raise ValueError('System font fallback changed upstream')
+    text = text.replace(loader, (ROOT/'runtime/mk8/services/font_fallback.inc').read_text(encoding='utf-8')+'\n'+loader)
+    text = text.replace(fatal, '''#ifdef __linux__
+    if (!fonts[0].addr) {  // MK8 (#155): fontconfig's sans-serif TrueType
+        static char found[1024];
+        if (mk8_fontconfig_truetype(found, sizeof found)) load_one(found, &fonts[0]);
+    }
+#endif
+    if (!fonts[0].addr)
+        FATAL("no usable system font substitute: install DejaVu Sans (fonts-dejavu-core, ttf-dejavu or dejavu-sans-fonts) "
+              "or another TrueType font, or set LARECOMP_FONT to a .ttf file\\n");''')
     fonts.write_text(text+'\n'+(ROOT/'runtime/mk8/services/shared_font.inc').read_text(encoding='utf-8'), encoding='utf-8')
     touch = runtime/'hle/touch.c'
     text = touch.read_text(encoding='utf-8')

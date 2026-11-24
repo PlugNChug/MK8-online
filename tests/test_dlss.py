@@ -35,6 +35,13 @@ int main(int argc, char **argv) {
         printf("text=%s\n", mk8_dlss_requirement_text(bits, text, sizeof text));
         return 0;
     }
+    if (argc > 5 && strcmp(argv[1], "quality") == 0) {
+        int value = -1;
+        const char *name = mk8_dlss_quality_name((uint32_t)atoi(argv[2]), (uint32_t)atoi(argv[3]),
+                                                 (uint32_t)atoi(argv[4]), (uint32_t)atoi(argv[5]), &value);
+        printf("quality=%s %d\n", name, value);
+        return 0;
+    }
     if (argc > 1 && strcmp(argv[1], "fg-enabled") == 0) {
         printf("enabled=%d\n", (int)mk8_dlss_fg_enabled());
         return 0;
@@ -305,6 +312,18 @@ class DlssProbeTests(unittest.TestCase):
         if fields['status'] != 'ok':
             self.assertEqual(fields['core_loaded'], '0')
             self.assertIn('NGX core', fields['reason'])
+
+    def test_quality_mode_never_asks_for_ultra_quality(self):
+        # Issue #137: 1152x648 -> 1280x720 asked NGX for UltraQuality, which current DLSS models refuse
+        # (0xBAD00010), and the failure path then crashed in _nvngx.dll. Quality covers 0.65 up to native.
+        cases = {(1152, 648, 1280, 720): 'quality 2', (1728, 972, 1920, 1080): 'quality 2',
+                 (1280, 720, 1920, 1080): 'quality 2', (1152, 648, 1920, 1080): 'balanced 1',
+                 (960, 540, 1920, 1080): 'performance 0', (640, 360, 1920, 1080): 'ultra-performance 3',
+                 (1280, 720, 1280, 720): 'dlaa 5', (1919, 1079, 1920, 1080): 'dlaa 5'}
+        for (rw, rh, ow, oh), expected in cases.items():
+            out = subprocess.run([str(self.probe), 'quality', str(rw), str(rh), str(ow), str(oh)],
+                                 capture_output=True, text=True, timeout=30).stdout
+            self.assertIn(f'quality={expected}\n', out, (rw, rh, ow, oh))
 
     def test_fg_enabled_gate_honours_the_variable(self):
         with tempfile.TemporaryDirectory(prefix='mk8-dlssg-gate-') as data:

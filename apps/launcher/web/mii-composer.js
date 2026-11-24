@@ -59,6 +59,7 @@ function frame(view){
   stage.camera.position.set(0,y+1,distance);stage.controls.target.set(0,y,0);stage.controls.update();stage.render();
 }
 async function loadBodies(){
+  if(!stage)return;
   try{
     const response=await fetch('/api/mii/body',{headers:{'X-MK8-Token':token}});
     if(!response.ok)throw Error((await response.json()).error);
@@ -361,8 +362,12 @@ for(const [key,label] of TABS){
 (async()=>{
   try{
     for(const f of await api('mii/fields'))schema.set(f.offset,f);
-    setupStage();
+    // The 3D preview needs WebGL; without it (GPU blocked or acceleration off in WebView2) the Mii can still be named,
+    // created and saved, so the editor loads anyway (#149: the Create button stayed disabled).
+    let preview='';
+    try{setupStage();}catch(e){stage=null;preview='A prévia 3D do Mii não abriu neste PC (WebGL indisponível). Você ainda pode criar e salvar o Mii.';console.warn(e);}
     await load();
+    if(preview)status(preview);
     const ready=await loadFFL();
     loadBodies();
     if(ready){openTab(tab);scheduleStage();}

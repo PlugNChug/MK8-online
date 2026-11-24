@@ -51,8 +51,11 @@ class PackageTests(unittest.TestCase):
                         importer.write_nca(BytesIO(body), {name: (0, len(body))}, digest, target)
                         self.assertEqual(target.read_bytes(), payload)
                     else:
-                        with self.assertRaises(ValueError):
+                        with self.assertRaises(ValueError) as caught:
                             importer.write_nca(BytesIO(body), {name: (0, len(body))}, digest, target)
+                        if len(body) == len(payload):  # (#144: the report names the content and its encoding)
+                            self.assertIn(name.decode(), str(caught.exception))
+                            self.assertIn("(NCA,", str(caught.exception))
 
     def test_prepare_selects_each_base_variant_without_doubling_disk_budget(self):
         """Contêineres autorais exercitam seleção, cópia e hashes; LibHac é validado separadamente."""

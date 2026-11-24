@@ -75,6 +75,9 @@ void mk8_dlss_fg_log_unavailable(const Mk8DlssProbe *probe);
 // Decodes NVSDK_NGX_Feature_Support_Result bits (driver too old, GPU unsupported, ...).
 // Returns "supported" for 0 and fills `buffer` otherwise. Never returns NULL.
 const char *mk8_dlss_requirement_text(unsigned bits, char *buffer, size_t size);
+// The NGX quality mode for a render size against a display size: "dlaa", "quality", "balanced",
+// "performance" or "ultra-performance" (never UltraQuality, which current DLSS models refuse).
+const char *mk8_dlss_quality_name(uint32_t rw, uint32_t rh, uint32_t ow, uint32_t oh, int *quality);
 
 #ifndef MK8_DLSS_PROBE_ONLY
 #include <vulkan/vulkan.h>

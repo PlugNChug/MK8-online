@@ -209,6 +209,19 @@ pub const GAME_LOG_HISTORY: usize = 10;
 
 /// Moves the previous session's `game.log` to `logs/game-<unix time>.log` and keeps the newest
 /// [`GAME_LOG_HISTORY`] of them, so a crash report can still be collected after the next launch.
+/// Vulkan layers the game starts without (Vulkan loader `VK_LOADER_LAYERS_DISABLE`, a comma list with globs).
+/// GOG Galaxy's overlay layer was the one layer present only on a machine whose runtime died inside
+/// vkCreateDevice before any frame (issue #140); the overlay does not draw over this game anyway. A value the
+/// player set themselves is kept as is.
+pub const VK_LAYERS_DISABLED: &str = "GalaxyOverlayVkLayer*";
+
+pub fn vk_layers_disabled(current: Option<std::ffi::OsString>) -> Option<&'static str> {
+    match current {
+        Some(value) if !value.is_empty() => None,
+        _ => Some(VK_LAYERS_DISABLED),
+    }
+}
+
 pub fn rotate_game_log(local: &Path) -> Result<()> {
     let current = local.join("game.log");
     let Ok(meta) = fs::metadata(&current) else {
@@ -346,6 +359,9 @@ fn spawn_game(
         .stdin(Stdio::null())
         .stdout(Stdio::from(log.try_clone().map_err(|e| e.to_string())?))
         .stderr(Stdio::from(log));
+    if let Some(layers) = vk_layers_disabled(std::env::var_os("VK_LOADER_LAYERS_DISABLE")) {
+        cmd.env("VK_LOADER_LAYERS_DISABLE", layers);
+    }
     #[cfg(windows)]
     cmd.env(
         "SDL_VULKAN_LIBRARY",
@@ -399,6 +415,15 @@ fn spawn_game(
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn overlay_layers_are_disabled_unless_the_player_chose() {
+        assert_eq!(vk_layers_disabled(None), Some("GalaxyOverlayVkLayer*"));
+        assert_eq!(
+            vk_layers_disabled(Some("".into())),
+            Some("GalaxyOverlayVkLayer*")
+        );
+        assert_eq!(vk_layers_disabled(Some("~implicit~".into())), None);
+    }
     #[test]
     fn game_log_rotation_keeps_a_bounded_history() {
         let root = std::env::temp_dir().join(format!("mk8-logs-{}", std::process::id()));

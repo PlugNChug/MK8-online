@@ -2,6 +2,20 @@
 
 [Index](README.md) · [Português](../../pt-BR/log/integration.md)
 
+## Issues after 0.6.3 — 2026-11-24
+
+Summary (details in the [Portuguese log](../../pt-BR/log/integration.md)):
+
+- **#137** DLSS crash: UltraQuality (refused by current DLSS models with `0xBAD00010`) replaced by Quality above a 0.65 ratio; a failed `CreateFeature` no longer calls `Shutdown1`, where the driver crashed.
+- **#140** crash inside `vkCreateDevice`: the game starts with `VK_LOADER_LAYERS_DISABLE=GalaxyOverlayVkLayer*` unless the player set it (hypothesis; GOG Galaxy's layer was the only one absent from working reports).
+- **#139** European Portuguese (`pt`, RomFS `EUpt`) as a game language, in game and launcher.
+- **#143 / #151** mouse cursor hides after 3 s of no mouse input (`MK8_CURSOR_AUTOHIDE=0` turns it off).
+- **#149** Mii editor works without WebGL (the Create button stayed disabled).
+- **Linux:** #152 venv without `--copies` and recreated when broken; #153 cmake and SDL window/audio packages checked first; #154 clear message for missing shared libraries; #155 fontconfig TrueType fallback.
+- **#144 / #145** the content hash error names the content, its format and the bytes read.
+- Not fixed (no data or needs two machines): #134, #135, #138, #141, #142, #146, #147, #148, #150, #156, #157, #158.
+- Checks: Rust fmt/Clippy/142 tests; new and affected Python modules; WSL native tests. Not played in game (no native tools or builds on this machine).
+
 ## 0.6.0 cycle — summary of 2026-11-20 to 2026-11-22
 
 The detailed record of this cycle is in Portuguese, in the [Portuguese log](../../pt-BR/log/integration.md) and its topic files (graphics, performance, controllers, launcher, releases). Summary:

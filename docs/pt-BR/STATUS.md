@@ -20,6 +20,7 @@ Esta página é o resumo atual. Investigações datadas, medições e evidência
 
 ## Versão 0.6.3
 
+- **Em desenvolvimento (fix-chore, não publicado):** correções das issues abertas após a 0.6.3 — DLSS sem o modo UltraQuality e sem o crash ao falhar (#137), camada Vulkan do GOG Galaxy desligada ao abrir o jogo (#140, hipótese), português de Portugal como idioma do jogo (#139), cursor do mouse que some parado (#143, #151), criador de Mii sem WebGL (#149) e preparação/execução no Linux (#152–#155). Testado por testes automatizados; ainda não jogado. Detalhes no [registro técnico](log/integration.md).
 - **0.6.3:** as corridas voltam a rodar a 60 FPS. Desde a 0.6.0, as verificações do upscaler e da geração de quadros liam variáveis de ambiente em todo draw; num Grand Prix com 12 pilotos numa RX 580, um terço da thread de renderização ia para isso, e a corrida ficava entre 27 e 45 FPS, em câmera lenta (#133). Agora cada opção é lida uma vez. A 0.6.3 também traz as correções da 0.6.2 abaixo.
 
 - **0.6.2:** no Linux, o launcher volta a reconhecer a build (as capacidades de tela dividida e LAN eram lidas de uma DLL do Windows, #128); com a Steam no Wayland, o jogo usa XWayland para o Steam Controller sair do modo desktop (#131); resultados de oclusão indisponíveis no driver não encerram mais o jogo (#127).

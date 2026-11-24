@@ -176,7 +176,8 @@
             ["ru", "Russo"],
             ["ko", "Coreano"],
             ["zh-CN", "Chinês (simplificado)"],
-            ["zh-TW", "Chinês (tradicional)"]
+            ["zh-TW", "Chinês (tradicional)"],
+            ["pt", "Português (Portugal)"]
           ]
         },
         {
