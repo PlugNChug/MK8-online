@@ -202,6 +202,8 @@ bool mk8_steam_gamepad_event(const SDL_Event *) { return false; }
 void mk8_rumble_pump(void) {}
 void mk8_edit_pump(void) {}
 void mk8_tip_sync(void) {}
+void mk8_cursor_event(const SDL_Event *event) { (void)event; }
+void mk8_cursor_idle(void) {}
 static bool menu_handle_event(const SDL_Event *event) { (void)event; return event_step==3; }
 static void input_handle_event(const SDL_Event *event) { (void)event; assert(event_step==4); input_events++; }
 static void menu_apply_window_requests(struct SDL_Window *w) {

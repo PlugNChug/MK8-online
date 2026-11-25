@@ -67,6 +67,8 @@ bool menu_input_captured() { return false; }
 bool mk8_title_event(const SDL_Event *,bool captured) { assert(captured && !physical_blocked); ++title_events; return false; }
 bool mk8_controller_layout_active() { return false; }
 void mk8_tip_sync() { tip_polls++; }
+void mk8_cursor_event(const SDL_Event *) {}
+void mk8_cursor_idle() {}
 void mk8_tip_event(const SDL_Event *, bool settings) {
     assert(settings && !physical_blocked);
     tip_events++;

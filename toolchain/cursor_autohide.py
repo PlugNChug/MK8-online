@@ -19,6 +19,9 @@ def prepare(runtime: Path) -> None:
         if text.count(marker) != 1:
             raise ValueError('device.c event loop changed upstream')
     text = text.replace(LOOP, SOURCE.read_text(encoding='utf-8') + '\n' + LOOP)
-    text = text.replace(EVENT, '            mk8_cursor_event(&e);  // MK8 (toolchain/cursor_autohide.py)\n' + EVENT)
-    text = text.replace(IDLE, IDLE + '        mk8_cursor_idle();  // MK8 (toolchain/cursor_autohide.py)\n')
+    # (declared at the call, like the loop's other hooks, so tests that lift the loop out can stub them)
+    text = text.replace(EVENT, '            extern void mk8_cursor_event(const SDL_Event *e);  // MK8 (toolchain/cursor_autohide.py)\n'
+                               '            mk8_cursor_event(&e);\n' + EVENT)
+    text = text.replace(IDLE, IDLE + '        extern void mk8_cursor_idle(void);  // MK8 (toolchain/cursor_autohide.py)\n'
+                                     '        mk8_cursor_idle();\n')
     path.write_text(text, encoding='utf-8')

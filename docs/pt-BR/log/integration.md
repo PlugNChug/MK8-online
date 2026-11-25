@@ -19,7 +19,16 @@ Triagem das 24 issues abertas (#134–#158) com os relatórios de diagnóstico a
 
 Sem correção nesta rodada, por falta de dados ou por depender de duas máquinas: #134, #135 e #138 (versões antigas, sem relatório), #141 e #146 (dessincronia e queda online), #142 (`device lost` na Iris Xe), #143 (DualSense ao ligar o cabo: o log não registra a troca), #147 (AppImage em contêiner, sem mensagem de erro), #148 (desempenho num i3 1115G4), #150 (halo de luzes em 2x, ligado à #101), #156, #157 e #158 (erro 2618-0006 do Nextendo).
 
-**Validação.** Rust: formatação, Clippy e 142 testes. Python: testes novos ou ampliados (DLSS, idiomas, cursor, venv, dependências do SDL, fontes, importação, Mii no navegador) e os módulos que preparam o runtime, um a um. No WSL: DLSS, cursor, fontes e dependências do SDL. **Não validado no jogo:** esta máquina está sem `local/` (ferramentas nativas e builds), então nenhuma build nova foi compilada nem jogada.
+**Validação.** Rust: formatação, Clippy e 142 testes. Python: testes novos ou ampliados (DLSS, idiomas, cursor, venv, dependências do SDL, fontes, importação, Mii no navegador) e os módulos que preparam o runtime, um a um. No WSL: DLSS, cursor, fontes e dependências do SDL.
+
+**Bateria com build nova (24/11/2026).** Build isolada em `D:\Project\MK8-online-build\battery` (ferramentas nativas copiadas da instalação de teste, saves copiados), importando os dois `.nsz` (NCZ, hash 4.0.1 verificado), 483 unidades. No jogo (RX 580, driver AMD 26.1.1):
+- Grand Prix no Mario Kart Stadium com 12 pilotos até a volta 1/3, 56-60 FPS em corrida (quedas só nos carregamentos com cache de shaders vazio), sem `FATAL`.
+- #139: a mesma tela de cilindrada com `language = pt` mostra "Espelho" e "Jogadores Regulares" (em `auto`: "Mirror", "Picking up speed!"); no launcher, a opção aparece em pt/en/es e grava `language = pt`.
+- #143/#151: `GetCursorInfo` sobre a janela em foco: visível ao mover, oculto após ~3 s, visível de novo ao mover e fora da janela; com `MK8_CURSOR_AUTOHIDE=0`, sempre visível.
+- #140: o `vulkan-1.dll` distribuído respeita `VK_LOADER_LAYERS_DISABLE` com nome exato e curinga (`VK_LAYER_OBS_HOOK`, `VK_LAYER_ROCKSTAR*` saem da lista e o jogo abre); `test_process_lifetime` confirma que o launcher passa `GalaxyOverlayVkLayer*` ao jogo e mantém a lista do jogador.
+- #137: no AMD, `upscaler = dlss` cai no FSR/bilinear sem fechar. O caso real (NVIDIA, razão 0,9) não pôde ser testado nesta máquina.
+- A bateria achou um problema no cursor: as duas funções eram `static` em `device.c`, e `test_aspect_ratio` e `test_settings_controls` recortam o laço de eventos para compilá-lo à parte. Agora o laço as declara no ponto da chamada, como os outros ganchos, e os dois testes têm versões vazias; o runtime foi recompilado e o cursor conferido de novo no jogo.
+- Suíte Python com o compilador nativo: 126 de 168 módulos antes de o Claude Code interromper a execução por falta de memória; 123 passaram. Falhas: `test_aspect_ratio` (corrigida acima), `test_depth_clamp` (anterior, já registrada) e `test_nextendo` (precisa de `local/candidate.json`). Os 42 módulos restantes não rodaram nesta bateria, exceto `test_settings_controls`, `test_cursor_autohide` e os de Linux no WSL.
 
 ## Quedas de FPS nas corridas (#133) e versão 0.6.3 — 23/11/2026
 

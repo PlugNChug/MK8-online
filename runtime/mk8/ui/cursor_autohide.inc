@@ -2,7 +2,8 @@
 // After MK8_CURSOR_HIDE_MS (default 3000) without mouse input over the game window it is hidden; any mouse motion,
 // button or wheel shows it again at once, so the mouse keeps working for the menus that use it. It stays visible
 // while the F1 menu is open or the window is not focused. MK8_CURSOR_AUTOHIDE=0 keeps the cursor always shown.
-// Main (event) thread only: SDL's cursor calls belong to the thread that pumps the window's events.
+// Main (event) thread only: SDL's cursor calls belong to the thread that pumps the window's events. The loop declares
+// the two entry points where it calls them, like its other hooks, so tests that lift the loop out can stub them.
 static Uint64 mk8_cursor_last_input;
 static bool mk8_cursor_hidden;
 
@@ -23,7 +24,7 @@ static void mk8_cursor_show(void) {
     mk8_cursor_hidden = false;
 }
 
-static void mk8_cursor_event(const SDL_Event *e) {
+void mk8_cursor_event(const SDL_Event *e) {
     switch (e->type) {
     case SDL_EVENT_MOUSE_MOTION: case SDL_EVENT_MOUSE_BUTTON_DOWN: case SDL_EVENT_MOUSE_BUTTON_UP:
     case SDL_EVENT_MOUSE_WHEEL:
@@ -37,7 +38,7 @@ static void mk8_cursor_event(const SDL_Event *e) {
     }
 }
 
-static void mk8_cursor_idle(void) {
+void mk8_cursor_idle(void) {
     int ms = mk8_cursor_hide_ms();
     if (ms < 0 || mk8_cursor_hidden) return;
     if (!mk8_cursor_last_input) mk8_cursor_last_input = SDL_GetTicks();

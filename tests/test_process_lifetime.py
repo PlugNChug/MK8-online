@@ -34,6 +34,9 @@ fn main() {
     assert_eq!(env::var("SDL_GAMECONTROLLER_IGNORE_DEVICES").unwrap(), "");
     assert_eq!(env::var("SDL_GAMECONTROLLER_IGNORE_DEVICES_EXCEPT").unwrap(), "");
     assert_eq!(env::var("SDL_GAMECONTROLLERCONFIG").unwrap(), "authored-custom-mapping");
+    // #140: the GOG Galaxy Vulkan layer stays off unless the player chose a list of their own.
+    assert_eq!(env::var("VK_LOADER_LAYERS_DISABLE").unwrap(),
+               env::var("MK8_TEST_EXPECT_VK_LAYERS").unwrap_or_else(|_| "GalaxyOverlayVkLayer*".into()));
     if env::var("MK8_TEST_INPUT_PROBE").is_ok() {
         assert_eq!(env::var("MK8_UI_LANGUAGE").unwrap(), env::var("MK8_SETTINGS_LANGUAGE").unwrap());
         let state = ["MK8_AUTO_LAN", "MK8_LAN_PLAYERS", "LARECOMP_LAN_RELAY", "LARECOMP_LAN_ROOM", "LARECOMP_LAN_SLOT", "MK8_SETTINGS_EXPERIMENT", "MK8_SETTINGS_LANGUAGE"]
@@ -117,6 +120,7 @@ class LifetimeTests(unittest.TestCase):
         env=dict(os.environ,MK8_TEST_INPUT_PROBE='1',MK8_AUTO_LAN='host',MK8_GFX_DIAGNOSTICS='0',
                  SDL_GAMECONTROLLERCONFIG='authored-custom-mapping')
         env.pop('LARECOMP_AUDIO_WAV',None)
+        env.pop('VK_LOADER_LAYERS_DISABLE',None)
         def launch():
             return subprocess.run([str(EXE),'--game-supervisor'],input=json.dumps(request)+'\n',
                                   env=env,capture_output=True,text=True,timeout=30)
@@ -158,6 +162,15 @@ class LifetimeTests(unittest.TestCase):
                 expected=original.replace(b'theme = NES',b'theme = Native') if native else original
                 self.assertEqual(ini.read_bytes(),expected)
                 self.assertEqual(progress.read_bytes(),b'authored progress marker')
+
+    def test_players_own_vulkan_layer_list_is_kept(self):
+        data=self.base/'vk-layers'
+        request,env,launch=self.probe_install(data)
+        result=launch()  # (the fixture asserts GalaxyOverlayVkLayer* by default)
+        self.assertEqual(result.returncode,0,result.stdout+result.stderr)
+        env['VK_LOADER_LAYERS_DISABLE']=env['MK8_TEST_EXPECT_VK_LAYERS']='~implicit~'
+        result=launch()
+        self.assertEqual(result.returncode,0,result.stdout+result.stderr)
 
     def test_older_game_keeps_legacy_native_switch_and_refuses_new_ini(self):
         data=self.base/'legacy-native'

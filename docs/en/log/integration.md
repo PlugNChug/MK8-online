@@ -14,7 +14,8 @@ Summary (details in the [Portuguese log](../../pt-BR/log/integration.md)):
 - **Linux:** #152 venv without `--copies` and recreated when broken; #153 cmake and SDL window/audio packages checked first; #154 clear message for missing shared libraries; #155 fontconfig TrueType fallback.
 - **#144 / #145** the content hash error names the content, its format and the bytes read.
 - Not fixed (no data or needs two machines): #134, #135, #138, #141, #142, #146, #147, #148, #150, #156, #157, #158.
-- Checks: Rust fmt/Clippy/142 tests; new and affected Python modules; WSL native tests. Not played in game (no native tools or builds on this machine).
+- Checks: Rust fmt/Clippy/142 tests; new and affected Python modules; WSL native tests.
+- Fresh-build battery: isolated import of both `.nsz` + 483-unit build; Grand Prix race at 56-60 FPS on an RX 580; `language = pt` shows the game's Portuguese text; cursor hides after ~3 s and reappears (GetCursorInfo), stays with `MK8_CURSOR_AUTOHIDE=0`; the bundled loader honours `VK_LOADER_LAYERS_DISABLE` (exact and glob); DLSS falls back cleanly on AMD (NVIDIA case untested). The battery found the cursor hooks were `static`, breaking two tests that lift the event loop out; they are now declared at the call like the other hooks. Python suite with the native compiler: 123/126 modules OK before a low-memory stop (42 not run).
 
 ## 0.6.0 cycle — summary of 2026-11-20 to 2026-11-22
 
