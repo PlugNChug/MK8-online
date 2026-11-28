@@ -118,6 +118,8 @@ Em **Controles → Zona morta dos analógicos**, escolha de 0 a 50% para ignorar
 
 **Desconexões:** numa corrida local em tela dividida, quem desconecta fica sem comandos e os demais continuam. Um controle identificável volta à mesma vaga ao reconectar.
 
+Durante uma corrida solo, se o único controle atribuído for desconectado, você pode reconectá-lo sem fio ou conectar outro controle para assumir o Jogador 1. Isso também funciona quando USB e Bluetooth identificam o controle como dispositivos diferentes. As atribuições explícitas de jogadores e os pares de Joy-Cons mantêm suas vagas.
+
 **Vibração HD:** no Pro Controller original do Switch, nos Joy-Con individuais e num par identificável de Joy-Con oficiais via Bluetooth. Os demais controles usam a vibração da SDL.
 
 **Intensidade da vibração** começa em 100% da saída calibrada de cada controle. Selecione 0% em **Controles** no menu F1 para parar a vibração de todos os jogadores. Também é possível usar o controle deslizante em **Configurações → Vídeo e controles → Controles** no launcher antes de iniciar o jogo. As opções anteriores ligado e desligado passam a 100% e 0%.

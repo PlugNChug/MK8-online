@@ -131,7 +131,31 @@ static void check_title_manual_layout(void) {
     detach_title_pad(PRO); detach_title_pad(PAIR_L); detach_title_pad(SOLO_L); detach_title_pad(SOLO_R);
 }
 
+static void check_solo_replacement(void) {
+    attach(PRO); pump();
+    title_ready(true); button(sticks[PRO],SDL_GAMEPAD_BUTTON_NORTH,true);
+    button(sticks[PRO],SDL_GAMEPAD_BUTTON_NORTH,false); title_accepted();
+    solo_race=true;
+    detach_title_pad(PRO);
+    assert(!pad && mk8_assigned_keyboard()==0);
+    SDL_VirtualJoystickDesc d;
+    SDL_INIT_INTERFACE(&d);
+    d.type=SDL_JOYSTICK_TYPE_GAMEPAD; d.vendor_id=0x1209; d.product_id=1; d.name="Replacement pad";
+    d.naxes=SDL_GAMEPAD_AXIS_COUNT; d.nbuttons=SDL_GAMEPAD_BUTTON_COUNT;
+    SDL_JoystickID id=SDL_AttachVirtualJoystick(&d);
+    SDL_Joystick *replacement=SDL_OpenJoystick(id); assert(replacement); pump();
+    assert(pad && SDL_GetGamepadID(pad)==id && mk8_assigned_keyboard()==-1);
+    button(replacement,SDL_GAMEPAD_BUTTON_SOUTH,true);
+    assert(guest_buttons(0) && !guest_buttons(1));
+    button(replacement,SDL_GAMEPAD_BUTTON_SOUTH,false);
+    SDL_CloseJoystick(replacement); assert(SDL_DetachVirtualJoystick(id)); pump();
+    attach(PRO); pump();
+    assert(pad && SDL_GetGamepadID(pad)==ids[PRO]);
+    detach_title_pad(PRO);
+}
+
 static void check_title_reconnect(void) {
+    solo_race=true;  // Preserve other occupied slots even when the guest is racing solo.
     attach(PRO); attach(PAIR_L); pump();
     title_ready(true); button(sticks[PRO],SDL_GAMEPAD_BUTTON_NORTH,true);
     button(sticks[PRO],SDL_GAMEPAD_BUTTON_NORTH,false); title_accepted();
