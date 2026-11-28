@@ -55,6 +55,13 @@ The **Tools** step prepares private Python directly, without PowerShell or .NET 
 
 **Direct play:** `Launcher.exe --play` starts an already prepared solo game without the launcher window. Add `--data-dir "D:\MK8\data"` to select existing data. It still validates files, Vulkan and resource locks, but does not install tools or build the game. Errors return a nonzero exit code. Steam rooms still need the launcher.
 
+**Steam Big Picture on Windows**
+
+1. Open your usual launcher, finish setup, create your Mii and check that **Play solo** starts the game. Close the game and launcher.
+2. In the Steam desktop client choose **Games → Add a Non-Steam Game to My Library**, then **Browse** and select the same `Launcher.exe`.
+3. In the shortcut’s **Properties → Shortcut**, enter `--play` in **Launch Options**. If you normally specify a data folder, use both options, for example `--play --data-dir "D:\MK8\data"`.
+4. In Big Picture, select the shortcut and press **Play**. Open the launcher normally when you want to install an update or host or join a Steam room.
+
 **Portable package:** extract `MK8-online-<version>-portable.zip` to a writable folder and keep `portable.txt` next to `Launcher.exe`. Sources, tools and data are stored in the adjacent `portable` folder. `--data-dir` overrides only the game-data location. Existing installed data is not moved automatically. To update, replace the executable and keep `portable/`; the setup-based updater is disabled in this mode.
 
 **Moving a portable copy:** open the new version once, close the game and launcher, then copy or move the **whole folder**, including `portable/`. On the next start, internal paths and the Python environment are rebased automatically; the original metadata is kept in `portable/.relocation-backups/`. Saves and binary game assets are not rewritten. Files selected outside the portable folder stay external dependencies.

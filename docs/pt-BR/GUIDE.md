@@ -55,6 +55,13 @@ A etapa **Ferramentas** prepara o Python privado diretamente, sem PowerShell nem
 
 **Inicialização direta:** `Launcher.exe --play` abre o jogo solo já preparado sem a janela do launcher. Acrescente `--data-dir "D:\MK8\data"` para selecionar dados existentes. As validações de arquivos, Vulkan e bloqueios continuam; não instala ferramentas nem recompila. Erros retornam código de saída diferente de zero. Salas Steam continuam pelo launcher.
 
+**Big Picture do Steam no Windows**
+
+1. Abra o launcher que você já usa, conclua a instalação, crie seu Mii e confira se **Jogar solo** inicia o jogo. Feche o jogo e o launcher.
+2. No Steam em modo desktop, abra **Jogos → Adicionar um jogo não Steam à biblioteca**, clique em **Procurar** e selecione o mesmo `Launcher.exe`.
+3. Em **Propriedades → Atalho**, digite `--play` em **Opções de inicialização**. Se você costuma indicar a pasta de dados, use as duas opções, por exemplo `--play --data-dir "D:\MK8\data"`.
+4. No Big Picture, selecione o atalho e pressione **Jogar**. Abra o launcher normalmente para instalar atualizações ou criar uma sala Steam ou entrar nela.
+
 **Pacote portátil:** extraia `MK8-online-<versão>-portable.zip` numa pasta gravável e mantenha `portable.txt` ao lado de `Launcher.exe`. Fontes, ferramentas e dados ficam na pasta `portable` ao lado. `--data-dir` muda só o local dos dados do jogo. Instalações existentes não são migradas automaticamente. Para atualizar, substitua o executável e mantenha `portable/`; o atualizador por instalador fica desativado nesse modo.
 
 **Mover uma cópia portátil:** abra a nova versão uma vez, feche o jogo e o launcher e copie ou mova a **pasta inteira**, incluindo `portable/`. Na próxima abertura, os caminhos internos e o ambiente Python são ajustados automaticamente; os metadados anteriores ficam em `portable/.relocation-backups/`. Saves e arquivos binários do jogo não são reescritos. Arquivos selecionados fora da pasta portátil continuam externos.
