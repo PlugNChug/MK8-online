@@ -57,6 +57,10 @@ The **Tools** step prepares private Python directly, without PowerShell or .NET 
 
 **Portable package:** extract `MK8-online-<version>-portable.zip` to a writable folder and keep `portable.txt` next to `Launcher.exe`. Sources, tools and data are stored in the adjacent `portable` folder. `--data-dir` overrides only the game-data location. Existing installed data is not moved automatically. To update, replace the executable and keep `portable/`; the setup-based updater is disabled in this mode.
 
+**Why two RomFS folders appear on Windows.** The build exposes the imported files under `game-data/<id>/extracted/romfs` using NTFS hard links. Explorer counts the file sizes under each folder, even when both names share the same disk space. To check your installation, run `fsutil hardlink list "C:\full\path\to\a\file"` on one file inside the prepared RomFS. Look for both the import path and the game-data path in the output. A portable folder copied by a tool that does not preserve hard links can contain independent copies.
+
+Keep both RomFS paths. Build outputs, downloaded inputs and tools can also occupy space independently. On Windows, completing **Install → Tools** checks the current tools and removes recognized obsolete tools from older launcher versions. Keep the current tools available for repairs and rebuilds.
+
 **Moving a portable copy:** open the new version once, close the game and launcher, then copy or move the **whole folder**, including `portable/`. On the next start, internal paths and the Python environment are rebased automatically; the original metadata is kept in `portable/.relocation-backups/`. Saves and binary game assets are not rewritten. Files selected outside the portable folder stay external dependencies.
 
 **Uninstalling:** run **Uninstall.exe** next to **Launcher.exe**. By default it keeps saves, Miis, settings and the prepared game; select the same data folder when reinstalling to use them again. Full removal shows the data location and asks for confirmation.
