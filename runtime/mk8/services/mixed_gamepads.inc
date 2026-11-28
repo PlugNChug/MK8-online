@@ -2,6 +2,7 @@
 static SDL_Gamepad *mk8_partner[1 + EXTRA_PADS];
 static struct { SDL_JoystickID device; uint32_t buttons; } mk8_shortcut[1 + EXTRA_PADS];
 extern bool mk8_settings_shared_race(void);
+extern bool mk8_settings_solo_race(void);
 
 // The guest samples each pad several times per presentation. Start timing a released
 // standalone pause button only once its player actually reads it.
