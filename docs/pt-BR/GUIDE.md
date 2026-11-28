@@ -199,6 +199,8 @@ Por padrão, os diálogos usam fontes substitutas (Segoe UI antes de Arial no Wi
 
 ## Relatar um problema
 
+Se o uso de memória aumentar durante corridas longas, ative **Mostrar memória utilizada** antes de jogar. Com Vulkan, o log registra aproximadamente a cada dez segundos a memória residente do processo e os bytes alocados e reservados pelo alocador da GPU. Informe a copa, a sequência de pistas e quando você pausou ou percebeu lentidão para relacionar as amostras à corrida.
+
 Em **Suporte → Gerar relatório**, crie o ZIP de diagnóstico e anexe a uma [issue](https://github.com/Vnnc1/MK8-online/issues) com CPU/GPU, versão do launcher, o que você fez e o que aconteceu. Para multijogador, anexe relatórios dos **dois** PCs. Os relatórios incluem logs do jogo, da build, das ferramentas e do DLC; caminhos pessoais e nomes de conta são ocultados, e saves e chaves ficam de fora. Revise os anexos antes de compartilhar. Nunca publique ROMs, chaves do console ou arquivos privados.
 
 A aba **Suporte** também prepara um rascunho de issue no GitHub para você revisar e publicar; nada é enviado automaticamente.

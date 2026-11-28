@@ -199,6 +199,8 @@ By default, dialogs use substitute fonts (Segoe UI before Arial on Windows). To 
 
 ## Reporting a problem
 
+For memory growth during long races, enable **Show memory use** before playing. On Vulkan the game log samples process resident memory and the bytes allocated and reserved by the GPU allocator roughly every ten seconds. Include the cup, track order, and when you paused or saw the slowdown so the samples can be matched to the race.
+
 In **Support → Create report**, create a diagnostic ZIP and attach it to an [issue](https://github.com/Vnnc1/MK8-online/issues) with your CPU/GPU, launcher version, what you did and what happened. For multiplayer, attach reports from **both** PCs. Reports include game, build, tool and DLC logs; personal paths and account names are redacted, and saves and keys are excluded. Review attachments before sharing. Never post ROMs, console keys or private files.
 
 The **Support** tab can also prepare a GitHub issue draft for you to review and publish yourself; nothing is uploaded automatically.

@@ -205,6 +205,30 @@ CREATED_TRACED = CREATED + '''    if (getenv("MK8_TRACE_VRAM")) {  // MK8 (toolc
 
 def prepare(runtime):
     from texture_lifetime import replace
+    device = runtime/'nvn/vulkan/device.c'
+    text = device.read_text(encoding='utf-8')
+    marker = '        max_gap = 0;'
+    if text.count(marker) != 1:
+        raise ValueError('Vulkan frame statistics boundary changed upstream')
+    device.write_text(text.replace(marker, '''        static double last_memory_sample = -10.0;
+        if (g_settings.show_memory && now - last_memory_sample >= 10.0) {
+            uint64_t left, resident = plat_memory_used(&left);
+            VmaBudget budgets[VK_MAX_MEMORY_HEAPS];
+            const VkPhysicalDeviceMemoryProperties *memory;
+            vmaGetHeapBudgets(g_vk.vma, budgets);
+            vmaGetMemoryProperties(g_vk.vma, &memory);
+            uint64_t allocated = 0, reserved = 0;
+            for (uint32_t i = 0; i < memory->memoryHeapCount; ++i) {
+                if (!(memory->memoryHeaps[i].flags & VK_MEMORY_HEAP_DEVICE_LOCAL_BIT)) continue;
+                allocated += budgets[i].statistics.allocationBytes;
+                reserved += budgets[i].statistics.blockBytes;
+            }
+            LOG("[mk8:memory] t=%.1f frame %llu resident_bytes=%llu gpu_allocated_bytes=%llu gpu_reserved_bytes=%llu\\n",
+                now, (unsigned long long)total_frames, (unsigned long long)resident,
+                (unsigned long long)allocated, (unsigned long long)reserved);
+            last_memory_sample = now;
+        }
+''' + marker), encoding='utf-8')
     exec_c = runtime/'nvn/vulkan/exec.c'
     text = exec_c.read_text(encoding='utf-8')
     if text.count(STATS) != 1 or text.count('static uint64_t vc_bytes;') != 1:
