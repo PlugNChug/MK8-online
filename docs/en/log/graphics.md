@@ -2,6 +2,10 @@
 
 [Index](README.md) · [Português](../../pt-BR/log/graphics.md)
 
+## DLSS at 1440p with dynamic resolution (#202)
+
+At fullscreen 2560×1440 on Windows, `fix-chore` (`fc6f3be`) created a DLSS Quality feature for 1920×1080. When the game switched to 2304×1296, NGX rejected Ultra Quality with `0xbad00010` and the runtime crashed. With Quality selected for both sizes, both creations succeeded on the same GPU and the game reached the engine-class menu at frame 3400. Native-size rendering still selects DLAA.
+
 ## Vancouver Velocity bloom at scaled resolutions (issue #150) — 2026-11-26
 
 In the Windows 0.6.3 baseline (`5603bfb`), the tree lights before Vancouver Park show repeated amber patches at 2×. A Vulkan trace from MK8 4.0.1 captured the Vancouver bloom mask (`0e1fa9b3719cf15b`) followed by the same reduction and horizontal/vertical blur shaders as Bowser's Castle. The correction originally recognized only the Castle mask. The sequence now recognizes the Vancouver mask when the internal resolution is above native, including when Dynamic selects such a scale.
