@@ -59,15 +59,9 @@ The **Tools** step prepares private Python directly, without PowerShell or .NET 
 
 **Moving a portable copy:** open the new version once, close the game and launcher, then copy or move the **whole folder**, including `portable/`. On the next start, internal paths and the Python environment are rebased automatically; the original metadata is kept in `portable/.relocation-backups/`. Saves and binary game assets are not rewritten. Files selected outside the portable folder stay external dependencies.
 
-**Disk usage on Windows.** One portable installation of Mario Kart 8 Deluxe 4.0.1 on NTFS used **12.87 GiB on disk** after preparation. Adding the sizes of all files by path gave **24.28 GiB**. This example includes the launcher, tools and build caches, with the source game packages stored elsewhere and no DLC installed. Allow the 28 GiB of free space listed above for extraction and preparation.
+**Disk usage on Windows.** On `fix-chore`, a fresh import of the base game and 4.0.1 update stores the playable assets once, in `portable/data/imports/mk8-4.0.1/extracted/romfs` when using the default portable data folder. One NTFS installation used **12.83 GiB on disk** after preparation. Adding the file sizes by path gave **12.93 GiB**. This includes the launcher, tools and build caches, with the source packages stored elsewhere and no DLC installed. Allow the 28 GiB of free space listed above for extraction and preparation.
 
-Most of the difference comes from the two RomFS folders. All 6,597 files in the imported RomFS had a second name in the playable folder. Those NTFS hard links shared **11.31 GiB** of storage. Keep both folders. When moving to another drive, use a copy tool that preserves hard links to avoid creating a second copy of the game assets.
-
-To check a copy, open a terminal next to `Launcher.exe` and run the command below. If the output lists both `imports` and `game-data`, this file still shares its storage.
-
-```powershell
-fsutil hardlink list ".\portable\data\imports\mk8-4.0.1\romfs\Driver\DK.szs"
-```
+**Existing installations.** You can keep playing without reimporting. Older installs can show a RomFS under both `imports` and `game-data`. In our previous measurement, those paths shared 11.31 GiB of game assets through NTFS hard links. Keep both folders. When copying an older install to another drive, use a tool that preserves hard links to avoid duplicating the assets.
 
 After an update, completing **Install → Tools** removes recognized obsolete tool versions once the active tools pass verification. Keep the active tools for repairs and rebuilds.
 
