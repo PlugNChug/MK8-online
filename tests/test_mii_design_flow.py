@@ -231,6 +231,21 @@ class MiiDesignFlowTests(unittest.TestCase):
         profile = json.loads((self.local/'mii-profile.json').read_text(encoding='utf-8'))
         self.assertEqual(profile['appearance']['name'], 'Piloto')
 
+        # When the library becomes available, the same profile can prepare game models without WebGL.
+        page.unroute('**/api/mii/composer/download')
+        page.route('**/api/mii/composer/download', lambda route: route.fulfill(json={
+            'ok':True, 'data':{'state':'done'}}))
+        generated = []
+        def generate(route):
+            generated.append(route.request.method)
+            route.fulfill(json={'ok':True, 'data':{'state':'running'}})
+        page.route('**/api/mii/resources/generate', generate)
+        page.route('**/api/mii/resources/job', lambda route: route.fulfill(json={
+            'ok':True, 'data':{'state':'done'}}))
+        with page.expect_request('**/api/mii/resources/job'):
+            page.reload()
+        self.assertEqual(generated, ['POST'])
+
 
 if __name__ == '__main__':
     unittest.main()
