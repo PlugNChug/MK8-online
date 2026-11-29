@@ -31,7 +31,7 @@ MK8-online is an experimental static recompilation of **Mario Kart 8 Deluxe 4.0.
 - **Native build:** the game runs as a native Windows or Linux executable, with no emulator.
 - **Guided launcher:** installation, game build, updates, uninstall and diagnostic reports, in English, Brazilian Portuguese and Spanish.
 - **Mii creator:** your Mii appears in game portraits, suits, the driver and the minimap.
-- **Online play:** native matchmaking through [Nextendo](https://nextendo.network/), plus Steam rooms with friend invites.
+- **Online play:** native matchmaking through [Nextendo](https://nextendo.network/) shows your account's country flag in the race roster. Steam rooms support friend invites.
 - **Graphics:** internal resolution scaling with FSR 1/3/4 and DLSS, plus experimental ultrawide and frame generation. The scaled bloom correction also covers the tree lights in Vancouver Velocity.
 - **Fullscreen:** the idle mouse pointer hides by default. Change this in Video settings.
 - **Controllers:** SDL gamepads, keyboard, Switch Pro Controller and Joy-Cons, with HD Rumble, motion steering and local split-screen. See the [controller guide](docs/en/GUIDE.md#controllers) for motion steering with Steam Input on Windows.

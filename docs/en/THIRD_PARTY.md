@@ -4,6 +4,10 @@
 
 > Translation of the Portuguese file, which remains the reference record. If the two disagree, the Portuguese text and the license files in [docs/licenses](../licenses/) prevail.
 
+## Nextendo account country
+
+The [reference client's account layout](https://git.nextendo.network/NextendoNetwork/Ryujinx-Nextendo/src/commit/95b8be0b486f0321e3667d39a0317f456c37e5af/src/Ryujinx.HLE/HOS/Services/Account/Acc/AccountService/CachedAccountInfo.cs) documents the 0x68-byte Nintendo account record and the country at offset 0x20. MK8-online implements the response in its own account service and reads the signed-in player's country through the existing OAuth session.
+
 ## Game language codes
 
 The system language names and NACP indices for Latin American Spanish and European Portuguese were checked against libnx. [System language declarations](https://github.com/switchbrew/libnx/blob/master/nx/include/switch/services/set.h) · [NACP language table](https://github.com/switchbrew/libnx/blob/master/nx/source/runtime/nacp.c)

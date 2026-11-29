@@ -43,7 +43,12 @@ class NextendoTests(unittest.TestCase):
             def do_GET(self):
                 client_ids.append(self.headers.get('X-Nextendo-Client-Id'))
                 calls.append((self.path, self.headers.get('Authorization')))
-                if self.path == '/api/friends?images=0':
+                if self.path == '/api/me':
+                    if scenario == 'country_denied':
+                        self.send_response(403); self.end_headers(); return
+                    country = {'country_unset':'', 'country_invalid':'USA'}.get(scenario, 'BR')
+                    payload = json.dumps({'account':{'country':country}}).encode()
+                elif self.path == '/api/friends?images=0':
                     if scenario == 'social_denied':
                         self.send_response(403); self.end_headers(); return
                     entries = [{'pid':123, 'name':'Friend fixture', 'presence':{'status':2}}]
@@ -107,7 +112,7 @@ class NextendoTests(unittest.TestCase):
                     except HTTPError as error:
                         self.assertEqual(error.code, 400)
                     output, errors = proc.communicate(timeout=25)
-                    succeeded = scenario in ('success', 'legacy_token_path', 'social_success')
+                    succeeded = scenario in ('success', 'legacy_token_path', 'social_success') or scenario.startswith('country_')
                     self.assertEqual(proc.returncode, 0 if succeeded else 2 if scenario == 'no_nex' or scenario.startswith('social_') else 1, errors)
                     if scenario.startswith('social_'):
                         if scenario == 'social_own_id_long': self.assertIn('lobby=0', output)
@@ -121,6 +126,10 @@ class NextendoTests(unittest.TestCase):
                         self.assertIn(('/api/friends?images=0','Bearer synthetic-access'), calls)
                         self.assertIn(('/api/my-lobby','Bearer synthetic-access'), calls)
                     if succeeded: self.assertIn('BAAS adapter generated a token', output)
+                    if scenario == 'success' or scenario.startswith('country_'):
+                        self.assertEqual(calls.count(('/api/me', 'Bearer synthetic-access')), 1)
+                        country = 'available' if scenario == 'success' else 'unavailable'
+                        self.assertIn('account country: ' + country, errors + output)
                     if scenario == 'legacy_token_path':
                         self.assertEqual(calls[1][0], '/oauth/token')
                     if scenario == 'server_error':
@@ -150,6 +159,9 @@ class NextendoTests(unittest.TestCase):
             server.shutdown(); server.server_close(); thread.join()
 
     def test_native_oauth_and_nex(self): self.run_flow('success')
+    def test_country_is_optional(self):
+        for scenario in ('country_unset', 'country_invalid', 'country_denied'):
+            with self.subTest(scenario=scenario): self.run_flow(scenario)
     def test_social_snapshot_and_signout(self): self.run_flow('social_success')
     def test_social_permission_denied(self): self.run_flow('social_denied')
     def test_social_malformed_account(self): self.run_flow('social_malformed')
