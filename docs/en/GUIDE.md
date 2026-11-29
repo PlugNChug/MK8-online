@@ -59,6 +59,18 @@ The **Tools** step prepares private Python directly, without PowerShell or .NET 
 
 **Moving a portable copy:** open the new version once, close the game and launcher, then copy or move the **whole folder**, including `portable/`. On the next start, internal paths and the Python environment are rebased automatically; the original metadata is kept in `portable/.relocation-backups/`. Saves and binary game assets are not rewritten. Files selected outside the portable folder stay external dependencies.
 
+**Disk usage on Windows.** One portable installation of Mario Kart 8 Deluxe 4.0.1 on NTFS used **12.87 GiB on disk** after preparation. Adding the sizes of all files by path gave **24.28 GiB**. This example includes the launcher, tools and build caches, with the source game packages stored elsewhere and no DLC installed. Allow the 28 GiB of free space listed above for extraction and preparation.
+
+Most of the difference comes from the two RomFS folders. All 6,597 files in the imported RomFS had a second name in the playable folder. Those NTFS hard links shared **11.31 GiB** of storage. Keep both folders. When moving to another drive, use a copy tool that preserves hard links to avoid creating a second copy of the game assets.
+
+To check a copy, open a terminal next to `Launcher.exe` and run the command below. If the output lists both `imports` and `game-data`, this file still shares its storage.
+
+```powershell
+fsutil hardlink list ".\portable\data\imports\mk8-4.0.1\romfs\Driver\DK.szs"
+```
+
+After an update, completing **Install → Tools** removes recognized obsolete tool versions once the active tools pass verification. Keep the active tools for repairs and rebuilds.
+
 **Uninstalling:** run **Uninstall.exe** next to **Launcher.exe**. By default it keeps saves, Miis, settings and the prepared game; select the same data folder when reinstalling to use them again. Full removal shows the data location and asks for confirmation.
 
 ## Mii

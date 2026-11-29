@@ -59,6 +59,18 @@ A etapa **Ferramentas** prepara o Python privado diretamente, sem PowerShell nem
 
 **Mover uma cópia portátil:** abra a nova versão uma vez, feche o jogo e o launcher e copie ou mova a **pasta inteira**, incluindo `portable/`. Na próxima abertura, os caminhos internos e o ambiente Python são ajustados automaticamente; os metadados anteriores ficam em `portable/.relocation-backups/`. Saves e arquivos binários do jogo não são reescritos. Arquivos selecionados fora da pasta portátil continuam externos.
 
+**Espaço em disco no Windows.** Uma instalação portátil de Mario Kart 8 Deluxe 4.0.1 em NTFS ocupou **12,87 GiB em disco** após a preparação. Somando o tamanho de cada arquivo por caminho, o total chegou a **24,28 GiB**. A medição inclui o launcher, as ferramentas e os caches de compilação. Os pacotes de origem do jogo estavam em outra pasta e não havia DLC instalada. Reserve os 28 GiB livres indicados acima para a extração e a preparação.
+
+A maior parte da diferença vem das duas pastas de RomFS. Cada um dos 6.597 arquivos do RomFS importado tinha um segundo nome na pasta usada pelo jogo. Esses links físicos do NTFS compartilhavam **11,31 GiB** em disco. Mantenha as duas pastas. Para transferir a instalação para outra unidade, use uma ferramenta de cópia que preserve links físicos e evite criar uma segunda cópia dos arquivos do jogo.
+
+Para conferir uma cópia, abra um terminal na pasta de `Launcher.exe` e execute o comando abaixo. Se aparecerem caminhos em `imports` e `game-data`, esse arquivo continua compartilhando o mesmo espaço em disco.
+
+```powershell
+fsutil hardlink list ".\portable\data\imports\mk8-4.0.1\romfs\Driver\DK.szs"
+```
+
+Após uma atualização, conclua a etapa **Instalar → Ferramentas**. O launcher verifica as ferramentas ativas e remove as versões antigas que reconhece. Mantenha as ferramentas ativas para reparos e recompilações.
+
 **Desinstalar:** abra **Uninstall.exe** ao lado de **Launcher.exe**. Por padrão, saves, Miis, configurações e o jogo preparado são mantidos; escolha a mesma pasta de dados ao reinstalar para reutilizá-los. A remoção completa mostra a pasta de dados e pede confirmação.
 
 ## Mii
