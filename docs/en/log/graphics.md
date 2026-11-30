@@ -2,6 +2,12 @@
 
 [Index](README.md) · [Português](../../pt-BR/log/graphics.md)
 
+## Washed-out lobby and MKTV reflections (#211)
+
+On Windows at `4aff3ac8`, a live Nextendo vote showed white faces and suits after Wild Woods while the portraits on the vote cards retained their colors. In offline VS, racing N64 Rainbow Road then Wild Woods and returning directly to MKTV produced a white-gold halo around the Recent 1 board. Repeating the two races from the same save with reflection history disabled restored the dark board frame with bloom still on.
+
+The texture pool could substitute a previously rendered cube before the Vulkan renderer saw the current registration. The lobby and theater logs showed that substitution on a square 2D array. The lookup now keeps the registered array and its view when a cube sampler can read its layers as six faces per cube. The native regression reproduces the stale selection and checks that an incompatible 2D race target still uses the retained GPU reflection.
+
 ## Vancouver Velocity bloom at scaled resolutions (issue #150) — 2026-11-26
 
 In the Windows 0.6.3 baseline (`5603bfb`), the tree lights before Vancouver Park show repeated amber patches at 2×. A Vulkan trace from MK8 4.0.1 captured the Vancouver bloom mask (`0e1fa9b3719cf15b`) followed by the same reduction and horizontal/vertical blur shaders as Bowser's Castle. The correction originally recognized only the Castle mask. The sequence now recognizes the Vancouver mask when the internal resolution is above native, including when Dynamic selects such a scale.

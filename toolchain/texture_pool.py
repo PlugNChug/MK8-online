@@ -9,7 +9,7 @@ whole scene alternated between two brightness levels at 30 Hz (automated capture
 vs 43). O jogo preserva o descritor quando nvnTextureCompare reconhece a recriação equivalente; comparar apenas
 os endereços guest devolvia falso. A adaptação abaixo compara o estado da textura e preserva esse caminho.
 
-So a cube sampler whose ID now holds a texture that is not a cube map can reuse the last cube's existing GPU-rendered
+So a cube sampler whose current texture cannot supply a cube view can reuse the last cube's existing GPU-rendered
 image (logged; MK8_TEXPOOL_CUBE_HISTORY=0 restores the empty view). CPU-backed or retired historical images are not
 revived: their guest storage can already contain unrelated data, including NaNs when interpreted as HDR texels.
 
@@ -178,6 +178,9 @@ uint64_t vk_frame_counter(void);
 static const NvnTexEntry *mk8_tex_entry(NvnDescPool *p, uint32_t tic, int type) {
     const NvnTexEntry *e = &((NvnTexEntry *)p->entries)[tic];
     if ((type != TEXTYPE_CUBE && type != TEXTYPE_CUBE_ARRAY) || !e->tex || e->tex->target == 8 || e->tex->target == 9) return e;
+    // vk_view can sample a square 2D array as six faces per cube. Keep its current texture and view.
+    const NvnTexture *t = e->tex;
+    if (t->target == 4 && t->depth >= 6 && t->width == t->height && t->samples <= 1) return e;
     const NvnTexEntry *cube = mk8_texpool_cube(p, tic);
     if (!cube) {
         static int nolog;  // (no cube map was ever registered at this ID: what does the sampler get?)

@@ -2,6 +2,12 @@
 
 [Índice](README.md) · [English](../../en/log/graphics.md)
 
+## Reflexos superexpostos na sala online e no MKTV (#211)
+
+No Windows em `4aff3ac8`, os rostos e macacões ficaram brancos na votação do Nextendo após Wild Woods, enquanto os retratos dos cartões mantiveram suas cores. No VS offline, correr em N64 Rainbow Road e depois em Wild Woods e voltar diretamente ao MKTV produziu um halo branco-dourado em torno do painel Recent 1. Ao repetir as duas corridas com o mesmo save e desabilitar o histórico de reflexos, a moldura escura voltou a aparecer com o bloom ligado.
+
+A consulta ao pool de texturas podia substituir o registro atual por um cubemap renderizado anteriormente antes que o Vulkan examinasse a textura atual. Os logs da sala e do cinema registraram essa substituição em um array 2D quadrado. A consulta agora preserva o array registrado e sua vista quando o sampler pode ler suas camadas em grupos de seis faces por cubo. A regressão nativa reproduz a seleção incorreta e verifica que um alvo 2D incompatível durante a corrida continua usando o reflexo mantido na GPU.
+
 ## Bloom em Vancouver Velocity em resoluções ampliadas (issue #150) — 26/11/2026
 
 Na base 0.6.3 para Windows (`5603bfb`), as luzes das árvores antes de Vancouver Park mostram pontos alaranjados repetidos em 2×. Um trace Vulkan do MK8 4.0.1 registrou a máscara de bloom de Vancouver (`0e1fa9b3719cf15b`) seguida pelos mesmos shaders de redução e desfoque horizontal e vertical de Bowser's Castle. A correção original reconhecia apenas a máscara do castelo. A sequência agora reconhece a máscara de Vancouver quando a resolução interna fica acima da nativa, inclusive quando a resolução Dinâmica seleciona uma escala acima da nativa.
