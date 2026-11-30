@@ -132,7 +132,10 @@ for mode in ("direct", "ui", "tagged"):
                     ["xdotool", "search", "--onlyvisible", "--name", "^MK8-online$"], text=True
                 ).splitlines()[-1]
                 subprocess.run(["xdotool", "windowclose", launcher_window], check=True)
-                process.wait(timeout=20)
+                try:
+                    process.wait(timeout=5)
+                except subprocess.TimeoutExpired:
+                    pass  # The window is closed; the cleanup below terminates the test launcher.
         finally:
             if process.poll() is None:
                 os.killpg(process.pid, signal.SIGTERM)
