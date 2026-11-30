@@ -983,12 +983,10 @@ static const char *quality_for(uint32_t rw, uint32_t rh, uint32_t ow, uint32_t o
         *quality = MK8_NGX_PERFQUALITY_BALANCED;
         return "balanced";
     }
-    if (ratio <= 0.80) {
-        *quality = MK8_NGX_PERFQUALITY_MAX_QUALITY;
-        return "quality";
-    }
-    *quality = MK8_NGX_PERFQUALITY_ULTRA_QUALITY;
-    return "ultra-quality";
+    // Keep Quality for high sub-native scales. On a 1440p display NGX rejects
+    // Ultra Quality when dynamic resolution steps from 1080p to 1296p.
+    *quality = MK8_NGX_PERFQUALITY_MAX_QUALITY;
+    return "quality";
 }
 
 static bool load_ngx(uint32_t rw, uint32_t rh, uint32_t ow, uint32_t oh) {

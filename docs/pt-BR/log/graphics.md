@@ -2,6 +2,18 @@
 
 [Índice](README.md) · [English](../../en/log/graphics.md)
 
+## Reflexos superexpostos na sala online e no MKTV (#211)
+
+No Windows em `4aff3ac8`, os rostos e macacões ficaram brancos na votação do Nextendo após Wild Woods, enquanto os retratos dos cartões mantiveram suas cores. No VS offline, correr em N64 Rainbow Road e depois em Wild Woods e voltar diretamente ao MKTV produziu um halo branco-dourado em torno do painel Recent 1. Ao repetir as duas corridas com o mesmo save e desabilitar o histórico de reflexos, a moldura escura voltou a aparecer com o bloom ligado.
+
+A consulta ao pool de texturas podia substituir o registro atual por um cubemap renderizado anteriormente antes que o Vulkan examinasse a textura atual. Os logs da sala e do cinema registraram essa substituição em um array 2D quadrado. A consulta agora preserva o array registrado e sua vista quando o sampler pode ler suas camadas em grupos de seis faces por cubo. A regressão nativa reproduz a seleção incorreta e verifica que um alvo 2D incompatível durante a corrida continua usando o reflexo mantido na GPU.
+
+Com a correção e as configurações padrão de reflexo, o jogador repetiu N64 Rainbow Road e Wild Woods nessa ordem. A moldura do Recent 1 continuou escura e as luzes do teto permaneceram visíveis. Na mesma faixa da borda esquerda, a mediana do brilho foi 255/255 na base, 59/255 com o histórico desabilitado e 48/255 com a correção. O bloom estava ligado nas três execuções. O log da correção não registrou substituições no array 128×128. O teste nativo de reuso em pista passou, e 12 quadros consecutivos em Mario Kart Stadium não mostraram alternância forte de brilho. A build final foi verificada no MKTV. Ainda falta repetir a votação em sala real do Nextendo com essa build.
+
+## DLSS em 1440p com resolução dinâmica (#202)
+
+Em tela cheia a 2560×1440 no Windows, `fix-chore` (`fc6f3be`) criou o recurso DLSS em Qualidade para 1920×1080. Quando o jogo passou para 2304×1296, o NGX recusou Ultra Qualidade com `0xbad00010` e o runtime caiu. Com Qualidade nas duas resoluções, ambas as criações funcionaram na mesma GPU e o jogo chegou ao menu de cilindradas no quadro 3400. Na resolução nativa continua sendo usado DLAA.
+
 ## Bloom em Vancouver Velocity em resoluções ampliadas (issue #150) — 26/11/2026
 
 Na base 0.6.3 para Windows (`5603bfb`), as luzes das árvores antes de Vancouver Park mostram pontos alaranjados repetidos em 2×. Um trace Vulkan do MK8 4.0.1 registrou a máscara de bloom de Vancouver (`0e1fa9b3719cf15b`) seguida pelos mesmos shaders de redução e desfoque horizontal e vertical de Bowser's Castle. A correção original reconhecia apenas a máscara do castelo. A sequência agora reconhece a máscara de Vancouver quando a resolução interna fica acima da nativa, inclusive quando a resolução Dinâmica seleciona uma escala acima da nativa.

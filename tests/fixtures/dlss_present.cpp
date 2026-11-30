@@ -19,6 +19,13 @@ VKAPI_ATTR VkResult VKAPI_CALL vkQueuePresentKHR(VkQueue, const VkPresentInfoKHR
 }
 
 int main() {
+    int quality;
+    for (auto width : {1920u, 2304u}) {
+        quality_for(width, width * 9 / 16, 2560, 1440, &quality);
+        assert(quality == MK8_NGX_PERFQUALITY_MAX_QUALITY);
+    }
+    quality_for(2560, 1440, 2560, 1440, &quality);
+    assert(quality == MK8_NGX_PERFQUALITY_DLAA);
     dlss_fg.ready = true;
     dlss_fg.swapchain = reinterpret_cast<VkSwapchainKHR>(1);
     const auto queue = reinterpret_cast<VkQueue>(1);

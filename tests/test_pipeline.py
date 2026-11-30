@@ -43,6 +43,21 @@ class SystemDataTests(unittest.TestCase):
 
 
 class MirrorTests(unittest.TestCase):
+    def test_only_the_managed_runtime_layout_can_skip_the_mirror(self):
+        local = Path('data')
+        imported = local/'imports/mk8-4.0.1'
+        extracted = imported/'extracted'
+        external = Path('user-selected')
+        for romfs, exefs, expected in [
+            (extracted, extracted, imported),
+            (imported, imported, local/'game-data/test'),
+            (external, external, local/'game-data/test'),
+            (extracted, external, local/'game-data/test'),
+        ]:
+            with self.subTest(romfs=romfs, exefs=exefs):
+                config = {'romfs': str(romfs/'romfs'), 'exefs': str(exefs/'exefs')}
+                self.assertEqual(pipeline.game_data_root(config, local, 'test'), expected)
+
     def test_romfs_is_real_folders_of_hard_links_and_follows_a_new_import(self):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)

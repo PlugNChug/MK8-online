@@ -2,6 +2,14 @@
 
 [Índice](README.md) · [English](../../en/log/mii.md)
 
+## Miis invisíveis nas salas do Nextendo (#224)
+
+Com o mesmo runtime Windows, conta e save, a sala VS mundial mostrava votos sobre um globo vazio quando os modelos do jogo estavam desabilitados. Após habilitar os seis arquivos MiiModel verificados e reiniciar, o jogador viu Miis no globo e rostos ao lado dos nomes na lista da corrida seguinte. O log confirmou que o jogo abriu o arquivo de sistema `0100000000000802`.
+
+Na `fix-chore` em `4aff3ac8`, salvar um Mii existente com WebGL desabilitado pulava a geração dos modelos mesmo com uma biblioteca de peças válida. O launcher agora prepara os modelos do jogo independentemente da prévia do editor. O teste de navegador da interface embutida cobriu o editor com opções numeradas. O conversor real gerou e habilitou os seis arquivos.
+
+Com os modelos antigos, os óculos de um Mii apareciam com uma mancha escura. Gerar os modelos novamente com a mesma biblioteca de peças alterou apenas as texturas dos óculos. O jogador confirmou que os óculos apareceram corretamente em um segundo teste em sala online.
+
 ## Transferir um Mii salvo entre builds (#143)
 
 O editor do launcher oferece a importação e exportação existentes do CharInfo de 88 bytes do Switch. O teste em navegador com o launcher compilado conferiu os bytes baixados, a proteção contra duplicatas e a seleção do perfil importado com identidade e aparência originais.

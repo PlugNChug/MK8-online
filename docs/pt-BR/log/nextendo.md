@@ -2,6 +2,12 @@
 
 [Índice](README.md) · [English](../../en/log/nextendo.md)
 
+## País da conta ausente na lista de pilotos (#212)
+
+No Windows, em `4aff3ac8`, a linha do jogador local após a votação de pista no modo VS mundial não exibia a bandeira nem o nome do país. Outros pilotos na mesma sala exibiam os dois. O jogo solicita ao serviço de contas, pelo comando 130, um registro fixo de 0x68 bytes e lê o país de duas letras no deslocamento 0x20. O runtime devolvia o registro vazio.
+
+Ao iniciar o jogo, o runtime agora lê o país da conta autenticada em `/api/me` com a permissão OAuth existente. Preenche a saída fixa separadamente do buffer opcional de recursos. Quando a conta está sem país ou a consulta falha, o país fica vazio e o jogador pode correr. Em outra sala ao vivo, na mesma conta, o jogador confirmou a bandeira e o nome dos Estados Unidos após o voto com o Pro Controller. Os testes nativos também cobrem país ausente, valor malformado e consulta de perfil recusada.
+
 ## Steam e recusas de conta Nextendo na 0.5.0 de teste
 
 O launcher tenta a DLL configurada, a pasta de dados e a pasta do executável antes de consultar as bibliotecas de jogos. Uma DLL local que inicializa as interfaces necessárias dispensa a varredura. Se as interfaces falharem, a próxima candidata é testada.

@@ -28,6 +28,18 @@ def package(contents):
 
 
 class PackageTests(unittest.TestCase):
+    def test_existing_flat_import_can_be_reused_without_packages(self):
+        with tempfile.TemporaryDirectory() as folder:
+            local = Path(folder)
+            imported = local / "imports/mk8-4.0.1"
+            (imported / "romfs").mkdir(parents=True)
+            paths = {"romfs": str(imported / "romfs")}
+            with patch.object(importer, "validate", return_value=paths) as validate:
+                check_identity = lambda path: None
+                self.assertEqual(importer.prepare({}, local, check_identity), paths)
+                validate.assert_called_once_with(imported, check_identity)
+            self.assertFalse((imported / "extracted").exists())
+
     def test_base_variants_require_one_known_content_id(self):
         for digest in importer.BASE_VARIANTS:
             for extension in (b".nca", b".ncz"):
@@ -97,8 +109,11 @@ class PackageTests(unittest.TestCase):
                         extracted.assert_called_once()
                         expected_reserve = 16 * 1024**3 + 128 * 1024**2 + len(base_payload) + len(update) + len(control)
                         space.assert_called_once_with(local, expected_reserve)
-                        self.assertEqual(Path(result["exefs"]).parent, local / "imports/mk8-4.0.1")
-                        self.assertEqual((local / "imports/mk8-4.0.1/fixture").read_bytes(), b"extraido")
+                        published = local / "imports/mk8-4.0.1/extracted"
+                        self.assertEqual(Path(result["exefs"]).parent, published)
+                        self.assertEqual((published / "fixture").read_bytes(), b"extraido")
+                        self.assertEqual(importer.prepare({}, local, lambda path: None), {"exefs": str(published / "exefs")})
+                        extracted.assert_called_once()
 
     def test_prepare_identifies_the_package_that_failed_hash_verification(self):
         payloads = (b"base sintetica", b"update sintetico", b"controle sintetico")

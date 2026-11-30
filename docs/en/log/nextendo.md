@@ -2,6 +2,12 @@
 
 [Index](README.md) · [Português](../../pt-BR/log/nextendo.md)
 
+## Missing account country in the race roster (#212)
+
+On Windows at `4aff3ac8`, the local player's row after a Worldwide VS course vote had neither a flag nor a country name. Other racers in the same room displayed both. The game asks account service command 130 for a fixed 0x68-byte record and reads the two-letter country at offset 0x20. The runtime had returned an empty record.
+
+At game launch the runtime now reads the signed-in account's country from `/api/me` using the existing OAuth permission. It fills the fixed output separately from the optional resource buffer. An unset country or failed lookup leaves the country empty and the player can still race. In a second live lobby on the same account, the player confirmed that the United States flag and country appeared after voting with a Pro Controller. The native tests also cover a missing country, a malformed value and a refused profile lookup.
+
 ## Steam and Nextendo account refusals in the 0.5.0 test build
 
 The launcher tries the configured DLL, the data folder and the executable folder before querying the game libraries. A local DLL that initializes the required interfaces makes the scan unnecessary. If the interfaces fail, the next candidate is tested.

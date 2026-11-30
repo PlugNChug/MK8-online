@@ -119,6 +119,7 @@ Settings g_settings;
 int16_t g_bind_pad[BIND_PAD_COUNT], g_bind_key[BIND_KEY_COUNT];
 bool padscript_active(void) { return false; }
 bool mk8_settings_shared_race(void) { return false; }
+bool mk8_settings_solo_race(void) { return false; }
 ''' + source + lifecycle + r'''
 static void mk8_sync_sensors(void) {}
 static void style_changed(void) {}
