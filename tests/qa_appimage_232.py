@@ -21,13 +21,28 @@ data.mkdir()
 root = data / "fixture-game"
 (root / "extracted/romfs").mkdir(parents=True)
 fixture = data / "fixture-game-window"
-fixture.write_text("""#!/bin/sh
-set -eu
-test -d "$1/romfs"
-echo "Game child received the extracted game directory"
-exec xmessage -title 'MK8 QA game window' -buttons OK:0 -timeout 15 'Synthetic game started'
+source = data / "game.c"
+source.write_text(r"""
+#include <SDL3/SDL.h>
+#include <stdio.h>
+#include <sys/stat.h>
+int main(int argc, char **argv) {
+    struct stat folder;
+    if (argc != 2 || stat(argv[1], &folder) != 0 || !S_ISDIR(folder.st_mode)) return 2;
+    if (!SDL_Init(SDL_INIT_VIDEO)) { fprintf(stderr, "%s", SDL_GetError()); return 3; }
+    SDL_Window *window = SDL_CreateWindow("MK8 QA game window", 640, 360, 0);
+    if (!window) { fprintf(stderr, "%s", SDL_GetError()); return 4; }
+    printf("Synthetic SDL game started on %s with the extracted game directory: %s\n",
+           SDL_GetCurrentVideoDriver(), argv[1]);
+    for (int i = 0; i < 100; ++i) { SDL_PumpEvents(); SDL_Delay(100); }
+    SDL_DestroyWindow(window);
+    SDL_Quit();
+    return 0;
+}
 """)
-fixture.chmod(0o755)
+sdk = xdg / "native-tools/linux-sdk"
+subprocess.run(["cc", str(source), "-I"+str(sdk/"include"), "-L"+str(sdk/"lib"),
+                "-Wl,-rpath,"+str(sdk/"lib"), "-lSDL3", "-o", fixture], check=True)
 payload = data / "synthetic-input"
 payload.write_text("Authored placeholder for the launch test.")
 def entry(path):
