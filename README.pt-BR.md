@@ -62,6 +62,8 @@ O MK8-online é uma recompilação estática experimental do **Mario Kart 8 Delu
 
 Ajuste a zona morta dos analógicos em **Configurações → Controles**.
 
+Na `fix-chore`, **Configurações → Áudio → Áudio dos vídeos** habilita a trilha sonora embutida nos créditos do jogo base.
+
 **Atualizando?** Use **Suporte → Atualizar agora**, mantenha a pasta de dados e rode **Atualizar a build** se o launcher pedir. O [guia do usuário](docs/pt-BR/GUIDE.md) cobre gráficos, controles, jogo online, DLC, CTGP, modo portátil e solução de problemas.
 
 ## Estado do projeto

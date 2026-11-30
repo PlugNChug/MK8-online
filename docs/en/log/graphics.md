@@ -2,6 +2,10 @@
 
 [Index](README.md) · [Português](../../pt-BR/log/graphics.md)
 
+## Missing music in credits movies (#242)
+
+Playing the installed `StaffCredits.mp4` through the menu movie player on Windows produced more than five seconds of digital silence at AudioOut on v0.6.3 and on `fix-chore`. The AAC decoder produced nonzero stereo PCM, 4096 bytes per block. The player supplied a 32768-byte destination and submitted audio from that destination. Returning the decoder's internal pointer left the destination empty. Copying PCM into the supplied buffer restored the music. Samples sent to the device matched the corresponding sections of the original soundtrack. The Booster Course Pass credits movie has no embedded audio stream.
+
 ## Washed-out lobby and MKTV reflections (#211)
 
 On Windows at `4aff3ac8`, a live Nextendo vote showed white faces and suits after Wild Woods while the portraits on the vote cards retained their colors. In offline VS, racing N64 Rainbow Road then Wild Woods and returning directly to MKTV produced a white-gold halo around the Recent 1 board. Repeating the two races from the same save with reflection history disabled restored the dark board frame with bloom still on.

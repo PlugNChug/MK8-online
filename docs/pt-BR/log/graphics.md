@@ -2,6 +2,10 @@
 
 [Índice](README.md) · [English](../../en/log/graphics.md)
 
+## Música ausente nos vídeos de créditos (#242)
+
+Ao reproduzir o `StaffCredits.mp4` instalado pelo reprodutor do menu no Windows, a saída AudioOut recebeu mais de cinco segundos de silêncio digital na v0.6.3 e na `fix-chore`. O decodificador AAC produzia blocos de 4096 bytes de PCM estéreo com sinal. O jogo fornecia um destino de 32768 bytes e enviava o áudio desse destino. Devolver o ponteiro interno do decodificador deixava o destino vazio. Copiar o PCM para o buffer fornecido restaurou a música. As amostras enviadas ao dispositivo coincidiram com os trechos correspondentes da trilha original. O vídeo de créditos do Booster Course Pass não contém uma faixa de áudio embutida.
+
 ## Reflexos superexpostos na sala online e no MKTV (#211)
 
 No Windows em `4aff3ac8`, os rostos e macacões ficaram brancos na votação do Nextendo após Wild Woods, enquanto os retratos dos cartões mantiveram suas cores. No VS offline, correr em N64 Rainbow Road e depois em Wild Woods e voltar diretamente ao MKTV produziu um halo branco-dourado em torno do painel Recent 1. Ao repetir as duas corridas com o mesmo save e desabilitar o histórico de reflexos, a moldura escura voltou a aparecer com o bloom ligado.
