@@ -227,7 +227,7 @@
     text('config-preview-title', title);
     text('config-preview-value', input.type === 'checkbox' ? input.checked ? 'Ativado' : 'Desativado' : input.type === 'number' ? `${input.value}%` : selectedText(focusKey));
     text('config-preview-description', focusKey === 'aspect' && ultrawide
-      ? 'Ultrawide experimental: Contra o Relógio, GP e VS sem equipes com um jogador local, incluindo VS mundial do Nextendo, entre 16:9 e 32:9, também com geração de quadros. Menus, câmeras sem suporte e outras proporções usam 16:9. A forma da tinta ainda não foi validada. Salve para usar no próximo início.'
+      ? 'Ultrawide experimental: Contra o Relógio, GP, VS local com ou sem equipes, Batalha de Balões sem equipes e VS mundial do Nextendo com um jogador local, entre 16:9 e 32:9, também com geração de quadros. Menus, câmeras sem suporte e outras proporções usam 16:9. A forma da tinta ainda não foi validada. Salve para usar no próximo início.'
       : explanations[focusKey] || 'Associe o comando do jogo ao botão físico ou à tecla desejada. O mapeamento só é aplicado depois de salvar.');
     text('config-preview-kind', themePreview ? 'Captura do jogo' : 'Prévia ilustrativa');
     byId('config-illustration-note').hidden = themePreview;

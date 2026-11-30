@@ -1,4 +1,4 @@
-// Driving cameras share a single local viewport in Time Trial, Grand Prix and no-team VS.
+// Driving cameras use one local viewport in the supported race and battle modes.
 // The verified guest hook runs under the render-manager mutex.
 #include "rt.h"
 #include "settings.h"
@@ -174,13 +174,15 @@ static bool solo_camera(const uint8_t *root, const uint8_t *context, const uint8
     uint8_t *system = object(context, 0x190, 0x800);
     uint8_t *view = system ? object(system, 0x7f8, 0xe0) : NULL;
     uint32_t kind = rules ? u32(rules, 8) : UINT32_MAX;
-    if (!rules || (kind != 0 && kind != 1 && kind != 2) || (kind == 1 && rules[0x27]) ||
+    // Balloon Battle uses rules kind 3 and submode 1. Other Battle rules have different HUDs.
+    bool balloons = kind == 3 && u32(rules, 0xc) == 1 && !rules[0x27];
+    if (!rules || (kind != 0 && kind != 1 && kind != 2 && !balloons) || (kind == 1 && rules[0x27] > 1) ||
         u32(rules, 0x188) != 1 || !view ||
         u32(view, 0xcc) != 0 || u32(view, 0xb0) != 0 ||
         u32(view, 0x40) != 1) return false;
     // Worldwide VS assigns a race-grid slot independently of the local viewport number.
     uint32_t slot = u32(view, 0x4c);
-    if (slot >= 12 || (slot && (kind != 1 || u32(view, 0x48) != slot ||
+    if (slot >= 12 || (slot && (kind != 1 || rules[0x27] || u32(view, 0x48) != slot ||
         u32(rules, 0x180) > 12 || slot >= u32(rules, 0x180)))) return false;
     for (unsigned i = 1; i < 4; i++)
         if (u32(view, 0xb0 + 4*i) != UINT32_MAX || u32(view, 0x40 + 0x18*i)) return false;
@@ -197,7 +199,7 @@ static bool solo_camera(const uint8_t *root, const uint8_t *context, const uint8
     uint64_t selected = u64(selection, 0);
     uint8_t *external = mk8_ultrawide_memory(selected, 0xc, false);
     if (external && u64(external, 0) == MAIN_BASE + 0x12c7778 && u32(external, 8) == 0) {
-        if (!check_aspect || slot != 0) return false;
+        if (!check_aspect || slot != 0 || balloons || (kind == 1 && rules[0x27])) return false;
         // This owner serves other sequences; only GP/VS flyovers and GP/VS/TT close-ups are verified.
         uint8_t *race = object(scene, 0x1b0, 0x230);
         uint8_t *registry = race ? object(race, 0x228, 0x48) : NULL;

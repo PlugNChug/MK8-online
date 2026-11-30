@@ -286,6 +286,15 @@ static unsigned collect(uint64_t address, SavedPane saved[8], uint64_t *root_add
         float anchor = finish ? 0.f : i >= 2 ? (solo ? 1.f : 0.f) : (solo ? -1.f : 1.f);
         saved[collected++] = (SavedPane){pane, f32(pane, 0x30), f32(pane, 0x48), anchor, false, {0}};
     }
+    if (!solo && !finish) {
+        // Balloon Battle draws its countdown in a separate pane at the upper right.
+        uint8_t *timer = child(pause, "L_BtTimer_Ml");
+        if (pane_shown(timer)) {
+            if (u64(timer, 0) != MAIN_BASE + 0x12bf1a8 || !transform(timer, false, 0) ||
+                !mk8_ultrawide_memory((uint64_t)(uintptr_t)timer, 0xd0, true)) return 0;
+            saved[collected++] = (SavedPane){timer, f32(timer, 0x30), f32(timer, 0x48), 1.f, false, {0}};
+        }
+    }
     if (solo) {
         for (unsigned alarm = 0; alarm < 2; alarm++) {
             const char *names[] = {alarm ? "L_Alarm_01" : "L_Alarm_00", "N_All_00",

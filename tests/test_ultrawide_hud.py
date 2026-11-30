@@ -63,7 +63,7 @@ enum { UI=0, MANAGER=0x100, TABLE=0xe00, SOLO=0x1400, COMMON=0x5000,
        LAYOUT=0x200, ROOTP=0x400, PAUSE=0x600, FIRST=0x800, SECOND=0xa00,
        FADE=0xc00, WORLD=0xe00, RANK=0x1000, RANK_CHILD=0x1200,
        GO=0x1000, COUNT=0x1200, COUNT1=0x1400, GO_PICTURE=0x1600,
-       RACE_NUM=0x1800, RACE_ALL=0x1a00, RACE_BASE=0x1c00,
+       RACE_NUM=0x1800, RACE_ALL=0x1a00, RACE_BASE=0x1c00, BATTLE_TIMER=0x1e00,
        ALARM0=0x1800, ALARM_ALL0=0x1900, ALARM_SCOPE0=0x1a00, ALARM_INNER0=0x1b00,
        ALARM1=0x1c00, ALARM_ALL1=0x1d00, ALARM_SCOPE1=0x1e00, ALARM_INNER1=0x1f00,
        ALARM_PIC0=0x2000, ALARM_PIC1=0x2300,
@@ -183,6 +183,9 @@ static void page(unsigned p, bool solo) {
         children(p+GO,nested,1); children(p+COUNT,pictures,2);
         pane(p+RACE_NUM,"L_RaceNum_00",0x12bf1a8); wf(p+RACE_NUM+0x34,-250);
         wf(p+RACE_NUM+0x50,1000); wf(p+RACE_NUM+0x54,156);
+        pane(p+BATTLE_TIMER,"L_BtTimer_Ml",0x12bf1a8);
+        wf(p+BATTLE_TIMER+0x30,487); wf(p+BATTLE_TIMER+0x34,295);
+        arena[p+BATTLE_TIMER+0x58]&=~1;
         pane(p+RACE_ALL,"N_All_00",0x12abd70);
         pane(p+RACE_BASE,"W_Base_00",0);
         wf(p+RACE_BASE+0x50,995); wf(p+RACE_BASE+0x54,76);
@@ -190,8 +193,8 @@ static void page(unsigned p, bool solo) {
         children(p+RACE_NUM,banner,1); children(p+RACE_ALL,base,1);
     }
     unsigned a[]={p+PAUSE,p+FADE},b[]={p+FIRST,p+SECOND,p+WORLD,p+RANK,
-                                    p+(solo ? ALARM0 : RACE_NUM),p+ALARM1};
-    children(p+ROOTP,a,2); children(p+PAUSE,b,solo ? 6 : 5);
+                                    p+(solo ? ALARM0 : RACE_NUM),p+(solo ? ALARM1 : BATTLE_TIMER)};
+    children(p+ROOTP,a,2); children(p+PAUSE,b,6);
 }
 static void setup(void) {
     memset(arena,0,sizeof arena); singleton_slot=addr(UI); w64(UI+0x10,addr(MANAGER));
@@ -481,7 +484,7 @@ void rt_dispatch(Cpu *c) {
             bool label=solo && (p==first-FIRST+RIVAL_INNER0 || p==first-FIRST+RIVAL_INNER1);
             bool rank=solo && p==first-FIRST+RANK;
             bool left=solo && !rank && !warning && !label;
-            bool centered=finish || warning || label || (first==COMMON+FIRST && i>=2);
+            bool centered=finish || warning || label || (first==COMMON+FIRST && i>=2 && p!=COMMON+BATTLE_TIMER);
             double screen_x=(640.f+rf(p+0x30))*stretch;
             double expected_x=(centered ? 360.0*aspect : left ? 640.0 : 720.0*aspect-640.0)+x;
             assert(fabs(screen_x-expected_x)<.001f);
@@ -557,6 +560,9 @@ static void run(unsigned p, bool apply) {
     Cpu c=input; compensate=apply; first=p+FIRST; second=p+SECOND; third=p+RANK; fourth=p+RACE_NUM;
     fifth=sixth=seventh=0; calls=0;
     compensated=apply ? (p==FINISH ? 1 : 4) : 0;
+    if (p==COMMON && apply && (arena[p+BATTLE_TIMER+0x58]&1)) {
+        fifth=p+BATTLE_TIMER; compensated++;
+    }
     if (p!=FINISH && p!=COMMON) {
         fourth=p+ALARM_INNER1;
         if (arena[p+RANK+0x58]&1) {
@@ -1065,6 +1071,9 @@ int main(int argc, char **argv) {
         return 0;
     }
     if (!strcmp(argv[1],"racenum")) {
+        arena[COMMON+BATTLE_TIMER+0x58]|=1; run(COMMON,true);
+        w64(COMMON+BATTLE_TIMER,0); assert(!mk8_ultrawide_hud_ready(false));
+        w64(COMMON+BATTLE_TIMER,MAIN_BASE+0x12bf1a8); arena[COMMON+BATTLE_TIMER+0x58]&=~1;
         active=false; run(COMMON,false);
         assert(640.f+rf(COMMON+RACE_NUM+0x30)==640.f);
         assert(rf(COMMON+RACE_BASE+0x50)*rf(COMMON+RACE_NUM+0x48)==995.f);
