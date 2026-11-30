@@ -53,17 +53,17 @@ static bool active, compensate, change_count, intro_case;
 static double aspect=21.0/9.0;
 static unsigned aspect_reads;
 static uint64_t denied, unreadable;
-static bool fade_readonly;
+static bool fade_readonly, battle_score, centered_panel;
 static unsigned class_color_access;
 static float picture_colors[2][16];
-static unsigned calls, reads, first, second, third, fourth, fifth, sixth, seventh, compensated;
+static unsigned calls, reads, first, second, third, fourth, fifth, sixth, seventh, eighth, compensated;
 unsigned diagnostics;
 static Cpu input;
 enum { UI=0, MANAGER=0x100, TABLE=0xe00, SOLO=0x1400, COMMON=0x5000,
        LAYOUT=0x200, ROOTP=0x400, PAUSE=0x600, FIRST=0x800, SECOND=0xa00,
        FADE=0xc00, WORLD=0xe00, RANK=0x1000, RANK_CHILD=0x1200,
        GO=0x1000, COUNT=0x1200, COUNT1=0x1400, GO_PICTURE=0x1600,
-       RACE_NUM=0x1800, RACE_ALL=0x1a00, RACE_BASE=0x1c00, BATTLE_TIMER=0x1e00,
+       RACE_NUM=0x1800, RACE_ALL=0x1a00, RACE_BASE=0x1c00, BATTLE_TIMER=0x1e00, BATTLE_SCORES=0x2e00, BATTLE_POINTS=0x2f00, SHINE=0x3000, SHINE_ART=0x3100,
        ALARM0=0x1800, ALARM_ALL0=0x1900, ALARM_SCOPE0=0x1a00, ALARM_INNER0=0x1b00,
        ALARM1=0x1c00, ALARM_ALL1=0x1d00, ALARM_SCOPE1=0x1e00, ALARM_INNER1=0x1f00,
        ALARM_PIC0=0x2000, ALARM_PIC1=0x2300,
@@ -474,7 +474,7 @@ void rt_dispatch(Cpu *c) {
     const double stretch=aspect/(16.0/9.0);
     const float correction=aspect>16.0/9.0 ? (float)((16.0/9.0)/aspect) : 1;
     if (compensate) {
-        unsigned panes[]={first,second,third,fourth,fifth,sixth,seventh};
+        unsigned panes[]={first,second,third,fourth,fifth,sixth,seventh,eighth};
         for (unsigned i=0;i<compensated;i++) {
             unsigned p=panes[i]; float x,scale;
             memcpy(&x,before+p+0x30,4); memcpy(&scale,before+p+0x48,4);
@@ -484,10 +484,20 @@ void rt_dispatch(Cpu *c) {
             bool label=solo && (p==first-FIRST+RIVAL_INNER0 || p==first-FIRST+RIVAL_INNER1);
             bool rank=solo && p==first-FIRST+RANK;
             bool left=solo && !rank && !warning && !label;
-            bool centered=finish || warning || label || (first==COMMON+FIRST && i>=2 && p!=COMMON+BATTLE_TIMER);
+            bool centered=finish || warning || label || p==SOLO+SHINE_ART || (first==COMMON+FIRST && i>=2 && (p!=COMMON+BATTLE_TIMER || centered_panel));
             double screen_x=(640.f+rf(p+0x30))*stretch;
             double expected_x=(centered ? 360.0*aspect : left ? 640.0 : 720.0*aspect-640.0)+x;
             assert(fabs(screen_x-expected_x)<.001f);
+            if (p==SOLO+SHINE_ART) {
+                assert(rf(SOLO+SHINE+0x30)==338.f && rf(SOLO+SHINE+0x34)==177.f);
+                assert(fabs(32.f*rf(p+0x48)*stretch-32.f)<.001f);
+            }
+            if (p==SOLO+BATTLE_SCORES) {
+                // The balloon, count and backdrop share this left-anchored parent.
+                float pixels=rf(p+0x48)*stretch;
+                assert(fabs(screen_x + rf(SOLO+BATTLE_POINTS+0x30)*pixels - 105.f)<.001f);
+                assert(fabs(rf(SOLO+BATTLE_POINTS+0x50)*pixels - 120.f)<.001f);
+            }
             if (p==COMMON+GO) {
                 assert(fabs(126.f*rf(p+0x48)*stretch-126.f)<.001f);
                 assert(fabs(screen_x-360.0*aspect)<.001f);
@@ -550,7 +560,7 @@ void rt_dispatch(Cpu *c) {
     }
     assert(!memcmp(arena,expected,sizeof arena));  // includes fades, projected parent transforms and nested animation
     if (compensate) {
-        unsigned panes[]={first,second,third,fourth,fifth,sixth,seventh};
+        unsigned panes[]={first,second,third,fourth,fifth,sixth,seventh,eighth};
         for (unsigned i=0;i<compensated;i++) arena[panes[i]+0x58]&=~0x10;
     }
     c->x[5]=0x12345678; c->pc=0xabcdef;  // legitimate callee changes must survive the wrapper
@@ -558,7 +568,7 @@ void rt_dispatch(Cpu *c) {
 static void run(unsigned p, bool apply) {
     memset(&input,0xa5,sizeof input); input.pc=MAIN_BASE+0x592808; input.x[0]=addr(p+ROOTP);
     Cpu c=input; compensate=apply; first=p+FIRST; second=p+SECOND; third=p+RANK; fourth=p+RACE_NUM;
-    fifth=sixth=seventh=0; calls=0;
+    fifth=sixth=seventh=eighth=0; calls=0;
     compensated=apply ? (p==FINISH ? 1 : 4) : 0;
     if (p==COMMON && apply && (arena[p+BATTLE_TIMER+0x58]&1)) {
         fifth=p+BATTLE_TIMER; compensated++;
@@ -574,11 +584,14 @@ static void run(unsigned p, bool apply) {
             if (apply) compensated=6;
         }
     }
+    if (p==SOLO && apply && battle_score) {
+        assert(compensated==6); seventh=p+SHINE_ART; eighth=p+BATTLE_SCORES; compensated+=2;
+    }
     unsigned reads_before=aspect_reads;
     memcpy(before,arena,sizeof arena); mk8_ultrawide_hud(&c,addr(p+LAYOUT));
     assert(aspect_reads==reads_before+1);
     assert(calls==1); input.x[5]=0x12345678; input.pc=0xabcdef; assert(!memcmp(&c,&input,sizeof c));
-    unsigned panes[]={first,second,third,fourth,fifth,sixth,seventh};
+    unsigned panes[]={first,second,third,fourth,fifth,sixth,seventh,eighth};
     for (unsigned i=0;i<compensated;i++) before[panes[i]+0x58]|=0x10;
     assert(!memcmp(arena,before,sizeof arena));
 }
@@ -1070,6 +1083,34 @@ int main(int argc, char **argv) {
         run(COMMON,false); assert(diagnostics==1 && active && !mk8_ultrawide_hud_ready(false));
         return 0;
     }
+    if (!strcmp(argv[1],"battle")) {
+        unsigned roots[]={SOLO+PAUSE,SOLO+FADE,SOLO+BATTLE_SCORES}, points[]={SOLO+BATTLE_POINTS};
+        pane(SOLO+BATTLE_SCORES,"N_Pause_01",0x12abd70);
+        pane(SOLO+BATTLE_POINTS,"L_BtScore_00",0x12bf1a8);
+        wf(SOLO+BATTLE_POINTS+0x30,-535.f); wf(SOLO+BATTLE_POINTS+0x50,120.f);
+        children(SOLO+ROOTP,roots,3); children(SOLO+BATTLE_SCORES,points,1);
+        unsigned hud[]={SOLO+FIRST,SOLO+SECOND,SOLO+WORLD,SOLO+RANK,SOLO+ALARM0,SOLO+ALARM1,SOLO+SHINE};
+        unsigned art[]={SOLO+SHINE_ART};
+        pane(SOLO+SHINE,"L_ShinePosition_00",0x12bf1a8);
+        wf(SOLO+SHINE+0x30,338.f); wf(SOLO+SHINE+0x34,177.f);
+        pane(SOLO+SHINE_ART,"N_All_00",0x12abd70);
+        children(SOLO+PAUSE,hud,7); children(SOLO+SHINE,art,1);
+        battle_score=true;
+        const char *names[]={"L_BtTimer_Ml","N_BtInfoView_01","N_BtInfoView_00","L_BtStartRule_00",
+                             "L_BtKeidoroWantedPos00","L_BtTeamScore_00","L_ShineScore_00"};
+        for (unsigned i=0;i<7;i++) {
+            unsigned panel=COMMON+BATTLE_TIMER;
+            strcpy((char *)arena+panel+0xb8,names[i]); arena[panel+0x58]|=1;
+            w64(panel,MAIN_BASE+((i==1 || i==2 || i==4) ? 0x12abd70 : 0x12bf1a8));
+            centered_panel=i>=1 && i<=3;
+            for (unsigned ratio=0;ratio<2;ratio++) {
+                aspect=(ratio ? 32. : 21.)/9.;
+                assert(mk8_ultrawide_hud_ready(false)); run(SOLO,true); run(COMMON,true);
+            }
+        }
+        denied=addr(SOLO+BATTLE_SCORES); assert(!mk8_ultrawide_hud_ready(false));
+        return 0;
+    }
     if (!strcmp(argv[1],"racenum")) {
         arena[COMMON+BATTLE_TIMER+0x58]|=1; run(COMMON,true);
         w64(COMMON+BATTLE_TIMER,0); assert(!mk8_ultrawide_hud_ready(false));
@@ -1331,7 +1372,7 @@ class UltrawideHudTests(unittest.TestCase):
             cases = ('handoff', 'fade', 'fade-guards', 'normal', 'ratios', 'guards', 'late', 'retired', 'manager', 'inactive', 'metadata',
                          'rank', 'rank-missing', 'rank-readonly', 'rank-rotation',
                          'countdown', 'countdown-missing', 'countdown-readonly', 'countdown-rotation',
-                         'racenum', 'racenum-missing', 'racenum-readonly', 'racenum-rotation',
+                         'battle', 'racenum', 'racenum-missing', 'racenum-readonly', 'racenum-rotation',
                          'finish', 'finish-guards', 'finish-parent', 'finish-missing', 'finish-readonly',
                          'finish-rotation', 'finish-retired', 'finish-manager', 'finish-inactive',
                           'warnings', 'warning-guards', 'labels', 'label-guards',

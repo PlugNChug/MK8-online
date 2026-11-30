@@ -739,3 +739,9 @@ Patch focado sobre fix-chore `15d1106`: resolve reports pendentes dos dois opera
 ### VS em equipes e Batalha de Balões com um piloto local
 
 No MK8 Deluxe 4.0.1 para Windows, o VS local em equipes e a Batalha de Balões sem equipes mantinham a projeção em 16:9 durante a pilotagem em uma janela 21:9. Agora as vistas frontal e traseira usam 21:9 ao assumir a câmera de pilotagem. O cronômetro da batalha permanece no canto superior direito. Na mesma arena, o kart ficou visivelmente mais distante em 150% do que em 100%. A pausa volta a 16:9 e a pilotagem retoma 21:9. Renegade Roundup manteve o enquadramento original. Tela dividida, outras regras de batalha e VS online em equipes ficam fora desta mudança.
+
+### Proporção da interface de batalha
+
+No MK8 Deluxe 4.0.1 com um piloto local, os contadores de pontos e moedas formam um grupo próprio no canto inferior esquerdo. O cronômetro, a pontuação das equipes, a lista de procurados e as mensagens da rodada pertencem à página comum de batalha. Durante a pilotagem em ultrawide, esses grupos mantêm as proporções originais em pixels e as posições relativas à esquerda, à direita ou ao centro. O indicador do sol em Shine Thief conserva a posição projetada e o desenho mantém sua proporção.
+
+As capturas no Windows em Battle Stadium cobriram Balloon Battle, Renegade Roundup, Bob-omb Blast, Coin Runners e Shine Thief com uma área de jogo de 720 pixels de altura. O centro claro do ícone de balão media 18 × 26 pixels em 16:9 e 24 × 26 em 21:9 antes da correção. Após a correção, mediu 19 × 26 em 21:9 e 18 × 26 em 32:9, com a mesma margem esquerda da referência. Os testes de câmera e interface também cobrem o enquadramento original em tela dividida e regras desconhecidas, além da restauração das transformações do jogo após cada desenho.

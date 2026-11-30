@@ -616,3 +616,9 @@ Patch focused on fix-chore `15d1106`: resolves pending reports of the two operan
 ### Single-driver Team VS and Balloon Battle
 
 MK8 Deluxe 4.0.1 on Windows kept the 16:9 projection when driving in local Team VS and teamless Balloon Battle with a 21:9 window. Both now use 21:9 for forward and rear view once the driving camera takes over. Balloon Battle also anchors its timer at the top right. In the same arena the kart was visibly farther away at 150% than at 100%. Pausing restores 16:9 and resuming restores 21:9. Renegade Roundup kept its original framing. Split-screen, other battle rules and online Team VS remain outside this change.
+
+### Battle HUD proportions
+
+The single-driver HUD in MK8 Deluxe 4.0.1 places its points and coin counters in a separate lower-left group. Its timer, team scores, wanted list and round messages belong to the shared battle page. During ultrawide driving these groups now keep their original pixel proportions and left, right or center anchors. The Shine Thief indicator keeps its projected position while its artwork stays proportional.
+
+Windows captures in Battle Stadium covered Balloon Battle, Renegade Roundup, Bob-omb Blast, Coin Runners and Shine Thief with a 720-pixel-high viewport. In Balloon Battle the light center of the balloon was 18 × 26 pixels at 16:9 and 24 × 26 before the correction at 21:9. It measured 19 × 26 at 21:9 and 18 × 26 at 32:9 after the correction, at the same left margin as the reference. Camera and HUD tests also cover split-screen fallback, unknown rule IDs and restoring guest transforms after each draw.

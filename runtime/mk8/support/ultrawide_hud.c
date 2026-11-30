@@ -233,7 +233,16 @@ static bool collect_fade(const uint8_t *root) {
     return true;
 }
 
-static unsigned collect(uint64_t address, SavedPane saved[8], uint64_t *root_address, bool *fade) {
+// Screen-space battle panels share their parent's transform with the animated art and digits.
+static const struct { const char *name; uint32_t vtable; int anchor; } battle_panels[] = {
+    {"L_BtTimer_Ml", 0x12bf1a8, 1}, {"N_BtInfoView_01", 0x12abd70, 0},
+    {"N_BtInfoView_00", 0x12abd70, 0}, {"L_BtStartRule_00", 0x12bf1a8, 0},
+    {"L_BtKeidoroWantedPos00", 0x12abd70, 1}, {"L_BtTeamScore_00", 0x12bf1a8, 1},
+    {"L_ShineScore_00", 0x12bf1a8, 1},
+};
+enum { HUD_CAPACITY = 4 + sizeof battle_panels / sizeof *battle_panels };
+
+static unsigned collect(uint64_t address, SavedPane saved[HUD_CAPACITY], uint64_t *root_address, bool *fade) {
     *fade = false;
     uint8_t *layout = mk8_ultrawide_memory(address, 0x90, false);
     if (!layout || u64(layout, 0) != MAIN_BASE + 0x12d5ee0 || u64(layout, 0x88)) return 0;
@@ -287,12 +296,12 @@ static unsigned collect(uint64_t address, SavedPane saved[8], uint64_t *root_add
         saved[collected++] = (SavedPane){pane, f32(pane, 0x30), f32(pane, 0x48), anchor, false, {0}};
     }
     if (!solo && !finish) {
-        // Balloon Battle draws its countdown in a separate pane at the upper right.
-        uint8_t *timer = child(pause, "L_BtTimer_Ml");
-        if (pane_shown(timer)) {
-            if (u64(timer, 0) != MAIN_BASE + 0x12bf1a8 || !transform(timer, false, 0) ||
-                !mk8_ultrawide_memory((uint64_t)(uintptr_t)timer, 0xd0, true)) return 0;
-            saved[collected++] = (SavedPane){timer, f32(timer, 0x30), f32(timer, 0x48), 1.f, false, {0}};
+        for (unsigned i = 0; i < sizeof battle_panels / sizeof *battle_panels; i++) {
+            uint8_t *pane = child(pause, battle_panels[i].name);
+            if (!pane_shown(pane)) continue;
+            if (u64(pane, 0) != MAIN_BASE + battle_panels[i].vtable || !transform(pane, false, 0) ||
+                !mk8_ultrawide_memory((uint64_t)(uintptr_t)pane, 0xd0, true)) return 0;
+            saved[collected++] = (SavedPane){pane, f32(pane, 0x30), f32(pane, 0x48), battle_panels[i].anchor, false, {0}};
         }
     }
     if (solo) {
@@ -337,6 +346,21 @@ static unsigned collect(uint64_t address, SavedPane saved[8], uint64_t *root_add
             // Preserve the parent's unclamped world projection and distance scale; shrink only its artwork.
             saved[collected++] = (SavedPane){pane, f32(pane, 0x30), f32(pane, 0x48), 0.f, false, {0}};
         }
+        uint8_t *shine = child(pause, "L_ShinePosition_00");
+        if (pane_shown(shine)) {
+            // The parent follows the Shine in world space. Correct only its artwork.
+            uint8_t *art = child(shine, "N_All_00");
+            if (u64(shine, 0) != MAIN_BASE + 0x12bf1a8 || !art || u64(art, 0) != MAIN_BASE + 0x12abd70 ||
+                !transform(art, true, 0) || !mk8_ultrawide_memory((uint64_t)(uintptr_t)art, 0xd0, true)) return 0;
+            saved[collected++] = (SavedPane){art, 0.f, 1.f, 0.f, false, {0}};
+        }
+        uint8_t *scores = child(root, "N_Pause_01");
+        if (pane_shown(scores)) {
+            // The single-driver layout groups the point, coin and Renegade counters at the left.
+            if (u64(scores, 0) != MAIN_BASE + 0x12abd70 || !transform(scores, true, 0) ||
+                !mk8_ultrawide_memory((uint64_t)(uintptr_t)scores, 0xd0, true)) return 0;
+            saved[collected++] = (SavedPane){scores, 0.f, 1.f, -1.f, false, {0}};
+        }
     }
     *root_address = (uint64_t)(uintptr_t)root;
     return collected;
@@ -364,7 +388,7 @@ static bool hud_ready(bool intro, bool require_fade) {
             u32(page, 0xe8) != ids[kind] || u64(registered, 8*ids[kind]) != page_address) return false;
         seen |= 1u << kind;
         if (kind < 3 || kind >= 6) {
-            SavedPane saved[8];
+            SavedPane saved[HUD_CAPACITY];
             uint64_t root;
             bool fade;
             if (!collect(u64(page, 0x28), saved, &root, &fade) && !fade) return false;
@@ -380,7 +404,7 @@ bool mk8_ultrawide_hud_ready(bool intro) { return hud_ready(intro, false); }
 bool mk8_ultrawide_hud_handoff_ready(void) { return hud_ready(false, true); }
 
 void mk8_ultrawide_hud(Cpu *c, uint64_t layout) {
-    SavedPane saved[8];
+    SavedPane saved[HUD_CAPACITY];
     uint64_t root;
     double aspect = mk8_ultrawide_aspect();
     bool active = aspect > 16.0/9.0;
