@@ -48,5 +48,9 @@ jobs:
           curl -fsSL --retry 3 "https://github.com/Vnnc1/MK8-online/releases/download/v0.6.3/$name" -o "$appdir/$name"
           echo "b05865c21927700df0bc153dc1652d032203240de30ddb1c4cbbc6ff743d3059  $appdir/$name" | sha256sum -c -
           chmod +x "$appdir/$name"
-          touch "$HOME/.Xauthority-test"
-          xvfb-run -a -f "$HOME/.Xauthority-test" -s "-screen 0 1280x720x24" python3 -u tests/qa_appimage_232.py "$appdir/$name"
+          touch "$HOME/.Xauthority"
+          chmod 600 "$HOME/.Xauthority"
+          xvfb-run -a -f "$HOME/.Xauthority" -s "-nolisten tcp -screen 0 1280x720x24" sh -ec '
+            xauth nlist "$DISPLAY" | sed "s/^..../ffff/" | xauth nmerge -
+            python3 -u tests/qa_appimage_232.py "$1"
+          ' sh "$appdir/$name"
