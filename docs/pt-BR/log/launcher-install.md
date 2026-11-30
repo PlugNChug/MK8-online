@@ -2,6 +2,14 @@
 
 [Índice](README.md) · [English](../../en/log/launcher-install.md)
 
+## Um único RomFS para jogar após uma nova importação de pacotes (#209)
+
+A preparação valida o jogo base e a atualização 4.0.1 em uma pasta temporária e publica a importação com a estrutura `extracted/exefs` e `extracted/romfs` que o runtime abre. O manifesto da instalação aponta para essa importação. Importações antigas e pastas selecionadas manualmente mantêm os caminhos de preparação anteriores.
+
+Em NTFS no Windows, a instalação portátil preparada pelo launcher continha 6.597 arquivos em uma única pasta de RomFS. Antes da primeira corrida, o launcher, as ferramentas, os caches e o jogo preparado ocupavam 12,83 GiB. A soma dos tamanhos dos arquivos por caminho foi 12,93 GiB. Na mesma máquina, a estrutura anterior ocupou 12,87 GiB em disco e somou 24,28 GiB por caminho. As duas medições excluíram os pacotes de origem externos e o DLC e reutilizaram o cache verificado de objetos do jogo.
+
+A opção Jogar do launcher portátil no Windows iniciou um Grand Prix de três voltas no Mario Kart Stadium usando a nova importação. Mario terminou em terceiro lugar. A classificação apareceu e o jogo atualizou o save. O mesmo launcher abriu uma instalação anterior pelo caminho original em `game-data` e chegou à seleção do kart sem nova preparação.
+
 ## Download das ferramentas no Windows em 46% (#194)
 
 Um timeout simulado no servidor principal do Zig interrompeu a preparação na 0.6.3. Com o mesmo timeout, a etapa baixou o arquivo de um espelho comunitário listado pelo Zig, verificou o SHA-256 fixado e instalou o compilador, que informou a versão 0.17.0. Uma instalação local verificada continua disponível offline.

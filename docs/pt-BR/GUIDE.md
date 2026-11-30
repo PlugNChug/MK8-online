@@ -59,6 +59,12 @@ A etapa **Ferramentas** prepara o Python privado diretamente, sem PowerShell nem
 
 **Mover uma cópia portátil:** abra a nova versão uma vez, feche o jogo e o launcher e copie ou mova a **pasta inteira**, incluindo `portable/`. Na próxima abertura, os caminhos internos e o ambiente Python são ajustados automaticamente; os metadados anteriores ficam em `portable/.relocation-backups/`. Saves e arquivos binários do jogo não são reescritos. Arquivos selecionados fora da pasta portátil continuam externos.
 
+**Espaço em disco no Windows.** Na `fix-chore`, uma nova importação do jogo base e da atualização 4.0.1 guarda os recursos usados pelo jogo em uma única pasta. No modo portátil com a pasta de dados padrão, ela fica em `portable/data/imports/mk8-4.0.1/extracted/romfs`. Uma instalação em NTFS ocupou **12,83 GiB em disco** após a preparação. A soma dos tamanhos dos arquivos por caminho foi **12,93 GiB**. A medição inclui o launcher, as ferramentas e os caches de compilação. Os pacotes de origem estavam em outra pasta e não havia DLC instalada. Reserve os 28 GiB livres indicados acima para a extração e a preparação.
+
+**Instalações existentes.** Você pode continuar jogando sem reimportar. Instalações antigas podem mostrar um RomFS em `imports` e outro em `game-data`. Na medição anterior, os dois caminhos compartilhavam 11,31 GiB de recursos do jogo por meio de links físicos do NTFS. Mantenha as duas pastas. Ao copiar uma instalação antiga para outra unidade, use uma ferramenta que preserve os links físicos para evitar a duplicação dos arquivos.
+
+Após uma atualização, conclua a etapa **Instalar → Ferramentas**. O launcher verifica as ferramentas ativas e remove as versões antigas que reconhece. Mantenha as ferramentas ativas para reparos e recompilações.
+
 **Desinstalar:** abra **Uninstall.exe** ao lado de **Launcher.exe**. Por padrão, saves, Miis, configurações e o jogo preparado são mantidos; escolha a mesma pasta de dados ao reinstalar para reutilizá-los. A remoção completa mostra a pasta de dados e pede confirmação.
 
 ## Mii

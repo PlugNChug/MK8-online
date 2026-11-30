@@ -10,7 +10,8 @@ import tempfile
 import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
-GAME_MENU = Path(os.environ.get('MK8_TEST_DATA', ROOT/'local'))/'imports/mk8-4.0.1/romfs/UI/cmn/menu.sarc'
+IMPORTED = Path(os.environ.get('MK8_TEST_DATA', ROOT/'local'))/'imports/mk8-4.0.1'
+GAME_MENU = (IMPORTED/'extracted' if (IMPORTED/'extracted').is_dir() else IMPORTED)/'romfs/UI/cmn/menu.sarc'
 sys.path.insert(0, str(ROOT/'toolchain'))
 import ctgp_pack as P
 import import_ctgp

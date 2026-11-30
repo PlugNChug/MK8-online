@@ -234,9 +234,11 @@ def prepare(config, local, validate_game_identity):
     base, patch, keys = (Path(config.get(name) or ".").resolve()
                          for name in ("base_package", "update_package", "prod_keys"))
     packages = all(p.is_file() for p in (base, patch, keys)) and base != patch
+    # New imports already have the layout the runtime opens. Retain older imports in place.
+    layout = Path("extracted") if not target.is_dir() or (target / "extracted").is_dir() else Path()
     if target.is_dir():
         try:
-            paths = validate(target, validate_game_identity)
+            paths = validate(target / layout, validate_game_identity)
             print("Importação: reaproveitando arquivos extraídos.", flush=True)
             return {**config, **paths}
         except (ValueError, FileNotFoundError) as error:
@@ -269,8 +271,9 @@ def prepare(config, local, validate_game_identity):
     local.joinpath("imports").mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix="mk8-stage-", dir=local / "imports") as temp, ExitStack() as stack:
         scratch = Path(temp)
-        output = scratch / "output"
-        output.mkdir()
+        staged = scratch / "output"
+        output = staged / layout
+        output.mkdir(parents=True)
         a, b = (stack.enter_context(path.open("rb")) for path in (base, patch))
         base_index, patch_index = entries(a, base.stat().st_size), entries(b, patch.stat().st_size)
         base_digest = base_content(base_index)
@@ -291,6 +294,6 @@ def prepare(config, local, validate_game_identity):
         # The RomFS is written by several threads (each with its own reader and the same integrity check).
         extract(*files, keys, title_keys, scratch, output, tool, io_workers(local))
         validate(output, validate_game_identity)
-        output.rename(target)
+        staged.rename(target)
     print("Importação 4.0.1 verificada.", flush=True)
-    return {**config, **validate(target, validate_game_identity)}
+    return {**config, **validate(target / layout, validate_game_identity)}

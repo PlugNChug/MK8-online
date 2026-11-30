@@ -59,6 +59,12 @@ The **Tools** step prepares private Python directly, without PowerShell or .NET 
 
 **Moving a portable copy:** open the new version once, close the game and launcher, then copy or move the **whole folder**, including `portable/`. On the next start, internal paths and the Python environment are rebased automatically; the original metadata is kept in `portable/.relocation-backups/`. Saves and binary game assets are not rewritten. Files selected outside the portable folder stay external dependencies.
 
+**Disk usage on Windows.** On `fix-chore`, a fresh import of the base game and 4.0.1 update stores the playable assets once, in `portable/data/imports/mk8-4.0.1/extracted/romfs` when using the default portable data folder. One NTFS installation used **12.83 GiB on disk** after preparation. Adding the file sizes by path gave **12.93 GiB**. This includes the launcher, tools and build caches, with the source packages stored elsewhere and no DLC installed. Allow the 28 GiB of free space listed above for extraction and preparation.
+
+**Existing installations.** You can keep playing without reimporting. Older installs can show a RomFS under both `imports` and `game-data`. In our previous measurement, those paths shared 11.31 GiB of game assets through NTFS hard links. Keep both folders. When copying an older install to another drive, use a tool that preserves hard links to avoid duplicating the assets.
+
+After an update, completing **Install → Tools** removes recognized obsolete tool versions once the active tools pass verification. Keep the active tools for repairs and rebuilds.
+
 **Uninstalling:** run **Uninstall.exe** next to **Launcher.exe**. By default it keeps saves, Miis, settings and the prepared game; select the same data folder when reinstalling to use them again. Full removal shows the data location and asks for confirmation.
 
 ## Mii
