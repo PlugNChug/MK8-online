@@ -1,11 +1,44 @@
-name: Check released AppImage solo launch
+name: Check Steam shortcut identity on Linux
 on:
   push:
     branches: [codex/qa-appimage-direct-232]
 permissions:
   contents: read
 jobs:
+  package:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+      - name: Install Linux build dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicator3-dev librsvg2-dev libarchive-tools squashfs-tools
+      - name: Package the candidate and checksum
+        run: python3 scripts/release-linux.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: steam-shortcut-232-appimage
+          path: target/dist/*.AppImage*
+          if-no-files-found: error
+  rust:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicator3-dev librsvg2-dev
+          cargo fmt --all -- --check
+          cargo clippy --workspace --all-targets --locked -- -D warnings
+          cargo test --locked -p mk8-online -p mk8-session
   windows-visible:
+    needs: package
     runs-on: ubuntu-24.04
     timeout-minutes: 18
     strategy:
@@ -15,6 +48,7 @@ jobs:
     env:
       DBX_CONTAINER_MANAGER: docker
       QA_CONTEXT: ${{ matrix.context }}
+      QA_FIXED: "1"
     steps:
       - uses: actions/checkout@v4
         with:
@@ -40,13 +74,17 @@ jobs:
           sudo apt-get install -y --no-install-recommends libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxi-dev libxfixes-dev libxss-dev libxtst-dev libasound2-dev libgl1-mesa-dev libegl-dev libdrm-dev libgbm-dev libxkbcommon-dev libwayland-dev libdecor-0-dev
           export MK8_NATIVE_TOOLS="$HOME/.local/share/MK8-online/native-tools"
           python3 scripts/setup-linux-sdk.py > "$RUNNER_TEMP/sdl-build.log" 2>&1 || { tail -60 "$RUNNER_TEMP/sdl-build.log"; exit 1; }
-      - name: Test the v0.6.3 release in an isolated display
+      - uses: actions/download-artifact@v4
+        with:
+          name: steam-shortcut-232-appimage
+          path: candidate
+      - name: Test the candidate AppImage in an isolated display
         run: |
           appdir="$HOME/recomps/MK8Online"
           mkdir -p "$appdir"
-          name=MK8-online-0.6.3-linux-x86_64.AppImage
-          curl -fsSL --retry 3 "https://github.com/Vnnc1/MK8-online/releases/download/v0.6.3/$name" -o "$appdir/$name"
-          echo "b05865c21927700df0bc153dc1652d032203240de30ddb1c4cbbc6ff743d3059  $appdir/$name" | sha256sum -c -
+          cp candidate/*.AppImage* "$appdir/"
+          (cd "$appdir" && sha256sum -c *.sha256)
+          name=$(basename candidate/*.AppImage)
           chmod +x "$appdir/$name"
           touch "$HOME/.Xauthority"
           chmod 600 "$HOME/.Xauthority"

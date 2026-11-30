@@ -104,9 +104,9 @@ pub(crate) fn fatal(message: &str) {
 }
 
 fn main() {
-    game_session::record_steam_launch();
     #[cfg(target_os = "linux")]
     unsafe {
+        game_session::record_steam_launch();
         // Steam reads its application ID from the process environment.
         mk8_session::steam::configure_process();
     }
