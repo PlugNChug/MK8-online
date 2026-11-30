@@ -124,6 +124,15 @@ for mode in ("direct", "ui", "tagged"):
             print("PASS: game window visible; launcher visible =", saw_launcher, flush=True)
             if direct:
                 assert process.wait(timeout=35) == 0
+            else:
+                # Solo intentionally outlives the UI. Let this fixture exit before
+                # sampling a different run with the same window title.
+                wait_for(lambda: not visible("MK8 QA game window"), process)
+                launcher_window = subprocess.check_output(
+                    ["xdotool", "search", "--onlyvisible", "--name", "^MK8-online$"], text=True
+                ).splitlines()[-1]
+                subprocess.run(["xdotool", "windowclose", launcher_window], check=True)
+                process.wait(timeout=20)
         finally:
             if process.poll() is None:
                 os.killpg(process.pid, signal.SIGTERM)
