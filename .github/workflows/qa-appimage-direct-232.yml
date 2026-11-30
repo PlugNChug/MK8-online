@@ -28,7 +28,11 @@ jobs:
             sudo apt-get install -y --no-install-recommends distrobox
             printf 'FROM ubuntu:24.04\nRUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends %s sudo curl x11-xserver-utils locales procps && rm -f /var/cache/apt/archives/*.deb\n' "$packages" > "$RUNNER_TEMP/Dockerfile"
             docker build -q -t mk8-test:24.04 - < "$RUNNER_TEMP/Dockerfile"
+            printf 'container_manager="docker"\n' > "$HOME/.distroboxrc"
+            mkdir -p /tmp/.X11-unix
             distrobox create --yes --name mk8-ubuntu --image mk8-test:24.04
+            docker container ls -a --format '{{.Names}} {{.Status}}'
+            docker inspect --format '{{.State.Status}}' mk8-ubuntu
             distrobox enter --name mk8-ubuntu -- true
           fi
       - name: Prepare SDL exactly as the Linux game tools do
@@ -44,4 +48,5 @@ jobs:
           curl -fsSL --retry 3 "https://github.com/Vnnc1/MK8-online/releases/download/v0.6.3/$name" -o "$appdir/$name"
           echo "b05865c21927700df0bc153dc1652d032203240de30ddb1c4cbbc6ff743d3059  $appdir/$name" | sha256sum -c -
           chmod +x "$appdir/$name"
-          xvfb-run -a -s "-screen 0 1280x720x24" python3 -u tests/qa_appimage_232.py "$appdir/$name"
+          touch "$HOME/.Xauthority-test"
+          xvfb-run -a -f "$HOME/.Xauthority-test" -s "-screen 0 1280x720x24" python3 -u tests/qa_appimage_232.py "$appdir/$name"
