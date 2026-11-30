@@ -944,6 +944,12 @@ impl App {
         let imported = self.local.join("imports/mk8-4.0.1");
         let mut paths = self.config.clone();
         if package_import && imported.is_dir() {
+            let extracted = imported.join("extracted");
+            let imported = if extracted.is_dir() {
+                &extracted
+            } else {
+                &imported
+            };
             paths.exefs = imported.join("exefs").to_string_lossy().into_owned();
             paths.romfs = imported.join("romfs").to_string_lossy().into_owned();
             paths.nacp = imported

@@ -42,6 +42,7 @@ int mk8_nextendo_probe(bool keep_session) {
             }
             puts(ok ? "OAuth and NEX token validated; gameplay not verified." : "OAuth accepted; NEX token unavailable.");
             if (ok) {
+                mk8_nextendo_load_country();
                 game_net_config_set("backend", "nextendo");
                 net_config_reload();
                 char jwt[4096];
