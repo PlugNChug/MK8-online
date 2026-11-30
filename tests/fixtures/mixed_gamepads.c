@@ -44,6 +44,8 @@ bool menu_is_open(void) { return false; }
 bool mk8_settings_page_active(void) { return false; }
 static bool shared_race;
 bool mk8_settings_shared_race(void) { return shared_race; }
+static bool solo_race;
+bool mk8_settings_solo_race(void) { return solo_race; }
 bool game_overlay_captured(void) { return false; }
 static bool scripted_input;
 bool padscript_active(void) { return scripted_input; }
@@ -1003,6 +1005,9 @@ int main(int argc, char **argv) {
     }
     if(!strcmp(argv[2],"title-hotplug")) {
         check_title_hotplug(); SDL_Quit(); return 0;
+    }
+    if(!strcmp(argv[2],"solo-replacement")) {
+        check_solo_replacement(); SDL_Quit(); return 0;
     }
     if(!strcmp(argv[2],"title-reconnect")) {
         check_title_reconnect(); SDL_Quit(); return 0;

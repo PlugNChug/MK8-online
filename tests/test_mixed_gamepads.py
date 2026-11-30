@@ -66,6 +66,7 @@ extern "C" void mk8_release_pause_button(SDL_JoystickID,unsigned);
                 ('forward', None, 'lan-worker-no-ui'),
                 ('forward', None, 'title-confirm'),
                 ('forward', None, 'title-hotplug'),
+                ('forward', None, 'solo-replacement'),
                 ('forward', None, 'steam-title'),
                 ('forward', None, 'all-reconnect'),
                 ('forward', None, 'all-reconnect-stock'),

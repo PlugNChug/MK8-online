@@ -627,6 +627,8 @@ static void check_shared_race(uint64_t manager) {
         ST32(rules+0x188,cases[i].normal_count); ST32(rules+0x19c,cases[i].alternate_count);
         mk8_settings_page_frame(manager);
         assert(mk8_settings_shared_race()==cases[i].shared);
+        assert(mk8_settings_solo_race()==(cases[i].scene_id==4 &&
+               (cases[i].kind==4 ? cases[i].alternate_count : cases[i].normal_count)==1));
         assert(race_input_players==(cases[i].shared ? (cases[i].kind==4 ? cases[i].alternate_count : cases[i].normal_count) : 0));
     }
     ST32(scene+0x184,3); mk8_settings_page_frame(manager);

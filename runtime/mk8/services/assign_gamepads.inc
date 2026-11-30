@@ -330,6 +330,13 @@ static void mk8_route_gamepad(SDL_JoystickID added) {
     } else if (candidates) {
         for (unsigned p=0; p<=EXTRA_PADS; ++p)
             if (candidates == (1u << p)) mk8_restore_seat(p);
+    } else if (mk8_settings_solo_race() && mk8_reserved_seats == 1 && !(mk8_live_seats() & ~1u) &&
+               (!mk8_explicit_slots || mk8_title_extra_seats) && mk8_title_keyboard_fallback &&
+               !mk8_seat_grips[0][1].attached) {
+        // USB and wireless can enumerate as unrelated devices. In a one-player race
+        // with only P1's controller missing, the new controller can take that seat.
+        SDL_JoystickID slots[1 + EXTRA_PADS][2] = {{added, 0}};
+        if (mk8_assign_layout(slots, -1, false)) mk8_title_extra_seats = true;
     } else if (mk8_title_extra_seats || (!mk8_explicit_slots && (mk8_reserved_seats & 1))) {
         open_extra(added);
     } else if (!mk8_explicit_slots) {
