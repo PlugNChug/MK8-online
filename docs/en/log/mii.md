@@ -2,6 +2,14 @@
 
 [Index](README.md) · [Português](../../pt-BR/log/mii.md)
 
+## Invisible Miis in Nextendo lobbies (#224)
+
+With the same Windows runtime, account and save, Worldwide VS showed course votes on an empty globe while game-model resources were disabled. After enabling the six verified MiiModel files and restarting, the player saw Miis on the globe and faces beside the names on the next race roster. The runtime log confirmed that the game opened system archive `0100000000000802`.
+
+On `fix-chore` at `4aff3ac8`, saving an existing Mii with WebGL disabled skipped model generation even with a valid parts library. The launcher now prepares the game models independently of the editor preview. The embedded browser test covered the numbered editor, and the real converter produced and enabled all six files.
+
+The older models showed a dark patch over one Mii's glasses. Regenerating from the same parts library changed only the glasses textures. The player confirmed that glasses looked correct in a second live lobby test.
+
 ## Transfer a saved Mii between builds (#143)
 
 The launcher exposes its existing 88-byte Switch CharInfo import and export in the Mii editor. A browser test using the compiled launcher checked the downloaded bytes, duplicate protection and selection of an imported profile with its original identity and appearance.

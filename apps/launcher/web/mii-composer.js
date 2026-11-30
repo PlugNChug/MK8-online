@@ -119,6 +119,7 @@ async function loadFFL(){
     status('Carregando peças do Mii…');
     // (read the whole AFL first: FFL would wait for its wasm before reading the body, keeping this response open)
     const bytes=new Uint8Array(await response.arrayBuffer());
+    libraryReady=true;
     ffl=await FFL.initWithResource(bytes,ModuleFFL({locateFile:n=>'/vendor/ffl/'+n}));
     ffl.module._FFLSetLinearGammaMode(1);
     const canvas=document.createElement('canvas');canvas.width=canvas.height=THUMB;
@@ -307,6 +308,7 @@ el('mii-save').onclick=async()=>{
       const bytes=data.slice();setName(bytes,name);
       await api('mii/data',Array.from(bytes));
       await load();status('Mii salvo. O jogo usa este Mii na próxima vez que abrir.');
+      await libraryDownload;
       await prepareForGame();
       window.dispatchEvent(new Event('miireadytoplay'));
     }
@@ -316,10 +318,14 @@ el('mii-name').oninput=()=>{if(!creating){dirty=true;status('Alterações não s
 for(const b of document.querySelectorAll('.mii-view [data-view]'))b.onclick=()=>stage&&frame(b.dataset.view);
 
 // ---- parts library (once) and the game's Mii resources ------------------------------------------------------
-let libraryAttempted=false,libraryDownloading=false,creatorReady=false;
-async function downloadLibrary(){
-  if(libraryDownloading||ffl)return;
-  libraryDownloading=true;el('mii-library').hidden=false;el('mii-library-download').disabled=true;
+let libraryAttempted=false,libraryDownload=null,libraryReady=false,creatorReady=false;
+function downloadLibrary(){
+  if(libraryReady)return;
+  if(!libraryDownload)libraryDownload=fetchLibrary().finally(()=>{libraryDownload=null;});
+  return libraryDownload;
+}
+async function fetchLibrary(){
+  el('mii-library').hidden=false;el('mii-library-download').disabled=true;
   i18n.text(el('mii-library-status'),'Baixando biblioteca do Internet Archive…');
   try{
     let job=await api('mii/composer/download',{});
@@ -328,13 +334,15 @@ async function downloadLibrary(){
       job=await api('mii/composer/download');
     }
     if(job.state!=='done')throw new Error(job.detail||'Não foi possível baixar a biblioteca Mii.');
-    if(!(await loadFFL()))throw new Error('Não foi possível carregar a biblioteca Mii.');
-    openTab(tab);scheduleStage();prepareForGame();
+    libraryReady=true;
+    el('mii-library-status').textContent='';
+    if(await loadFFL()){openTab(tab);scheduleStage();}
+    prepareForGame();
   }catch(e){i18n.text(el('mii-library-status'),e.message);}
-  finally{libraryDownloading=false;el('mii-library-download').disabled=false;}
+  finally{el('mii-library-download').disabled=false;}
 }
 async function autoLibrary(){
-  if(!creatorReady||el('miis').hidden||libraryAttempted||ffl)return;
+  if(!creatorReady||el('miis').hidden||libraryAttempted||libraryReady)return;
   libraryAttempted=true;
   await downloadLibrary();
 }
@@ -349,13 +357,15 @@ el('mii-library-browse').onclick=async()=>{
 el('mii-library-load').onclick=async()=>{
   try{
     await api('mii/composer/resource',{path:el('mii-library-path').value.trim()});
-    if(await loadFFL()){openTab(tab);scheduleStage();prepareForGame();}
+    libraryReady=true;
+    if(await loadFFL()){openTab(tab);scheduleStage();}
+    prepareForGame();
   }catch(e){status(e.message);}
 };
 // The game draws Miis with resources generated once from the same library (mii_resources). Done automatically.
 let preparing;
 function prepareForGame(){
-  if(!ffl||!active)return;
+  if(!libraryReady||!active)return;
   if(!preparing) preparing=prepareResources().finally(()=>{preparing=null;});
   return preparing;
 }
@@ -388,10 +398,9 @@ for(const [key,label] of TABS){
       console.warn('Mii preview could not start:',e);
       stage?.renderer.dispose();
       stage=null;
-      return;
     }
     const ready=await loadFFL();
-    loadBodies();
+    if(stage)loadBodies();
     if(ready){openTab(tab);scheduleStage();}
     creatorReady=true;autoLibrary();
   }catch(e){status(e.message);}
