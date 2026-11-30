@@ -617,6 +617,8 @@ impl App {
             local: self.local.clone(),
             install,
             network: net,
+            #[cfg(target_os = "linux")]
+            steam_shortcut: crate::game_session::steam_shortcut(),
             username: pilot,
             candidate,
             browser_language: self.browser_language.clone(),
