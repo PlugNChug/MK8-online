@@ -2,6 +2,14 @@
 
 [Index](README.md) · [Português](../../pt-BR/log/graphics.md)
 
+## Washed-out lobby and MKTV reflections (#211)
+
+On Windows at `4aff3ac8`, a live Nextendo vote showed white faces and suits after Wild Woods while the portraits on the vote cards retained their colors. In offline VS, racing N64 Rainbow Road then Wild Woods and returning directly to MKTV produced a white-gold halo around the Recent 1 board. Repeating the two races from the same save with reflection history disabled restored the dark board frame with bloom still on.
+
+The texture pool could substitute a previously rendered cube before the Vulkan renderer saw the current registration. The lobby and theater logs showed that substitution on a square 2D array. The lookup now keeps the registered array and its view when a cube sampler can read its layers as six faces per cube. The native regression reproduces the stale selection and checks that an incompatible 2D race target still uses the retained GPU reflection.
+
+With the fix and default reflection settings, the player repeated N64 Rainbow Road and Wild Woods in order. The Recent 1 frame stayed dark and the overhead lights remained visible. Median brightness on the same strip of its left edge was 255/255 on the baseline, 59/255 with history disabled and 48/255 with the fix. All three runs had bloom enabled. The fixed log had no recorded substitutions on the 128×128 array. The native fallback test passed, and 12 consecutive Mario Kart Stadium frames showed no strong alternating brightness. The final build has been verified in MKTV; a repeat of the live Nextendo vote on this build is still pending.
+
 ## DLSS at 1440p with dynamic resolution (#202)
 
 At fullscreen 2560×1440 on Windows, `fix-chore` (`fc6f3be`) created a DLSS Quality feature for 1920×1080. When the game switched to 2304×1296, NGX rejected Ultra Quality with `0xbad00010` and the runtime crashed. With Quality selected for both sizes, both creations succeeded on the same GPU and the game reached the engine-class menu at frame 3400. Native-size rendering still selects DLAA.
