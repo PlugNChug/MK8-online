@@ -11,14 +11,29 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+          fetch-depth: 0
+      - name: Reuse the packaged candidate when only the test harness changed
+        id: reuse
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if git diff --quiet d0b553b HEAD -- . ':(exclude)tests/qa_appimage_232.py' ':(exclude)tests/deck_window_232.py' ':(exclude).github/workflows/qa-appimage-direct-232.yml'; then
+            mkdir -p target/dist
+            gh run download 46482452977 -n steam-shortcut-232-appimage -D target/dist
+            (cd target/dist && sha256sum -c *.sha256)
+            echo "available=true" >> "$GITHUB_OUTPUT"
+          fi
       - uses: actions/setup-dotnet@v4
+        if: steps.reuse.outputs.available != 'true'
         with:
           dotnet-version: "10.0.x"
       - name: Install Linux build dependencies
+        if: steps.reuse.outputs.available != 'true'
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y --no-install-recommends libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicator3-dev librsvg2-dev libarchive-tools squashfs-tools
       - name: Package the candidate and checksum
+        if: steps.reuse.outputs.available != 'true'
         run: python3 scripts/release-linux.py
       - uses: actions/upload-artifact@v4
         with:
