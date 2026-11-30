@@ -25,6 +25,7 @@ source = data / "game.c"
 source.write_text(r"""
 #include <SDL3/SDL.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <sys/stat.h>
 int main(int argc, char **argv) {
     struct stat folder;
@@ -32,6 +33,10 @@ int main(int argc, char **argv) {
     if (!SDL_Init(SDL_INIT_VIDEO)) { fprintf(stderr, "%s", SDL_GetError()); return 3; }
     SDL_Window *window = SDL_CreateWindow("MK8 QA game window", 640, 360, 0);
     if (!window) { fprintf(stderr, "%s", SDL_GetError()); return 4; }
+    printf("QA window backend=%s SteamAppId=%s SteamGameId=%s\n", SDL_GetCurrentVideoDriver(),
+           getenv("SteamAppId") ? getenv("SteamAppId") : "unset",
+           getenv("SteamGameId") ? getenv("SteamGameId") : "unset");
+    fflush(stdout);
     printf("Synthetic SDL game started on %s with the extracted game directory: %s\n",
            SDL_GetCurrentVideoDriver(), argv[1]);
     for (int i = 0; i < 100; ++i) { SDL_PumpEvents(); SDL_Delay(100); }
@@ -79,9 +84,14 @@ def launch_solo():
 for direct in (True, False):
     prefix = ["distrobox", "enter", "--name", "mk8-ubuntu", "--"] if os.environ["QA_CONTEXT"] == "distrobox" else []
     cmd = [*prefix, str(app), "--appimage-extract-and-run", *(["--play"] if direct else [])]
+    inherited = dict(os.environ, SteamGameId="12979583980323618816", SteamAppId="0")
+    for key in ("SteamGameId", "SteamAppId"):
+        observed = subprocess.check_output([*prefix, "printenv", key], env=inherited, text=True).strip()
+        assert observed == inherited[key], (key, observed)
+    print("At launcher entry: SteamAppId=0 SteamGameId=12979583980323618816", flush=True)
     print("Running", cmd, flush=True)
     with (data / "appimage-output.log").open("w") as output:
-        process = subprocess.Popen(cmd, stdout=output, stderr=subprocess.STDOUT, start_new_session=True)
+        process = subprocess.Popen(cmd, stdout=output, stderr=subprocess.STDOUT, start_new_session=True, env=inherited)
         try:
             if not direct:
                 wait_for(lambda: visible("MK8-online") and (data/"launcher.json").is_file(), process)
@@ -93,6 +103,11 @@ for direct in (True, False):
                 saw_launcher |= visible("MK8-online")
                 return visible("MK8 QA game window")
             wait_for(observe, process)
+            wid = subprocess.check_output(["xdotool","search","--onlyvisible","--name","^MK8 QA game window$"],text=True).splitlines()[-1]
+            subprocess.run(["xprop", "-id", wid, "STEAM_GAME", "WM_CLASS", "_NET_WM_PID"],check=True)
+            expected = ("0","12979583980323618816") if os.environ.get("QA_FIXED") == "1" else ("480","480")
+            message = "QA window backend=x11 SteamAppId=%s SteamGameId=%s" % expected
+            assert message in (data / "game.log").read_text(errors="replace"), message
             assert saw_launcher == (not direct)
             assert not direct or not (data / "launcher.json").exists()
             print("PASS: game window visible; launcher visible =", saw_launcher, flush=True)
