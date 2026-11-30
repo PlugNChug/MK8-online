@@ -13,7 +13,7 @@ import uuid
 
 app = Path(sys.argv[1]).resolve()
 home = Path.home()
-data = home / "mk8-qa data"
+data = home / ("mk8-qa candidate" if os.environ.get("QA_FIXED") == "1" else "mk8-qa release")
 xdg = Path(os.environ.get("XDG_DATA_HOME", home / ".local/share")) / "MK8-online"
 xdg.mkdir(parents=True, exist_ok=True)
 data.mkdir()
@@ -84,11 +84,11 @@ def launch_solo():
 for direct in (True, False):
     prefix = ["distrobox", "enter", "--name", "mk8-ubuntu", "--"] if os.environ["QA_CONTEXT"] == "distrobox" else []
     cmd = [*prefix, str(app), "--appimage-extract-and-run", *(["--play"] if direct else [])]
-    inherited = dict(os.environ, SteamGameId="12979583980323618816", SteamAppId="0")
+    inherited = dict(os.environ, SteamGameId="12979583978217406464", SteamAppId="0")
     for key in ("SteamGameId", "SteamAppId"):
         observed = subprocess.check_output([*prefix, "printenv", key], env=inherited, text=True).strip()
         assert observed == inherited[key], (key, observed)
-    print("At launcher entry: SteamAppId=0 SteamGameId=12979583980323618816", flush=True)
+    print("At launcher entry: SteamAppId=0 SteamGameId=12979583978217406464", flush=True)
     print("Running", cmd, flush=True)
     with (data / "appimage-output.log").open("w") as output:
         process = subprocess.Popen(cmd, stdout=output, stderr=subprocess.STDOUT, start_new_session=True, env=inherited)
@@ -105,7 +105,7 @@ for direct in (True, False):
             wait_for(observe, process)
             wid = subprocess.check_output(["xdotool","search","--onlyvisible","--name","^MK8 QA game window$"],text=True).splitlines()[-1]
             subprocess.run(["xprop", "-id", wid, "STEAM_GAME", "WM_CLASS", "_NET_WM_PID"],check=True)
-            expected = ("0","12979583980323618816") if os.environ.get("QA_FIXED") == "1" else ("480","480")
+            expected = ("0","12979583978217406464") if os.environ.get("QA_FIXED") == "1" else ("480","480")
             message = "QA window backend=x11 SteamAppId=%s SteamGameId=%s" % expected
             assert message in (data / "game.log").read_text(errors="replace"), message
             assert saw_launcher == (not direct)
