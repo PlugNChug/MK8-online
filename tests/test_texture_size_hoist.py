@@ -76,6 +76,9 @@ int main(void) {
 #ifndef BASELINE
     assert(mk8_use_texture_size_hoist(0x10de, 0x1b81));
     assert(mk8_use_texture_size_hoist(0x10de, 0x13f8));  // Quadro M5000M (#165)
+    assert(mk8_use_texture_size_hoist(0x10de, 0x134d));  // GeForce 940MX (#234)
+    assert(!mk8_use_texture_size_hoist(0x10de, 0x134c));
+    assert(!mk8_use_texture_size_hoist(0x8086, 0x134d));
     assert(!mk8_use_texture_size_hoist(0x8086, 0x13f8));
     assert(!mk8_use_texture_size_hoist(0x1002, 0x1b81));
     assert(!mk8_use_texture_size_hoist(0x8086, 0x1b81));

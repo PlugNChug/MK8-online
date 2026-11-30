@@ -68,7 +68,7 @@ Adjust the analog stick dead zone under **Settings → Controls**.
 
 MK8-online is a **public test**. It reaches the menu and completes full cups, and online races have been played on Nextendo, but it has known defects and is **not qualified**: `gameplay_verified` and `multiplayer_verified` remain `false`. On the reference PC (RX 580), measured race sections hold around 60 FPS. First-use shader stutters and VRAM growth between courses are still open.
 
-[Current status](docs/en/STATUS.md) · [Roadmap](docs/en/ROADMAP.md)
+[Current status](docs/en/STATUS.md) · [Roadmap](docs/en/ROADMAP.md) · [GeForce 940MX race loading](docs/en/log/graphics.md#geforce-940mx-race-loading)
 
 ## Contributing
 

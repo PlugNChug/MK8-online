@@ -68,7 +68,7 @@ Ajuste a zona morta dos analógicos em **Configurações → Controles**.
 
 O MK8-online está em **teste público**. Ele chega ao menu e completa copas inteiras, e já houve corridas online no Nextendo, mas tem defeitos conhecidos e **não está qualificado**: `gameplay_verified` e `multiplayer_verified` continuam `false`. No PC de referência (RX 580), os trechos de corrida medidos ficam em torno de 60 FPS. Os engasgos de shaders no primeiro uso e o crescimento da VRAM entre pistas continuam em aberto.
 
-[Estado atual](docs/pt-BR/STATUS.md) · [Roteiro](docs/pt-BR/ROADMAP.md)
+[Estado atual](docs/pt-BR/STATUS.md) · [Roteiro](docs/pt-BR/ROADMAP.md) · [Carregamento de corrida na GeForce 940MX](docs/pt-BR/log/graphics.md#carregamento-de-corrida-na-geforce-940mx)
 
 ## Contribuir
 

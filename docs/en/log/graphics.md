@@ -2,6 +2,14 @@
 
 [Index](README.md) · [Português](../../pt-BR/log/graphics.md)
 
+## GeForce 940MX race loading
+
+On v0.6.3 the reporter's GeForce 940MX (`10de:134d`) lost the Vulkan device while loading Mario Kart Stadium in the 150cc Mushroom Cup. The Intel HD Graphics 620 in the same laptop finished the race. In the synchronized NVIDIA trace, submission 80263 contains one draw to a 1440×810 color target (format `0x25`) with depth attached. The vertex and fragment shader addresses are `7272d6eb00` and `7272d94900`. [Reporter’s comparison and traces](https://github.com/Vnnc1/MK8-online/issues/234#issuecomment-7286290838)
+
+The same fragment shader on this course has hash `36d4490c2adee991`. It builds the cascaded shadow mask and queries the array size inside a loop. The 940MX now uses the existing rewrite that moves this query before the loop. [Original GTX 1070 investigation](https://github.com/Vnnc1/MK8-online/pull/62)
+
+On an RTX, both the default path and a test build selecting the rewrite reached lap one at 150cc. The shadow pass ran in both, the road was lit and the kart cast a shadow. The generated fragment shaders differed only in the placement and use of the size query. Skipping the pass on v0.6.3 made the road almost black. Whether the rewrite prevents device loss on the 940MX still needs a hardware test.
+
 ## Washed-out lobby and MKTV reflections (#211)
 
 On Windows at `4aff3ac8`, a live Nextendo vote showed white faces and suits after Wild Woods while the portraits on the vote cards retained their colors. In offline VS, racing N64 Rainbow Road then Wild Woods and returning directly to MKTV produced a white-gold halo around the Recent 1 board. Repeating the two races from the same save with reflection history disabled restored the dark board frame with bloom still on.

@@ -2,6 +2,14 @@
 
 [Índice](README.md) · [English](../../en/log/graphics.md)
 
+## Carregamento de corrida na GeForce 940MX
+
+Na v0.6.3, a GeForce 940MX (`10de:134d`) do relator perdeu o dispositivo Vulkan ao carregar Mario Kart Stadium na Copa Cogumelo em 150cc. A Intel HD Graphics 620 do mesmo notebook concluiu a corrida. No rastreamento sincronizado da NVIDIA, a submissão 80263 contém um único draw para um alvo de cor de 1440×810 (formato `0x25`) com buffer de profundidade. Os endereços dos shaders de vértices e de fragmentos são `7272d6eb00` e `7272d94900`. [Comparação e logs do relator](https://github.com/Vnnc1/MK8-online/issues/234#issuecomment-7286290838)
+
+O mesmo shader de fragmentos nessa pista tem o hash `36d4490c2adee991`. Ele gera a máscara de sombras em cascata e consulta o tamanho do array de texturas dentro de um laço. A 940MX passa a usar a transformação existente que antecipa essa consulta para antes do laço. [Investigação original da GTX 1070](https://github.com/Vnnc1/MK8-online/pull/62)
+
+Em uma RTX, tanto o caminho padrão quanto uma build de teste com a transformação chegaram à primeira volta em 150cc. Nos dois casos, o passe de sombras foi executado, o asfalto ficou iluminado e o kart projetou sombra. Os shaders de fragmentos gerados diferiram apenas na posição da consulta e no uso do resultado. Pular o passe na v0.6.3 deixou o asfalto quase preto. Ainda é preciso verificar na 940MX se a transformação evita a perda do dispositivo.
+
 ## Reflexos superexpostos na sala online e no MKTV (#211)
 
 No Windows em `4aff3ac8`, os rostos e macacões ficaram brancos na votação do Nextendo após Wild Woods, enquanto os retratos dos cartões mantiveram suas cores. No VS offline, correr em N64 Rainbow Road e depois em Wild Woods e voltar diretamente ao MKTV produziu um halo branco-dourado em torno do painel Recent 1. Ao repetir as duas corridas com o mesmo save e desabilitar o histórico de reflexos, a moldura escura voltou a aparecer com o bloom ligado.

@@ -21,6 +21,8 @@ Esta página é o resumo atual. Investigações datadas, medições e evidência
 
 ## Mudanças após a 0.6.3
 
+- No carregamento de corridas, a GeForce 940MX (#234) passa a usar o ajuste existente no shader de sombras. Falta confirmar o resultado no notebook afetado. [Resultados dos testes](log/graphics.md#carregamento-de-corrida-na-geforce-940mx)
+
 - A tela cheia oculta por padrão o ponteiro do mouse quando fica parado. A preferência é compartilhada entre o launcher e os ajustes de vídeo do jogo. [Ocultação do cursor em tela cheia](log/graphics.md#ocultação-do-cursor-em-tela-cheia)
 
 ## Versão 0.6.3

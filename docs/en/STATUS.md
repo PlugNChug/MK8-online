@@ -21,6 +21,8 @@ This page is the current summary. Dated investigations, measurements and per-iss
 
 ## Changes after 0.6.3
 
+- GeForce 940MX race loading (#234) uses the existing shadow shader workaround. Confirmation on the affected laptop is pending. [Test results](log/graphics.md#geforce-940mx-race-loading)
+
 - Fullscreen hides the idle mouse pointer by default. The preference is shared by the launcher and the in-game Video settings. [Fullscreen cursor auto-hide](log/graphics.md#fullscreen-cursor-auto-hide)
 
 ## 0.6.3 release
