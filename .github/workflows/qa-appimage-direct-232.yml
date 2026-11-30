@@ -1,0 +1,42 @@
+name: Check released AppImage solo launch
+on:
+  push:
+    branches: [codex/qa-appimage-direct-232]
+permissions:
+  contents: read
+jobs:
+  windows-visible:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    strategy:
+      fail-fast: false
+      matrix:
+        context: [native, distrobox]
+    env:
+      DBX_CONTAINER_MANAGER: docker
+      QA_CONTEXT: ${{ matrix.context }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install display tools and runtime dependencies
+        run: |
+          sudo apt-get update -qq
+          packages="libwebkit2gtk-4.1-0 libgtk-3-0t64 libayatana-appindicator3-1 libarchive-tools libvulkan1 mesa-vulkan-drivers xdotool x11-utils xvfb xauth"
+          sudo apt-get install -y --no-install-recommends $packages
+          if [ "$QA_CONTEXT" = distrobox ]; then
+            sudo apt-get install -y --no-install-recommends distrobox
+            printf 'FROM ubuntu:24.04\nRUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends %s sudo curl x11-xserver-utils locales procps && rm -f /var/cache/apt/archives/*.deb\n' "$packages" > "$RUNNER_TEMP/Dockerfile"
+            docker build -q -t mk8-test:24.04 - < "$RUNNER_TEMP/Dockerfile"
+            distrobox create --yes --name mk8-ubuntu --image mk8-test:24.04
+            distrobox enter --name mk8-ubuntu -- true
+          fi
+      - name: Test the v0.6.3 release in an isolated display
+        run: |
+          appdir="$HOME/recomps/MK8Online"
+          mkdir -p "$appdir"
+          name=MK8-online-0.6.3-linux-x86_64.AppImage
+          curl -fsSL --retry 3 "https://github.com/Vnnc1/MK8-online/releases/download/v0.6.3/$name" -o "$appdir/$name"
+          echo "b05865c21927700df0bc153dc1652d032203240de30ddb1c4cbbc6ff743d3059  $appdir/$name" | sha256sum -c -
+          chmod +x "$appdir/$name"
+          xvfb-run -a -s "-screen 0 1280x720x24" python3 -u tests/qa_appimage_232.py "$appdir/$name"
