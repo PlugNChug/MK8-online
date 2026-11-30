@@ -26,7 +26,7 @@ Esta página é o resumo atual. Investigações datadas, medições e evidência
 O instalador na `fix-chore` reúne as mudanças desde a versão pública 0.6.3. [Mudanças e roteiro de teste](../releases/0.6.4.md) · [Reteste das 49 issues na 0.6.4](log/integration.md#reteste-das-49-issues-na-064)
 
 - Após a 0.6.4: o importador da DLC aceita dumps reempacotados do Booster Course Pass (#250 #251 #225 #185), a janela do instalador rola e muda de tamanho com escala alta (#253) e a consulta de versões do FSR 4 informa a GPU para a RDNA 4 listar a 4.1.2 (#248). Nova opção para desligar a música das pistas, também online (#236). Dumps reconvertidos do jogo base e da atualização são aceitos com conferência de cada arquivo extraído (#144). Cada release passa a levar o `recomplauncher.json` do RecompLauncher (#207). [Issues novas após a 0.6.4](log/integration.md#issues-novas-após-a-064-248-250253)
-- O decodificador de vídeo entrega ao jogo a trilha sonora embutida nos créditos do jogo base.
+- O reprodutor dos créditos do jogo base recebe a trilha sonora embutida e entrega áudio e vídeo aos decodificadores na ordem dos tempos de decodificação.
 - A tela cheia oculta por padrão o ponteiro do mouse quando fica parado. A preferência é compartilhada entre o launcher e os ajustes de vídeo do jogo. [Ocultação do cursor em tela cheia](log/graphics.md#ocultação-do-cursor-em-tela-cheia)
 
 ## Versão 0.6.3

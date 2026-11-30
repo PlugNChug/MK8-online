@@ -9,12 +9,20 @@ import unittest
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT/'toolchain'))
 from host import DEPS, prepare_host_sources
-from native import DEFAULT_COMPILER
+from native import DEFAULT_COMPILER, cc
 import movie_output
 
 
 @unittest.skipUnless(DEFAULT_COMPILER.is_file(), 'Native compiler required')
 class MovieOutputTests(unittest.TestCase):
+    def test_grouped_audio_video_packets(self):
+        with tempfile.TemporaryDirectory() as folder:
+            exe = Path(folder)/'movie-packets.exe'
+            subprocess.run([*cc(), '-std=c11', '-Wall', '-Wextra', '-Werror',
+                            '-I', str(ROOT/'runtime/mk8'), str(ROOT/'tests/fixtures/movie_packets.c'),
+                            '-o', str(exe)], check=True)
+            subprocess.run([str(exe)], check=True, timeout=30)
+
     def test_frame_lands_in_the_game_buffer(self):
         with tempfile.TemporaryDirectory() as folder:
             out = Path(folder)

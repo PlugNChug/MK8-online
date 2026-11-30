@@ -6,6 +6,8 @@
 
 Ao reproduzir o `StaffCredits.mp4` instalado pelo reprodutor do menu no Windows, a saída AudioOut recebeu mais de cinco segundos de silêncio digital na v0.6.3 e na `fix-chore`. O decodificador AAC produzia blocos de 4096 bytes de PCM estéreo com sinal. O jogo fornecia um destino de 32768 bytes e enviava o áudio desse destino. Devolver o ponteiro interno do decodificador deixava o destino vazio. Copiar o PCM para o buffer fornecido restaurou a música. As amostras enviadas ao dispositivo coincidiram com os trechos correspondentes da trilha original. O vídeo de créditos do Booster Course Pass não contém uma faixa de áudio embutida.
 
+O MP4 original alterna cerca de um segundo de pacotes AAC com um segundo de pacotes de vídeo. O jogo alimentava um decodificador enquanto o outro aguardava. Na mesma prévia com um dispositivo SDL de teste, ordenar os pacotes originais pelo tempo de decodificação elevou a entrega para 0,97–1,00 segundo de áudio por segundo de relógio nos dois vídeos de créditos. Reorganizar o contêiner sem recodificar deu o mesmo resultado. O runtime agora ordena as duas faixas com leitura antecipada limitada e descarta os pacotes pendentes ao buscar ou fechar o vídeo.
+
 ## Reflexos superexpostos na sala online e no MKTV (#211)
 
 No Windows em `4aff3ac8`, os rostos e macacões ficaram brancos na votação do Nextendo após Wild Woods, enquanto os retratos dos cartões mantiveram suas cores. No VS offline, correr em N64 Rainbow Road e depois em Wild Woods e voltar diretamente ao MKTV produziu um halo branco-dourado em torno do painel Recent 1. Ao repetir as duas corridas com o mesmo save e desabilitar o histórico de reflexos, a moldura escura voltou a aparecer com o bloom ligado.

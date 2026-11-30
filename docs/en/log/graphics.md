@@ -6,6 +6,8 @@
 
 Playing the installed `StaffCredits.mp4` through the menu movie player on Windows produced more than five seconds of digital silence at AudioOut on v0.6.3 and on `fix-chore`. The AAC decoder produced nonzero stereo PCM, 4096 bytes per block. The player supplied a 32768-byte destination and submitted audio from that destination. Returning the decoder's internal pointer left the destination empty. Copying PCM into the supplied buffer restored the music. Samples sent to the device matched the corresponding sections of the original soundtrack. The Booster Course Pass credits movie has no embedded audio stream.
 
+The original MP4 alternates roughly one second of AAC packets with one second of video packets. The game filled one decoder while the other waited. In the same preview with an SDL test device, reordering the original packets by decode time brought delivery up to 0.97–1.00 seconds of audio per wall-clock second in the two credits movies. A lossless remux gave the same result. The runtime now orders the two tracks with bounded read-ahead and clears the queued packets on seek and close.
+
 ## Washed-out lobby and MKTV reflections (#211)
 
 On Windows at `4aff3ac8`, a live Nextendo vote showed white faces and suits after Wild Woods while the portraits on the vote cards retained their colors. In offline VS, racing N64 Rainbow Road then Wild Woods and returning directly to MKTV produced a white-gold halo around the Recent 1 board. Repeating the two races from the same save with reflection history disabled restored the dark board frame with bloom still on.

@@ -5,6 +5,7 @@ upstream pointed the Buffer at the decoder's internal one, so the game's stayed 
 (08/11/2026: decoded frames had mean Y 123 / UV 127, the game's buffers zeros). MK8_TRACE_MOVIE=1 also logs those
 buffers and the mean of each decoded plane. The credits player similarly submits its own PCM buffer to AudioOut.
 """
+from pathlib import Path
 
 TRACE = ('    if (d->video && b->base && b->capacity == 8) {\n', '''    if (getenv("MK8_TRACE_MOVIE") && d->video) {  // MK8 (toolchain/movie_output.py)
         static int n;
@@ -42,8 +43,8 @@ OWN = ('''    memset(b, 0, sizeof *b);
 ''')
 
 
-def replace(text, old, new):
-    if text.count(old) != 1:
+def replace(text, old, new, count=1):
+    if text.count(old) != count:
         raise ValueError(f'Movie output boundary changed: {old.strip()[:80]}')
     return text.replace(old, new)
 
@@ -51,4 +52,16 @@ def replace(text, old, new):
 def prepare(runtime):
     movie = runtime/'hle/movie.c'
     text = replace(movie.read_text(encoding='utf-8'), *TRACE)
-    movie.write_text(replace(text, *OWN), encoding='utf-8')
+    text = replace(text, *OWN)
+    packets = Path(__file__).resolve().parents[1]/'runtime/mk8/services/movie_packets.inc'
+    extractor = 'typedef struct {\n    AVFormatContext *fmt;'
+    text = replace(text, extractor, packets.read_text(encoding='utf-8') + '\n' + extractor + '\n    Mk8MoviePackets queue;')
+    text = replace(text, 'if (av_read_frame(e->fmt, e->pkt) < 0)',
+                   'if (mk8_read_movie_packet(e->fmt, e->selected, e->pkt, &e->queue) < 0)')
+    text = replace(text, '    e->eof = false;\n    av_seek_frame',
+                   '    mk8_clear_movie_packets(&e->queue);\n    e->eof = false;\n    av_seek_frame')
+    skip = 'if (av_seek_frame(e->fmt, -1, to, AVSEEK_FLAG_BACKWARD) >= 0) {'
+    text = replace(text, skip, skip + '\n                mk8_clear_movie_packets(&e->queue);')
+    # Both the extractor destructor and the runtime reset close the input.
+    text = replace(text, 'avformat_close_input(&e->fmt);', 'mk8_close_movie_input(&e->fmt, &e->queue);', count=2)
+    movie.write_text(text, encoding='utf-8')
