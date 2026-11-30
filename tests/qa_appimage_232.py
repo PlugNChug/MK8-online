@@ -20,7 +20,7 @@ data.mkdir()
 (xdg / "installation.json").write_text(json.dumps({"data": str(data), "desktop": False}))
 root = data / "fixture-game"
 (root / "extracted/romfs").mkdir(parents=True)
-fixture = data / "fixture-game-window"
+fixture = data / "mk8drecomp"
 source = data / "game.c"
 source.write_text(r"""
 #include <SDL3/SDL.h>
@@ -81,9 +81,14 @@ def launch_solo():
     reply = json.load(urlopen(req, timeout=30))
     assert reply["ok"], reply
 
-for direct in (True, False):
+for mode in ("direct", "ui", "tagged"):
+    direct = mode != "ui"
     prefix = ["distrobox", "enter", "--name", "mk8-ubuntu", "--"] if os.environ["QA_CONTEXT"] == "distrobox" else []
     cmd = [*prefix, str(app), "--appimage-extract-and-run", *(["--play"] if direct else [])]
+    if mode == "tagged":
+        if os.environ.get("QA_FIXED") == "1":
+            continue
+        cmd = [*prefix, "python3", str(Path(__file__).resolve().with_name("deck_window_232.py")), str(app)]
     inherited = dict(os.environ, SteamGameId="12979583978217406464", SteamAppId="0")
     for key in ("SteamGameId", "SteamAppId"):
         observed = subprocess.check_output([*prefix, "printenv", key], env=inherited, text=True).strip()
@@ -104,12 +109,18 @@ for direct in (True, False):
                 return visible("MK8 QA game window")
             wait_for(observe, process)
             wid = subprocess.check_output(["xdotool","search","--onlyvisible","--name","^MK8 QA game window$"],text=True).splitlines()[-1]
+            if mode == "tagged":
+                def has_shortcut():
+                    return "STEAM_GAME(CARDINAL) = 3022044892" in subprocess.check_output(
+                        ["xprop", "-id", wid, "STEAM_GAME"], text=True)
+                wait_for(has_shortcut, process)
             subprocess.run(["xprop", "-id", wid, "STEAM_GAME", "WM_CLASS", "_NET_WM_PID"],check=True)
             expected = ("0","12979583978217406464") if os.environ.get("QA_FIXED") == "1" else ("480","480")
             message = "QA window backend=x11 SteamAppId=%s SteamGameId=%s" % expected
             assert message in (data / "game.log").read_text(errors="replace"), message
             assert saw_launcher == (not direct)
-            assert not direct or not (data / "launcher.json").exists()
+            if mode == "direct":
+                assert not (data / "launcher.json").exists()
             print("PASS: game window visible; launcher visible =", saw_launcher, flush=True)
             if direct:
                 assert process.wait(timeout=35) == 0
