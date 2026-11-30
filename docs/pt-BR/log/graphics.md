@@ -14,6 +14,12 @@ Com a correção e as configurações padrão de reflexo, o jogador repetiu N64 
 
 Em tela cheia a 2560×1440 no Windows, `fix-chore` (`fc6f3be`) criou o recurso DLSS em Qualidade para 1920×1080. Quando o jogo passou para 2304×1296, o NGX recusou Ultra Qualidade com `0xbad00010` e o runtime caiu. Com Qualidade nas duas resoluções, ambas as criações funcionaram na mesma GPU e o jogo chegou ao menu de cilindradas no quadro 3400. Na resolução nativa continua sendo usado DLAA.
 
+## Câmera de pilotagem no VS mundial do Nextendo
+
+Em uma corrida online do MK8 4.0.1 em Bone-Dry Dunes, o piloto local ocupava o índice 7 entre dez participantes. O runtime do Windows procurava a câmera no índice zero. O jogador viu a distância original, e a projeção medida foi de 16:9 em uma janela de 1680×720 com Ultrawide e distância de 150%.
+
+O runtime agora segue o piloto atribuído à única janela local e verifica a quem pertencem as câmeras frontal e traseira. Em outra corrida do VS mundial, o piloto local ocupou o índice 10 entre onze participantes. Após o close-up inicial, o jogador confirmou com o controle a câmera mais afastada a 150%, a imagem em toda a largura e o funcionamento da vista traseira. As vistas frontal e traseira atingiram 21:9. A abertura e o menu de pausa usaram 16:9, e a proporção voltou a 21:9 ao retomar a corrida. A regressão nativa verifica as duas vistas a 150%, o retorno às configurações originais e o enquadramento padrão para espectadores, tela dividida e registros de piloto inconsistentes.
+
 ## Bloom em Vancouver Velocity em resoluções ampliadas (issue #150) — 26/11/2026
 
 Na base 0.6.3 para Windows (`5603bfb`), as luzes das árvores antes de Vancouver Park mostram pontos alaranjados repetidos em 2×. Um trace Vulkan do MK8 4.0.1 registrou a máscara de bloom de Vancouver (`0e1fa9b3719cf15b`) seguida pelos mesmos shaders de redução e desfoque horizontal e vertical de Bowser's Castle. A correção original reconhecia apenas a máscara do castelo. A sequência agora reconhece a máscara de Vancouver quando a resolução interna fica acima da nativa, inclusive quando a resolução Dinâmica seleciona uma escala acima da nativa.

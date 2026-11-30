@@ -1,4 +1,4 @@
-// shortcut: solo Time Trial, Grand Prix and no-team VS only; validate other cameras before widening them.
+// Driving cameras share a single local viewport in Time Trial, Grand Prix and no-team VS.
 // The verified guest hook runs under the render-manager mutex.
 #include "rt.h"
 #include "settings.h"
@@ -177,7 +177,11 @@ static bool solo_camera(const uint8_t *root, const uint8_t *context, const uint8
     if (!rules || (kind != 0 && kind != 1 && kind != 2) || (kind == 1 && rules[0x27]) ||
         u32(rules, 0x188) != 1 || !view ||
         u32(view, 0xcc) != 0 || u32(view, 0xb0) != 0 ||
-        u32(view, 0x40) != 1 || u32(view, 0x4c) != 0) return false;
+        u32(view, 0x40) != 1) return false;
+    // Worldwide VS assigns a race-grid slot independently of the local viewport number.
+    uint32_t slot = u32(view, 0x4c);
+    if (slot >= 12 || (slot && (kind != 1 || u32(view, 0x48) != slot ||
+        u32(rules, 0x180) > 12 || slot >= u32(rules, 0x180)))) return false;
     for (unsigned i = 1; i < 4; i++)
         if (u32(view, 0xb0 + 4*i) != UINT32_MAX || u32(view, 0x40 + 0x18*i)) return false;
     if (u32(view, 0xa0)) return false;
@@ -193,7 +197,7 @@ static bool solo_camera(const uint8_t *root, const uint8_t *context, const uint8
     uint64_t selected = u64(selection, 0);
     uint8_t *external = mk8_ultrawide_memory(selected, 0xc, false);
     if (external && u64(external, 0) == MAIN_BASE + 0x12c7778 && u32(external, 8) == 0) {
-        if (!check_aspect) return false;
+        if (!check_aspect || slot != 0) return false;
         // This owner serves other sequences; only GP/VS flyovers and GP/VS/TT close-ups are verified.
         uint8_t *race = object(scene, 0x1b0, 0x230);
         uint8_t *registry = race ? object(race, 0x228, 0x48) : NULL;
@@ -225,7 +229,8 @@ static bool solo_camera(const uint8_t *root, const uint8_t *context, const uint8
             (mk8_ultrawide_hud_ready(flyover) ||
              (flyover && u32(view, 0xd4) == 3 && mk8_ultrawide_hud_handoff_ready()));
     }
-    uint64_t parameter = u64(controller, 0x3d0);
+    const uint8_t *registration = controller + 0x3d0 + slot * 0x28;
+    uint64_t parameter = u64(registration, 0);
     if (u32(view, 0xd8) != 3 || parameter < 8 ||
         u64(manager, 0x958) != (uint64_t)(uintptr_t)controller + 0x5b0 ||
         u64(manager, 0x978) != (uint64_t)(uintptr_t)controller + 0x730) return false;
@@ -233,10 +238,10 @@ static bool solo_camera(const uint8_t *root, const uint8_t *context, const uint8
     uint8_t *racer = owner ? object(owner, 0xb0, 0x48) : NULL;
     if (!(owner && u64(owner, 0) == MAIN_BASE + 0x11b9c30 &&
         u64(owner, 8) == MAIN_BASE + 0x11b9c50 && u32(owner, 0x10) == 1 &&
-        racer && u32(racer, 0x40) == 0)) return false;
+        racer && u32(racer, 0x40) == slot)) return false;
     // Rear view uses another registered parameter inside the same racer-camera owner.
-    if (selected != parameter && !(selected == parameter + 0x38 && u64(controller, 0x3d8) == selected &&
-        u64(controller, 0x3e8) == parameter - 8 + 0xca &&
+    if (selected != parameter && !(selected == parameter + 0x38 && u64(registration, 8) == selected &&
+        u64(registration, 0x18) == parameter - 8 + 0xca &&
         mk8_ultrawide_memory(parameter - 8, 0xcb, false) && owner[0xca] == 1 &&
         u64(owner, 0x40) == MAIN_BASE + 0x11b9c50 && u32(owner, 0x48) == 1)) return false;
     *driver_owner = parameter - 8;

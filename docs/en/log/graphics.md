@@ -14,6 +14,12 @@ With the fix and default reflection settings, the player repeated N64 Rainbow Ro
 
 At fullscreen 2560×1440 on Windows, `fix-chore` (`fc6f3be`) created a DLSS Quality feature for 1920×1080. When the game switched to 2304×1296, NGX rejected Ultra Quality with `0xbad00010` and the runtime crashed. With Quality selected for both sizes, both creations succeeded on the same GPU and the game reached the engine-class menu at frame 3400. Native-size rendering still selects DLAA.
 
+## Driving camera in Nextendo Worldwide VS
+
+In a live MK8 4.0.1 race on Bone-Dry Dunes, the local driver occupied slot 7 of 10. The Windows runtime looked for the camera in slot 0. The player saw the original distance, and the projection measured 16:9 in a 1680×720 window with Ultrawide and 150% selected.
+
+The runtime now follows the racer assigned to the single local viewport and verifies ownership of both driving cameras. In a second Worldwide VS race, the local driver occupied slot 10 of 11. After the opening close-up, the player confirmed the farther 150% camera, full-width image and working rear view with a controller. The forward and rear views both measured 21:9. The opening and pause menu used 16:9, and resuming restored 21:9. A native regression checks the forward and rear views at 150%, the return to original settings, and fallback for spectators, split-screen and inconsistent racer records.
+
 ## Vancouver Velocity bloom at scaled resolutions (issue #150) — 2026-11-26
 
 In the Windows 0.6.3 baseline (`5603bfb`), the tree lights before Vancouver Park show repeated amber patches at 2×. A Vulkan trace from MK8 4.0.1 captured the Vancouver bloom mask (`0e1fa9b3719cf15b`) followed by the same reduction and horizontal/vertical blur shaders as Bowser's Castle. The correction originally recognized only the Castle mask. The sequence now recognizes the Vancouver mask when the internal resolution is above native, including when Dynamic selects such a scale.

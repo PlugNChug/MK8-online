@@ -96,9 +96,9 @@ Optional components are downloaded from the vendor after you accept their terms 
 
 On Linux, the temporal upscalers and FSR 3 frame generation are built on your PC from the vendor SDK on the launcher's **FSR** page after you accept the license; the Windows optional components are not used there.
 
-**Aspect ratio:** Original 16:9, Stretch, or **Ultrawide (experimental)**. Ultrawide widens supported solo Time Trial, Grand Prix and no-team VS cameras between 16:9 and 32:9 and keeps the HUD proportional. Unsupported scenes, split-screen, online, replays and frame generation stay at 16:9. Click **Save settings** before starting the game.
+**Aspect ratio:** Original 16:9, Stretch, or **Ultrawide (experimental)**. On Windows, Ultrawide shows more of the course between 16:9 and 32:9 and keeps the HUD proportional. It supports Time Trial, Grand Prix and no-team VS with one local driver, including Nextendo Worldwide VS. Spectating, split-screen and replays keep their 16:9 framing. Click **Save settings** before starting the game.
 
-**Driving camera distance:** 75% to 150% (100% is the original). It moves the solo forward and rear driving cameras in Time Trial, Grand Prix and no-team VS; the opening close-up keeps its framing.
+**Driving camera distance:** 75% to 150% (100% is the original). It moves the forward and rear driving cameras in those same races. The opening close-up keeps its original distance.
 
 **Split-screen 60 FPS:** with three or four local players, tries to update every view each frame instead of alternating. The rate you get depends on your GPU.
 

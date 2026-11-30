@@ -404,7 +404,7 @@ bool settings_ahead_fast''')
     if (!opt_text_editing(distance_label)) snprintf(distance_text, sizeof distance_text, "%d", distance);
     int step = 0;
     if (opt_text(distance_label, distance_text, sizeof distance_text, "75-150",
-                 "Solo forward and rear views. Use the arrows or enter 75-150. 100% is stock.", &step))
+                 "Forward and rear driving views. Use the arrows or enter 75-150. 100% is stock.", &step))
         mk8_settings_set_camera_distance_text(distance_text);
     if (step) {
         int next = distance + 10 * step;
