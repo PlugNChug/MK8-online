@@ -37,7 +37,7 @@ static uint64_t restart_fade_at, controller_fade_at;
 static int controller_press=-1;
 static _Atomic bool from_button;
 static _Atomic bool available, requested;
-static _Atomic unsigned shared_race;
+static _Atomic unsigned race_players;
 static bool overlay_wrench;
 static unsigned category, focus, offset;
 enum MenuLevel { MENU_HOME, MENU_OPTIONS, MENU_PLAY_ACTIONS, MENU_ROOMS, MENU_ROOM_DETAILS, MENU_FRIENDS };
@@ -120,7 +120,7 @@ RT_ON_RESET(settings_page_reset) {
     controller_applet_players=controller_entry_players=0;
     controller_mouse_down=controller_character_shortcut=false;
     controller_armed=controller_click=-1; controller_hover=-2;
-    top=top_root=restore_nav=panes->scrollbar=0; available=requested=from_button=shared_race=overlay_wrench=false;
+    top=top_root=restore_nav=panes->scrollbar=0; available=requested=from_button=race_players=overlay_wrench=false;
     panes->dialog=panes->dialog_cursor=panes->cursor_animation=panes->back_animation=0;
     restart_prompt=restart_wait=restart_pressed=exit_pressed=false;
     buttons = suppressed = fixed_buttons = raw_buttons = 0; wheel=0;
@@ -143,7 +143,7 @@ static bool registered_page(uint64_t manager,uint64_t page,uint64_t vtable,unsig
 }
 
 // Evaluated on the hash-checked 4.0.1 UI tick. Other threads see only the published decision.
-static unsigned shared_race_scene(uint64_t manager) {
+static unsigned race_scene_players(uint64_t manager) {
     uint64_t app=LD64(MAIN_BASE+0x1358c70);
     if(app!=MAIN_BASE+0x133ebd0) return false;
     uint64_t end=HEAP_BASE+kernel_heap_size(), node=LD64(app+0x20);
@@ -158,7 +158,7 @@ static unsigned shared_race_scene(uint64_t manager) {
     if(!race_heap(rules,0x1a0,end)) return false;
     // MK8's local-player accessor (MAIN+0x86f154), including its alternate count for kind 4.
     uint32_t players=LD32(rules+(LD32(rules+8)==4 ? 0x19c : 0x188));
-    if(players<2 || players>4) return false;
+    if(players<1 || players>4) return false;
     // The race scene stays loaded under the standings and the following Next Round menu.
     if(race_heap(manager,0xb60,end)) {
         unsigned n=LD32(manager+0xb50);
@@ -175,7 +175,8 @@ static unsigned shared_race_scene(uint64_t manager) {
     return players;
 }
 
-bool mk8_settings_shared_race(void) { return atomic_load(&shared_race); }
+bool mk8_settings_shared_race(void) { return atomic_load(&race_players) >= 2; }
+bool mk8_settings_solo_race(void) { return atomic_load(&race_players) == 1; }
 
 static uint64_t call(Cpu *c, uint64_t address, uint64_t a, uint64_t b, uint64_t d, uint64_t e, uint64_t f) {
     c->x[0]=a; c->x[1]=b; c->x[2]=d; c->x[3]=e; c->x[4]=f;
@@ -1528,7 +1529,7 @@ void mk8_settings_fader_build(uint64_t page) {
 
 bool mk8_settings_page_active(void) { return requested || active || mk8_controller_layout_active(); }
 bool mk8_settings_page_toggle(void) {
-    if(shared_race) return false;
+    if(mk8_settings_shared_race()) return false;
     if(mk8_controller_layout_active()) return true;
     if(active) { exit_menu=true; return true; }
     if(!mk8_settings_input_native() || mk8_settings_layout_unavailable()) return false;
@@ -1944,10 +1945,11 @@ void mk8_settings_page_frame(uint64_t manager) {
         else if (phase==4 && step==0) title_input=MK8_TITLE_PROMPT;
     }
     mk8_title_input_phase(title_input);
-    unsigned players=shared_race_scene(manager);
-    if (players != shared_race) {
-        mk8_input_race_players(players);
-        shared_race=players;
+    unsigned players=race_scene_players(manager);
+    bool shared_race=players >= 2;
+    if (players != race_players) {
+        mk8_input_race_players(shared_race ? players : 0);
+        race_players=players;
     }
     if(shared_race) { requested=false; if(active) exit_menu=false; }
     bool layout=mk8_settings_layout_available();

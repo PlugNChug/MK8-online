@@ -2,6 +2,14 @@
 
 [Index](README.md) · [Português](../../pt-BR/log/launcher-install.md)
 
+## One playable RomFS for new package imports (#209)
+
+Preparation validates the base game and 4.0.1 update in a staging folder, then publishes the import with the `extracted/exefs` and `extracted/romfs` layout the runtime opens. The installation manifest points to this import. Older imports and manually selected folders retain their existing preparation paths.
+
+On Windows NTFS, a portable installation prepared through the launcher contained 6,597 RomFS files in one tree. Before the first race, the launcher, tools, caches and prepared game occupied 12.83 GiB. Summing file sizes by path gave 12.93 GiB. The earlier layout measured 12.87 GiB allocated and 24.28 GiB by path on the same machine. Both measurements excluded external game packages and DLC and reused the verified guest object cache.
+
+The Windows portable launcher’s Play action started a three-lap Grand Prix at Mario Kart Stadium from the new import. Mario finished third, and the standings and save update were observed. The same launcher opened an existing installation through its original `game-data` path and reached kart selection without preparing it again.
+
 ## Windows Tools download at 46% (#194)
 
 A simulated timeout on the primary Zig host stopped setup on 0.6.3. With the same timeout, setup downloaded the archive from a community mirror listed by Zig, verified its pinned SHA-256 and installed a compiler reporting version 0.17.0. A verified local installation can still be reused offline.

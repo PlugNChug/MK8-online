@@ -41,6 +41,8 @@ def linux_libraries():
 def prepare_host_sources(source, output):
     runtime = output/'runtime'
     shutil.copytree(source/'runtime', runtime, dirs_exist_ok=True)
+    from texture_copy import prepare as prepare_texture_copy
+    prepare_texture_copy(runtime)
     from packed_color import prepare as prepare_packed_color
     from scene_scale import prepare as prepare_scene_scale
     prepare_packed_color(runtime)

@@ -1,6 +1,6 @@
 # Project status
 
-**English** · [Português](../pt-BR/STATUS.md) · Updated 2026-11-26 · Release 0.6.3
+**English** · [Português](../pt-BR/STATUS.md) · Updated 2026-11-29 · Release 0.6.3
 
 This page is the current summary. Dated investigations, measurements and per-issue evidence are kept in the [technical log](log/README.md). Open work is tracked in the [roadmap](ROADMAP.md).
 
@@ -10,10 +10,10 @@ This page is the current summary. Dated investigations, measurements and per-iss
 
 | Area | Current progress | Next checkpoint |
 | --- | --- | --- |
-| Launcher | Native window, guided preparation with a fallback Zig download on Windows, installer, updates, uninstall, reports; English, Brazilian Portuguese, Spanish | Upgrades from earlier versions on more PCs |
+| Launcher | Native window, guided preparation with a fallback Zig download on Windows, installer, updates, uninstall, reports, direct use of newly imported game assets; English, Brazilian Portuguese, Spanish | Upgrades from earlier versions on more PCs |
 | Solo racing | Full Mushroom Cup with replays and cup progress persisting across a restart; battles, MKTV and Time Trial reached; all 160 courses (48 base, 48 DLC, 64 CTGP) loaded in Time Trial | Full image, audio, controller and restart/save qualification |
 | Mii | Creator with numbered options when the 3D preview is unavailable, transferable `.charinfo` profiles and the game's own Mii renderer (portraits, suits, driver, minimap) | Mii in LAN lobbies, comparison with console resources |
-| Multiplayer | Native Nextendo matchmaking through Online Play; Steam rooms with invites; local LAN tests | A Nextendo race to results; a full Steam race between two PCs |
+| Multiplayer | Nextendo Worldwide VS race completed. The account country flag was verified in the pre-race roster. Steam rooms support invites and local LAN tests have run. | A full Steam race between two PCs |
 | Graphics | Vulkan runtime with scaled bloom correction for Vancouver Velocity and verified MKTV lighting after VS races; FSR 1, FSR 3.1.6 (run on RX 580), FSR 4 / DLSS (capability-tested only); experimental ultrawide (also with frame generation) and frame generation | DLSS on RTX, FSR 4 on RDNA 4; more courses and GPUs |
 | Performance | Around 60 FPS in measured race windows on the test PC | VRAM stability over repeated cups, cold-cache stutters, more hardware |
 | Controllers | SDL motion steering and experimental automatic motion reading for a single Bluetooth Switch Pro Controller with Steam Input on Windows | [Controller verification](log/controllers.md#switch-pro-controller-motion-with-steam-input-164) |

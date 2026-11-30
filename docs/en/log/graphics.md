@@ -10,6 +10,10 @@ The texture pool could substitute a previously rendered cube before the Vulkan r
 
 With the fix and default reflection settings, the player repeated N64 Rainbow Road and Wild Woods in order. The Recent 1 frame stayed dark and the overhead lights remained visible. Median brightness on the same strip of its left edge was 255/255 on the baseline, 59/255 with history disabled and 48/255 with the fix. All three runs had bloom enabled. The fixed log had no recorded substitutions on the 128×128 array. The native fallback test passed, and 12 consecutive Mario Kart Stadium frames showed no strong alternating brightness. The final build has been verified in MKTV; a repeat of the live Nextendo vote on this build is still pending.
 
+## DLSS at 1440p with dynamic resolution (#202)
+
+At fullscreen 2560×1440 on Windows, `fix-chore` (`fc6f3be`) created a DLSS Quality feature for 1920×1080. When the game switched to 2304×1296, NGX rejected Ultra Quality with `0xbad00010` and the runtime crashed. With Quality selected for both sizes, both creations succeeded on the same GPU and the game reached the engine-class menu at frame 3400. Native-size rendering still selects DLAA.
+
 ## Vancouver Velocity bloom at scaled resolutions (issue #150) — 2026-11-26
 
 In the Windows 0.6.3 baseline (`5603bfb`), the tree lights before Vancouver Park show repeated amber patches at 2×. A Vulkan trace from MK8 4.0.1 captured the Vancouver bloom mask (`0e1fa9b3719cf15b`) followed by the same reduction and horizontal/vertical blur shaders as Bowser's Castle. The correction originally recognized only the Castle mask. The sequence now recognizes the Vancouver mask when the internal resolution is above native, including when Dynamic selects such a scale.

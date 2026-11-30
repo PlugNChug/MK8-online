@@ -2,6 +2,12 @@
 
 [Índice](README.md) · [English](../../en/log/performance.md)
 
+## Envio de texturas no início da pista (28 de novembro de 2026)
+
+A build combinada para Windows registrou um quadro de 532 ms no início de Berlin Byways, na Moon Cup. Em um teste separado de Grand Prix automatizado a 50 cc, reorganizar as texturas do jogo para enviá-las ao Vulkan consumiu 26–27 ms do quadro mais lento, mesmo com o cache de shaders aquecido. Copiar juntos os quatro setores de 16 bytes de cada linha completa de 64 bytes reduziu esse trabalho para 10–11 ms. As linhas parciais usam o laço de cópia original.
+
+Em duas execuções de referência e duas com a mudança, intercaladas no mesmo executável e com o mesmo cache inicial de Berlin, os piores quadros foram de 235/254 ms e 195/197 ms, respectivamente. Condições: MK8D 4.0.1, RTX 5070 Ti Laptop, resolução interna de 1080p, janela de 720p, geração de quadros desligada e limite de 4 GiB de RAM residente. A captura final ocorreu após o carregamento medido. A preparação dos shaders e outras operações de renderização ainda contribuem para a pausa. A regressão nativa compara o envio e a leitura com o conversor da revisão fixada, incluindo buffers desalinhados, linhas parciais e layouts 3D.
+
 ## Opção de 60 FPS em tela dividida no Windows
 
 A opção afeta as corridas locais de três e quatro jogadores. Com a preferência desligada, o jogo mantém a alternância das vistas. Ao ativá-la, cada câmera pode atualizar a cada quadro apresentado. O ajuste preserva a seleção do mapa de profundidade adequado para o bloom. Na build combinada anterior, quatro vistas mudaram em cada um dos 691 intervalos amostrados de um único quadro na largada de Bowser’s Castle; com a opção desligada, cada vista registrou 30,02 atualizações/s. Na candidata isolada baseada na 0.5.0, quatro jogadores virtuais repetiram a mesma largada a 1×. Com a opção desligada, as vistas atualizaram entre 29,97 e 30,04 vezes/s em 13,95 s. Com a opção ligada, as quatro vistas mudaram nos 594 intervalos capturados próximos de 16,7 ms. O motor registrou 60 FPS e a captura do desktop registrou 56,72 quadros distintos/s. Os testes terminaram normalmente e preservaram os 50 arquivos protegidos. A taxa obtida depende da máquina, da pista e da resolução.
