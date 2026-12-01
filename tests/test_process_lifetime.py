@@ -34,6 +34,9 @@ fn main() {
     assert_eq!(env::var("SDL_GAMECONTROLLER_IGNORE_DEVICES").unwrap(), "");
     assert_eq!(env::var("SDL_GAMECONTROLLER_IGNORE_DEVICES_EXCEPT").unwrap(), "");
     assert_eq!(env::var("SDL_GAMECONTROLLERCONFIG").unwrap(), "authored-custom-mapping");
+    // #140: the GOG Galaxy Vulkan layer stays off unless the player chose a list of their own.
+    assert_eq!(env::var("VK_LOADER_LAYERS_DISABLE").unwrap(),
+               env::var("MK8_TEST_EXPECT_VK_LAYERS").unwrap_or_else(|_| "GalaxyOverlayVkLayer*".into()));
     if env::var("MK8_TEST_INPUT_PROBE").is_ok() {
         assert_eq!(env::var("MK8_UI_LANGUAGE").unwrap(), env::var("MK8_SETTINGS_LANGUAGE").unwrap());
         let state = ["MK8_AUTO_LAN", "MK8_LAN_PLAYERS", "LARECOMP_LAN_RELAY", "LARECOMP_LAN_ROOM", "LARECOMP_LAN_SLOT", "MK8_SETTINGS_EXPERIMENT", "MK8_SETTINGS_LANGUAGE"]
@@ -94,7 +97,7 @@ class LifetimeTests(unittest.TestCase):
         dummy = data/'synthetic-input'
         dummy.write_bytes(b'authored fixture')
         identity = lambda p: {'path':str(p), 'sha256':hashlib.sha256(p.read_bytes()).hexdigest(), 'bytes':p.stat().st_size}
-        manifest = {'schema':2, 'identity':'fixture', 'profile':'mk8d-smm2-experimental', 'menu_themes_supported':True, 'menu_light_themes_supported':True,
+        manifest = {'schema':2, 'identity':'fixture', 'profile':'mk8d-smm2-experimental', 'menu_themes_supported':True, 'menu_light_themes_supported':True, 'native_menu_palettes':True,
                     'direct_lan_guest_supported':True,
                     'gameplay_verified':False, 'executable':identity(self.fixture),
                     'files':{k:identity(dummy) for k in ['npdm','main','sdk','subsdk0','gamelib']},
@@ -117,6 +120,7 @@ class LifetimeTests(unittest.TestCase):
         env=dict(os.environ,MK8_TEST_INPUT_PROBE='1',MK8_AUTO_LAN='host',MK8_GFX_DIAGNOSTICS='0',
                  SDL_GAMECONTROLLERCONFIG='authored-custom-mapping')
         env.pop('LARECOMP_AUDIO_WAV',None)
+        env.pop('VK_LOADER_LAYERS_DISABLE',None)
         def launch():
             return subprocess.run([str(EXE),'--game-supervisor'],input=json.dumps(request)+'\n',
                                   env=env,capture_output=True,text=True,timeout=30)
@@ -155,9 +159,18 @@ class LifetimeTests(unittest.TestCase):
                                         'LARECOMP_LAN_ROOM=MK8ONLINE', 'LARECOMP_LAN_SLOT=2',
                                         'MK8_SETTINGS_EXPERIMENT=',
                                         'MK8_SETTINGS_LANGUAGE='+('pt-BR' if native is not None else 'es' if role=='guest' else system_language())])
-                expected=original.replace(b'theme = NES',b'theme = Native') if native else original
+                expected=original.replace(b'theme = NES',b'theme = Native')
                 self.assertEqual(ini.read_bytes(),expected)
                 self.assertEqual(progress.read_bytes(),b'authored progress marker')
+
+    def test_players_own_vulkan_layer_list_is_kept(self):
+        data=self.base/'vk-layers'
+        request,env,launch=self.probe_install(data)
+        result=launch()  # (the fixture asserts GalaxyOverlayVkLayer* by default)
+        self.assertEqual(result.returncode,0,result.stdout+result.stderr)
+        env['VK_LOADER_LAYERS_DISABLE']=env['MK8_TEST_EXPECT_VK_LAYERS']='~implicit~'
+        result=launch()
+        self.assertEqual(result.returncode,0,result.stdout+result.stderr)
 
     def test_older_game_keeps_legacy_native_switch_and_refuses_new_ini(self):
         data=self.base/'legacy-native'
@@ -168,6 +181,7 @@ class LifetimeTests(unittest.TestCase):
         original=b'theme = NES\nvolume = 1.50\n'
         preference=data/'debug-options.json'
         env['MK8_SETTINGS_EXPERIMENT']='0'
+        manifest.pop('native_menu_palettes')
         manifest.pop('menu_light_themes_supported')
         manifest.pop('menu_themes_supported')
         manifest['files']['settings-layout']=manifest['files']['npdm']
@@ -180,7 +194,7 @@ class LifetimeTests(unittest.TestCase):
         self.assertEqual(ini.read_bytes(),original)
         self.assertEqual(json.loads(preference.read_bytes()),legacy)
         # The old parser would overwrite the new value. Refuse before starting it.
-        canonical=original.replace(b'theme = NES',b'theme = Native')
+        canonical=original.replace(b'theme = NES',b'theme = Neon')
         ini.write_bytes(canonical)
         (saves/'navigation.txt').unlink()
         result=launch()
@@ -188,12 +202,12 @@ class LifetimeTests(unittest.TestCase):
         self.assertFalse((saves/'navigation.txt').exists())
         self.assertEqual(ini.read_bytes(),canonical)
         manifest['menu_themes_supported']=True
-        for value in (b'SimpleLight',b'NESLight'):
+        for value in (b'Glacier',b'Ember'):
             light=original.replace(b'theme = NES',b'theme = '+value)
             ini.write_bytes(light)
             result=launch()
             self.assertNotEqual(result.returncode,0)
-            self.assertIn('temas claros',result.stdout)
+            self.assertIn('novas cores',result.stdout)
             self.assertFalse((saves/'navigation.txt').exists())
             self.assertEqual(ini.read_bytes(),light)
             self.assertEqual(json.loads(preference.read_bytes()),legacy)
@@ -219,7 +233,7 @@ class LifetimeTests(unittest.TestCase):
         self.assertEqual(Path((saves/'pack-path.txt').read_text()),pack/'romfs')
         self.assertEqual((saves/'menu-path.txt').read_text(),'')
         request['nextendo']=True
-        for theme in ('Native','Default','SimpleLight','NES','NESLight'):
+        for theme in ('Native','Neon','Glacier','Ember'):
             with self.subTest(nextendo=theme):
                 current=f'theme = {theme}\nvolume = 1.50\n'.encode()
                 ini.write_bytes(current)

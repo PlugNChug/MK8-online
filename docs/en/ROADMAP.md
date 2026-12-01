@@ -6,6 +6,10 @@ MK8-online is **experimental**: it reaches the menu, completes races and has run
 
 Legend: **[blocker]** prevents normal use · **[visible]** gets in the way but can be tested · **[validation]** works in testing, still needs proof in real use.
 
+## Testing 0.6.4
+
+Priorities for this release are FSR 4 detection on RX 9060 XT, memory use across several cups on a 2 GB GTX 1050 Mobile, and a full Steam race between two PCs. [Issue retest and hardware still needed](log/integration.md#retest-of-49-issues-on-064)
+
 ## After 0.5.0
 
 - Validate on a physical Steam Deck: Desktop Mode preparation, a full race, audio, controls and save reload. The amd64 AppImage and Ubuntu dependency list are in the [Linux guide](LINUX.md).

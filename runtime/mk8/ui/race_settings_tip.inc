@@ -15,7 +15,11 @@ static void mk8_draw_race_settings_tip(ImVec2 display, float scale, const char *
     auto color = [alpha](int r, int g, int b, float opacity) {
         return IM_COL32(r, g, b, (int)(alpha * opacity + 0.5f));
     };
-    const ImU32 upper = color(49, 54, 61, 185), lower = color(22, 25, 31, 206);
+    const unsigned *palette = mk8_theme_colors[mk8_settings_variant()];
+    auto tint = [&](unsigned rgb, float opacity) {
+        return color(rgb >> 16, (rgb >> 8) & 255, rgb & 255, opacity);
+    };
+    const ImU32 upper = tint(palette[0], 230), lower = tint(palette[1], 245);
     const float x[] = {left, left + pad_x, right - pad_x, right};
     for (int i = 0; i < 3; ++i) {
         draw->AddRectFilledMultiColor(ImVec2(x[i], top), ImVec2(x[i+1], bottom),
@@ -25,7 +29,7 @@ static void mk8_draw_race_settings_tip(ImVec2 display, float scale, const char *
     const float cell = 13.2f * scale;
     auto checker = [&](float px) {
         float edge = fminf(1.f, fminf(px - left, right - px) / pad_x);
-        return color(224, 228, 234, 17 * edge);
+        return tint(palette[2], 18 * edge);
     };
     for (int row = 0; top + row * cell < bottom; ++row) {
         float y = top + row * cell;

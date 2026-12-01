@@ -19,6 +19,8 @@ static void mk8_settings_poll(bool overlay) {
         if(!pad) continue;
         if(SDL_GetGamepadButton(pad,SDL_GAMEPAD_BUTTON_EAST)) held|=swap ? 2 : 1;
         if(SDL_GetGamepadButton(pad,SDL_GAMEPAD_BUTTON_SOUTH)) held|=swap ? 1 : 2;
+        if(SDL_GetGamepadButton(pad,SDL_GAMEPAD_BUTTON_LEFT_SHOULDER)) held|=1ull<<6;
+        if(SDL_GetGamepadButton(pad,SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER)) held|=1ull<<7;
         const SDL_GamepadButton directions[]={SDL_GAMEPAD_BUTTON_DPAD_LEFT,SDL_GAMEPAD_BUTTON_DPAD_UP,SDL_GAMEPAD_BUTTON_DPAD_RIGHT,SDL_GAMEPAD_BUTTON_DPAD_DOWN};
         for(unsigned d=0;d<4;d++) if(SDL_GetGamepadButton(pad,directions[d])) held|=1ull<<(12+d);
         int x=SDL_GetGamepadAxis(pad,SDL_GAMEPAD_AXIS_LEFTX), y=SDL_GetGamepadAxis(pad,SDL_GAMEPAD_AXIS_LEFTY);
@@ -87,6 +89,8 @@ static bool mk8_settings_event(const SDL_Event *e, bool overlay) {
         switch(e->gbutton.button) {
         case SDL_GAMEPAD_BUTTON_EAST: bit=menu_ab_swapped() ? 2 : 1; break;
         case SDL_GAMEPAD_BUTTON_SOUTH: bit=menu_ab_swapped() ? 1 : 2; break;
+        case SDL_GAMEPAD_BUTTON_LEFT_SHOULDER: bit=1ull<<6; break;
+        case SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER: bit=1ull<<7; break;
         case SDL_GAMEPAD_BUTTON_DPAD_UP: bit=1ull<<13; break;
         case SDL_GAMEPAD_BUTTON_DPAD_DOWN: bit=1ull<<15; break;
         case SDL_GAMEPAD_BUTTON_DPAD_LEFT: bit=1ull<<12; break;

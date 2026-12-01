@@ -37,6 +37,7 @@ const char *const g_tunic_colours[N_TUNIC_COLOURS]={"Default"};
 const char *const g_heart_colours[N_HEART_COLOURS]={"Default"};
 static int windows,reboots,notices;
 void mk8_publish_settings(bool overlay,uint64_t ticks);
+void mk8_rumble_set_intensity(int percent) { g_settings.rumble_intensity=percent; }
 void menu_notice(const char *message,double seconds) {
     assert(!strcmp(message,"Settings could not be saved. Check the settings folder, then reopen the Menu and close it to retry."));
     assert(seconds>0); ++notices;
@@ -73,12 +74,16 @@ int main(int argc,char **argv) {
         assert(mk8_bloom_enabled()==(argv[3][6]=='1'));
         return 0;
     }
-    assert(mk8_settings_input_native()==(g_settings.theme==THEME_NATIVE));
+    if(argc==4 && !strncmp(argv[3],"deadzone:",9)) {
+        assert(mk8_stick_deadzone_percent()==atoi(argv[3]+9));
+        return 0;
+    }
+    assert(mk8_settings_input_native());
     mk8_settings_values_context(true); mk8_settings_values_sync();
     if(argc==4 && !strncmp(argv[3],"theme:",6)) {
         const char *name=argv[3]+6;
         assert(!strcmp(find(0,"Menu theme").value,name));
-        assert(mk8_settings_style_active()==(g_settings.theme==THEME_NATIVE));
+        assert(mk8_settings_style_active());
         return 0;
     }
     if(argc==4 && !strcmp(argv[3],"cross-platform")) {
@@ -103,13 +108,15 @@ int main(int argc,char **argv) {
         Mk8Setting volume=find(1,"Master Volume");
         assert(volume.current==150 && !strcmp(volume.value,"150%"));
         assert(mk8_settings_camera_distance()==117);
+        assert(mk8_stick_deadzone_percent()==17);
         assert(mk8_split_screen_60fps_enabled());
         assert(!mk8_bloom_enabled());
+        assert(!g_settings.auto_hide_cursor);
         assert(g_settings.res_mode==RES_Q75 && g_settings.antialias==AA_SMAA);
         assert(g_bind_key[BIND_ZL]==SDL_SCANCODE_SPACE && g_bind_key[BIND_ZR]==SDL_SCANCODE_LALT);
         return 0;
     }
-    assert(mk8_settings_values_count(0)==15 && mk8_settings_values_count(1)==4 && mk8_settings_values_count(2)==20);
+    assert(mk8_settings_values_count(0)==16 && mk8_settings_values_count(1)==4 && mk8_settings_values_count(2)==22);
     Mk8Setting video_row;
     assert(mk8_settings_values_row(MK8_MENU_VIDEO,0,&video_row) && video_row.id==MK8_MENU_THEME);
     assert(mk8_settings_values_row(MK8_MENU_VIDEO,1,&video_row) && video_row.id==MK8_MENU_ASPECT);
@@ -159,16 +166,16 @@ int main(int argc,char **argv) {
         assert(!memcmp(&shortcut,&full,sizeof full));
     }
     int theme=find(0,"Menu theme").id;
-    const char *labels[]={"Native","Simple Dark","Simple Light","NES Dark","NES Light"};
-    const char *tokens[]={"Native","Default","SimpleLight","NES","NESLight"};
+    const char *labels[]={"Native","Neon","Glacier","Ember"};
+    const char *tokens[]={"Native","Neon","Glacier","Ember"};
     assert(g_settings.theme==THEME_NATIVE);
     request(SETTINGS_STEP,theme,1); request(SETTINGS_STEP,theme,-1);
-    for(int i=0;i<5;i++) {
+    for(int i=0;i<4;i++) {
         if(i) request(SETTINGS_STEP,theme,1);
         assert(!strcmp(find(0,"Menu theme").value,labels[i]));
         assert(!strcmp(g_theme_names[g_settings.theme],tokens[i]));
-        assert(mk8_settings_style_active()==(i==0));
-        assert(mk8_menu_light()==(i==2 || i==4));
+        assert(mk8_settings_style_active() && mk8_settings_variant()==i);
+
         request(SETTINGS_FINISH,0,0); assert(mk8_settings_values_saved()==2);
         FILE *saved=fopen(argv[1],"rt"); assert(saved);
         char contents[4096]={0},expected[48];
@@ -176,7 +183,7 @@ int main(int argc,char **argv) {
         snprintf(expected,sizeof expected,"theme = %s\n",tokens[i]); assert(strstr(contents,expected));
         request(SETTINGS_BEGIN,0,0);
     }
-    for(int i=4;i>0;i--) request(SETTINGS_STEP,theme,-1);
+    for(int i=3;i>0;i--) request(SETTINGS_STEP,theme,-1);
     Mk8Setting rate=find(0,"Split-screen 60 FPS");
     assert(rate.id==MK8_MENU_SPLIT_SCREEN_60FPS && !mk8_split_screen_60fps_enabled() && !strcmp(rate.value,"Off"));
     request(SETTINGS_STEP,rate.id,1);
@@ -185,6 +192,27 @@ int main(int argc,char **argv) {
     assert(bloom.id==MK8_MENU_BLOOM && mk8_bloom_enabled() && !strcmp(bloom.value,"On"));
     request(SETTINGS_STEP,bloom.id,1);
     assert(!mk8_bloom_enabled() && !strcmp(find(0,"Bloom").value,"Off"));
+    Mk8Setting cursor=find(0,"Auto-hide cursor");
+    assert(cursor.id==MK8_MENU_AUTO_HIDE_CURSOR && cursor.current==1);
+    request(SETTINGS_STEP,cursor.id,1);
+    assert(!g_settings.auto_hide_cursor && find(0,"Auto-hide cursor").current==0);
+    Mk8Setting rumble=find(2,"Rumble intensity");
+    assert(rumble.id==MK8_MENU_RUMBLE_INTENSITY && rumble.kind==SETTING_NUMBER && !strcmp(rumble.value,"100%"));
+    request(SETTINGS_STEP,rumble.id,-1);
+    assert(g_settings.rumble_intensity==95);
+    assert(!mk8_settings_values_request(SETTINGS_SET,rumble.id,101));
+    request(SETTINGS_SET,rumble.id,37);
+    assert(g_settings.rumble_intensity==37 && !strcmp(find(2,"Rumble intensity").value,"37%"));
+    request(SETTINGS_SET,rumble.id,0);
+    assert(!g_settings.rumble_intensity && !strcmp(find(2,"Rumble intensity").value,"0%"));
+    Mk8Setting deadzone=find(2,"Stick dead zone");
+    assert(deadzone.id==MK8_MENU_STICK_DEADZONE && deadzone.kind==SETTING_NUMBER);
+    assert(deadzone.current==0 && deadzone.minimum==0 && deadzone.maximum==50);
+    assert(!mk8_settings_values_request(SETTINGS_SET,deadzone.id,51));
+    request(SETTINGS_STEP,deadzone.id,1);
+    assert(mk8_stick_deadzone_percent()==1);
+    request(SETTINGS_SET,deadzone.id,17);
+    assert(!strcmp(find(2,"Stick dead zone").value,"17%"));
     int aspect=find(0,"Aspect ratio").id;
     int scaler=find(0,"Upscaler").id;
     assert(find(0,"Upscaler").maximum==1);
@@ -254,7 +282,7 @@ int main(int argc,char **argv) {
     request(SETTINGS_STEP,find(1,"Movie audio").id,1); assert(!g_settings.movie_audio);
     request(SETTINGS_STEP,find(2,"Game language").id,1); assert(g_settings.language==1);
     request(SETTINGS_STEP,find(2,"Button icons").id,1); assert(g_settings.prompts==1);
-    request(SETTINGS_STEP,find(2,"Mapping device").id,1); assert(mk8_settings_values_count(2)==28);
+    request(SETTINGS_STEP,find(2,"Mapping device").id,1); assert(mk8_settings_values_count(2)==30);
     check_tips();
     assert(g_bind_key[BIND_ZL]==SDL_SCANCODE_LALT && g_bind_key[BIND_ZR]==SDL_SCANCODE_SPACE);
     request(SETTINGS_ACTIVATE,find(2,"ZL").id,0); assert(mk8_settings_values_capturing());
@@ -338,22 +366,30 @@ int main(int argc,char **argv) {
                 probe.write_bytes(f'bloom = {value}\r\n'.encode())
                 subprocess.run([exe,probe,root/'missing/settings.ini',f'bloom:{expected}'],
                                env={**env,'LARECOMP_SETTINGS':str(probe)},check=True,timeout=25)
+            for value,expected in [('50  \t',50), ('51',0), ('-1',0), ('17.5',0), ('',0)]:
+                probe.write_bytes(f'stick_deadzone = {value}\r\n'.encode())
+                subprocess.run([exe,probe,root/'missing/settings.ini',f'deadzone:{expected}'],
+                               env={**env,'LARECOMP_SETTINGS':str(probe)},check=True,timeout=25)
             text=ini.read_text()
             self.assertIn('theme = Native',text)
             self.assertIn('aspect = ultrawide',text)
             self.assertIn('volume = 1.50',text)
             self.assertIn('split_screen_60fps = 1',text)
             self.assertIn('bloom = 0',text)
+            self.assertIn('auto_hide_cursor = 0',text)
+            self.assertIn('controller_vibration = 0',text)
+            self.assertIn('rumble_intensity = 0',text)
             self.assertIn('camera_distance = 117',text)
+            self.assertIn('stick_deadzone = 17',text)
             self.assertNotIn('joycon_mode',text)
             self.assertNotIn('pads_from_p2',text)
             self.assertIn('bind_key_zl = Space',text)
             self.assertIn('bind_key_a = F10',text)
             self.assertIn('bind_key_zr = Left Alt',text)
             check=root/'theme.ini'
-            for token,label in [(None,'Native'), ('','Native'), ('Future','Simple Dark'), ('Native','Native'),
-                                ('Default','Simple Dark'), ('SimpleLight','Simple Light'), ('NES','NES Dark'), ('NESLight','NES Light'),
-                                ('NESLight  \t','NES Light'), ('NES junk','Simple Dark')]:
+            for token,label in [(None,'Native'), ('','Native'), ('unknown','Native'), ('Native','Native'),
+                                ('Default','Native'), ('SimpleLight','Native'), ('NES','Native'), ('NESLight','Native'),
+                                ('Neon','Neon'), ('Glacier','Glacier'), ('Ember  \t','Ember')]:
                 with self.subTest(theme=token):
                     content=None if token is None else f'theme = {token}\n'.encode()
                     if content is not None: check.write_bytes(content)

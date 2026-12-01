@@ -1,6 +1,6 @@
 # Estado do projeto
 
-[English](../en/STATUS.md) · **Português** · Atualizado em 23/11/2026 · Versão 0.6.3
+[English](../en/STATUS.md) · **Português** · Atualizado em 01/12/2026 · Versão pública de teste 0.6.4
 
 Esta página é o resumo atual. Investigações datadas, medições e evidências por issue ficam no [registro técnico](log/README.md). As pendências estão no [roteiro](ROADMAP.md).
 
@@ -10,13 +10,22 @@ Esta página é o resumo atual. Investigações datadas, medições e evidência
 
 | Área | Progresso atual | Próximo marco |
 | --- | --- | --- |
-| Launcher | Janela nativa, preparação guiada, instalador, atualizações, desinstalação, relatórios; inglês, português do Brasil e espanhol | Atualização a partir de versões anteriores em mais PCs |
+| Launcher | Janela nativa, preparação guiada com fonte alternativa para baixar o Zig no Windows, instalador, atualizações, desinstalação, relatórios, links do GitHub e Discord da comunidade, leitura direta de recursos de novas importações; inglês, português do Brasil e espanhol | Atualização a partir de versões anteriores em mais PCs |
+| Menu do jogo | Nativo, Neon, Glacial e Brasa com avisos na mesma paleta e navegação por controle | Reteste com controle físico |
+| Diagnósticos | ZIPs de suporte incluem o contexto de falhas na inicialização, submissões Vulkan recentes após perda do dispositivo e capturas das threads do jogo em execução | Relatórios do hardware afetado |
 | Corrida solo | Taça Cogumelo inteira, com replays e progresso preservados após reinício; batalhas, MKTV e Contra o Relógio alcançados; as 160 pistas (48 base, 48 DLC, 64 CTGP) carregadas no Contra o Relógio | Qualificação completa de imagem, áudio, controle e reinício/save |
-| Mii | Criador, perfis e o renderer Mii do próprio jogo (retratos, roupas, piloto, minimapa) | Mii nos lobbies LAN, comparação com recursos do console |
-| Multijogador | Matchmaking nativo Nextendo pelo Online Play; salas Steam com convites; testes LAN locais | Uma corrida Nextendo até o resultado; uma corrida Steam completa entre dois PCs |
-| Gráficos | Runtime Vulkan; FSR 1, FSR 3.1.6 (executado na RX 580), FSR 4 / DLSS (só testes de capacidade); ultrawide (também com geração de quadros) e geração de quadros experimentais | DLSS em RTX, FSR 4 em RDNA 4; mais pistas e GPUs |
+| Mii | Criador com opções numeradas quando a prévia 3D está indisponível, perfis transferíveis em `.charinfo` e o renderer Mii do próprio jogo (retratos, roupas, piloto, minimapa) | Mii nos lobbies LAN, comparação com recursos do console |
+| Multijogador | Corrida VS mundial concluída no Nextendo. A bandeira do país da conta foi verificada na lista antes da corrida. As salas Steam permitem convites e a LAN foi testada localmente. | Uma corrida Steam completa entre dois PCs |
+| Gráficos | Runtime Vulkan com correção de bloom em resoluções ampliadas em Vancouver Velocity e iluminação do MKTV verificada após corridas VS; FSR 1, FSR 3.1.6 (executado na RX 580), FSR 4 / DLSS (só testes de capacidade); ultrawide (também com geração de quadros) e geração de quadros experimentais | DLSS em RTX, FSR 4 em RDNA 4; mais pistas e GPUs |
 | Desempenho | Cerca de 60 FPS nas janelas de corrida medidas no PC de teste | Estabilidade de VRAM em copas repetidas, engasgos com cache frio, mais hardware |
+| Controles | Direção por movimento via SDL e leitura automática experimental com um Switch Pro Controller via Bluetooth e a Entrada Steam no Windows | [Verificação de controles](log/controllers.md#movimento-do-switch-pro-controller-com-entrada-steam-164) |
 | Linux | Construído da árvore principal; AppImage/tar.gz no CI em Ubuntu 24.04; renderização em Intel Iris Xe | Corrida em Steam Deck físico |
+
+## Versão pública de teste 0.6.4
+
+A versão 0.6.4 está disponível para Windows x64 e Linux amd64. [Mudanças e roteiro de teste](../releases/0.6.4.md) · [Reteste das 49 issues na 0.6.4](log/integration.md#reteste-das-49-issues-na-064)
+
+- A tela cheia oculta por padrão o ponteiro do mouse quando fica parado. A preferência é compartilhada entre o launcher e os ajustes de vídeo do jogo. [Ocultação do cursor em tela cheia](log/graphics.md#ocultação-do-cursor-em-tela-cheia)
 
 ## Versão 0.6.3
 
@@ -35,6 +44,7 @@ Esta página é o resumo atual. Investigações datadas, medições e evidência
 
 ## Última validação local
 
+- O launcher e o menu Controles do F1 compartilham uma zona morta de 0 a 50% para os dois analógicos. O padrão preserva a resposta anterior. [Registro de controles](log/controllers.md#zona-morta-ajustável-nos-analógicos)
 - Build limpa com jogo, atualização, DLC e chaves de uma vez: 26,7 min, DLC importada em cerca de 20 s, corrida aberta pelo launcher a 60 FPS.
 - RX 580 2048SP: Mario Kart Stadium a 60 FPS com o cache vazio; Twisted Mansion em 2× (4K interno) sem esgotar a VRAM em 3 de 3 corridas (antes, 3 de 4 esgotavam); ultrawide 32:9 com 120 de 120 quadros gerados.
 - Menu principal em chinês simplificado; mod de RomFS servindo o vídeo do menu.

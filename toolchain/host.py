@@ -41,6 +41,8 @@ def linux_libraries():
 def prepare_host_sources(source, output):
     runtime = output/'runtime'
     shutil.copytree(source/'runtime', runtime, dirs_exist_ok=True)
+    from texture_copy import prepare as prepare_texture_copy
+    prepare_texture_copy(runtime)
     from packed_color import prepare as prepare_packed_color
     from scene_scale import prepare as prepare_scene_scale
     prepare_packed_color(runtime)
@@ -150,10 +152,30 @@ def prepare_host_sources(source, output):
     if text.count(old) != 1:
         raise ValueError('Font fallback list changed upstream')
     text = text.replace(old, '"C:/Windows/Fonts/segoeui.ttf", "C:/Windows/Fonts/arial.ttf", '+old)
+    old = r'    if (!fonts[0].addr) FATAL("no usable system font substitute\n");'
+    dejavu_paths = re.findall(r'"/usr/share/fonts/[^"\n]+/DejaVuSans\.ttf"', text)
+    if text.count(old) != 1 or len(dejavu_paths) != 3:
+        raise ValueError('Linux font fallback changed upstream')
+    text = text.replace(old, r'''#ifdef __linux__
+    if (!fonts[0].addr) {
+        static char found[1024];
+        if (mk8_fontconfig_truetype(found, sizeof found)) load_one(found, &fonts[0]);
+    }
+    if (!fonts[0].addr) FATAL(
+        "no usable system font substitute. Install DejaVu Sans in the environment that runs the game "
+        "(fonts-dejavu-core on Ubuntu/Debian, ttf-dejavu on Arch, dejavu-sans-fonts on Fedora). "
+        "Checked DejaVu paths %s, %s and %s.\n",
+        ''' + ',\n        '.join(dejavu_paths) + ');\n#else\n' + old + '\n#endif')
     boundary = '    FILE *f = fopen(path, "rb");'
     if text.count(boundary) != 1:
         raise ValueError('Shared font file boundary changed upstream')
     text = text.replace(boundary, (ROOT/'runtime/mk8/services/font_path.inc').read_text(encoding='utf-8')+'\n'+boundary)
+    # Issue #155: without DejaVu Sans at the fixed paths, Linux asks fontconfig for a TrueType font; the fatal
+    # message then says what to install instead of only that nothing was found.
+    loader = 'static void load_fonts(void) {'
+    if text.count(loader) != 1:
+        raise ValueError('System font fallback changed upstream')
+    text = text.replace(loader, (ROOT/'runtime/mk8/services/font_fallback.inc').read_text(encoding='utf-8')+'\n'+loader)
     fonts.write_text(text+'\n'+(ROOT/'runtime/mk8/services/shared_font.inc').read_text(encoding='utf-8'), encoding='utf-8')
     touch = runtime/'hle/touch.c'
     text = touch.read_text(encoding='utf-8')
@@ -558,6 +580,8 @@ def prepare_host_sources(source, output):
     prepare_romfs_paths(runtime)
     from castle_blur import prepare as prepare_castle_blur
     prepare_castle_blur(runtime)
+    from diagnostic_capture import prepare as prepare_diagnostic_capture
+    prepare_diagnostic_capture(runtime)
     return runtime
 
 
@@ -629,9 +653,8 @@ def build_host(source, output, workers=None, game_library=None):
                     'runtime/nvn/vulkan/*.cpp', 'runtime/ui/*.mm', 'third_party/mbedtls/library/*.c', 'games/mk8d/*.c']:
         sources.extend(sorted(source.glob(pattern)))
     sources = [p for p in sources if p.name not in ('iosbuild.c', 'nextendo_ios.mm', 'launcher.mm', 'secure_store.c')]
-    # support/steam_gamepads.c is Windows-only (GameInput); Linux builds the portable fallback in
-    # support/steam_gamepads_linux.c instead. Everything else compiles on both platforms.
-    windows_only = set() if WINDOWS else {'steam_gamepads.c'}
+    # Linux uses SDL directly and builds the portable Steam gamepad fallback.
+    windows_only = set() if WINDOWS else {'steam_gamepads.c', 'steam_motion_windows.c'}
     sources.extend(sorted(p for p in (ROOT/'runtime/mk8').rglob('*.c') if p.name not in windows_only))
     sources.extend(sorted(p for p in (ROOT/'runtime/mk8').rglob('*.cpp') if p.name not in windows_only))
     if WINDOWS:
@@ -706,7 +729,7 @@ def build_host(source, output, workers=None, game_library=None):
          '-o', exe,
          '-L'+str(DEPS/'lib'), '-Wl,--stack,268435456', '-Wl,--export-all-symbols',
          *(DEPS/'lib'/('lib'+lib+'.dll.a') for lib in ['SDL3', 'avformat', 'avcodec', 'avutil', 'swscale', 'shaderc_shared']),
-         *('-l'+lib for lib in ['winmm', 'ole32', 'shell32', 'comdlg32', 'uuid', 'ws2_32', 'bcrypt', 'advapi32'])], output/'host-link.log', env)
+         *('-l'+lib for lib in ['winmm', 'ole32', 'oleaut32', 'shell32', 'comdlg32', 'uuid', 'ws2_32', 'bcrypt', 'advapi32'])], output/'host-link.log', env)
     run([DEFAULT_COMPILER, 'dlltool', '-m', 'i386:x86-64', '-d', exports, '-l', output/'mk8drecomp.dll.a'], output/'exports.log', env)
     copy_runtime_dlls(output)
     (output/'host-key.json').write_text(json.dumps({'key': key, 'files': {name: digest(output/name) for name in HOST_FILES}}, indent=2), encoding='utf-8')

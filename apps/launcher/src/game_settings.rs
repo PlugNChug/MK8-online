@@ -67,10 +67,23 @@ fn valid_camera_distance(value: &str) -> bool {
         && value.parse::<u8>().is_ok_and(|n| (75..=150).contains(&n))
 }
 
+fn rumble_percent(value: &str) -> Option<u8> {
+    if !value.bytes().all(|c| c.is_ascii_digit()) {
+        return None;
+    }
+    value.parse::<u8>().ok().filter(|percent| *percent <= 100)
+}
+
+fn valid_stick_deadzone(value: &str) -> bool {
+    value.bytes().all(|c| c.is_ascii_digit()) && value.parse::<u8>().is_ok_and(|n| n <= 50)
+}
+
 fn valid(schema: &Value, field: &Value, value: &str) -> bool {
     match field["kind"].as_str() {
         Some("bool") => matches!(value, "0" | "1"),
         Some("camera_distance") => valid_camera_distance(value),
+        Some("percentage") => rumble_percent(value).is_some(),
+        Some("stick_deadzone") => valid_stick_deadzone(value),
         Some("volume") => value
             .parse::<f64>()
             .is_ok_and(|n| n.is_finite() && (0.0..=2.0).contains(&n)),
@@ -86,29 +99,29 @@ fn valid(schema: &Value, field: &Value, value: &str) -> bool {
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum MenuBuild {
     Legacy { has_layout: bool },
-    ThreeThemes,
-    FiveThemes,
+    SharedThemeIni,
+    NativePalettes,
 }
 
 impl From<&mk8_manifest::Installation> for MenuBuild {
     fn from(build: &mk8_manifest::Installation) -> Self {
-        if !build.menu_themes_supported {
+        if build.native_menu_palettes {
+            Self::NativePalettes
+        } else if build.menu_themes_supported {
+            Self::SharedThemeIni
+        } else {
             Self::Legacy {
                 has_layout: build.files.contains_key("settings-layout"),
             }
-        } else if build.menu_light_themes_supported {
-            Self::FiveThemes
-        } else {
-            Self::ThreeThemes
         }
     }
 }
 
-fn light_theme(theme: &str) -> bool {
-    matches!(theme, "SimpleLight" | "NESLight")
+fn native_variant(theme: &str) -> bool {
+    matches!(theme, "Neon" | "Glacier" | "Ember")
 }
 
-pub fn read(local: &Path, build: MenuBuild) -> Result<Value> {
+pub fn read(local: &Path, _build: MenuBuild) -> Result<Value> {
     let mut schema = schema();
     let mut values: Map<String, Value> = fields(&schema)
         .map(|field| {
@@ -118,19 +131,18 @@ pub fn read(local: &Path, build: MenuBuild) -> Result<Value> {
             )
         })
         .collect();
-    let legacy_native = crate::debug_options::read(local)?.legacy_native;
-    let default_theme = if build == MenuBuild::FiveThemes && legacy_native != Some(false) {
-        "Native"
-    } else {
-        "Default"
-    };
-    values.insert("theme".into(), json!(default_theme));
     if std::env::var("MK8_SPLITSCREEN_60FPS").as_deref() == Ok("1") {
         values.insert("split_screen_60fps".into(), json!("1"));
     }
+    let mut legacy_vibration = true;
+    let mut rumble = None;
     for line in contents(&path(local)?)?.lines() {
         if let Some((key, value)) = entry(line) {
-            if let Some(slot) = values.get_mut(key) {
+            if key == "controller_vibration" {
+                legacy_vibration = value != "0";
+            } else if key == "rumble_intensity" {
+                rumble = rumble_percent(value);
+            } else if let Some(slot) = values.get_mut(key) {
                 let value = if key == "split_screen_60fps" && value != "1" {
                     "0"
                 } else if key == "bloom" && value != "0" {
@@ -142,20 +154,14 @@ pub fn read(local: &Path, build: MenuBuild) -> Result<Value> {
             }
         }
     }
-    if legacy_native == Some(true) {
+    values.insert(
+        "rumble_intensity".into(),
+        json!(rumble
+            .unwrap_or(if legacy_vibration { 100 } else { 0 })
+            .to_string()),
+    );
+    if !values["theme"].as_str().is_some_and(native_variant) {
         values.insert("theme".into(), json!("Native"));
-    } else if let Some(theme) = values["theme"].as_str() {
-        let field = fields(&schema)
-            .find(|field| field["key"] == "theme")
-            .expect("theme field");
-        if !valid(&schema, field, theme) {
-            let fallback = if theme.is_empty() {
-                default_theme
-            } else {
-                "Default"
-            };
-            values.insert("theme".into(), json!(fallback));
-        }
     }
     if values["resolution"] == "67%" {
         values["resolution"] = json!("75%");
@@ -165,6 +171,12 @@ pub fn read(local: &Path, build: MenuBuild) -> Result<Value> {
         .is_some_and(valid_camera_distance)
     {
         values.insert("camera_distance".into(), json!("100"));
+    }
+    if !values["stick_deadzone"]
+        .as_str()
+        .is_some_and(valid_stick_deadzone)
+    {
+        values.insert("stick_deadzone".into(), json!("0"));
     }
     schema["values"] = Value::Object(values);
     Ok(schema)
@@ -187,38 +199,26 @@ pub fn write(local: &Path, patch: &Value, build: MenuBuild) -> Result<()> {
     if patch.is_empty() {
         return Ok(());
     }
-    if build != MenuBuild::FiveThemes
-        && patch
-            .get("theme")
-            .and_then(Value::as_str)
-            .is_some_and(light_theme)
+    if patch
+        .get("theme")
+        .and_then(Value::as_str)
+        .is_some_and(native_variant)
+        && build != MenuBuild::NativePalettes
     {
-        return Err(UPDATE_FOR_LIGHT.into());
+        return Err(UPDATE_FOR_PALETTES.into());
     }
     if let MenuBuild::Legacy { has_layout } = build {
-        if let Some(theme) = patch.get("theme") {
-            let native = theme == "Native";
-            if native && !has_layout {
+        if patch.contains_key("theme") {
+            if !has_layout {
                 return Err(UPDATE_FOR_NATIVE.into());
             }
-            let mut prefs = crate::debug_options::read(local)?;
-            let mut old_patch = patch.clone();
-            if native {
-                let current = ini_theme(local)?;
-                if current == "Native" || light_theme(&current) {
-                    old_patch.insert("theme".into(), json!("Default"));
-                } else {
-                    old_patch.remove("theme");
-                }
+            configure_legacy_native(local)?;
+            let mut other = patch.clone();
+            other.remove("theme");
+            if other.is_empty() {
+                return Ok(());
             }
-            if !old_patch.is_empty() {
-                write_ini(local, &old_patch)?;
-            }
-            if native != prefs.legacy_native.unwrap_or(false) {
-                prefs.legacy_native = Some(native);
-                crate::debug_options::write(local, &prefs)?;
-            }
-            return Ok(());
+            return write_ini(local, &other);
         }
         return write_ini(local, patch);
     }
@@ -226,21 +226,32 @@ pub fn write(local: &Path, patch: &Value, build: MenuBuild) -> Result<()> {
     write_ini(local, patch)
 }
 
-// Write the former choice first so an interrupted migration can safely repeat.
+fn configure_legacy_native(local: &Path) -> Result<()> {
+    let mut prefs = crate::debug_options::read(local)?;
+    if prefs.legacy_native != Some(true) {
+        prefs.legacy_native = Some(true);
+        crate::debug_options::write(local, &prefs)?;
+    }
+    Ok(())
+}
+
 fn migrate_theme(local: &Path) -> Result<()> {
     let mut options = crate::debug_options::read(local)?;
-    if let Some(enabled) = options.legacy_native.take() {
-        if enabled || ini_theme(local)?.is_empty() {
-            let theme = if enabled { "Native" } else { "Default" };
-            write_ini(local, json!({"theme":theme}).as_object().unwrap())?;
-        }
+    let stored = ini_theme(local)?;
+    if stored != "Native"
+        && !native_variant(&stored)
+        && (!stored.is_empty() || options.legacy_native.is_some())
+    {
+        write_ini(local, json!({"theme":"Native"}).as_object().unwrap())?;
+    }
+    if options.legacy_native.take().is_some() {
         crate::debug_options::write(local, &options)?;
     }
     Ok(())
 }
 
 const UPDATE_FOR_NATIVE: &str = "Atualize a build do jogo para usar o tema Nativo do menu.";
-const UPDATE_FOR_LIGHT: &str = "Atualize a build do jogo para usar os temas claros do menu.";
+const UPDATE_FOR_PALETTES: &str = "Atualize a build do jogo para usar as novas cores do menu.";
 
 fn ini_theme(local: &Path) -> Result<String> {
     Ok(contents(&path(local)?)?
@@ -254,27 +265,36 @@ fn ini_theme(local: &Path) -> Result<String> {
 
 pub fn configure_menu(local: &Path, build: MenuBuild) -> Result<bool> {
     std::env::remove_var("MK8_SETTINGS_EXPERIMENT");
-    if build != MenuBuild::FiveThemes {
-        let theme = ini_theme(local)?;
-        if light_theme(&theme) {
-            return Err(UPDATE_FOR_LIGHT.into());
+    if build != MenuBuild::NativePalettes && native_variant(&ini_theme(local)?) {
+        return Err(UPDATE_FOR_PALETTES.into());
+    }
+    if let MenuBuild::Legacy { has_layout } = build {
+        if has_layout {
+            configure_legacy_native(local)?;
+            std::env::set_var("MK8_SETTINGS_EXPERIMENT", "1");
         }
-        if let MenuBuild::Legacy { has_layout } = build {
-            let legacy = crate::debug_options::read(local)?.legacy_native == Some(true);
-            if theme == "Native" || (legacy && !has_layout) {
-                return Err(UPDATE_FOR_NATIVE.into());
-            }
-            if legacy {
-                std::env::set_var("MK8_SETTINGS_EXPERIMENT", "1");
-            }
-            return Ok(legacy);
-        }
+        return Ok(has_layout);
+    }
+    // Earlier shared-INI builds default to the old overlay when no theme is saved.
+    if build == MenuBuild::SharedThemeIni && ini_theme(local)?.is_empty() {
+        write_ini(local, json!({"theme":"Native"}).as_object().unwrap())?;
     }
     migrate_theme(local)?;
     Ok(true)
 }
 
 fn write_ini(local: &Path, patch: &Map<String, Value>) -> Result<()> {
+    // A runtime with the old toggle can still honor a muted slider.
+    let compatible = patch.get("rumble_intensity").map(|intensity| {
+        let mut patch = patch.clone();
+        let muted = intensity.as_str().and_then(rumble_percent) == Some(0);
+        patch.insert(
+            "controller_vibration".into(),
+            json!(if muted { "0" } else { "1" }),
+        );
+        patch
+    });
+    let patch = compatible.as_ref().unwrap_or(patch);
     let path = path(local)?;
     let original = contents(&path)?;
     let newline = if original.contains("\r\n") {
@@ -324,52 +344,55 @@ mod tests {
     use serde_json::json;
 
     fn write(local: &Path, patch: &Value) -> Result<()> {
-        super::write(local, patch, MenuBuild::FiveThemes)
+        super::write(local, patch, MenuBuild::NativePalettes)
     }
 
     fn read(local: &Path) -> Result<Value> {
-        super::read(local, MenuBuild::FiveThemes)
+        super::read(local, MenuBuild::NativePalettes)
     }
 
     #[test]
-    fn missing_theme_and_downgrades_match_the_prepared_game() {
-        let local = std::env::temp_dir().join(format!("mk8-light-themes-{}", std::process::id()));
-        fs::create_dir_all(local.join("user-no-mii")).unwrap();
-        let ini = local.join("user-no-mii/mk8d.ini");
-        let older = [
-            MenuBuild::ThreeThemes,
-            MenuBuild::Legacy { has_layout: true },
-        ];
+    fn native_is_the_default_and_retired_styles_migrate_without_touching_other_settings() {
+        let local =
+            std::env::temp_dir().join(format!("mk8-native-palettes-{}", std::process::id()));
+        let user = local.join("user-no-mii");
+        fs::create_dir_all(&user).unwrap();
+        let ini = user.join("mk8d.ini");
         assert_eq!(read(&local).unwrap()["values"]["theme"], "Native");
-        for build in older {
-            assert_eq!(
-                super::read(&local, build).unwrap()["values"]["theme"],
-                "Default"
-            );
-        }
         assert!(!ini.exists());
-        for (stored, current) in [
-            ("", "Native"),
-            ("Default", "Default"),
-            ("NES", "NES"),
-            ("Native", "Native"),
-            ("unknown", "Default"),
-        ] {
-            let original = format!("volume = 1.50\ntheme = {stored}\n");
+        for stored in ["Default", "NES", "SimpleLight", "NESLight", "unknown", ""] {
+            let original = format!("# keep\r\ntheme = {stored}\r\nvolume = 1.50\r\n");
             fs::write(&ini, &original).unwrap();
-            assert_eq!(read(&local).unwrap()["values"]["theme"], current);
+            fs::write(
+                local.join("debug-options.json"),
+                r#"{"graphics_capture":true,"audio_recording":false,"native_settings":false}"#,
+            )
+            .unwrap();
+            assert_eq!(read(&local).unwrap()["values"]["theme"], "Native");
             assert_eq!(fs::read_to_string(&ini).unwrap(), original);
+            configure_menu(&local, MenuBuild::NativePalettes).unwrap();
+            assert_eq!(
+                fs::read_to_string(&ini).unwrap(),
+                "# keep\r\ntheme = Native\r\nvolume = 1.50\r\n"
+            );
+            assert!(crate::debug_options::read(&local).unwrap().graphics_capture);
         }
-        for stored in ["SimpleLight", "NESLight"] {
-            write(&local, &json!({"theme":stored})).unwrap();
-            assert_eq!(read(&local).unwrap()["values"]["theme"], stored);
+        for theme in ["Neon", "Glacier", "Ember"] {
+            write(&local, &json!({"theme":theme})).unwrap();
+            assert_eq!(read(&local).unwrap()["values"]["theme"], theme);
             let saved = fs::read(&ini).unwrap();
-            for build in older {
+            for old in [
+                MenuBuild::SharedThemeIni,
+                MenuBuild::Legacy { has_layout: true },
+            ] {
                 assert_eq!(
-                    super::write(&local, &json!({"theme":stored}), build).unwrap_err(),
-                    UPDATE_FOR_LIGHT
+                    super::write(&local, &json!({"theme":theme}), old).unwrap_err(),
+                    UPDATE_FOR_PALETTES
                 );
-                assert_eq!(configure_menu(&local, build).unwrap_err(), UPDATE_FOR_LIGHT);
+                assert_eq!(
+                    configure_menu(&local, old).unwrap_err(),
+                    UPDATE_FOR_PALETTES
+                );
                 assert_eq!(fs::read(&ini).unwrap(), saved);
             }
         }
@@ -377,134 +400,27 @@ mod tests {
     }
 
     #[test]
-    fn legacy_opt_out_with_no_theme_keeps_simple_dark_when_migrated() {
-        let local = std::env::temp_dir().join(format!("mk8-theme-opt-out-{}", std::process::id()));
+    fn retired_theme_migration_retries_after_a_failed_preferences_write() {
+        let local = std::env::temp_dir().join(format!("mk8-palette-retry-{}", std::process::id()));
         fs::create_dir_all(local.join("user-no-mii")).unwrap();
         let ini = local.join("user-no-mii/mk8d.ini");
-        for launch in [false, true] {
-            let original = if launch {
-                "theme = \nvolume = 1.50\n"
-            } else {
-                "volume = 1.50\n"
-            };
-            fs::write(&ini, original).unwrap();
-            fs::write(
-                local.join("debug-options.json"),
-                r#"{"graphics_capture":true,"audio_recording":false,"native_settings":false}"#,
-            )
-            .unwrap();
-            assert_eq!(read(&local).unwrap()["values"]["theme"], "Default");
-            assert_eq!(fs::read_to_string(&ini).unwrap(), original);
-            if launch {
-                assert!(configure_menu(&local, MenuBuild::FiveThemes).unwrap());
-            } else {
-                write(&local, &json!({"show_fps":"1"})).unwrap();
-            }
-            let saved = fs::read_to_string(&ini).unwrap();
-            assert!(saved.contains("theme = Default") && saved.contains("volume = 1.50"));
-            assert!(crate::debug_options::read(&local)
-                .unwrap()
-                .legacy_native
-                .is_none());
-            assert_eq!(read(&local).unwrap()["values"]["theme"], "Default");
-        }
-        fs::remove_dir_all(local).unwrap();
-    }
-
-    #[test]
-    fn old_host_saves_keep_the_legacy_theme_playable() {
-        let local = std::env::temp_dir().join(format!("mk8-old-menu-{}", std::process::id()));
-        let user = local.join("user-no-mii");
-        fs::create_dir_all(&user).unwrap();
-        let ini = user.join("mk8d.ini");
-        fs::write(&ini, "theme = NES\n").unwrap();
-        let debug = local.join("debug-options.json");
-        let old = r#"{"graphics_capture":true,"audio_recording":false,"native_settings":true}"#;
-        fs::write(&debug, old).unwrap();
-        for patch in [
-            json!({"volume":"1.5"}),
-            json!({"language":"fr"}),
-            json!({"volume":"1.5","theme":"Native"}),
-        ] {
-            super::write(&local, &patch, MenuBuild::Legacy { has_layout: true }).unwrap();
-            assert!(fs::read_to_string(&ini).unwrap().contains("theme = NES"));
-            assert_eq!(fs::read_to_string(&debug).unwrap(), old);
-            assert_eq!(read(&local).unwrap()["values"]["theme"], "Native");
-        }
-        super::write(
-            &local,
-            &json!({"theme":"Default"}),
-            MenuBuild::Legacy { has_layout: true },
+        fs::write(&ini, "# keep\ntheme = NES\n").unwrap();
+        fs::write(
+            local.join("debug-options.json"),
+            r#"{"graphics_capture":true,"audio_recording":false,"native_settings":true}"#,
         )
         .unwrap();
-        assert_eq!(read(&local).unwrap()["values"]["theme"], "Default");
-        assert!(super::write(
-            &local,
-            &json!({"theme":"Native"}),
-            MenuBuild::Legacy { has_layout: false }
-        )
-        .is_err());
-        assert_eq!(read(&local).unwrap()["values"]["theme"], "Default");
-        super::write(
-            &local,
-            &json!({"theme":"Native"}),
-            MenuBuild::Legacy { has_layout: true },
-        )
-        .unwrap();
-        assert!(fs::read_to_string(&ini)
-            .unwrap()
-            .contains("theme = Default"));
-        let prefs = crate::debug_options::read(&local).unwrap();
-        assert_eq!(prefs.legacy_native, Some(true));
-        assert!(prefs.graphics_capture);
-        fs::remove_dir_all(&local).unwrap();
-    }
-
-    #[test]
-    fn native_theme_migrates_once_and_an_interrupted_write_can_be_retried() {
-        let local =
-            std::env::temp_dir().join(format!("mk8-theme-migration-{}", std::process::id()));
-        let user = local.join("user-no-mii");
-        fs::create_dir_all(user.join("save")).unwrap();
-        let ini = user.join("mk8d.ini");
-        let debug = local.join("debug-options.json");
-        let progress = user.join("save/marker");
-        fs::write(&progress, b"race").unwrap();
-        fs::write(&ini, "# keep\r\ntheme = NES\r\nvolume = 1.50\r\n").unwrap();
-        let original = fs::read(&ini).unwrap();
-        for flag in [None, Some(false), Some(true)] {
-            let mut prefs = json!({"graphics_capture":true,"audio_recording":false});
-            if let Some(flag) = flag {
-                prefs["native_settings"] = json!(flag);
-            }
-            fs::write(&debug, prefs.to_string()).unwrap();
-            let expected = if flag == Some(true) { "Native" } else { "NES" };
-            assert_eq!(read(&local).unwrap()["values"]["theme"], expected);
-            assert_eq!(fs::read(&ini).unwrap(), original);
-        }
         let blocked = local.join("debug-options.json.new");
         fs::create_dir(&blocked).unwrap();
-        assert!(write(&local, &json!({"theme":"Default"})).is_err());
-        assert_eq!(read(&local).unwrap()["values"]["theme"], "Native");
-        assert!(crate::debug_options::read(&local)
-            .unwrap()
-            .legacy_native
-            .unwrap());
+        assert!(write(&local, &json!({"theme":"Glacier"})).is_err());
         fs::remove_dir(blocked).unwrap();
-        write(&local, &json!({"theme":"Default"})).unwrap();
+        write(&local, &json!({"theme":"Glacier"})).unwrap();
         assert_eq!(
             fs::read_to_string(&ini).unwrap(),
-            "# keep\r\ntheme = Default\r\nvolume = 1.50\r\n"
+            "# keep\ntheme = Glacier\n"
         );
-        let prefs: Value = serde_json::from_slice(&fs::read(&debug).unwrap()).unwrap();
-        assert_eq!(
-            prefs,
-            json!({"graphics_capture":true,"audio_recording":false})
-        );
-        fs::write(&ini, "theme = NES\n").unwrap();
-        migrate_theme(&local).unwrap();
-        assert_eq!(read(&local).unwrap()["values"]["theme"], "NES");
-        assert_eq!(fs::read(progress).unwrap(), b"race");
+        let prefs = crate::debug_options::read(&local).unwrap();
+        assert!(prefs.graphics_capture && prefs.legacy_native.is_none());
         fs::remove_dir_all(local).unwrap();
     }
 
@@ -528,6 +444,27 @@ mod tests {
         let values = read(&local).unwrap();
         assert_eq!(values["values"][key], "100");
         assert_eq!(values["values"]["volume"], "0.75");
+        assert_eq!(fs::read_to_string(&ini).unwrap(), invalid);
+        fs::remove_dir_all(local).unwrap();
+    }
+
+    #[test]
+    fn stick_deadzone_accepts_whole_percentages_and_defaults_to_zero() {
+        let local = std::env::temp_dir().join(format!("mk8-stick-deadzone-{}", std::process::id()));
+        let ini = local.join("user-no-mii/mk8d.ini");
+        let key = "stick_deadzone";
+        assert_eq!(read(&local).unwrap()["values"][key], "0");
+        for value in ["0", "17", "50"] {
+            write(&local, &json!({"stick_deadzone": value})).unwrap();
+            assert_eq!(read(&local).unwrap()["values"][key], value);
+        }
+        for value in ["-1", "51", "17.5", "+3", ""] {
+            assert!(write(&local, &json!({"stick_deadzone": value})).is_err());
+            assert_eq!(read(&local).unwrap()["values"][key], "50");
+        }
+        let invalid = "stick_deadzone = 999\n";
+        fs::write(&ini, invalid).unwrap();
+        assert_eq!(read(&local).unwrap()["values"][key], "0");
         assert_eq!(fs::read_to_string(&ini).unwrap(), invalid);
         fs::remove_dir_all(local).unwrap();
     }
@@ -557,6 +494,33 @@ mod tests {
             assert!(fs::read_to_string(&ini)
                 .unwrap()
                 .contains("other_setting = keep"));
+        }
+        fs::remove_dir_all(local).unwrap();
+    }
+
+    #[test]
+    fn rumble_migrates_the_toggle_and_persists_a_valid_percentage() {
+        let local = std::env::temp_dir().join(format!("mk8-rumble-{}", std::process::id()));
+        let ini = local.join("user-no-mii/mk8d.ini");
+        assert_eq!(read(&local).unwrap()["values"]["rumble_intensity"], "100");
+        fs::create_dir_all(ini.parent().unwrap()).unwrap();
+        fs::write(&ini, "controller_vibration = 1\n").unwrap();
+        assert_eq!(read(&local).unwrap()["values"]["rumble_intensity"], "100");
+        fs::write(
+            &ini,
+            "rumble_intensity = 101\ncontroller_vibration = 0\nother = keep\n",
+        )
+        .unwrap();
+        assert_eq!(read(&local).unwrap()["values"]["rumble_intensity"], "0");
+        for value in ["101", "-1", "+35", "35.5"] {
+            assert!(write(&local, &json!({"rumble_intensity":value})).is_err());
+        }
+        for (value, legacy) in [("35", "1"), ("0", "0")] {
+            write(&local, &json!({"rumble_intensity":value})).unwrap();
+            assert_eq!(read(&local).unwrap()["values"]["rumble_intensity"], value);
+            let text = fs::read_to_string(&ini).unwrap();
+            assert!(text.contains(&format!("controller_vibration = {legacy}")));
+            assert!(text.contains("other = keep"));
         }
         fs::remove_dir_all(local).unwrap();
     }

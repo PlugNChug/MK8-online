@@ -118,6 +118,7 @@ bool mk8_mii_menu_available(void) { return mii_available; }
 bool mk8_room_menu_available(void) { return rooms_available; }
 void mk8_open_mii_menu(void) { assert(mii_available); ++mii_requests; }
 void mk8_open_room_menu(void) { assert(rooms_available); ++rooms_requests; }
+int mk8_settings_variant(void) { return 0; }
 bool mk8_settings_style_active(void) { return native_style; }
 static bool missing_layout,loading_layout;
 bool mk8_settings_input_native(void) { return native_style; }
@@ -627,6 +628,8 @@ static void check_shared_race(uint64_t manager) {
         ST32(rules+0x188,cases[i].normal_count); ST32(rules+0x19c,cases[i].alternate_count);
         mk8_settings_page_frame(manager);
         assert(mk8_settings_shared_race()==cases[i].shared);
+        assert(mk8_settings_solo_race()==(cases[i].scene_id==4 &&
+               (cases[i].kind==4 ? cases[i].alternate_count : cases[i].normal_count)==1));
         assert(race_input_players==(cases[i].shared ? (cases[i].kind==4 ? cases[i].alternate_count : cases[i].normal_count) : 0));
     }
     ST32(scene+0x184,3); mk8_settings_page_frame(manager);
@@ -1208,6 +1211,8 @@ int main(void) {
     press(1); apply_number("117"); assert(!editing && camera->current==117);
     press(1); press(1ull<<14); press(2); assert(!editing && camera->current==117);
     press(1); for(int i=0;i<5;i++) press(1ull<<12); press(1); assert(camera->current==75);
+    focus=1; press(1ull<<7); assert(category==1 && focus==0);
+    press(1ull<<6); assert(category==0);
     focus=0; press(1ull<<14); assert(category==1);
     press(1ull<<15); press(1); assert(editing);
     assert(!strcmp(last_hint,"Type a value or use the arrow keys."));

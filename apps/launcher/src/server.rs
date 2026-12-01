@@ -750,7 +750,7 @@ impl App {
         self.installation()
             .or_else(|| self.candidate())
             .as_ref()
-            .map_or(crate::game_settings::MenuBuild::FiveThemes, |build| {
+            .map_or(crate::game_settings::MenuBuild::NativePalettes, |build| {
                 build.into()
             })
     }
@@ -765,6 +765,12 @@ impl App {
         self.installation()
             .or_else(|| self.candidate())
             .is_none_or(|game| game.bloom_supported)
+    }
+
+    fn rumble_intensity_supported(&self) -> bool {
+        self.installation()
+            .or_else(|| self.candidate())
+            .is_none_or(|game| game.rumble_intensity_supported)
     }
 
     fn identity(&self) -> String {
@@ -901,13 +907,14 @@ impl App {
             .or(candidate.as_ref())
             .is_some_and(|game| game.nextendo_supported);
         let runtime_upgrade = candidate.as_ref().is_some_and(|game| {
-            if !game.menu_themes_supported || !game.menu_light_themes_supported {
+            if !game.native_menu_palettes {
                 return true;
             }
             // An existing host can predate the capability fields within the same test version.
             // A matching host alone does not establish that the guest calls the cadence hook.
             !game.split_screen_60fps_supported
                 || !game.bloom_supported
+                || !game.rumble_intensity_supported
                 || (!game.temporal_upscaling_supported
                     || !game.romfs_long_paths_supported
                     || !game.nextendo_session_supported
@@ -937,6 +944,12 @@ impl App {
         let imported = self.local.join("imports/mk8-4.0.1");
         let mut paths = self.config.clone();
         if package_import && imported.is_dir() {
+            let extracted = imported.join("extracted");
+            let imported = if extracted.is_dir() {
+                &extracted
+            } else {
+                &imported
+            };
             paths.exefs = imported.join("exefs").to_string_lossy().into_owned();
             paths.romfs = imported.join("romfs").to_string_lossy().into_owned();
             paths.nacp = imported
@@ -979,7 +992,10 @@ impl App {
         self.poll_fsr();
         if method == &Method::Post
             && self.imports_running()
-            && !matches!(path, "/api/language" | "/api/browse" | "/api/dlc/files")
+            && !matches!(
+                path,
+                "/api/language" | "/api/browse" | "/api/dlc/files" | "/api/community/link"
+            )
         {
             return Err("Aguarde a importação do DLC ou do CTGP.".into());
         }
@@ -1006,6 +1022,7 @@ impl App {
                 settings["split_screen_60fps_supported"] =
                     json!(self.split_screen_60fps_supported());
                 settings["bloom_supported"] = json!(self.bloom_supported());
+                settings["rumble_intensity_supported"] = json!(self.rumble_intensity_supported());
                 Ok(settings)
             }
             ("GET", "/api/debug-options") => Ok(json!(crate::debug_options::read(&self.local)?)),
@@ -1074,28 +1091,22 @@ impl App {
                     if let Some(mode) = value["upscaler"].as_str() {
                         crate::graphics::validate(&self.local, mode)?;
                     }
-                    if value.get("bloom").is_some() && !self.bloom_supported() {
-                        // A full-form client can echo an unavailable option while saving another preference.
-                        if value["bloom"]
-                            != crate::game_settings::read(&self.local, self.menu_build())?["values"]
-                                ["bloom"]
-                        {
-                            return Err("Atualize o runtime do jogo para ajustar o bloom.".into());
-                        }
-                        if let Some(patch) = value.as_object_mut() {
-                            patch.remove("bloom");
-                        }
-                    }
-                    if value.get("split_screen_60fps").is_some()
-                        && !self.split_screen_60fps_supported()
-                    {
-                        // Full-form clients can echo a disabled field while updating unrelated settings.
-                        let current = crate::game_settings::read(&self.local, self.menu_build())?;
-                        if value["split_screen_60fps"] != current["values"]["split_screen_60fps"] {
-                            return Err("Atualize a build usada para jogar para ajustar os 60 FPS em tela dividida.".into());
-                        }
-                        if let Some(patch) = value.as_object_mut() {
-                            patch.remove("split_screen_60fps");
+                    let build_options = [
+                        ("bloom", Self::bloom_supported as fn(&Self) -> bool, "Atualize o runtime do jogo para ajustar o bloom."),
+                        ("split_screen_60fps", Self::split_screen_60fps_supported, "Atualize a build usada para jogar para ajustar os 60 FPS em tela dividida."),
+                        ("rumble_intensity", Self::rumble_intensity_supported, "Atualize a build do jogo para ajustar a intensidade da vibração."),
+                    ];
+                    for (key, supported, update_message) in build_options {
+                        if value.get(key).is_some() && !supported(self) {
+                            // Full-form clients can echo a disabled field while updating unrelated settings.
+                            let current =
+                                crate::game_settings::read(&self.local, self.menu_build())?;
+                            if value[key] != current["values"][key] {
+                                return Err(update_message.into());
+                            }
+                            if let Some(patch) = value.as_object_mut() {
+                                patch.remove(key);
+                            }
                         }
                     }
                     crate::game_settings::write(&self.local, &value, self.menu_build())?;
@@ -1146,17 +1157,20 @@ impl App {
                         .map(|value| value.as_bool().ok_or("Opção de reinstalação inválida."))
                         .transpose()?
                         .unwrap_or(false);
-                    let layout = match value
-                        .get("layout")
-                        .and_then(Value::as_str)
-                        .unwrap_or("base")
-                    {
-                        "base" => "base",
-                        "dlc" => "dlc",
-                        "dlc-late" => "dlc-late",
-                        "added" => "added",
-                        _ => return Err("Disposição das copas do CTGP inválida.".into()),
+                    let layout = match value.get("layout") {
+                        Some(value) => value.as_str().unwrap_or_default().to_owned(),
+                        None => {
+                            let ctgp = mk8_installer::ctgp::status(&self.local, Some(&install));
+                            if ctgp.installed {
+                                ctgp.layout
+                            } else {
+                                "added".to_owned()
+                            }
+                        }
                     };
+                    if !matches!(layout.as_str(), "added" | "base" | "dlc" | "dlc-late") {
+                        return Err("Disposição das copas do CTGP inválida.".into());
+                    }
                     drop(guards);
                     drop(pipeline);
                     self.ctgp_import.start_ctgp(
@@ -1165,7 +1179,7 @@ impl App {
                         &source,
                         &romfs,
                         reinstall,
-                        layout,
+                        &layout,
                     )?;
                     return Ok(json!({"message": "Importação do CTGP iniciada."}));
                 }
@@ -1845,7 +1859,10 @@ impl App {
                 )
             }
             ("POST", "/api/report") => {
-                let summary = self.status();
+                let mut summary = self.status();
+                if self.game.is_some() {
+                    summary["hang_snapshot"] = json!(report::capture_hang(&self.local));
+                }
                 let install = self.installation().or_else(|| self.candidate());
                 let runtime = install.as_ref().and_then(|i| i.executable.path.parent());
                 let path = report::create(&self.local, runtime, "manual", summary)?;
@@ -1876,13 +1893,21 @@ impl App {
                 .map_err(|e| e.to_string())?;
                 Ok(json!({"message":"Pasta aberta."}))
             }
-            ("POST", "/api/support/github" | "/api/nextendo/account") => {
+            ("POST", "/api/support/github" | "/api/nextendo/account" | "/api/community/link") => {
                 if self.window.is_none() {
                     return Err("Na prévia web, use o link diretamente.".into());
                 }
                 let value: Value = serde_json::from_str(body).map_err(|e| e.to_string())?;
-                let nextendo = path == "/api/nextendo/account";
-                let url = if nextendo {
+                let url = if path == "/api/community/link" {
+                    let link = value["url"].as_str().unwrap_or("");
+                    if !matches!(
+                        link,
+                        "https://github.com/Vnnc1/MK8-online" | "https://discord.gg/Ge6uuhhd7s"
+                    ) {
+                        return Err("Link da comunidade inválido.".into());
+                    }
+                    tauri::Url::parse(link).map_err(|e| e.to_string())?
+                } else if path == "/api/nextendo/account" {
                     tauri::Url::parse(if value["register"] == true {
                         "https://nextendo.network/register"
                     } else {
@@ -1920,7 +1945,7 @@ impl App {
                     command
                 };
                 command.spawn().map_err(|e| e.to_string())?;
-                if nextendo {
+                if path != "/api/support/github" {
                     return Ok(json!({}));
                 }
                 Ok(json!({"message":"Abrindo o GitHub no navegador. Revise antes de publicar."}))
@@ -2215,19 +2240,15 @@ pub fn serve(mut app: App, server: Server, authority: String, url: String, token
         }
         if method == Method::Get {
             let asset: Option<(&[u8], &str)> = match path.as_str() {
-                "/menu-themes/default.webp" => Some((
-                    include_bytes!("../web/menu-themes/default.webp"),
-                    "image/webp",
-                )),
-                "/menu-themes/nes.webp" => {
-                    Some((include_bytes!("../web/menu-themes/nes.webp"), "image/webp"))
+                "/menu-themes/neon.webp" => {
+                    Some((include_bytes!("../web/menu-themes/neon.webp"), "image/webp"))
                 }
-                "/menu-themes/simple-light.webp" => Some((
-                    include_bytes!("../web/menu-themes/simple-light.webp"),
+                "/menu-themes/glacier.webp" => Some((
+                    include_bytes!("../web/menu-themes/glacier.webp"),
                     "image/webp",
                 )),
-                "/menu-themes/nes-light.webp" => Some((
-                    include_bytes!("../web/menu-themes/nes-light.webp"),
+                "/menu-themes/ember.webp" => Some((
+                    include_bytes!("../web/menu-themes/ember.webp"),
                     "image/webp",
                 )),
                 "/menu-themes/native.webp" => Some((
@@ -2867,7 +2888,8 @@ mod tests {
         let mut candidate = json!({"schema":2, "identity":"fixture", "profile":"mk8d-smm2-experimental",
             "executable":{"path":"fixture.exe","sha256":hash,"bytes":1}, "files":{},
             "data_root":".","shader_root":".","gameplay_verified":false,"nextendo_supported":true,
-            "menu_themes_supported":true,"menu_light_themes_supported":true,"bloom_supported":true,
+            "menu_themes_supported":true,"menu_light_themes_supported":true,"native_menu_palettes":true,"bloom_supported":true,
+            "controller_vibration_supported":true,"rumble_intensity_supported":true,
             "direct_lan_guest_supported":true});
         let mut app = App::new(root.clone(), root.clone(), Config::default(), None);
         save(&root.join("candidate.json"), &candidate).unwrap();
@@ -2876,6 +2898,13 @@ mod tests {
         candidate["split_screen_60fps_supported"] = json!(true);
         save(&root.join("candidate.json"), &candidate).unwrap();
         assert_eq!(app.status()["candidate_stale"], false);
+        candidate
+            .as_object_mut()
+            .unwrap()
+            .remove("rumble_intensity_supported");
+        save(&root.join("candidate.json"), &candidate).unwrap();
+        assert!(app.status()["candidate_stale"].as_bool().unwrap());
+        assert!(!app.rumble_intensity_supported());
         drop(app);
         fs::remove_dir_all(root).unwrap();
     }
@@ -2910,8 +2939,11 @@ mod tests {
             live_settings_supported: false,
             menu_themes_supported: false,
             menu_light_themes_supported: false,
+            native_menu_palettes: false,
             split_screen_60fps_supported: false,
             bloom_supported: false,
+            controller_vibration_supported: false,
+            rumble_intensity_supported: false,
             direct_lan_guest_supported: false,
         };
         save(&root.join("candidate.json"), &install).unwrap();

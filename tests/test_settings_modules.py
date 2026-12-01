@@ -100,26 +100,26 @@ class SettingsModulesTests(unittest.TestCase):
         theme = page.locator('#config-field-theme')
         image = page.locator('#config-theme-screenshot')
         ini = self.local/'user-no-mii/mk8d.ini'
-        choices = [('Native','native'),('Default','default'),('SimpleLight','simple-light'),('NES','nes'),('NESLight','nes-light')]
-        self.assertEqual(theme.locator('option').evaluate_all('options => options.map(o => o.value)'),[choice for choice,_ in choices])
-        for choice,file in choices:
+        choices = ['Native','Neon','Glacier','Ember']
+        self.assertEqual(theme.locator('option').evaluate_all('options => options.map(o => o.value)'),choices)
+        for choice in choices:
             theme.select_option(choice)
             expect(image).to_be_visible()
-            expect(image).to_have_attribute('src',f'/menu-themes/{file}.webp')
+            expect(image).to_have_attribute('src',f'/menu-themes/{choice.lower()}.webp')
             size = image.evaluate('async img => { await img.decode(); return [img.naturalWidth,img.naturalHeight]; }')
             self.assertEqual(size,[1280,720])
             expect(page.locator('#config-display-preview')).to_be_hidden()
             expect(page.locator('#config-illustration-note')).to_be_hidden()
             self.assertIn('theme = Default',ini.read_text())
         page.reload()
-        expect(image).to_have_attribute('src','/menu-themes/default.webp')
-        theme.select_option('NESLight')
+        expect(image).to_have_attribute('src','/menu-themes/native.webp')
+        theme.select_option('Ember')
         self.save_settings()
         page.reload()
-        expect(image).to_have_attribute('src','/menu-themes/nes-light.webp')
-        for lang,label,alt in [('en','Game screenshot','Quick settings with the NES Light Menu theme.'),
-                               ('es','Captura del juego','Ajustes rápidos del menú con el tema NES claro.'),
-                               ('pt-BR','Captura do jogo','Ajustes rápidos do menu no tema NES claro.')]:
+        expect(image).to_have_attribute('src','/menu-themes/ember.webp')
+        for lang,label,alt in [('en','Game screenshot','Video menu with the Ember theme.'),
+                               ('es','Captura del juego','Menú de vídeo con el tema Ascua.'),
+                               ('pt-BR','Captura do jogo','Menu de vídeo no tema Brasa.')]:
             page.locator('#language').select_option(lang)
             expect(page.locator('#config-preview-kind')).to_have_text(label)
             expect(image).to_have_accessible_name(alt)
@@ -144,8 +144,8 @@ class SettingsModulesTests(unittest.TestCase):
 
         ini.write_text('theme = constructor\n', encoding='utf-8')
         page.reload()
-        expect(image).to_have_attribute('src','/menu-themes/default.webp')
-        expect(image).to_have_accessible_name('Ajustes rápidos do menu no tema Simples escuro.')
+        expect(image).to_have_attribute('src','/menu-themes/native.webp')
+        expect(image).to_have_accessible_name('Menu de vídeo no tema Nativo.')
         self.assertIn('theme = constructor',ini.read_text())
 
     def test_native_theme_migrates_existing_opt_in_and_allows_an_explicit_change(self):
@@ -165,7 +165,7 @@ class SettingsModulesTests(unittest.TestCase):
         for language, label in [('en','Native'), ('es','Nativo')]:
             page.locator('#language').select_option(language)
             expect(theme.locator('option:checked')).to_have_text(label)
-        for choice in ('NES','Native','Default'):
+        for choice in ('Neon','Native','Glacier'):
             theme.select_option(choice)
             self.save_settings()
             page.reload()
@@ -179,7 +179,7 @@ class SettingsModulesTests(unittest.TestCase):
     def test_native_theme_save_failure_keeps_draft_for_retry(self):
         page = self.page
         theme = page.locator('#config-field-theme')
-        theme.select_option('Native')
+        theme.select_option('Ember')
         def reject(route):
             if route.request.method == 'POST':
                 route.fulfill(status=500,json={'ok':False,'error':'Fixture write failure'})
@@ -188,13 +188,13 @@ class SettingsModulesTests(unittest.TestCase):
         page.route('**/api/settings',reject)
         page.locator('#settings-save').click()
         expect(page.get_by_text('Fixture write failure',exact=True)).to_be_visible()
-        expect(theme).to_have_value('Native')
+        expect(theme).to_have_value('Ember')
         expect(page.locator('#settings-save')).to_be_enabled()
         self.assertIn('theme = Default',(self.local/'user-no-mii/mk8d.ini').read_text())
         page.unroute('**/api/settings',reject)
         self.save_settings()
         page.reload()
-        expect(theme).to_have_value('Native')
+        expect(theme).to_have_value('Ember')
         self.assertFalse((self.local/'debug-options.json').exists())
 
     def test_old_candidate_keeps_native_selected_when_other_settings_change(self):
@@ -222,19 +222,12 @@ class SettingsModulesTests(unittest.TestCase):
         self.assertTrue(result['ok'],result)
         self.assertIn('theme = NES',ini.read_text())
         self.assertTrue(json.loads(debug.read_text())['native_settings'])
-        for choice in ('Default','Native'):
-            theme.select_option(choice)
-            self.save_settings()
-            page.reload()
-            expect(theme).to_have_value(choice)
-            self.assertEqual(json.loads(debug.read_text())['native_settings'],choice=='Native')
-            self.assertIn('theme = Default',ini.read_text())
         candidate['menu_themes_supported'] = True
         (self.local/'candidate.json').write_text(json.dumps(candidate))
         saved = ini.read_bytes(),debug.read_bytes()
-        theme.select_option('SimpleLight')
+        theme.select_option('Glacier')
         page.locator('#settings-save').click()
-        expect(page.locator('#notice')).to_contain_text('Atualize a build do jogo para usar os temas claros')
+        expect(page.locator('#notice')).to_contain_text('Atualize a build do jogo para usar as novas cores')
         self.assertEqual((ini.read_bytes(),debug.read_bytes()),saved)
 
     def test_optional_graphics_component_requires_reading_and_acceptance(self):
@@ -278,7 +271,7 @@ class SettingsModulesTests(unittest.TestCase):
                      'executable':{'path':'old.exe', 'sha256':'0'*64, 'bytes':1},
                      'files':{}, 'data_root':'.', 'shader_root':'.', 'gameplay_verified':False,
                      'dlc_supported':True, 'nextendo_supported':True,
-                     'menu_themes_supported':True, 'menu_light_themes_supported':True,
+                     'menu_themes_supported':True, 'menu_light_themes_supported':True, 'native_menu_palettes':True,
                      'direct_lan_guest_supported':True}
         path = self.local/'candidate.json'
         path.write_text(json.dumps(candidate))
@@ -323,6 +316,9 @@ class SettingsModulesTests(unittest.TestCase):
         self.assertTrue(page.evaluate("api('status')")['candidate_stale'])
         candidate['split_screen_60fps_supported'] = True
         path.write_text(json.dumps(candidate))
+        self.assertTrue(page.evaluate("api('status')")['candidate_stale'])
+        candidate['rumble_intensity_supported'] = True
+        path.write_text(json.dumps(candidate))
         self.assertFalse(page.evaluate("api('status')")['candidate_stale'])
         page.evaluate('refresh()')
         expect(split).to_be_enabled()
@@ -336,7 +332,7 @@ class SettingsModulesTests(unittest.TestCase):
         page.evaluate('refresh()')
         expect(split).to_be_disabled()
         expect(bloom).to_be_disabled()
-        for capability in ('menu_themes_supported', 'menu_light_themes_supported'):
+        for capability in ('native_menu_palettes',):
             old = dict(candidate)
             del old[capability]
             path.write_text(json.dumps(old))
@@ -427,13 +423,29 @@ class SettingsModulesTests(unittest.TestCase):
         ini.write_text(saved.replace('bloom = 0','bloom = 1'))
         expect(bloom).to_be_checked()
 
+    def test_fullscreen_auto_hide_cursor_persists(self):
+        page = self.page
+        cursor = page.locator('#config-field-auto_hide_cursor')
+        expect(cursor).to_be_checked()
+        for language, label in [('es', 'Ocultar el cursor automáticamente'), ('en', 'Auto-hide cursor')]:
+            page.locator('#language').select_option(language)
+            expect(page.get_by_role('checkbox', name=label)).to_be_checked()
+        cursor.uncheck()
+        with page.expect_response(lambda r: r.url.endswith('/api/settings') and r.request.method=='POST') as response:
+            page.locator('#settings-save').click()
+        self.assertTrue(response.value.json()['ok'])
+        page.reload()
+        expect(cursor).not_to_be_checked()
+        self.assertIn('auto_hide_cursor = 0', (self.local/'user-no-mii/mk8d.ini').read_text())
+
     def test_visual_settings_previews_drafts_and_real_save(self):
         page = self.page
         expect(page.locator('#config-tab-fonts')).to_be_enabled()
         expect(page.locator('#config-tab-content')).to_be_enabled()
-        page.locator('#config-field-theme').select_option('NES')
-        expect(page.locator('#config-theme-screenshot')).to_have_attribute('src','/menu-themes/nes.webp')
-        self.shot('01-menu-nes')
+        page.locator('#config-field-theme').select_option('Neon')
+        expect(page.locator('#config-theme-screenshot')).to_have_attribute('src','/menu-themes/neon.webp')
+        page.locator('#config-theme-screenshot').evaluate('img => img.decode()')
+        self.shot('01-menu-neon')
         page.locator('#config-field-aspect').select_option('original')
         expect(page.locator('#config-scene')).to_have_class('config-scene original-ratio')
         self.assertLess(page.locator('#config-scene').bounding_box()['width'], page.locator('.config-screen').bounding_box()['width']*.8)
@@ -452,13 +464,13 @@ class SettingsModulesTests(unittest.TestCase):
         expect(page.locator('#config-tab-video')).to_contain_text('Alterações não salvas')
         self.shot('03-fonts')
         page.locator('#config-tab-video').click()
-        expect(page.locator('#config-field-theme')).to_have_value('NES')
+        expect(page.locator('#config-field-theme')).to_have_value('Neon')
         self.save_settings()
         page.reload()
-        expect(page.locator('#config-field-theme')).to_have_value('NES')
+        expect(page.locator('#config-field-theme')).to_have_value('Neon')
         expect(page.locator('#config-field-fullscreen')).to_be_checked()
         ini = (self.local/'user-no-mii/mk8d.ini').read_text()
-        self.assertIn('theme = NES', ini)
+        self.assertIn('theme = Neon', ini)
         self.assertIn('future_setting = preserve', ini)
         token = page.locator('meta[name="mk8-token"]').get_attribute('content')
         state = page.request.get(self.url+'/api/status',headers={'X-MK8-Token':token}).json()['data']
@@ -610,6 +622,37 @@ class SettingsModulesTests(unittest.TestCase):
         self.assertTrue(page.evaluate('document.documentElement.scrollWidth <= innerWidth'))
         self.shot('ultrawide-mobile')
 
+    def test_stick_deadzone_saves_and_reloads(self):
+        page = self.page
+        page.locator('#config-sub-controls').click()
+        deadzone = page.locator('#config-field-stick_deadzone')
+        expect(deadzone).to_be_visible()
+        expect(deadzone).to_have_value('0')
+        expect(deadzone).to_have_attribute('max', '50')
+        page.locator('#language').select_option('es')
+        expect(page.get_by_role('spinbutton', name='Zona muerta de los sticks (%)')).to_have_value('0')
+        deadzone.fill('17')
+        with page.expect_response(lambda r: r.url.endswith('/api/settings') and r.request.method=='POST') as response:
+            page.locator('#settings-save').click()
+        self.assertTrue(response.value.json()['ok'])
+        page.reload()
+        page.locator('#config-sub-controls').click()
+        expect(deadzone).to_have_value('17')
+        self.assertIn('stick_deadzone = 17', (self.local/'user-no-mii/mk8d.ini').read_text())
+
+    def test_rumble_intensity_can_be_reduced_and_muted(self):
+        page = self.page
+        page.locator('#config-sub-controls').click()
+        intensity = page.locator('#config-field-rumble_intensity')
+        expect(intensity).to_have_value('100')
+        for value in ('35', '0', '100'):
+            intensity.fill(value)
+            self.save_settings()
+            page.reload()
+            page.locator('#config-sub-controls').click()
+            expect(intensity).to_have_value(value)
+            self.assertIn('rumble_intensity = '+value, (self.local/'user-no-mii/mk8d.ini').read_text())
+
     def test_audio_controller_mappings_and_keyboard_modules(self):
         page = self.page
         page.locator('#config-sub-audio').click()
@@ -649,7 +692,7 @@ class SettingsModulesTests(unittest.TestCase):
         launcher_language = page.locator('#language').input_value()
         expect(page.locator('#settings-game-language')).to_be_visible()
         expect(page.locator('#config-field-language')).to_be_hidden()
-        page.locator('#config-field-theme').select_option('NES')
+        page.locator('#config-field-theme').select_option('Neon')
         page.locator('[data-tab="play"]').click()
         patches = []
         page.on('request', lambda request: patches.append(request.post_data_json)
@@ -659,15 +702,15 @@ class SettingsModulesTests(unittest.TestCase):
         self.assertEqual(patches, [{'language': 'fr'}])
         ini = (self.local/'user-no-mii/mk8d.ini').read_text()
         self.assertIn('language = fr', ini)
-        self.assertIn('theme = Default', ini)
+        self.assertIn('theme = Native', ini)
         expect(page.locator('#language')).to_have_value(launcher_language)
         self.shot('08-play-language')
         page.locator('[data-tab="settings"]').click()
         expect(page.locator('#settings-game-language')).to_have_value('fr')
-        expect(page.locator('#config-field-theme')).to_have_value('NES')
+        expect(page.locator('#config-field-theme')).to_have_value('Neon')
         expect(page.locator('#settings-save')).to_be_enabled()
         self.save_settings()
-        self.assertEqual(patches[-1], {'theme': 'NES'})
+        self.assertEqual(patches[-1], {'theme': 'Neon'})
         page.reload()
         expect(page.locator('#settings-game-language')).to_have_value('fr')
         page.route('**/api/settings', lambda route: route.fulfill(json={'ok':False,'error':'Falha de teste'})
@@ -727,7 +770,7 @@ class SettingsModulesTests(unittest.TestCase):
             expect(page.locator(f'#config-panel-{module}')).to_be_visible()
             self.assertTrue(page.evaluate('document.documentElement.scrollWidth <= innerWidth'), module)
         page.locator('#config-tab-video').click()
-        page.locator('#config-field-theme').select_option('NES')
+        page.locator('#config-field-theme').select_option('Neon')
         self.shot('07-mobile')
 
 

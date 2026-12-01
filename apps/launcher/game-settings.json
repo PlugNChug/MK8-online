@@ -10,10 +10,9 @@
           "kind": "select",
           "options": [
             ["Native", "Nativo"],
-            ["Default", "Simples escuro"],
-            ["SimpleLight", "Simples claro"],
-            ["NES", "NES escuro"],
-            ["NESLight", "NES claro"]
+            ["Neon", "Neon"],
+            ["Glacier", "Glacial"],
+            ["Ember", "Brasa"]
           ]
         },
         {
@@ -49,6 +48,12 @@
           "key": "fullscreen",
           "label": "Tela cheia",
           "default": "0",
+          "kind": "bool"
+        },
+        {
+          "key": "auto_hide_cursor",
+          "label": "Ocultar cursor automaticamente",
+          "default": "1",
           "kind": "bool"
         },
         {
@@ -160,6 +165,12 @@
       "title": "Controles e idioma",
       "fields": [
         {
+          "key": "rumble_intensity",
+          "label": "Intensidade da vibração",
+          "default": "100",
+          "kind": "percentage"
+        },
+        {
           "key": "language",
           "label": "Idioma do jogo",
           "default": "auto",
@@ -168,7 +179,9 @@
             ["auto", "Automático"],
             ["ja", "Japonês"],
             ["en-US", "Inglês"],
-            ["es", "Espanhol"],
+            ["es", "Espanhol (Espanha)"],
+            ["es-419", "Espanhol (América Latina)"],
+            ["pt", "Português (Portugal)"],
             ["fr", "Francês"],
             ["de", "Alemão"],
             ["it", "Italiano"],
@@ -190,6 +203,12 @@
             ["xbox", "Xbox"],
             ["playstation", "PlayStation"]
           ]
+        },
+        {
+          "key": "stick_deadzone",
+          "label": "Zona morta dos analógicos (%)",
+          "default": "0",
+          "kind": "stick_deadzone"
         }
       ]
     },

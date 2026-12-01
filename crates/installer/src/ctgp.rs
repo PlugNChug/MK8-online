@@ -282,8 +282,11 @@ mod tests {
             live_settings_supported: false,
             menu_themes_supported: false,
             menu_light_themes_supported: false,
+            native_menu_palettes: false,
             split_screen_60fps_supported: false,
             bloom_supported: false,
+            controller_vibration_supported: false,
+            rumble_intensity_supported: false,
             direct_lan_guest_supported: false,
             files: BTreeMap::new(),
         }

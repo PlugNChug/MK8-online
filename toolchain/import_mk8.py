@@ -144,18 +144,27 @@ def base_content(index):
     return matches[0]
 
 
+class ContentMismatch(ValueError):
+    """O conteúdo reconstruído não tem o tamanho ou hash esperado."""
+
+
 def write_nca(stream, index, digest, target):
     stem = digest[:32].encode()
     member = next((name for name in (stem + b".nca", stem + b".ncz") if name in index), None)
     if member is None:
         raise ValueError("Conteúdo do MK8 base ou da atualização 4.0.1 ausente no pacote.")
-    write_verified_member(stream, index, member, SIZES[digest], digest, target)
+    try:
+        write_verified_member(stream, index, member, SIZES[digest], digest, target)
+    except ContentMismatch as error:
+        package = "do jogo base" if digest in BASE_VARIANTS else "da atualização 4.0.1"
+        raise ValueError(f"Falha de integridade no pacote {package}. "
+                         f"Extraia uma nova cópia do seu console e selecione o pacote em Arquivos do jogo.\n{error}") from error
 
 
 def write_verified_member(stream, index, member, size, digest, target):
     entry = Entry(stream, *index[member])
     if member.endswith(b".nca") and entry.size != size:
-        raise ValueError("Tamanho NCA divergente.")
+        raise ContentMismatch("Tamanho NCA divergente.")
     pieces = ncz_chunks(entry, size) if member.endswith(b".ncz") else iter(lambda: entry.read(CHUNK), b"")
     hashed = hashlib.sha256()
     with target.open("xb") as out:
@@ -163,7 +172,10 @@ def write_verified_member(stream, index, member, size, digest, target):
             out.write(data)
             hashed.update(data)
         if out.tell() != size or hashed.hexdigest() != digest:
-            raise ValueError("Hash do conteúdo diverge do perfil 4.0.1.")
+            # (#144) Name the content and its encoding so a report tells a damaged dump from an unsupported NSZ.
+            kind = "compactado NCZ (.nsz)" if member.endswith(b".ncz") else "NCA"
+            raise ContentMismatch(f"Hash do conteúdo diverge do perfil 4.0.1: {member.decode(errors='replace')} "
+                                  f"({kind}, {out.tell()} de {size} bytes).")
 
 
 def tickets(stream, index):
@@ -225,9 +237,11 @@ def prepare(config, local, validate_game_identity):
     base, patch, keys = (Path(config.get(name) or ".").resolve()
                          for name in ("base_package", "update_package", "prod_keys"))
     packages = all(p.is_file() for p in (base, patch, keys)) and base != patch
+    # New imports already have the layout the runtime opens. Retain older imports in place.
+    layout = Path("extracted") if not target.is_dir() or (target / "extracted").is_dir() else Path()
     if target.is_dir():
         try:
-            paths = validate(target, validate_game_identity)
+            paths = validate(target / layout, validate_game_identity)
             print("Importação: reaproveitando arquivos extraídos.", flush=True)
             return {**config, **paths}
         except (ValueError, FileNotFoundError) as error:
@@ -260,8 +274,9 @@ def prepare(config, local, validate_game_identity):
     local.joinpath("imports").mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix="mk8-stage-", dir=local / "imports") as temp, ExitStack() as stack:
         scratch = Path(temp)
-        output = scratch / "output"
-        output.mkdir()
+        staged = scratch / "output"
+        output = staged / layout
+        output.mkdir(parents=True)
         a, b = (stack.enter_context(path.open("rb")) for path in (base, patch))
         base_index, patch_index = entries(a, base.stat().st_size), entries(b, patch.stat().st_size)
         base_digest = base_content(base_index)
@@ -282,6 +297,6 @@ def prepare(config, local, validate_game_identity):
         # The RomFS is written by several threads (each with its own reader and the same integrity check).
         extract(*files, keys, title_keys, scratch, output, tool, io_workers(local))
         validate(output, validate_game_identity)
-        output.rename(target)
+        staged.rename(target)
     print("Importação 4.0.1 verificada.", flush=True)
-    return {**config, **validate(target, validate_game_identity)}
+    return {**config, **validate(target / layout, validate_game_identity)}

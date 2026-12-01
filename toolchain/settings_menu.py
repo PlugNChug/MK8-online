@@ -3,6 +3,7 @@ import hashlib
 from pathlib import Path
 
 from guest_source import verified_bytes
+from menu_palettes import overlay_colors
 
 ROOT = Path(__file__).resolve().parents[1]
 UNIT = 'main_114.c'
@@ -91,6 +92,8 @@ def shared_video_controls(text, runtime):
                    'mk8_video_choice(MK8_MENU_ASPECT,')
     text = replace(text, 'opt_toggle("Fullscreen", &fs, false,',
                    'opt_toggle(mk8_menu_option(MK8_MENU_FULLSCREEN)->label, &fs, mk8_menu_option(MK8_MENU_FULLSCREEN)->default_index != 0,')
+    marker = '    opt_section("Rendering");'
+    text = replace(text, marker, '    mk8_video_toggle(MK8_MENU_AUTO_HIDE_CURSOR, mk8_menu_option(MK8_MENU_AUTO_HIDE_CURSOR)->help);\n' + marker)
     for label, field, option in (('Show FPS','show_fps','SHOW_FPS'), ('Show memory use','show_memory','SHOW_MEMORY'),
                                  ('Skip intro','skip_intro','SKIP_INTRO'), ('Prepare at full speed','ahead_fast','AHEAD_FAST')):
         text = replace(text, f'opt_toggle("{label}", &g_settings.{field}, false,', f'mk8_video_toggle(MK8_MENU_{option},')
@@ -138,6 +141,23 @@ def prepare(runtime):
                        '        // Continuous controller events must not starve window/input requests.\n'
                        '        unsigned events = 0;\n'
                        '        while (events++ < 64 && SDL_WaitEventTimeout(&e, events == 1 ? 16 : 0)) {')
+        cursor = (ROOT / 'runtime/mk8/ui/fullscreen_cursor.inc').read_text(encoding='utf-8')
+        text = replace(text, 'int ui_run(void) {', cursor + '\nint ui_run(void) {')
+        text = replace(text, '    ui_window_init();',
+                       '    ui_window_init();\n    Mk8FullscreenCursor cursor = { .last_activity = SDL_GetTicks() };\n'
+                       '    SDL_WindowID cursor_window = SDL_GetWindowID(window);')
+        text = replace(text, '        while (events++ < 64 && SDL_WaitEventTimeout(&e, events == 1 ? 16 : 0)) {',
+                       '        while (events++ < 64 && SDL_WaitEventTimeout(&e, events == 1 ? 16 : 0)) {\n'
+                       '            mk8_cursor_event(&cursor, cursor_window, &e);')
+        text = replace(text, '        menu_apply_window_requests(window);',
+                       '        menu_apply_window_requests(window);\n'
+                       '        extern bool menu_input_captured(void), mk8_settings_page_active(void), mk8_controller_layout_active(void);\n'
+                       '        mk8_cursor_update(&cursor, window, __atomic_load_n(&g_settings.auto_hide_cursor, __ATOMIC_RELAXED) &&\n'
+                       '                          !menu_input_captured() && !mk8_settings_page_active() && !mk8_controller_layout_active());')
+        marker = '        if (rt_reboot_requested()) return rt_reboot_requested();'
+        text = replace(text, marker, '        if (rt_reboot_requested()) {\n'
+                       '            mk8_cursor_update(&cursor, window, false);\n'
+                       '            return rt_reboot_requested();\n        }')
         path.write_text(text, encoding='utf-8')
     path = runtime / 'hle/input.c'
     if path.is_file():
@@ -185,6 +205,14 @@ def prepare(runtime):
         fields = header.read_text(encoding='utf-8')
         fields = replace(fields, 'extern Settings g_settings;', '''extern Settings g_settings;
 
+enum { MK8_STICK_DEADZONE_MAX = 50 };
+static inline int mk8_stick_deadzone_percent(void) {
+    return __atomic_load_n(&g_settings.stick_deadzone, __ATOMIC_RELAXED);
+}
+static inline void mk8_set_stick_deadzone(int percent) {
+    __atomic_store_n(&g_settings.stick_deadzone, percent, __ATOMIC_RELAXED);
+}
+
 enum { MK8_VOLUME_MIN = 0, MK8_VOLUME_MAX = 200, MK8_VOLUME_STEP = 5, MK8_VOLUME_DEFAULT = 100 };
 static inline bool mk8_menu_light(void) {
     return g_settings.theme==THEME_SIMPLE_LIGHT || g_settings.theme==THEME_NES_LIGHT;
@@ -199,19 +227,22 @@ static inline void mk8_settings_set_volume_percent(int percent) {
     if (mk8_settings_volume_valid(percent)) g_settings.volume = percent / 100.0f;
 }''')
         fields = replace(fields, '} Settings;', '''    int camera_distance;
+    int stick_deadzone;
 } Settings;
 enum { MK8_CAMERA_DISTANCE_MIN = 75, MK8_CAMERA_DISTANCE_MAX = 150, MK8_CAMERA_DISTANCE_STOCK = 100 };
 int mk8_settings_camera_distance(void);
 void mk8_settings_set_camera_distance(int percent);
 bool mk8_settings_set_camera_distance_text(const char *text);''')
-        fields = replace(fields, 'THEME_NES = 1, N_THEMES = 2', 'THEME_NES = 1, THEME_NATIVE = 2, THEME_SIMPLE_LIGHT = 3, THEME_NES_LIGHT = 4, N_THEMES = 5')
+        fields = replace(fields, 'THEME_NES = 1, N_THEMES = 2', 'THEME_NES = 1, THEME_NATIVE = 2, THEME_SIMPLE_LIGHT = 3, THEME_NES_LIGHT = 4, THEME_NEON = 5, THEME_GLACIER = 6, THEME_EMBER = 7, N_THEMES = 8')
         header.write_text(fields, encoding='utf-8')
         original = settings.read_text(encoding='utf-8')
-        original = replace(original, 'g_theme_names[N_THEMES] = {"Default", "NES"}', 'g_theme_names[N_THEMES] = {"Default", "NES", "Native", "SimpleLight", "NESLight"}')
+        original = replace(original, 'g_theme_names[N_THEMES] = {"Default", "NES"}', 'g_theme_names[N_THEMES] = {"Default", "NES", "Native", "SimpleLight", "NESLight", "Neon", "Glacier", "Ember"}')
         original = replace(original, '            g_settings.theme = THEME_DEFAULT;',
                            """            size_t length = strlen(val);
             while (length && (val[length-1]==' ' || val[length-1]=='\\t')) val[--length]=0;
-            g_settings.theme = *val ? THEME_DEFAULT : THEME_NATIVE;""")
+            g_settings.theme = THEME_NATIVE;""")
+        original = replace(original, 'if (!strcmp(val, g_theme_names[i])) g_settings.theme = i;',
+                           'if (i >= THEME_NEON && !strcmp(val, g_theme_names[i])) g_settings.theme = i;')
         original = replace(original, '    .volume = 1.0f,', '    .theme = THEME_NATIVE,\n    .camera_distance = MK8_CAMERA_DISTANCE_STOCK,\n    .volume = MK8_VOLUME_DEFAULT / 100.0f,')
         original = replace(original, '''    if (g_settings.volume < 0) g_settings.volume = 0;
     if (g_settings.volume > 2) g_settings.volume = 2;''', '''    if (!(g_settings.volume >= MK8_VOLUME_MIN / 100.0f)) g_settings.volume = MK8_VOLUME_MIN / 100.0f;
@@ -238,6 +269,14 @@ void settings_load(void) {''')
         }
         else if (!strcmp(key, "volume"))''')
         original = replace(original, '    fprintf(f, "volume =', '    fprintf(f, "camera_distance = %d\\n", mk8_settings_camera_distance());\n    fprintf(f, "volume =')
+        original = replace(original, '        else if (!strcmp(key, "volume"))', '''        else if (!strcmp(key, "stick_deadzone")) {
+            char *end;
+            long percent = strtol(val, &end, 10);
+            bool valid = *val >= '0' && *val <= '9' && !end[strspn(end, " \\t")] && percent <= MK8_STICK_DEADZONE_MAX;
+            mk8_set_stick_deadzone(valid ? (int)percent : 0);
+        }
+        else if (!strcmp(key, "volume"))''')
+        original = replace(original, '    fprintf(f, "volume =', '    fprintf(f, "stick_deadzone = %d\\n", mk8_stick_deadzone_percent());\n    fprintf(f, "volume =')
         fields = replace(header.read_text(encoding='utf-8'), '} Settings;', '''    bool split_screen_60fps;
 } Settings;
 bool mk8_split_screen_60fps_enabled(void);
@@ -258,9 +297,13 @@ void settings_load(void) {''')
         else if (!strcmp(key, "volume"))''')
         original = replace(original, '    fprintf(f, "volume =', '    fprintf(f, "split_screen_60fps = %d\\n", mk8_split_screen_60fps_enabled());\n    fprintf(f, "volume =')
         fields = replace(header.read_text(encoding='utf-8'), '} Settings;', '''    bool bloom;
+    bool auto_hide_cursor;
+    int rumble_intensity;
 } Settings;
 bool mk8_bloom_enabled(void);
-void mk8_set_bloom(bool enabled);''')
+void mk8_set_bloom(bool enabled);
+enum { MK8_RUMBLE_MAX = 100, MK8_RUMBLE_STEP = 5 };
+void mk8_rumble_set_intensity(int percent);''')
         header.write_text(fields, encoding='utf-8')
         original = replace(original, 'void settings_load(void) {', '''bool mk8_bloom_enabled(void) {
     return __atomic_load_n(&g_settings.bloom, __ATOMIC_RELAXED);
@@ -269,11 +312,31 @@ void mk8_set_bloom(bool enabled) {
     __atomic_store_n(&g_settings.bloom, enabled, __ATOMIC_RELAXED);
 }
 void settings_load(void) {''')
-        original = replace(original, '    .volume = MK8_VOLUME_DEFAULT / 100.0f,', '    .bloom = true,\n    .volume = MK8_VOLUME_DEFAULT / 100.0f,')
+        original = replace(original, '    .volume = MK8_VOLUME_DEFAULT / 100.0f,', '    .bloom = true,\n    .auto_hide_cursor = true,\n    .rumble_intensity = MK8_RUMBLE_MAX,\n    .volume = MK8_VOLUME_DEFAULT / 100.0f,')
         original = replace(original, '        else if (!strcmp(key, "volume"))', '''        else if (!strcmp(key, "bloom"))
             mk8_set_bloom(*val != '0' || val[1 + strspn(val + 1, " \t")]);
+        else if (!strcmp(key, "auto_hide_cursor"))
+            __atomic_store_n(&g_settings.auto_hide_cursor, *val != '0' || val[1 + strspn(val + 1, " \t")], __ATOMIC_RELAXED);
         else if (!strcmp(key, "volume"))''')
-        original = replace(original, '    fprintf(f, "volume =', '    fprintf(f, "bloom = %d\\n", mk8_bloom_enabled());\n    fprintf(f, "volume =')
+        original = replace(original, '    fprintf(f, "volume =', '    fprintf(f, "bloom = %d\\n", mk8_bloom_enabled());\n    fprintf(f, "auto_hide_cursor = %d\\n", __atomic_load_n(&g_settings.auto_hide_cursor, __ATOMIC_RELAXED));\n    fprintf(f, "volume =')
+        original = replace(original, '    bool tip_key = false, aspect_key = false;',
+                           '    bool tip_key = false, aspect_key = false;\n    bool legacy_vibration = true;\n    int rumble = -1;')
+        original = replace(original, '        else if (!strcmp(key, "volume"))', '''        else if (!strcmp(key, "controller_vibration"))
+            legacy_vibration = *val != '0' || val[1 + strspn(val + 1, " \\t\\r")];
+        else if (!strcmp(key, "rumble_intensity")) {
+            char *end;
+            long percent = strtol(val, &end, 10);
+            rumble = *val >= '0' && *val <= '9' && percent >= 0 && percent <= MK8_RUMBLE_MAX &&
+                     !end[strspn(end, " \\t\\r")] ? (int)percent : -1;
+        }
+        else if (!strcmp(key, "volume"))''')
+        original = replace(original, '    if (!tip_key) g_settings.menu_tip_seen', '''    if (rumble < 0) rumble = legacy_vibration ? MK8_RUMBLE_MAX : 0;
+    __atomic_store_n(&g_settings.rumble_intensity, rumble, __ATOMIC_RELAXED);
+    if (!tip_key) g_settings.menu_tip_seen''')
+        original = replace(original, '    fprintf(f, "volume =',
+                           '''    fprintf(f, "rumble_intensity = %d\\n", g_settings.rumble_intensity);
+    fprintf(f, "controller_vibration = %d\\n", g_settings.rumble_intensity != 0);
+    fprintf(f, "volume =''')
         original = replace(original, 'fopen(SETTINGS_FILE, "r")', 'fopen(SETTINGS_FILE, "rt")')
         original = '#include <SDL3/SDL_filesystem.h>\n#include <pthread.h>\n' + original
         original = replace(original, 'void settings_save(void) {', '''static pthread_mutex_t settings_write_lock = PTHREAD_MUTEX_INITIALIZER;
@@ -390,9 +453,7 @@ bool settings_ahead_fast''')
     text = replace(text, marker, (ROOT / 'runtime/mk8/ui/race_settings_tip.inc').read_text(encoding='utf-8') + '\n' + marker)
     start = text.index('        float w = fminf(io.DisplaySize.x * 0.8f, 1100 * scale);', text.index('    if (!open && notice_active()) {'))
     end = text.index('        ImGui::End();', start) + len('        ImGui::End();')
-    ordinary = text[start:end]
-    text = replace(text, ordinary, '        if (fading) {\n            mk8_draw_race_settings_tip(io.DisplaySize, scale, t, alpha);\n'
-                   '        } else {\n' + '\n'.join('    '+line for line in ordinary.splitlines()) + '\n        }')
+    text = text[:start] + '        mk8_draw_race_settings_tip(io.DisplaySize, scale, t, alpha);' + text[end:]
     marker = 'bool menu_handle_event(const SDL_Event *e) {'
     text = replace(text, marker, 'extern "C" bool mk8_controller_pointer_event(const SDL_Event *);\n'
                    'extern "C" bool mk8_controller_layout_active(void);\n'
@@ -422,8 +483,8 @@ bool settings_ahead_fast''')
     marker = '    bool open = g_open.load();\n    bool kbd = g_kbd.load() == 1;'
     text = replace(text, marker, '    mk8_publish_settings(g_open.load() || mk8_settings_page_active(), SDL_GetTicks());\n    mk8_settings_values_sync();\n' + marker + '\n    float mk8_phase = mk8_settings_phase(open);')
     marker = 'static const ThemePalette &theme_palette(void) {'
-    theme = (ROOT / 'runtime/mk8/ui/settings_theme.inc').read_text(encoding='utf-8')
-    text = replace(text, marker, theme + '\n' + marker + '\n    if (mk8_settings_overlay_style_active()) return mk8_settings_palette(kThemes[0]);')
+    theme = overlay_colors() + (ROOT / 'runtime/mk8/ui/settings_theme.inc').read_text(encoding='utf-8')
+    text = replace(text, marker, theme + '\n' + marker)
     marker = '    if (ov_img) game_overlay_draw(ov_img, ov_w, ov_h, ov_full, ov_seq, io.DisplaySize);'
     text = replace(text, marker, marker + '\n    if (open) mk8_settings_backdrop(io.DisplaySize);')
     marker = '        ImGui::SetNextWindowPos(ImVec2(io.DisplaySize.x * 0.5f, io.DisplaySize.y * 0.5f), ImGuiCond_Always, ImVec2(0.5f, 0.5f));'
@@ -432,12 +493,8 @@ bool settings_ahead_fast''')
     begin = text.index('    opt_choice("Theme", &g_settings.theme,')
     end = text.index('    const char *aspects[]', begin)
     text = replace(text,text[begin:end], '    mk8_video_choice(MK8_MENU_THEME, mk8_menu_option(MK8_MENU_THEME)->help);\n')
-    text = replace(text, 'return kThemes[t >= 0 && t < N_THEMES ? t : THEME_DEFAULT];',
-                   """static const ThemePalette simple_light = mk8_light_palette(kThemes[THEME_DEFAULT],false);
-    static const ThemePalette nes_light = mk8_light_palette(kThemes[THEME_NES],true);
-    if (t == THEME_SIMPLE_LIGHT) return simple_light;
-    if (t == THEME_NES_LIGHT) return nes_light;
-    return kThemes[t == THEME_NES ? THEME_NES : THEME_DEFAULT];""")
+    text = replace(text, '    int t = g_settings.theme;\n    return kThemes[t >= 0 && t < N_THEMES ? t : THEME_DEFAULT];',
+                   '    return mk8_settings_palette(kThemes[0]);')
     marker = 'static void theme_apply(ImGuiStyle &s) {'
     text = replace(text, marker, marker + '\n    if (mk8_menu_light()) ImGui::StyleColorsLight(&s); else ImGui::StyleColorsDark(&s);')
     text = replace(text, 'kThemes[N_THEMES] = {', 'kThemes[] = {')
@@ -445,7 +502,7 @@ bool settings_ahead_fast''')
     text = replace(text, marker, '        if (!mk8_settings_overlay_style_active()) ' + marker.strip())
     marker = '    c[ImGuiCol_TitleBg] = c[ImGuiCol_TitleBgActive] = c[ImGuiCol_WindowBg];'
     text = replace(text, marker, marker + '\n    mk8_settings_style_extras(s);')
-    text = text.replace('IM_COL32(220, 216, 205, 255)', '(mk8_menu_light() ? ImGui::GetColorU32(ImGuiCol_Text) : mk8_settings_overlay_style_active() ? IM_COL32(40,65,85,255) : IM_COL32(220, 216, 205, 255))')
+    text = text.replace('IM_COL32(220, 216, 205, 255)', 'ImGui::GetColorU32(ImGuiCol_Text)')
     text = replace(text, 'theme_palette().window), NES_WHITE,', 'theme_palette().window), ImGui::GetColorU32(theme_palette().text),')
     text = replace(text, 'static void header(const char *t) {\n    ImGui::PushFont(g_font_big);',
                    'void opt_heading(const char *t) {\n    if (mk8_collecting_rows()) { mk8_collect_section(t); return; }\n    ImGui::PushFont(nes_theme() ? menu_font_big() : g_font_big);')
@@ -464,7 +521,7 @@ bool settings_ahead_fast''')
     text = path.read_text(encoding='utf-8')
     text = 'extern "C" {\n#include "../settings.h"\n}\nextern "C" bool mk8_settings_overlay_style_active(void);\n' + text
     marker = '    ImU32 fill = hov || foc ? IM_COL32(255, 255, 255, 22) : IM_COL32(0, 0, 0, 40);'
-    text = replace(text, marker, marker + '\n    if (mk8_settings_overlay_style_active()) fill = hov || foc ? IM_COL32(255,215,42,255) : IM_COL32(255,255,255,230);')
+    text = replace(text, marker, marker + '\n    if (mk8_settings_overlay_style_active()) fill = ImGui::GetColorU32(hov || foc ? ImGuiCol_Header : ImGuiCol_FrameBg);')
     marker = '    float lead = nes ? 8 * ap : 0;'
     text = replace(text, marker, '    if (mk8_settings_overlay_style_active()) label_col = ImGui::GetColorU32(off ? ImGuiCol_TextDisabled : ImGuiCol_Text);\n' + marker)
     marker = '    const bool lit = (hov || foc) && !off;'

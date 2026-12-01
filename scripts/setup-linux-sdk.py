@@ -41,7 +41,34 @@ def setup():
         return install_sdk()
 
 
+# SDL builds its window and audio backends only from development packages it finds; without them it still compiles
+# and the game later opens no window or no sound (issue #153).
+BUILD_GROUPS = (("vídeo", ("x11", "wayland-client")), ("áudio", ("alsa", "libpulse", "libpipewire-0.3")))
+PACKAGE_HINT = ("Ubuntu/Debian: veja docs/pt-BR/LINUX.md; Arch: base-devel clang lld llvm cmake ninja pkgconf "
+                "libx11 libxext libxrandr libxcursor libxi libxss wayland wayland-protocols libxkbcommon libdecor "
+                "alsa-lib libpulse pipewire. Em sistemas imutáveis (SteamOS, Bazzite, Fedora Atomic) não há "
+                "/usr/include: compile dentro de um Distrobox e abra o launcher nele.")
+
+
+def missing_build_dependencies(which=shutil.which, exists=None):
+    if exists is None:
+        exists = lambda name: subprocess.run(["pkg-config", "--exists", name]).returncode == 0
+    missing = [tool for tool in ("cmake", "pkg-config") if not which(tool)]
+    if "pkg-config" in missing:
+        return missing
+    for label, names in BUILD_GROUPS:
+        if not any(exists(name) for name in names):
+            missing.append(f"{label} ({' ou '.join(names)})")
+    return missing
+
+
 def install_sdk():
+    cmake = shutil.which("cmake")
+    if not cmake:
+        raise ValueError("CMake ausente. Instale o pacote cmake no ambiente Linux usado para compilar o SDL.")
+    missing = missing_build_dependencies(which=shutil.which)
+    if missing:
+        raise ValueError(f"Para compilar o SDL {SDL_VERSION} faltam: {', '.join(missing)}. {PACKAGE_HINT}")
     sdl = fetch(f"https://github.com/libsdl-org/SDL/releases/download/release-{SDL_VERSION}/SDL3-{SDL_VERSION}.tar.gz",
                 TOOLS / f"SDL3-{SDL_VERSION}.tar.gz", sha256=SDL_SHA256)
     headers = fetch(f"https://codeload.github.com/KhronosGroup/Vulkan-Headers/tar.gz/{VULKAN_COMMIT}",
@@ -53,12 +80,12 @@ def install_sdk():
         source = work / f"SDL3-{SDL_VERSION}"
         build = work / "build"
         stage = work / "stage"
-        subprocess.run(["cmake", "-S", source, "-B", build, "-DCMAKE_BUILD_TYPE=Release",
+        subprocess.run([cmake, "-S", source, "-B", build, "-DCMAKE_BUILD_TYPE=Release",
                         f"-DCMAKE_INSTALL_PREFIX={SDK}", "-DCMAKE_INSTALL_LIBDIR=lib",
                         "-DSDL_SHARED=ON", "-DSDL_STATIC=OFF", "-DSDL_INSTALL_TESTS=OFF", "-DSDL_TEST_LIBRARY=OFF"],
                        check=True)
-        subprocess.run(["cmake", "--build", build, "--parallel", str(min(8, os.cpu_count() or 1))], check=True)
-        subprocess.run(["cmake", "--install", build], env=dict(os.environ, DESTDIR=str(stage)), check=True)
+        subprocess.run([cmake, "--build", build, "--parallel", str(min(8, os.cpu_count() or 1))], check=True)
+        subprocess.run([cmake, "--install", build], env=dict(os.environ, DESTDIR=str(stage)), check=True)
         prepared = stage / SDK.relative_to(SDK.anchor)
         vulkan = work / f"Vulkan-Headers-{VULKAN_COMMIT}"
         for name in ("vulkan", "vk_video"):

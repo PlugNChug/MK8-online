@@ -2,6 +2,10 @@
 
 [Índice](README.md) · [English](../../en/log/ctgp-dlc.md)
 
+## Disposição padrão das copas no launcher Windows 0.6.4
+
+Na primeira importação, o launcher seleciona 16 copas adicionais para as 64 pistas do CTGP. A prévia mostra 12 copas do jogo base, 12 da DLC opcional e 16 do CTGP. As outras disposições ficam disponíveis antes de importar. Ao reabrir um pacote instalado, o launcher lê a disposição do manifesto, inclusive a disposição do jogo base nos manifestos antigos.
+
 ## Crash ao abrir o menu principal com CTGP e configurações nativas na 0.4.0
 
 O relatório de 19/11 registra uma build concluída em 65,1 s e o pré-teste Vulkan concluído. Com CTGP Deluxe, Booster Course Pass, recursos Mii e menu nativo ativos, a criação do menu principal terminou em acesso nulo na função guest `f_7000732a30` (exceção `0xc0000005`, saída do processo `0xc0000409`). O runtime publicado reproduziu a mesma falha no mesmo ponto com uma cópia dos saves. Nos controles, tanto CTGP com o menu nativo desligado quanto o menu nativo sem CTGP passaram pela abertura.

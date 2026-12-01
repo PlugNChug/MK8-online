@@ -2,6 +2,38 @@
 
 [Índice](README.md) · [English](../../en/log/controllers.md)
 
+## Movimento do Switch Pro Controller com Entrada Steam (#164)
+
+No Windows, o controle SDL mapeado pela Steam identificou o Switch Pro Controller via Bluetooth e repassou botões e analógicos. Os dois sensores de movimento ficaram indisponíveis nesse processo. Um processo SDL da área de trabalho conseguiu ler o acelerômetro e o giroscópio físicos ao mesmo tempo. A integração inicia o leitor pelo [shell da área de trabalho do Windows](https://learn.microsoft.com/en-us/windows/win32/shell/samples-execinexplorer) quando a Steam apresenta um controle compatível. Ela envia pares completos de amostras ao jogador correspondente e limpa as leituras quando param de chegar. O leitor redetecta o controle após uma desconexão e encerra com o jogo.
+
+Os testes no Windows cobrem a prioridade dos sensores nativos, a atribuição do jogador e a limpeza de pares antigos após reconectar. Em um ensaio separado, o Explorer iniciou o leitor, o leitor publicou seu sinal de atividade e encerrou quando o processo pai terminou. O leitor também descartou amostras antigas e aceitou pares novos após desconectar e reconectar um controle Pro virtual. O leitor manual anterior foi verificado em corrida com um Pro Controller via Bluetooth e a Entrada Steam ligada. `gameplay_verified=false`.
+
+A primeira reconexão física retomou as amostras dos sensores, mas o GameInput apresentou o Pro Controller físico e dois registros da Valve. Os controles virtuais do GameInput ocuparam as primeiras vagas, e o mapeamento Steam recebeu movimento no jogador 2 ou 3. Uma espera breve recuperou o jogador 1 uma vez. Reconexões físicas sucessivas acumularam mais cópias e deslocaram o mapeamento Steam até o jogador 4. O runtime agora usa o dispositivo mapeado pela Steam e a contagem de controles físicos do leitor para distinguir um Pro Controller de vários. Ele mantém as duplicatas do GameInput fora das vagas enquanto a Steam recria o dispositivo e reconhece o mesmo modelo quando a SDL indica uma nova conexão. A regressão nativa exercita a descoberta tardia pela SDL e reconexões sucessivas com registros duplicados.
+
+No ensaio físico seguinte, o log indicou que as amostras voltaram ao primeiro jogador, mas o usuário relatou recuperação irregular da direção por inclinação. O leitor agora tenta reativar os sensores quando um controle conectado deixa de fornecer pares completos de aceleração e giroscópio. Ele limpa o par anterior, inicia uma nova geração e limita as tentativas durante a interrupção. O jogo registra separadamente a perda do mapeamento Steam e a falta de pares recentes. A regressão SDL falha com o leitor anterior e passa com a nova tentativa. [Driver Switch da SDL](https://github.com/libsdl-org/SDL/blob/release-3.4.18/src/joystick/hidapi/SDL_hidapi_switch.c)
+
+A candidata com a nova tentativa recuperou botões e inclinação de forma consistente quando o usuário aguardou a notificação de desconexão da Steam. Reconectar antes da notificação ainda podia deixar o movimento indisponível. Reiniciar o subsistema de controles da SDL só quando um controle conectado ficava silencioso recuperou duas de três reconexões físicas rápidas. Agora o leitor reinicia a descoberta após uma interrupção prolongada das amostras, inclusive quando a SDL não apresenta uma nova conexão. A regressão nativa exercita um controle conectado e silencioso e também um controle que não reaparece.
+
+Em 27 de novembro de 2026, o usuário confirmou duas reconexões rápidas por Bluetooth no Contra o Relógio com a Entrada Steam ligada. Os botões e a inclinação voltaram com atraso na primeira tentativa e imediatamente na segunda. O runtime Windows de MK8 4.0.1 (`d23b68bb`) registrou a reabertura da conexão dos sensores na primeira tentativa e a retomada das amostras no P1 em ambas.
+
+## Opção de vibração do controle (#166)
+
+Em 25 de novembro de 2026, o jogador confirmou o funcionamento da opção com um Pro Controller do Switch via Bluetooth na build isolada para Windows do jogo 4.0.1 (prefixo do SHA-256 do runtime `2448f1ce`). O menu nativo F1 gravou a preferência como desativada. Os testes compilados verificaram que desativar a vibração interrompe os efeitos ativos, descarta os pendentes, envia um pacote neutro de vibração HD e permite novos efeitos ao reativar a opção. A duração excessiva da vibração relatada ainda precisa ser reproduzida.
+
+## Intensidade da vibração dos Joy-Con (#161)
+
+Em 25 de novembro de 2026, um jogador comparou os mesmos Joy-Con no Switch e no PC e relatou vibração aproximadamente duas vezes mais forte no PC. A build de teste envia 50% da amplitude solicitada aos Joy-Con identificados como Nintendo, individuais ou em par, pela vibração HD e pela saída alternativa da SDL. O jogo continua lendo os valores solicitados e controlando a duração.
+
+A regressão nativa confere a amplitude reduzida com a [tabela de medições do atuador](https://github.com/dekuNukem/Nintendo_Switch_Reverse_Engineering/blob/master/rumble_data_table.md), verifica a saída alternativa da SDL e exercita os pacotes neutros, a expiração dos efeitos e o Pro Controller. Uma segunda comparação física e a reprodução da vibração prolongada relatada estão pendentes.
+
+## Zona morta ajustável nos analógicos
+
+O launcher e o menu Controles do F1 compartilham `stick_deadzone` em `mk8d.ini`. O ajuste aceita uma porcentagem inteira de 0 a 50 e o padrão é 0 para perfis existentes. O escritor do estado HID aplica o filtro a cada par de eixos do analógico. Fora da zona morta, ele ajusta a faixa restante na mesma direção, preservando o curso máximo. O filtro atua após a rotação dos eixos dos Joy-Con e antes de somar teclado, toque ou entrada de roteiro.
+
+No Windows, o teste SDL compilado enviou dados de controles virtuais pelo caminho HID preparado. A 20%, o valor `(3900, −4200)` do jogador 1 ficou neutro. O par de Joy-Con ainda informou a diagonal `(1708, −1708)` a partir de `(6000, −6000)`. Os dois jogadores mantiveram o curso máximo, e um botão e um eixo de roteiro continuaram a registrar entrada. Os testes do menu nativo e do painel verificaram a opção, e o Edge confirmou a persistência pelo launcher. [Issue #167](https://github.com/Vnnc1/MK8-online/issues/167)
+
+No MK8 4.0.1 para Windows, o runtime da base 0.6.3 (`61dca153…`) e a recompilação só do host (`f9afeb67…`, com a opção a 20%) alcançaram o quadro 3300 no Contra o Relógio de Mario Kart Stadium e encerraram normalmente. Os dois ensaios usaram a mesma biblioteca do guest e o mesmo roteiro de entrada, com saves isolados. Falta testar a sensação com controle físico e o comportamento no runtime Linux.
+
 ## Entrada pela Steam com um ou dois jogadores locais
 
 O convidado pode escolher a quantidade de jogadores ao aceitar um convite no launcher ou entrar na sala de um amigo. Convites aceitos pelo cliente Steam usam um jogador. A entrada automática abre o navegador LAN do jogo; com dois jogadores, o jogo passa antes pelo registro de controles e pela escolha do segundo Mii. Quem prefere navegar manualmente pode continuar entrando pelo título. A escolha de dois jogadores exige uma biblioteca do jogo recompilada com os hooks de entrada direta. Atualizar apenas o executável do runtime preserva o comportamento manual de compilações antigas.

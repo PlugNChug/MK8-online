@@ -23,7 +23,8 @@ typedef struct {
     uint64_t join_buttons[4], join_plus[2], symbol_help, symbol_dialog, symbol_parts[5][SYMBOL_COUNT], shown_symbols[5];
     uint64_t title_label, scrollbar, dialog, dialog_buttons[2], dialog_animations[2], dialog_labels[3];
     uint64_t dialog_cursor, cursor_animation, back_animation, back_icon;
-    uint64_t held_pulse;
+    uint64_t held_pulse, theme_panels[3];
+    int shown_theme;
     bool menu_cursor_active, play_layout, nextendo_layout, visible, reset_motion;
 } MenuPanes;
 // Only guest presentation objects are per page. Input, current section, edits and pending saves stay in one session.
@@ -37,7 +38,7 @@ static uint64_t restart_fade_at, controller_fade_at;
 static int controller_press=-1;
 static _Atomic bool from_button;
 static _Atomic bool available, requested;
-static _Atomic unsigned shared_race;
+static _Atomic unsigned race_players;
 static bool overlay_wrench;
 static unsigned category, focus, offset;
 enum MenuLevel { MENU_HOME, MENU_OPTIONS, MENU_PLAY_ACTIONS, MENU_ROOMS, MENU_ROOM_DETAILS, MENU_FRIENDS };
@@ -120,7 +121,7 @@ RT_ON_RESET(settings_page_reset) {
     controller_applet_players=controller_entry_players=0;
     controller_mouse_down=controller_character_shortcut=false;
     controller_armed=controller_click=-1; controller_hover=-2;
-    top=top_root=restore_nav=panes->scrollbar=0; available=requested=from_button=shared_race=overlay_wrench=false;
+    top=top_root=restore_nav=panes->scrollbar=0; available=requested=from_button=race_players=overlay_wrench=false;
     panes->dialog=panes->dialog_cursor=panes->cursor_animation=panes->back_animation=0;
     restart_prompt=restart_wait=restart_pressed=exit_pressed=false;
     buttons = suppressed = fixed_buttons = raw_buttons = 0; wheel=0;
@@ -143,7 +144,7 @@ static bool registered_page(uint64_t manager,uint64_t page,uint64_t vtable,unsig
 }
 
 // Evaluated on the hash-checked 4.0.1 UI tick. Other threads see only the published decision.
-static unsigned shared_race_scene(uint64_t manager) {
+static unsigned race_scene_players(uint64_t manager) {
     uint64_t app=LD64(MAIN_BASE+0x1358c70);
     if(app!=MAIN_BASE+0x133ebd0) return false;
     uint64_t end=HEAP_BASE+kernel_heap_size(), node=LD64(app+0x20);
@@ -158,7 +159,7 @@ static unsigned shared_race_scene(uint64_t manager) {
     if(!race_heap(rules,0x1a0,end)) return false;
     // MK8's local-player accessor (MAIN+0x86f154), including its alternate count for kind 4.
     uint32_t players=LD32(rules+(LD32(rules+8)==4 ? 0x19c : 0x188));
-    if(players<2 || players>4) return false;
+    if(players<1 || players>4) return false;
     // The race scene stays loaded under the standings and the following Next Round menu.
     if(race_heap(manager,0xb60,end)) {
         unsigned n=LD32(manager+0xb50);
@@ -175,7 +176,8 @@ static unsigned shared_race_scene(uint64_t manager) {
     return players;
 }
 
-bool mk8_settings_shared_race(void) { return atomic_load(&shared_race); }
+bool mk8_settings_shared_race(void) { return atomic_load(&race_players) >= 2; }
+bool mk8_settings_solo_race(void) { return atomic_load(&race_players) == 1; }
 
 static uint64_t call(Cpu *c, uint64_t address, uint64_t a, uint64_t b, uint64_t d, uint64_t e, uint64_t f) {
     c->x[0]=a; c->x[1]=b; c->x[2]=d; c->x[3]=e; c->x[4]=f;
@@ -586,7 +588,12 @@ static void settings_tips(Cpu *c) {
         action_tips(c,help,save,2,""); return;
     }
     if(reset_confirm) { action_tips(c,"Reset these bindings?",reset,2,""); return; }
-    if(!focus) { action_tips(c,NULL,category_tips,3,"Select a category or setting."); return; }
+    if(!focus) {
+        const char *help=NULL;
+        if(!settings_from_service && tips.source>=MK8_TIP_NINTENDO && tips.source<=MK8_TIP_GENERIC)
+            help=mk8_menu_text(mk8_menu_language(),"Bumpers switch sections.","Use os ombros para mudar de seção.","Los botones superiores cambian de sección.");
+        action_tips(c,help,category_tips,3,"Select a category or setting."); return;
+    }
     if(rich_category()) {
         Mk8NativeRow row={0};
         mk8_native_rows_get(focus-1,rich_revision,&row);
@@ -688,7 +695,17 @@ static unsigned menu_action_count(void) {
     if(nextendo_page()) return menu_level==MENU_ROOM_DETAILS ? room_detail_row_count() : service_count;
     return menu_level==MENU_HOME ? HOME_COUNT : play_count;
 }
+static void paint_theme(Cpu *c) {
+    int selected = mk8_settings_variant();
+    if (panes->shown_theme == selected) return;
+    for (unsigned i=0; i<3; ++i)
+        if (panes->theme_panels[i])
+            call(c,0x70008ade74ull,panes->theme_panels[i],selected==(int)i+1,0,0,0);
+    panes->shown_theme=selected;
+}
+
 static void paint(Cpu *c) {
+    paint_theme(c);
     bool options=menu_level==MENU_OPTIONS,play=menu_level==MENU_PLAY_ACTIONS;
     bool rooms=nextendo_page();
     if(panes->play_layout!=play || panes->nextendo_layout!=rooms) {
@@ -1406,6 +1423,10 @@ static void build_widgets(Cpu *c,uint64_t page) {
     Cpu saved=*c; c->sp-=512;
     panes->page=page;
     panes->root=attach(c,page,0,"L_SettingsRoot"); heap(panes->root,0x88);
+    static const char *const panel_names[]={"P_Neon","P_Glacier","P_Ember"};
+    for (unsigned i=0; i<3; ++i)
+        panes->theme_panels[i]=call(c,0x70008ad8e8ull,panes->root,string(c,panel_names[i]),0,0,0);
+    panes->shown_theme=-1;
     uint64_t title=attach(c,page,panes->root,"L_SettingsTitle");
     panes->title_label=find(c,title,"T_Title_00"); text(c,panes->title_label,"Settings");
     uint64_t help=attach(c,page,panes->root,"L_SettingsHint");
@@ -1528,7 +1549,7 @@ void mk8_settings_fader_build(uint64_t page) {
 
 bool mk8_settings_page_active(void) { return requested || active || mk8_controller_layout_active(); }
 bool mk8_settings_page_toggle(void) {
-    if(shared_race) return false;
+    if(mk8_settings_shared_race()) return false;
     if(mk8_controller_layout_active()) return true;
     if(active) { exit_menu=true; return true; }
     if(!mk8_settings_input_native() || mk8_settings_layout_unavailable()) return false;
@@ -1838,10 +1859,18 @@ void mk8_settings_page_tick(uint64_t page, bool open) {
             else if(confirm) { Mk8Setting row=selected(); change=post(SETTINGS_ACTIVATE,row.id,0); reset_confirm=false; }
         }
         else {
-            if (edge&((1ull<<13)|(1ull<<17))) { focus=focus ? focus-1 : count; change=true; }
-            if (edge&((1ull<<15)|(1ull<<19))) { focus=focus<count ? focus+1 : 0; change=true; }
-            if (edge&((1ull<<12)|(1ull<<16))) direction=-1;
-            if (edge&((1ull<<14)|(1ull<<18))) direction=1;
+            // Bumpers change section from any normal options row. A modal consumes its own input.
+            uint64_t bumpers=b&(3ull<<6);
+            if (!close && (edge&bumpers) && bumpers!=(3ull<<6) && !settings_from_service && !(rich_category() && rich_depth)) {
+                focus=0;
+                direction=bumpers==(1ull<<6) ? -1 : 1;
+                confirm=false;
+            } else {
+                if (edge&((1ull<<13)|(1ull<<17))) { focus=focus ? focus-1 : count; change=true; }
+                if (edge&((1ull<<15)|(1ull<<19))) { focus=focus<count ? focus+1 : 0; change=true; }
+                if (edge&((1ull<<12)|(1ull<<16))) direction=-1;
+                if (edge&((1ull<<14)|(1ull<<18))) direction=1;
+            }
             if(focus && rich_category()) {
                 if((confirm || direction) && mk8_native_rows_activate(focus-1,rich_revision,direction)) {
                     if(confirm) pulse_slot(c,focus-offset);
@@ -1944,10 +1973,11 @@ void mk8_settings_page_frame(uint64_t manager) {
         else if (phase==4 && step==0) title_input=MK8_TITLE_PROMPT;
     }
     mk8_title_input_phase(title_input);
-    unsigned players=shared_race_scene(manager);
-    if (players != shared_race) {
-        mk8_input_race_players(players);
-        shared_race=players;
+    unsigned players=race_scene_players(manager);
+    bool shared_race=players >= 2;
+    if (players != race_players) {
+        mk8_input_race_players(shared_race ? players : 0);
+        race_players=players;
     }
     if(shared_race) { requested=false; if(active) exit_menu=false; }
     bool layout=mk8_settings_layout_available();

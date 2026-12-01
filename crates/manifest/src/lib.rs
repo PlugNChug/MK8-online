@@ -70,12 +70,19 @@ pub struct Installation {
     /// The host can save and render Simple Light and NES Light.
     #[serde(default)]
     pub menu_light_themes_supported: bool,
+    /// The host and private settings layout support the Native color variants.
+    #[serde(default)]
+    pub native_menu_palettes: bool,
     /// The prepared game imports the split-screen cadence hook provided by the host.
     #[serde(default)]
     pub split_screen_60fps_supported: bool,
     /// The prepared runtime can enable or suppress the bloom contribution.
     #[serde(default)]
     pub bloom_supported: bool,
+    #[serde(default)]
+    pub controller_vibration_supported: bool,
+    #[serde(default)]
+    pub rumble_intensity_supported: bool,
     #[serde(default)]
     pub direct_lan_guest_supported: bool,
 }

@@ -69,6 +69,39 @@ class SupportDesignTests(unittest.TestCase):
         self.page.locator('#support-bug-steps').fill('1. Abrir a Steam\n2. Criar sala automática')
         self.page.locator('#support-bug-expected').fill('Continuar navegando com o controle.')
 
+    def test_sidebar_community_links(self):
+        page = self.page
+        links = page.locator('#community-links a')
+        targets = ['https://github.com/Vnnc1/MK8-online', 'https://discord.gg/Ge6uuhhd7s']
+        labels = {
+            'pt-BR': ['Projeto MK8-online no GitHub', 'Comunidade MK8-online no Discord'],
+            'en': ['MK8-online project on GitHub', 'MK8-online community on Discord'],
+            'es': ['Proyecto MK8-online en GitHub', 'Comunidad de MK8-online en Discord'],
+        }
+        expect(links).to_have_count(2)
+        for lang, names in labels.items():
+            page.locator('#language').select_option(lang)
+            for link, label in zip(links.all(), names):
+                expect(link).to_have_accessible_name(label)
+                expect(link).to_have_attribute('title', label)
+        for width in (1280, 390):
+            page.set_viewport_size({'width':width, 'height':844})
+            for link in links.all():
+                box = link.bounding_box()
+                self.assertGreaterEqual(min(box['width'], box['height']), 44)
+                self.assertTrue(0 <= box['x'] < box['x'] + box['width'] <= width)
+        for link, target in zip(links.all(), targets):
+            page.context.route(target, lambda route: route.fulfill(body='Community'))
+            link.focus()
+            with page.expect_popup() as popup:
+                link.press('Enter')
+            expect(popup.value).to_have_url(target)
+            popup.value.close()
+        expect(page.locator('#support-bug-title')).to_be_visible()
+        refused = page.request.post(self.url+'/api/community/link',
+                                    headers={'X-MK8-Token':self.token}, data={'url':targets[0]})
+        self.assertIn('prévia web', refused.json()['error'])
+
     def test_report_zip_draft_export_and_reviewed_github_link(self):
         page = self.page
         endpoint = self.url+'/api/report/download'

@@ -34,6 +34,7 @@ class PackagePayloadTests(unittest.TestCase):
                 'runtime/mk8/support/ultrawide.c',
                 'runtime/mk8/ui/settings_controls.inc',
                 'toolchain/settings_layout.py',
+                'toolchain/menu_palettes.py',
                 'toolchain/settings_menu.py',
                 'toolchain/mii_assembly.html',
                 'toolchain/ultrawide.py',

@@ -28,6 +28,18 @@ def package(contents):
 
 
 class PackageTests(unittest.TestCase):
+    def test_existing_flat_import_can_be_reused_without_packages(self):
+        with tempfile.TemporaryDirectory() as folder:
+            local = Path(folder)
+            imported = local / "imports/mk8-4.0.1"
+            (imported / "romfs").mkdir(parents=True)
+            paths = {"romfs": str(imported / "romfs")}
+            with patch.object(importer, "validate", return_value=paths) as validate:
+                check_identity = lambda path: None
+                self.assertEqual(importer.prepare({}, local, check_identity), paths)
+                validate.assert_called_once_with(imported, check_identity)
+            self.assertFalse((imported / "extracted").exists())
+
     def test_base_variants_require_one_known_content_id(self):
         for digest in importer.BASE_VARIANTS:
             for extension in (b".nca", b".ncz"):
@@ -51,8 +63,11 @@ class PackageTests(unittest.TestCase):
                         importer.write_nca(BytesIO(body), {name: (0, len(body))}, digest, target)
                         self.assertEqual(target.read_bytes(), payload)
                     else:
-                        with self.assertRaises(ValueError):
+                        with self.assertRaises(ValueError) as caught:
                             importer.write_nca(BytesIO(body), {name: (0, len(body))}, digest, target)
+                        if len(body) == len(payload):  # (#144: the report names the content and its encoding)
+                            self.assertIn(name.decode(), str(caught.exception))
+                            self.assertIn("(NCA,", str(caught.exception))
 
     def test_prepare_selects_each_base_variant_without_doubling_disk_budget(self):
         """Contêineres autorais exercitam seleção, cópia e hashes; LibHac é validado separadamente."""
@@ -97,8 +112,43 @@ class PackageTests(unittest.TestCase):
                         extracted.assert_called_once()
                         expected_reserve = 16 * 1024**3 + 128 * 1024**2 + len(base_payload) + len(update) + len(control)
                         space.assert_called_once_with(local, expected_reserve)
-                        self.assertEqual(Path(result["exefs"]).parent, local / "imports/mk8-4.0.1")
-                        self.assertEqual((local / "imports/mk8-4.0.1/fixture").read_bytes(), b"extraido")
+                        published = local / "imports/mk8-4.0.1/extracted"
+                        self.assertEqual(Path(result["exefs"]).parent, published)
+                        self.assertEqual((published / "fixture").read_bytes(), b"extraido")
+                        self.assertEqual(importer.prepare({}, local, lambda path: None), {"exefs": str(published / "exefs")})
+                        extracted.assert_called_once()
+
+    def test_prepare_identifies_the_package_that_failed_hash_verification(self):
+        payloads = (b"base sintetica", b"update sintetico", b"controle sintetico")
+        digests = tuple(hashlib.sha256(payload).hexdigest() for payload in payloads)
+        names = tuple(digest[:32].encode() + b".nca" for digest in digests)
+        sizes = dict(zip(digests, map(len, payloads)))
+        for index, label in enumerate(("do jogo base", "da atualização 4.0.1", "da atualização 4.0.1")):
+            with self.subTest(member=index), tempfile.TemporaryDirectory() as folder:
+                root = Path(folder)
+                tools = root / "tools/mk8-import"
+                tools.mkdir(parents=True)
+                (tools / "mk8-import.dll").touch()
+                content = dict(zip(names, payloads))
+                content[names[index]] = b"x" * sizes[digests[index]]
+                base, update, keys = (root / name for name in ("base.nsp", "update.nsp", "fixture.keys"))
+                base.write_bytes(package({names[0]: content.pop(names[0])}))
+                update.write_bytes(package(content))
+                keys.touch()
+                config = {"base_package": str(base), "update_package": str(update), "prod_keys": str(keys)}
+                local = root / "local"
+                with patch.multiple(importer, ROOT=root, BASE_VARIANTS=digests[:1],
+                                    PATCH=digests[1], CONTROL=digests[2], SIZES=sizes), \
+                        patch.object(importer, "require_space"), \
+                        patch.object(importer, "version", side_effect=("3.23.0", "0.25.0")), \
+                        patch.object(importer, "extract") as extract:
+                    with self.assertRaises(ValueError) as caught:
+                        importer.prepare(config, local, lambda path: None)
+                    self.assertIn(f"Falha de integridade no pacote {label}.", str(caught.exception))
+                    self.assertIn("Hash do conteúdo diverge do perfil 4.0.1", str(caught.exception))
+                    self.assertIn(names[index].decode(), str(caught.exception))
+                    extract.assert_not_called()
+                    self.assertEqual(list((local / "imports").iterdir()), [])
 
     def test_ncz_stream_and_blocks_restore_identical_nca(self):
         block = 1 << 14

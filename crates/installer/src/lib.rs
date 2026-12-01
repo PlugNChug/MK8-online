@@ -207,6 +207,19 @@ pub fn launch_nextendo(
 /// Number of previous game logs kept in `logs/` (the current one stays at `game.log`).
 pub const GAME_LOG_HISTORY: usize = 10;
 
+/// Vulkan layers the game starts without (Vulkan loader `VK_LOADER_LAYERS_DISABLE`, a comma list with globs).
+/// GOG Galaxy's overlay layer was the one layer present only on a machine whose runtime died inside
+/// vkCreateDevice before any frame (issue #140); the overlay does not draw over this game anyway. A value the
+/// player set themselves is kept as is.
+pub const VK_LAYERS_DISABLED: &str = "GalaxyOverlayVkLayer*";
+
+pub fn vk_layers_disabled(current: Option<std::ffi::OsString>) -> Option<&'static str> {
+    match current {
+        Some(value) if !value.is_empty() => None,
+        _ => Some(VK_LAYERS_DISABLED),
+    }
+}
+
 /// Moves the previous session's `game.log` to `logs/game-<unix time>.log` and keeps the newest
 /// [`GAME_LOG_HISTORY`] of them, so a crash report can still be collected after the next launch.
 pub fn rotate_game_log(local: &Path) -> Result<()> {
@@ -330,6 +343,7 @@ fn spawn_game(
         .env("MK8_EXPERIMENTAL_NO_MII", "1")
         .env("RECOMP_USER_NAME", username)
         .env("MK8_ROOM_MENU_SIGNAL", local.join("open-rooms"))
+        .env("MK8_HANG_REPORT_SIGNAL", local.join("hang-request"))
         .env("LARECOMP_DATA_ROOT", &saves)
         .env("LARECOMP_SAVE_DIR", &save_dir)
         .env("LARECOMP_GAME_LIB", &install.files["gamelib"].path)
@@ -346,6 +360,9 @@ fn spawn_game(
         .stdin(Stdio::null())
         .stdout(Stdio::from(log.try_clone().map_err(|e| e.to_string())?))
         .stderr(Stdio::from(log));
+    if let Some(layers) = vk_layers_disabled(std::env::var_os("VK_LOADER_LAYERS_DISABLE")) {
+        cmd.env("VK_LOADER_LAYERS_DISABLE", layers);
+    }
     #[cfg(windows)]
     cmd.env(
         "SDL_VULKAN_LIBRARY",
@@ -393,12 +410,26 @@ fn spawn_game(
         // beside the exe instead of game.log: every session's game.log, and the logs in Support reports, were empty.
         cmd.creation_flags(0x0000_0008);
     }
-    cmd.spawn().map_err(|e| format!("Falha ao abrir jogo: {e}"))
+    cmd.spawn().map_err(|e| {
+        format!(
+            "spawn runtime (executable={:?}, cwd={:?}): {e}",
+            install.executable.path, saves
+        )
+    })
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn overlay_layers_are_disabled_unless_the_player_chose() {
+        assert_eq!(vk_layers_disabled(None), Some("GalaxyOverlayVkLayer*"));
+        assert_eq!(
+            vk_layers_disabled(Some("".into())),
+            Some("GalaxyOverlayVkLayer*")
+        );
+        assert_eq!(vk_layers_disabled(Some("~implicit~".into())), None);
+    }
     #[test]
     fn game_log_rotation_keeps_a_bounded_history() {
         let root = std::env::temp_dir().join(format!("mk8-logs-{}", std::process::id()));
@@ -450,8 +481,11 @@ mod tests {
             live_settings_supported: false,
             menu_themes_supported: false,
             menu_light_themes_supported: false,
+            native_menu_palettes: false,
             split_screen_60fps_supported: false,
             bloom_supported: false,
+            controller_vibration_supported: false,
+            rumble_intensity_supported: false,
             direct_lan_guest_supported: false,
         };
         assert!(validate_candidate(&install).is_ok());

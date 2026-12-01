@@ -2,6 +2,22 @@
 
 [English](../en/THIRD_PARTY.md) · **Português**
 
+## Ícones da comunidade
+
+Os ícones do GitHub e do Discord na barra lateral do launcher vêm do Bootstrap Icons 1.11.3. [Projeto](https://github.com/twbs/icons/tree/v1.11.3) · [Licença MIT](../licenses/bootstrap-icons-MIT.txt)
+
+## Cores do menu do jogo
+
+As paletas Neon, Glacial e Brasa se inspiram nas cores das pistas Electrodrome, Mount Wario e Grumble Volcano. As prévias do launcher foram capturadas na build local para Windows. [Guia de pistas da Nintendo](https://www.nintendo.com/my/switch/aabp/course/index.html)
+
+## País da conta Nextendo
+
+O [formato usado pelo cliente de referência](https://git.nextendo.network/NextendoNetwork/Ryujinx-Nextendo/src/commit/95b8be0b486f0321e3667d39a0317f456c37e5af/src/Ryujinx.HLE/HOS/Services/Account/Acc/AccountService/CachedAccountInfo.cs) documenta o registro da conta Nintendo de 0x68 bytes e o país no deslocamento 0x20. O MK8-online implementa a resposta em seu próprio serviço de contas e lê o país do jogador pela sessão OAuth existente.
+
+## Códigos de idioma do jogo
+
+Os nomes dos idiomas de sistema e os índices do NACP para espanhol latino-americano e português europeu foram conferidos na libnx. [Declarações de idiomas do sistema](https://github.com/switchbrew/libnx/blob/master/nx/include/switch/services/set.h) · [Tabela de idiomas do NACP](https://github.com/switchbrew/libnx/blob/master/nx/source/runtime/nacp.c)
+
 ## Cadência das câmeras em tela dividida
 
 As [notas do Racing 8 DX Recomp](https://github.com/galarianpikachu2021-hue/Racing-8-DX-Recomp/blob/main/COOPERATE.md) e a [investigação do Mush8](https://github.com/c22dev/mush8/pull/16) ajudaram a localizar o escalonador de câmeras do MK8 4.0.1. A adaptação deste projeto atua na configuração da corrida que alimenta esse escalonador. Os testes e as medições locais estão em [registro técnico](log/README.md).

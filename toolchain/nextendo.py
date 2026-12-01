@@ -21,6 +21,20 @@ def prepare(runtime):
         edit(relative, text[start:stop], replacement)
 
     source = Path(__file__).resolve().parents[1] / 'runtime/mk8/net'
+    edit('net/nextendo.h', 'bool nextendo_signed_in(void);',
+         'void mk8_nextendo_load_country(void);\nvoid mk8_nextendo_country(char out[4]);\nbool nextendo_signed_in(void);')
+    # HLE receives the guest's fixed C descriptor directly. The optional B buffer is separate.
+    edit('services/acc.c', '        for (int i = 0; i < 2; i++) {', '''        if (net_backend() == NET_BACKEND_NEXTENDO) {
+            if (!req->nc || !req->c[0].addr || req->c[0].size < 0x68) {
+                resp->result = (31u << 9) | 124u;  // Account InvalidBufferSize
+                return true;
+            }
+            if (req->nb && req->b[0].addr && req->b[0].size)
+                memset((void *)(uintptr_t)req->b[0].addr, 0, req->b[0].size);
+            char *base = (char *)(uintptr_t)req->c[0].addr;
+            memset(base, 0, 0x68);
+            mk8_nextendo_country(base + 0x20);
+        } else for (int i = 0; i < 2; i++) {''')
     shutil.copyfile(source / 'social.h', runtime / 'net/mk8_social.h')
     shutil.copyfile(source / 'nextendo_ca.h', runtime / 'net/nextendo_ca.h')
     # Prepared headers participate in the host cache key, unlike .inc files.

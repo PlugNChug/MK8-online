@@ -41,6 +41,10 @@
         <button class="tab" data-tab="settings" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v16m8-16v16m8-16v16M1 8h6m2 8h6m2-7h6"/></svg><span>Configurações</span></button>
         <button class="tab" data-tab="fsr" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 16 9 7l4 7 3-5 4 9"/><path d="M3 20h18"/></svg><span>FSR</span></button>
         <button class="tab" data-tab="support" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 1 1 4 3c-1 .5-1 1-1 2m0 3h.01"/></svg><span>Suporte</span></button>
+        <div id="community-links" class="community-links">
+          <a href="https://github.com/Vnnc1/MK8-online" target="_blank" rel="noopener noreferrer" title="Projeto MK8-online no GitHub" aria-label="Projeto MK8-online no GitHub"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8"/></svg></a>
+          <a href="https://discord.gg/Ge6uuhhd7s" target="_blank" rel="noopener noreferrer" title="Comunidade MK8-online no Discord" aria-label="Comunidade MK8-online no Discord"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M13.545 2.907a13.2 13.2 0 0 0-3.257-1.011.05.05 0 0 0-.052.025c-.141.25-.297.577-.406.833a12.2 12.2 0 0 0-3.658 0 8 8 0 0 0-.412-.833.05.05 0 0 0-.052-.025c-1.125.194-2.22.534-3.257 1.011a.04.04 0 0 0-.021.018C.356 6.024-.213 9.047.066 12.032q.003.022.021.037a13.3 13.3 0 0 0 3.995 2.02.05.05 0 0 0 .056-.019q.463-.63.818-1.329a.05.05 0 0 0-.01-.059l-.018-.011a9 9 0 0 1-1.248-.595.05.05 0 0 1-.02-.066l.015-.019q.127-.095.248-.195a.05.05 0 0 1 .051-.007c2.619 1.196 5.454 1.196 8.041 0a.05.05 0 0 1 .053.007q.121.1.248.195a.05.05 0 0 1-.004.085 8 8 0 0 1-1.249.594.05.05 0 0 0-.03.03.05.05 0 0 0 .003.041c.24.465.515.909.817 1.329a.05.05 0 0 0 .056.019 13.2 13.2 0 0 0 4.001-2.02.05.05 0 0 0 .021-.037c.334-3.451-.559-6.449-2.366-9.106a.03.03 0 0 0-.02-.019m-8.198 7.307c-.789 0-1.438-.724-1.438-1.612s.637-1.613 1.438-1.613c.807 0 1.45.73 1.438 1.613 0 .888-.637 1.612-1.438 1.612m5.316 0c-.788 0-1.438-.724-1.438-1.612s.637-1.613 1.438-1.613c.807 0 1.451.73 1.438 1.613 0 .888-.631 1.612-1.438 1.612"/></svg></a>
+        </div>
       </nav>
 
       <main>
@@ -214,6 +218,9 @@
             <h1>Mii</h1>
             <div id="mii-saved" class="mii-saved" role="list" aria-label="Seus Miis"></div>
             <button id="mii-new" type="button">+ Novo Mii</button>
+            <button id="mii-import" type="button" class="ghost" disabled>Importar Mii do Switch (.charinfo)</button>
+            <input id="mii-import-file" type="file" accept=".charinfo" hidden />
+            <button id="mii-export" type="button" class="ghost" disabled>Exportar .charinfo</button>
           </div>
           <div id="mii-library" class="card mii-library" hidden>
             <p>A biblioteca de peças é baixada do Internet Archive, a partir de uma cópia do antigo download do Miitomo, e fica só neste PC.</p>
@@ -271,7 +278,7 @@
           </article>
           <article id="ctgp-card" class="card settings-dlc" aria-labelledby="ctgp-title">
             <div class="row"><h2 id="ctgp-title">CTGP Deluxe</h2><span id="ctgp-state" class="pill">Não instalado</span></div>
-            <p class="hint">Pacote de pistas opcional: as pistas, músicas e copas do CTGP Deluxe no lugar das do jogo base. Desative para voltar ao jogo original; o jogo, o DLC e os seus saves não são alterados.</p>
+            <p class="hint">Por padrão, as 64 pistas do CTGP Deluxe ficam em 16 copas novas. Você pode escolher outra disposição antes de importar.</p>
             <label class="dlc-toggle"><input type="checkbox" id="ctgp-enabled" disabled />Ativar CTGP Deluxe</label>
             <p id="ctgp-hint" class="hint">Importe a pasta extraída do ZIP oficial do CTGP Deluxe.</p>
             <div id="ctgp-files" class="files">
@@ -284,10 +291,10 @@
             </div>
             <label class="ctgp-layout">Onde colocar as pistas do CTGP
               <select id="ctgp-layout">
+                <option value="added">Em 16 copas novas, sem tirar nenhuma pista (terceira e quarta páginas)</option>
                 <option value="base">No lugar das copas do jogo base (48 pistas; +16 com o DLC)</option>
                 <option value="dlc">No lugar das copas do DLC (48 pistas; o jogo base fica original)</option>
                 <option value="dlc-late">No lugar das copas do DLC, copas 5–16 do CTGP (o jogo base fica original)</option>
-                <option value="added">Em 16 copas novas, sem tirar nenhuma pista (terceira e quarta páginas)</option>
               </select>
             </label>
             <div class="row">
