@@ -54,7 +54,14 @@ pub fn spawn_request(mode: &str, request: &impl Serialize) -> Result<Child> {
     if mode == "--task-supervisor" {
         crate::isolate_process_group(&mut cmd);
     }
-    let mut child = cmd.spawn().map_err(|e| e.to_string())?;
+    let mut child = cmd.spawn().map_err(|e| {
+        let cwd = std::env::current_dir()
+            .map_or_else(|_| "<unavailable>".into(), |p| p.display().to_string());
+        format!(
+            "spawn supervisor (executable={:?}, cwd={cwd:?}): {e}",
+            cmd.get_program()
+        )
+    })?;
     let result = (|| {
         let mut input = child.stdin.take().ok_or("Supervisor sem entrada")?;
         serde_json::to_writer(&mut input, request).map_err(|e| e.to_string())?;

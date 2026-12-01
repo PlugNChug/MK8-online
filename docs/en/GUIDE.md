@@ -213,6 +213,8 @@ In **Support → Create report**, create a diagnostic ZIP and attach it to an [i
 
 The **Support** tab can also prepare a GitHub issue draft for you to review and publish yourself; nothing is uploaded automatically.
 
+If the game freezes, leave its window open and switch back to the launcher with **Alt+Tab**. Select **Support → Create report** before closing the game. The launcher requests a snapshot of the running game's guest threads and creates the ZIP even if the snapshot times out. Startup errors can include the failed stage and the executable and working directory involved. On Vulkan device loss, `game.log` includes a summary of up to 64 recent submission attempts.
+
 ## Troubleshooting
 
 | Symptom | What to do |
