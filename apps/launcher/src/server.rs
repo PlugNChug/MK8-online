@@ -992,7 +992,10 @@ impl App {
         self.poll_fsr();
         if method == &Method::Post
             && self.imports_running()
-            && !matches!(path, "/api/language" | "/api/browse" | "/api/dlc/files")
+            && !matches!(
+                path,
+                "/api/language" | "/api/browse" | "/api/dlc/files" | "/api/community/link"
+            )
         {
             return Err("Aguarde a importação do DLC ou do CTGP.".into());
         }
@@ -1887,13 +1890,21 @@ impl App {
                 .map_err(|e| e.to_string())?;
                 Ok(json!({"message":"Pasta aberta."}))
             }
-            ("POST", "/api/support/github" | "/api/nextendo/account") => {
+            ("POST", "/api/support/github" | "/api/nextendo/account" | "/api/community/link") => {
                 if self.window.is_none() {
                     return Err("Na prévia web, use o link diretamente.".into());
                 }
                 let value: Value = serde_json::from_str(body).map_err(|e| e.to_string())?;
-                let nextendo = path == "/api/nextendo/account";
-                let url = if nextendo {
+                let url = if path == "/api/community/link" {
+                    let link = value["url"].as_str().unwrap_or("");
+                    if !matches!(
+                        link,
+                        "https://github.com/Vnnc1/MK8-online" | "https://discord.gg/Ge6uuhhd7s"
+                    ) {
+                        return Err("Link da comunidade inválido.".into());
+                    }
+                    tauri::Url::parse(link).map_err(|e| e.to_string())?
+                } else if path == "/api/nextendo/account" {
                     tauri::Url::parse(if value["register"] == true {
                         "https://nextendo.network/register"
                     } else {
@@ -1931,7 +1942,7 @@ impl App {
                     command
                 };
                 command.spawn().map_err(|e| e.to_string())?;
-                if nextendo {
+                if path != "/api/support/github" {
                     return Ok(json!({}));
                 }
                 Ok(json!({"message":"Abrindo o GitHub no navegador. Revise antes de publicar."}))

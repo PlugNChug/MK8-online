@@ -1001,6 +1001,12 @@ $("play-nextendo").onclick = () => action(() => withPilot("play", () => {
   return viewOnly;
 }));
 $("nextendo-cancel").onclick = () => $("nextendo-consent").close();
+$("community-links").onclick = event => {
+  const link = event.target.closest("a");
+  if (!link || (!window.__TAURI_INTERNALS__ && $("community-links").dataset.native !== "true")) return;
+  event.preventDefault();
+  api("community/link", { url: link.href }).catch(error => notice(error.message, true));
+};
 $("nextendo-account-links").onclick = event => {
   const link = event.target.closest("a");
   if (!link || $("nextendo-account-links").dataset.native !== "true") return;
@@ -1110,6 +1116,7 @@ async function refresh() {
     !(status.installed || status.candidate) || !!status.game_pid || running || status.setup.state === "running" || miiBusy || status.dlc_import?.state === "running";
   $("play-online").disabled = $("play-solo").disabled || !status.session.connected;
   $("play-nextendo").dataset.trusted = String(status.nextendo_trusted);
+  $("community-links").dataset.native = String(status.windowed);
   $("nextendo-account-links").dataset.native = String(status.windowed);
   $("nextendo-key").textContent = status.nextendo_game_key;
   $("nextendo-rebuild").hidden = !(status.candidate || status.installed) || status.nextendo_supported;

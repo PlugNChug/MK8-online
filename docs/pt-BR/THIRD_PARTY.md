@@ -2,6 +2,10 @@
 
 [English](../en/THIRD_PARTY.md) · **Português**
 
+## Ícones da comunidade
+
+Os ícones do GitHub e do Discord na barra lateral do launcher vêm do Bootstrap Icons 1.11.3. [Projeto](https://github.com/twbs/icons/tree/v1.11.3) · [Licença MIT](../licenses/bootstrap-icons-MIT.txt)
+
 ## Cores do menu do jogo
 
 As paletas Neon, Glacial e Brasa se inspiram nas cores das pistas Electrodrome, Mount Wario e Grumble Volcano. As prévias do launcher foram capturadas na build local para Windows. [Guia de pistas da Nintendo](https://www.nintendo.com/my/switch/aabp/course/index.html)

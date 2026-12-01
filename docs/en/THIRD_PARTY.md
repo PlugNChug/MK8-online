@@ -4,6 +4,10 @@
 
 > Translation of the Portuguese file, which remains the reference record. If the two disagree, the Portuguese text and the license files in [docs/licenses](../licenses/) prevail.
 
+## Community icons
+
+The launcher sidebar uses the GitHub and Discord marks from Bootstrap Icons 1.11.3. [Project](https://github.com/twbs/icons/tree/v1.11.3) · [MIT license](../licenses/bootstrap-icons-MIT.txt)
+
 ## In-game menu colors
 
 The Neon, Glacier and Ember palettes draw on the colors of Electrodrome, Mount Wario and Grumble Volcano. The launcher previews are captures of the local Windows build. [Nintendo course guide](https://www.nintendo.com/my/switch/aabp/course/index.html)

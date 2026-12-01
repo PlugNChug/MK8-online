@@ -2,6 +2,10 @@
 
 [Índice](README.md) · [English](../../en/log/launcher-install.md)
 
+## Links da comunidade na barra lateral
+
+Os ícones do GitHub e do Discord ficam no rodapé da navegação do launcher. Cada um abre o destino no navegador padrão. O link do GitHub leva ao projeto MK8-online e o Discord usa o convite da comunidade. Os dois têm foco por teclado e rótulos em português, inglês e espanhol.
+
 ## Temas nativos da candidata Windows 0.6.4
 
 O Nativo é o tema padrão do menu do jogo. Neon combina violeta e turquesa, Glacial usa azul e Brasa combina cobre e vinho. As três variações usam os painéis e cursores do jogo. Os avisos também acompanham as cores escolhidas.

@@ -2,6 +2,10 @@
 
 [Index](README.md) · [Português](../../pt-BR/log/launcher-install.md)
 
+## Community links in the sidebar
+
+The GitHub and Discord icons sit below the launcher navigation. Each opens in the default browser. GitHub leads to the MK8-online project and Discord opens the community invite. Both links support keyboard focus and have Portuguese, English and Spanish labels.
+
 ## Native menu themes in the Windows 0.6.4 candidate
 
 Native is the default in-game menu theme. Neon pairs violet with teal, Glacier uses ice blue, and Ember pairs copper with burgundy. All three use the game’s panels and cursors. In-game notices follow the selected colors.
