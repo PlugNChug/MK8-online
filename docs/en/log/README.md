@@ -8,7 +8,7 @@ New entries: add them at the top of the topic's file, one section per subject ra
 
 | Topic | Sections |
 | --- | ---: |
-| [Releases and distribution](releases.md) | 13 |
+| [Releases and distribution](releases.md) | 14 |
 | [Nextendo](nextendo.md) | 7 |
 | [Steam and multiplayer](steam-multiplayer.md) | 12 |
 | [Mii](mii.md) | 19 |
@@ -17,4 +17,4 @@ New entries: add them at the top of the topic's file, one section per subject ra
 | [Graphics](graphics.md) | 18 |
 | [Performance and memory](performance.md) | 8 |
 | [Launcher, installation and tools](launcher-install.md) | 25 |
-| [PR integration, issues and verification](integration.md) | 17 |
+| [PR integration, issues and verification](integration.md) | 20 |

@@ -2,6 +2,26 @@
 
 [Índice](README.md) · [English](../../en/log/launcher-install.md)
 
+## Diagnósticos de falhas de inicialização, perda do dispositivo Vulkan e travamentos
+
+O launcher registra a última tentativa malsucedida de abrir o jogo em `launch.log`, com a etapa da falha e o executável e diretório de trabalho para erros de processo. O exportador de ZIP existente inclui o log e oculta o caminho do perfil e o nome da conta. Isso distingue um erro ao iniciar o utilitário do menu CTGP de um erro ao abrir o próprio jogo (#232).
+
+Se o Vulkan perder o dispositivo, o runtime acrescenta ao `game.log` as 64 tentativas mais recentes de submissão, com contagens de desenhos e despachos e os hashes do primeiro e do último shader de fragmento do jogo disponíveis em cada submissão. O rastreamento detalhado opcional continua disponível. Para travamentos, **Suporte → Gerar relatório** faz uma solicitação a uma thread nativa com o jogo ainda em execução. A thread copia os metadados do escalonador guest sob um bloqueio que pode recusar a tentativa sem esperar, libera o bloqueio antes de escrever e registra a última localização conhecida da SVC sem ler memória guest. O launcher aguarda até 900 ms e registra o resultado da captura no resumo do ZIP. Esses diagnósticos apoiam as investigações de #244 e #246.
+
+O runtime Windows foi recompilado com a biblioteca guest existente. Um Contra o Relógio automatizado no Mario Kart Stadium chegou ao quadro 4200 e capturou seis threads guest do processo em execução. O launcher exportou uma captura do jogo em execução em um ZIP de suporte e a etapa e o caminho redigido de um executável ausente em outro. Um teste nativo verificou os limites, a ordem e a escrita única do histórico de submissões com registros sintéticos. A perda do dispositivo na GPU do relator e o travamento ao selecionar o planador ainda precisam de reteste. A qualificação de gameplay continua pendente.
+
+## Um único RomFS para jogar após uma nova importação de pacotes (#209)
+
+A preparação valida o jogo base e a atualização 4.0.1 em uma pasta temporária e publica a importação com a estrutura `extracted/exefs` e `extracted/romfs` que o runtime abre. O manifesto da instalação aponta para essa importação. Importações antigas e pastas selecionadas manualmente mantêm os caminhos de preparação anteriores.
+
+Em NTFS no Windows, a instalação portátil preparada pelo launcher continha 6.597 arquivos em uma única pasta de RomFS. Antes da primeira corrida, o launcher, as ferramentas, os caches e o jogo preparado ocupavam 12,83 GiB. A soma dos tamanhos dos arquivos por caminho foi 12,93 GiB. Na mesma máquina, a estrutura anterior ocupou 12,87 GiB em disco e somou 24,28 GiB por caminho. As duas medições excluíram os pacotes de origem externos e o DLC e reutilizaram o cache verificado de objetos do jogo.
+
+A opção Jogar do launcher portátil no Windows iniciou um Grand Prix de três voltas no Mario Kart Stadium usando a nova importação. Mario terminou em terceiro lugar. A classificação apareceu e o jogo atualizou o save. O mesmo launcher abriu uma instalação anterior pelo caminho original em `game-data` e chegou à seleção do kart sem nova preparação.
+
+## Download das ferramentas no Windows em 46% (#194)
+
+Um timeout simulado no servidor principal do Zig interrompeu a preparação na 0.6.3. Com o mesmo timeout, a etapa baixou o arquivo de um espelho comunitário listado pelo Zig, verificou o SHA-256 fixado e instalou o compilador, que informou a versão 0.17.0. Uma instalação local verificada continua disponível offline.
+
 ## Menu do jogo no Windows
 
 F1, Home e a chave inglesa do menu principal abrem o tema escolhido no launcher. Perfis novos usam Nativo. Os temas Simples escuro, Simples claro, NES escuro e NES claro compartilham os ajustes com o Nativo. O idioma acompanha o launcher. No tema Nativo, a lista de salas abre os detalhes e mantém a seleção ao voltar.

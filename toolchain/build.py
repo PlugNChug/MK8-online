@@ -136,6 +136,14 @@ def prepare_runtime(job, upstream, profile_path):
     return prepared
 
 
+def game_data_root(config, local, identity):
+    imported = local / 'imports/mk8-4.0.1'
+    extracted = imported / 'extracted'
+    if Path(config.get('romfs') or '') == extracted / 'romfs' and Path(config.get('exefs') or '') == extracted / 'exefs':
+        return imported
+    return local / 'game-data' / identity[:16]
+
+
 def build(config, local):
     require_space(local)
     started = time.perf_counter()
@@ -162,7 +170,7 @@ def build(config, local):
         inputs["target"] = TARGET
     identity = hashlib.sha256(json.dumps(inputs, sort_keys=True).encode()).hexdigest()
     if os.name == 'nt':
-        validate_romfs_paths(config.get('romfs'), local/'game-data'/identity[:16]/'extracted/romfs')
+        validate_romfs_paths(config.get('romfs'), game_data_root(config, local, identity)/'extracted/romfs')
     job = local / "builds" / identity
     job.mkdir(parents=True, exist_ok=True)
     # Keep imported code inputs separate from the user's original files.
@@ -394,12 +402,17 @@ def finish(config, local, executable=None):
     if WINDOWS:
         subprocess.run([python_tool(), ROOT/'scripts/runtime-dlls.py', output], check=True)
     # Deep build hashes made Win32 stat silently omit 192 RomFS files at MAX_PATH.
-    data = local/'game-data'/generated['identity'][:16]
+    data = game_data_root(config, local, generated['identity'])
     print('Etapa: preparar os dados do jogo.', flush=True)
-    for removed in [*unlink_links_on_the_way(data/'extracted/exefs', local), *unlink_links_on_the_way(data/'extracted/romfs', local)]:
-        print(f'Link antigo removido (só o link): {removed}', flush=True)
-    mirror(data/'extracted/exefs', job/'inputs/exefs')
-    mirror(data/'extracted/romfs', romfs)
+    extracted = data/'extracted'
+    exefs = extracted/'exefs'
+    if data != local/'imports/mk8-4.0.1':
+        exefs = job/'inputs/exefs'
+        for name in ('exefs', 'romfs'):
+            for removed in unlink_links_on_the_way(extracted/name, local):
+                print(f'Link antigo removido (só o link): {removed}', flush=True)
+        mirror(extracted/'exefs', exefs)
+        mirror(extracted/'romfs', romfs)
     prepare_system_data(config, local)
     files = {p.name: file_record(p) for p in output.glob('*.dll' if WINDOWS else '*.so')}
     files['gamelib'] = files.pop(dll.name)
@@ -409,7 +422,10 @@ def finish(config, local, executable=None):
     files['settings-common-layout'] = file_record(settings_layout.with_name('common.sarc'))
     files['controller-layout'] = file_record(output/CONTROLLER_RELATIVE)
     for name in ('main', 'sdk', 'subsdk0', 'main.npdm'):
-        files['npdm' if name == 'main.npdm' else name] = file_record(job/'inputs/exefs'/name)
+        record = file_record(exefs/name)
+        if record['sha256'] != generated['inputs'][name]:
+            raise ValueError('Entrada alterada: '+name)
+        files['npdm' if name == 'main.npdm' else name] = record
     executable = file_record(exe)
     identity = hashlib.sha256(json.dumps({'generation': generated['identity'], 'files': files, 'exe': executable}, sort_keys=True).encode()).hexdigest()
     candidate = {'schema': 2, 'identity': identity, 'profile': 'mk8d-smm2-experimental', 'executable': executable,
@@ -418,7 +434,9 @@ def finish(config, local, executable=None):
                  'pack_supported': True,  # runtime/mk8/support/romfs_overlay.c: MK8_ROMFS_OVERLAY
                  'nextendo_supported': True, 'cups_supported': True, 'temporal_upscaling_supported': True,
                  'romfs_long_paths_supported': True, 'nextendo_session_supported': True, 'live_settings_supported': True,
-                 'direct_lan_guest_supported': guest_has_direct_lan(files), 'bloom_supported': True, 'menu_themes_supported': True, 'menu_light_themes_supported': True}
+                 'direct_lan_guest_supported': guest_has_direct_lan(files), 'bloom_supported': True,
+                 'controller_vibration_supported': True, 'rumble_intensity_supported': True,
+                 'menu_themes_supported': True, 'menu_light_themes_supported': True}
     from import_dlc import attach
     attach(candidate, local)
     candidate['identity'] = hashlib.sha256(json.dumps({'generation': generated['identity'], 'files': files, 'exe': executable}, sort_keys=True).encode()).hexdigest()
@@ -474,6 +492,8 @@ def refresh_runtime(local):
     candidate['menu_light_themes_supported'] = True
     candidate['split_screen_60fps_supported'] = guest_has_split_screen_hook(candidate['files'])
     candidate['bloom_supported'] = True
+    candidate['controller_vibration_supported'] = True
+    candidate['rumble_intensity_supported'] = True
     candidate['direct_lan_guest_supported'] = guest_has_direct_lan(candidate['files'])
     candidate['cups_supported'] = candidate.get('cups_supported', False)  # (the game library's, kept as it was)
     atomic_json(local/'candidate.json', candidate)

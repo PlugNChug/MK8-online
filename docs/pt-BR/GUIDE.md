@@ -59,6 +59,12 @@ A etapa **Ferramentas** prepara o Python privado diretamente, sem PowerShell nem
 
 **Mover uma cópia portátil:** abra a nova versão uma vez, feche o jogo e o launcher e copie ou mova a **pasta inteira**, incluindo `portable/`. Na próxima abertura, os caminhos internos e o ambiente Python são ajustados automaticamente; os metadados anteriores ficam em `portable/.relocation-backups/`. Saves e arquivos binários do jogo não são reescritos. Arquivos selecionados fora da pasta portátil continuam externos.
 
+**Espaço em disco no Windows.** Na `fix-chore`, uma nova importação do jogo base e da atualização 4.0.1 guarda os recursos usados pelo jogo em uma única pasta. No modo portátil com a pasta de dados padrão, ela fica em `portable/data/imports/mk8-4.0.1/extracted/romfs`. Uma instalação em NTFS ocupou **12,83 GiB em disco** após a preparação. A soma dos tamanhos dos arquivos por caminho foi **12,93 GiB**. A medição inclui o launcher, as ferramentas e os caches de compilação. Os pacotes de origem estavam em outra pasta e não havia DLC instalada. Reserve os 28 GiB livres indicados acima para a extração e a preparação.
+
+**Instalações existentes.** Você pode continuar jogando sem reimportar. Instalações antigas podem mostrar um RomFS em `imports` e outro em `game-data`. Na medição anterior, os dois caminhos compartilhavam 11,31 GiB de recursos do jogo por meio de links físicos do NTFS. Mantenha as duas pastas. Ao copiar uma instalação antiga para outra unidade, use uma ferramenta que preserve os links físicos para evitar a duplicação dos arquivos.
+
+Após uma atualização, conclua a etapa **Instalar → Ferramentas**. O launcher verifica as ferramentas ativas e remove as versões antigas que reconhece. Mantenha as ferramentas ativas para reparos e recompilações.
+
 **Desinstalar:** abra **Uninstall.exe** ao lado de **Launcher.exe**. Por padrão, saves, Miis, configurações e o jogo preparado são mantidos; escolha a mesma pasta de dados ao reinstalar para reutilizá-los. A remoção completa mostra a pasta de dados e pede confirmação.
 
 ## Mii
@@ -66,6 +72,10 @@ A etapa **Ferramentas** prepara o Python privado diretamente, sem PowerShell nem
 1. Abra **Perfil Mii** e aguarde o primeiro download da biblioteca. O criador baixa `AFLResHigh_2_3.dat` de uma cópia do antigo CDN Miitomo no Internet Archive, confere tamanho e SHA-256 do ZIP e da biblioteca e guarda o arquivo na pasta de dados para uso offline. Para usar um arquivo que você já tem, abra **Usar um arquivo local**, depois **Procurar** e **Usar**.
 2. Digite um nome (1 a 10 caracteres) e escolha **Criar Mii**. Percorra as abas e escolha as opções; cada botão mostra seu Mii com aquela opção. **Corpo** tem tipo, altura, porte e cor favorita.
 3. Escolha **Salvar Mii**. Na primeira vez, o launcher prepara os modelos Mii do jogo; **Jogar** mostra o andamento e libera o botão ao terminar.
+
+Se os Miis não aparecerem no globo ou na lista de pilotos do Nextendo, feche o jogo e abra **Perfil Mii**. Aguarde o carregamento da biblioteca de peças, escolha **Salvar Mii** e espere o preparo dos modelos terminar antes de voltar à sala. Isso também funciona quando o editor mostra opções numeradas no lugar da prévia 3D.
+
+Para transferir um Mii entre builds ou PCs, selecione-o em **Perfil Mii**, salve as alterações e escolha **Exportar .charinfo**. No outro launcher, escolha **Importar Mii do Switch (.charinfo)** e abra o arquivo salvo. O Mii importado se torna o perfil ativo. Se ele já existir, selecione-o na lista.
 
 O solo, as salas Steam e o Nextendo usam o Mii ativo. Você pode ter vários Miis e trocar entre eles no topo da tela. **Perfil Mii** no menu **F1** do jogo traz esta tela à frente. Sem a biblioteca, as opções ficam numeradas e os rostos não são desenhados.
 
@@ -102,19 +112,29 @@ No Linux, os ampliadores temporais e a geração de quadros FSR 3 são compilado
 
 Controles compatíveis com a SDL, teclado e controles do Switch são suportados. A Entrada Steam pode ficar ativada para o Spacewar no solo ou numa sala Steam; um controle virtual inativo da Steam deixa a vaga livre para o controle físico detectado pelo GameInput do Windows.
 
+Em **Controles → Zona morta dos analógicos**, escolha de 0 a 50% para ignorar movimentos pequenos perto do centro dos dois analógicos. O ajuste vale para todos os controles e o padrão de 0% preserva a resposta anterior. A opção fica no launcher e no menu F1 durante o jogo.
+
 **Escolher o jogador 1:** na tela de título, pressione um botão no controle desejado. Uma tecla, um clique ou um toque seleciona o teclado (**K** também funciona). Pressione **SL** ou **SR** para um Joy-Con na horizontal. Com um Joy-Con esquerdo e um direito, um botão frontal seleciona o par; com várias metades conectadas, segure **L** no esquerdo e **R** no direito que deseja combinar e solte os dois. Volte ao título para escolher de novo.
 
 **Adicionar jogadores:** ao entrar na seleção de personagens, **Controller assignment** destaca a primeira vaga. Pressione **L + R** no controle, **SL + SR** num Joy-Con na horizontal ou **Enter** num teclado disponível para entrar. **Cancel**, **Esc** ou o botão Voltar do jogador 1 cancelam; quando todos entrarem, o jogador 1 confirma com **OK**.
 
 **Reatribuir:** na seleção de personagens, com dois a quatro jogadores locais, pressione **+** no controle do jogador 1 (ou a tecla de Start, ou clique em **−/+**) para abrir o menu de controles. Selecione uma linha para atribuir um controle livre ou trocar dois jogadores e use **Apply**.
 
+**Keyboard Splitter no Windows:** o MK8-online tem uma vaga para o teclado nativo. Se uma tecla mover dois jogadores, abra o menu de controles na seleção de personagens e escolha **Clear all**. Pressione os botões mapeados como **L + R** em cada um dos dois controles virtuais, na ordem dos jogadores, e escolha **Apply**. Isso remove a atribuição do teclado nativo e deixa apenas os controles virtuais enviarem comandos para esses jogadores.
+
 **Separar um par de Joy-Con:** no menu de controles, selecione o jogador que vai receber uma metade e segure **SL + SR** nesse Joy-Con. **Apply** separa o par e **Cancel** mantém. Cada metade passa a controlar o próprio jogador. Pro Controller e teclado podem ser combinados com Joy-Con em qualquer ordem.
 
 **Desconexões:** numa corrida local em tela dividida, quem desconecta fica sem comandos e os demais continuam. Um controle identificável volta à mesma vaga ao reconectar.
 
+Durante uma corrida solo, se o único controle atribuído for desconectado, você pode reconectá-lo sem fio ou conectar outro controle para assumir o Jogador 1. Isso também funciona quando USB e Bluetooth identificam o controle como dispositivos diferentes. As atribuições explícitas de jogadores e os pares de Joy-Cons mantêm suas vagas.
+
 **Vibração HD:** no Pro Controller original do Switch, nos Joy-Con individuais e num par identificável de Joy-Con oficiais via Bluetooth. Os demais controles usam a vibração da SDL.
 
+**Intensidade da vibração** começa em 100% da saída calibrada de cada controle. Selecione 0% em **Controles** no menu F1 para parar a vibração de todos os jogadores. Também é possível usar o controle deslizante em **Configurações → Vídeo e controles → Controles** no launcher antes de iniciar o jogo. As opções anteriores ligado e desligado passam a 100% e 0%.
+
 **Direção por movimento:** conecte um controle que forneça giroscópio e acelerômetro à SDL. No menu de pausa da corrida, pressione **Y** para ativar os **controles por movimento** e segure o controle como um volante.
+
+No Windows, o jogo pode ler os sensores de movimento de um Switch Pro Controller via Bluetooth enquanto a Entrada Steam cuida dos botões e analógicos. O leitor de movimento inicia automaticamente. Se o controle desconectar, reconecte-o por Bluetooth para retomar a direção. Se os controles por movimento estiverem indisponíveis na sua configuração, selecione **Desativar Entrada Steam** em **Propriedades → Controle** do jogo na Steam e reinicie para usar o controle nativo. [Relato sobre a Entrada Steam #164](https://github.com/Vnnc1/MK8-online/issues/164)
 
 ## Menu do jogo e configurações
 
@@ -124,7 +144,9 @@ Pressione **F1** ou **Menos + Mais** para abrir o menu do jogo. **Jogar** volta 
 
 O botão **Info** do menu principal abre a janela local **How to Play**, com controles, drift, itens, assistências e modos. Feche com **Back to game** ou Esc.
 
-No launcher, **Configurações** reúne vídeo, áudio, idioma do jogo, ícones dos botões, ordem dos controles e mapeamento de teclado/controle. O arquivo `user-no-mii/mk8d.ini` é o mesmo do menu F1. **Salvar configurações** aplica no próximo início; **Recarregar do jogo** lê os valores gravados pelo menu F1. Não é possível salvar enquanto o jogo ou uma preparação usa os dados.
+No launcher, **Configurações** reúne vídeo, áudio, idioma do jogo, ícones dos botões, ordem dos controles e mapeamento de teclado e controle. O arquivo `user-no-mii/mk8d.ini` é o mesmo do menu F1. **Idioma do jogo** oferece as opções Espanhol (Espanha), Espanhol (América Latina) e Português (Portugal). **Salvar configurações** aplica as alterações no próximo início. **Recarregar do jogo** lê os valores gravados pelo menu F1. Não é possível salvar enquanto o jogo ou uma preparação usa os dados.
+
+**Vídeo → Ocultar cursor automaticamente** vem ativado. Em tela cheia, o ponteiro some após dois segundos de inatividade. Usar o mouse, abrir o menu F1 ou sair da tela cheia faz o ponteiro voltar.
 
 ## Online com o Nextendo
 
@@ -190,6 +212,8 @@ Por padrão, os diálogos usam fontes substitutas (Segoe UI antes de Arial no Wi
 Em **Suporte → Gerar relatório**, crie o ZIP de diagnóstico e anexe a uma [issue](https://github.com/Vnnc1/MK8-online/issues) com CPU/GPU, versão do launcher, o que você fez e o que aconteceu. Para multijogador, anexe relatórios dos **dois** PCs. Os relatórios incluem logs do jogo, da build, das ferramentas e do DLC; caminhos pessoais e nomes de conta são ocultados, e saves e chaves ficam de fora. Revise os anexos antes de compartilhar. Nunca publique ROMs, chaves do console ou arquivos privados.
 
 A aba **Suporte** também prepara um rascunho de issue no GitHub para você revisar e publicar; nada é enviado automaticamente.
+
+Se o jogo travar, deixe a janela aberta e volte ao launcher com **Alt+Tab**. Use **Suporte → Gerar relatório** antes de fechar o jogo. O launcher solicita uma captura das threads do jogo em execução e cria o ZIP mesmo se o tempo de espera acabar. Erros de inicialização podem incluir a etapa da falha, o executável e o diretório de trabalho envolvidos. Se o Vulkan perder o dispositivo, o `game.log` inclui um resumo de até 64 tentativas recentes de submissão.
 
 ## Solução de problemas
 

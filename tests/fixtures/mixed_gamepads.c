@@ -13,7 +13,7 @@
 #undef OUT
 #undef LOG
 #define LOG(...) ((void)0)
-Settings g_settings;
+Settings g_settings = { .rumble_intensity = MK8_RUMBLE_MAX };
 static unsigned style_notifications;
 static KEvent style_event;
 pthread_mutex_t g_klock=PTHREAD_MUTEX_INITIALIZER;
@@ -44,6 +44,8 @@ bool menu_is_open(void) { return false; }
 bool mk8_settings_page_active(void) { return false; }
 static bool shared_race;
 bool mk8_settings_shared_race(void) { return shared_race; }
+static bool solo_race;
+bool mk8_settings_solo_race(void) { return solo_race; }
 bool game_overlay_captured(void) { return false; }
 static bool scripted_input;
 bool padscript_active(void) { return scripted_input; }
@@ -297,6 +299,81 @@ static uint64_t guest_buttons(unsigned player) {
     uint64_t state[5];
     fill_state(&cpu,(uint8_t *)state,player,false);
     return state[1];
+}
+
+static void shoulders(SDL_Joystick *j);
+
+static void check_keyboard_splitter(void) {
+    attach(PRO);
+    attach_as(PAIR_L, PRO);
+    pump();
+    SDL_JoystickID slots[4][2] = {{ids[PAIR_L]}, {ids[PRO]}};
+    assert(mk8_assign_layout(slots, 0, false));
+
+    // A splitter can deliver one press as both a native key and a P2 gamepad button.
+    SDL_Event key = {.type = SDL_EVENT_KEY_DOWN};
+    key.key.scancode = SDL_SCANCODE_K;
+    input_handle_event(&key);
+    button(sticks[PRO], SDL_GAMEPAD_BUTTON_EAST, true);
+    assert((guest_buttons(0) & (1ull << BIND_A)) && (guest_buttons(1) & (1ull << BIND_A)));
+    button(sticks[PRO], SDL_GAMEPAD_BUTTON_EAST, false);
+    key.type = SDL_EVENT_KEY_UP;
+    input_handle_event(&key);
+
+    // Clear all removes the native keyboard assignment before enrolling the two gamepads.
+    assert(edit(MK8_EDIT_BEGIN, 2, 0) == MK8_EDIT_READY);
+    assert(edit(MK8_EDIT_CLEAR_ALL, 0, 0) == MK8_EDIT_LISTEN);
+    shoulders(sticks[PAIR_L]);
+    shoulders(sticks[PRO]);
+    assert(edit(MK8_EDIT_APPLY, 0, 0) == MK8_EDIT_APPLIED);
+    assert(mk8_assigned_keyboard() == -1);
+
+    key.type = SDL_EVENT_KEY_DOWN;
+    input_handle_event(&key);
+    button(sticks[PRO], SDL_GAMEPAD_BUTTON_EAST, true);
+    assert(!(guest_buttons(0) & (1ull << BIND_A)) && (guest_buttons(1) & (1ull << BIND_A)));
+    button(sticks[PRO], SDL_GAMEPAD_BUTTON_EAST, false);
+    button(sticks[PAIR_L], SDL_GAMEPAD_BUTTON_EAST, true);
+    assert((guest_buttons(0) & (1ull << BIND_A)) && !(guest_buttons(1) & (1ull << BIND_A)));
+    button(sticks[PAIR_L], SDL_GAMEPAD_BUTTON_EAST, false);
+    key.type = SDL_EVENT_KEY_UP;
+    input_handle_event(&key);
+}
+
+static void expect_sticks(unsigned player, int32_t lx, int32_t ly, int32_t rx, int32_t ry) {
+    Cpu cpu = {0};
+    uint64_t state[5];
+    int32_t expected[] = {lx, ly, rx, ry};
+    fill_state(&cpu, (uint8_t *)state, player, false);
+    assert(!memcmp(expected, &state[2], sizeof expected));
+}
+
+static void check_stick_deadzone(void) {
+    assert(SDL_SetJoystickVirtualAxis(sticks[PRO], SDL_GAMEPAD_AXIS_LEFTX, 3900));
+    assert(SDL_SetJoystickVirtualAxis(sticks[PRO], SDL_GAMEPAD_AXIS_LEFTY, 4200));
+    assert(SDL_SetJoystickVirtualAxis(sticks[PRO], SDL_GAMEPAD_AXIS_RIGHTX, -32768));
+    assert(SDL_SetJoystickVirtualAxis(sticks[PAIR_L], SDL_GAMEPAD_AXIS_LEFTX, 6000));
+    assert(SDL_SetJoystickVirtualAxis(sticks[PAIR_L], SDL_GAMEPAD_AXIS_LEFTY, -6000));
+    assert(SDL_SetJoystickVirtualAxis(sticks[PAIR_R], SDL_GAMEPAD_AXIS_LEFTX, -32768));
+    button(sticks[PRO], SDL_GAMEPAD_BUTTON_SOUTH, true);
+    uint64_t buttons = guest_buttons(0);
+    assert(buttons & (1u << BIND_B));
+    expect_sticks(0, 3900, -4200, -32767, 0);
+    expect_sticks(1, 6000, -6000, 0, -32767);
+
+    // The setting affects the next HID read even while the physical axes stay still.
+    mk8_set_stick_deadzone(20);
+    expect_sticks(0, 0, 0, -32767, 0);
+    expect_sticks(1, 1708, -1708, 0, -32767);
+    assert(guest_buttons(0) == buttons);
+    script_lx = 4000;
+    expect_sticks(0, 4000, 0, -32767, 0);
+    script_lx = 0;
+
+    mk8_set_stick_deadzone(50);
+    expect_sticks(1, 0, 0, 0, -32767);
+    mk8_set_stick_deadzone(0);
+    expect_sticks(1, 6000, -6000, 0, -32767);
 }
 
 static void check_blocked_settings_chord(void) {
@@ -910,6 +987,9 @@ int main(int argc, char **argv) {
     if (!strcmp(argv[2],"keyboard-prerace-applet")) {
         check_keyboard_prerace(); SDL_Quit(); return 0;
     }
+    if (!strcmp(argv[2],"keyboard-splitter")) {
+        check_keyboard_splitter(); SDL_Quit(); return 0;
+    }
     if (!strcmp(argv[2],"prerace-sparse-seats")) {
         check_prerace_sparse_seats(); SDL_Quit(); return 0;
     }
@@ -925,6 +1005,9 @@ int main(int argc, char **argv) {
     }
     if(!strcmp(argv[2],"title-hotplug")) {
         check_title_hotplug(); SDL_Quit(); return 0;
+    }
+    if(!strcmp(argv[2],"solo-replacement")) {
+        check_solo_replacement(); SDL_Quit(); return 0;
     }
     if(!strcmp(argv[2],"title-reconnect")) {
         check_title_reconnect(); SDL_Quit(); return 0;
@@ -994,6 +1077,16 @@ int main(int argc, char **argv) {
         assert(mk8_assign_gamepads(layout));
     }
     assert(extra_connected(0) && extra_connected(1) && extra_connected(2));
+    if (!strcmp(argv[2], "deadzone")) {
+        check_stick_deadzone();
+        for (int i=0;i<DEVICE_COUNT;i++) {
+            SDL_CloseJoystick(sticks[i]);
+            assert(SDL_DetachVirtualJoystick(ids[i]));
+        }
+        pump();
+        SDL_Quit();
+        return 0;
+    }
     check_popup_names();
     check_popup_owner();
     check_blocked_settings_chord();

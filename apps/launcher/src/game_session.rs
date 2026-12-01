@@ -26,29 +26,40 @@ pub struct Request {
 }
 
 pub fn spawn(request: &Request) -> Result<Child> {
-    supervisor::spawn_request("--game-supervisor", request)
+    supervisor::spawn_request("--game-supervisor", request).inspect_err(|error| {
+        crate::report::record_launch_failure(
+            &request.local,
+            &request.install.executable.path,
+            error,
+        );
+    })
 }
 
 pub fn run() -> Result<i32> {
     let request: Request = supervisor::read_request()?;
-    let _guards = acquire_game(&request.root, &request.local)?;
+    let _guards = acquire_game(&request.root, &request.local)
+        .map_err(|e| format!("acquire game locks: {e}"))?;
     if request.candidate {
-        mk8_installer::validate_candidate(&request.install)?;
+        mk8_installer::validate_candidate(&request.install)
     } else {
-        mk8_installer::validate_installation(&request.install)?;
+        mk8_installer::validate_installation(&request.install)
     }
-    crate::vulkan::check(&request.install, &request.local)?;
+    .map_err(|e| format!("validate game installation: {e}"))?;
+    crate::vulkan::check(&request.install, &request.local)
+        .map_err(|e| format!("check Vulkan: {e}"))?;
     std::env::set_var(
         "MK8_MANUAL_VIEWER",
-        std::env::current_exe().map_err(|e| e.to_string())?,
+        std::env::current_exe().map_err(|e| format!("locate launcher: {e}"))?,
     );
 
-    crate::graphics::configure(&request.local, (&request.install).into())?;
-    crate::fonts::configure(&request.local)?;
+    crate::graphics::configure(&request.local, (&request.install).into())
+        .map_err(|e| format!("configure graphics: {e}"))?;
+    crate::fonts::configure(&request.local).map_err(|e| format!("configure fonts: {e}"))?;
     let wrench_layout =
-        crate::game_settings::configure_menu(&request.local, (&request.install).into())?;
+        crate::game_settings::configure_menu(&request.local, (&request.install).into())
+            .map_err(|e| format!("configure settings menu: {e}"))?;
     #[cfg(target_os = "linux")]
-    crate::fsr::configure(&request.local)?;
+    crate::fsr::configure(&request.local).map_err(|e| format!("configure FSR: {e}"))?;
     #[cfg(target_os = "linux")]
     if steam_needs_x11(
         STEAM_LAUNCH.load(std::sync::atomic::Ordering::Relaxed),
@@ -56,7 +67,8 @@ pub fn run() -> Result<i32> {
     ) {
         std::env::set_var("SDL_VIDEODRIVER", "x11");
     }
-    crate::debug_options::configure(&request.local)?;
+    crate::debug_options::configure(&request.local)
+        .map_err(|e| format!("configure debug options: {e}"))?;
     let saved = crate::language::read(&request.local);
     let overlay_language = if !saved.is_empty() {
         saved
@@ -69,16 +81,22 @@ pub fn run() -> Result<i32> {
     std::env::set_var("MK8_SETTINGS_LANGUAGE", overlay_language);
     std::env::remove_var("MK8_SETTINGS_ROMFS");
     if !request.nextendo && wrench_layout {
-        if let Some(pack) = mk8_installer::ctgp::launch_overlay(&request.local, &request.install)? {
-            if let Some(output) = ctgp_menu_overlay(&request, &pack)? {
+        if let Some(pack) = mk8_installer::ctgp::launch_overlay(&request.local, &request.install)
+            .map_err(|e| format!("locate CTGP overlay: {e}"))?
+        {
+            if let Some(output) = ctgp_menu_overlay(&request, &pack)
+                .map_err(|e| format!("prepare CTGP settings menu: {e}"))?
+            {
                 std::env::set_var("MK8_SETTINGS_ROMFS", output);
             }
         }
     }
     let signal = request.local.join("open-rooms");
     if signal.exists() {
-        std::fs::remove_file(signal).map_err(|e| e.to_string())?;
+        std::fs::remove_file(signal).map_err(|e| format!("reset room menu signal: {e}"))?;
     }
+    // A report request belongs to the current game session.
+    let _ = std::fs::remove_file(request.local.join("hang-request"));
     // (inherited by the game the launch below starts; never left over from the launcher's own environment)
     let role = match request.auto_lan.as_deref() {
         Some("host") if request.network.is_some() => Some("host"),
@@ -105,7 +123,7 @@ pub fn run() -> Result<i32> {
         mk8_installer::launch
     };
     if request.nextendo && (request.network.is_some() || request.auto_lan.is_some()) {
-        return Err("Nextendo não pode usar uma sala LAN/Steam.".into());
+        return Err("validate game mode: Nextendo não pode usar uma sala LAN/Steam.".into());
     }
     let mut game = if request.nextendo {
         if let Some(name) = request.nextendo_session.as_ref() {
@@ -118,7 +136,7 @@ pub fn run() -> Result<i32> {
             &request.local,
             &request.username,
             request.candidate,
-        )?
+        )
     } else {
         std::env::remove_var("MK8_NEXTENDO_SESSION");
         launch(
@@ -126,8 +144,9 @@ pub fn run() -> Result<i32> {
             &request.local,
             request.network,
             &request.username,
-        )?
-    };
+        )
+    }
+    .map_err(|e| format!("start game: {e}"))?;
     // Once the game exists, a closed UI pipe must not kill it or release its locks.
     let _ = supervisor::ready();
     let exit = game.wait().map_err(|e| e.to_string())?;
@@ -171,7 +190,14 @@ fn ctgp_menu_overlay(request: &Request, pack: &std::path::Path) -> Result<Option
         use std::os::windows::process::CommandExt;
         command.creation_flags(0x08000000);
     }
-    let result = command.output().map_err(|e| e.to_string())?;
+    let result = command.output().map_err(|e| {
+        let cwd = std::env::current_dir()
+            .map_or_else(|_| "<unavailable>".into(), |p| p.display().to_string());
+        format!(
+            "run layout helper (executable={:?}, cwd={cwd:?}): {e}",
+            command.get_program()
+        )
+    })?;
     if !result.status.success() {
         return Err(format!(
             "Could not combine CTGP and Settings layouts: {}",
@@ -264,6 +290,28 @@ pub fn exit_reason(log: &str, code: Option<i32>, language: &str) -> Option<Strin
     }) {
         return Some(fatal.chars().take(400).collect());
     }
+    if let Some(library) = log.lines().rev().find_map(|line| {
+        let (_, detail) = line.split_once(": error while loading shared libraries: ")?;
+        let (library, cause) = detail.split_once(": ")?;
+        let library = library.rsplit('/').next()?.trim();
+        let cause = cause.strip_prefix("cannot open shared object file")?;
+        (!library.is_empty() && (cause.is_empty() || cause.starts_with(": "))).then_some(library)
+    }) {
+        let library: String = library.chars().take(120).collect();
+        return Some(format!(
+            "{} {library}. {}",
+            pick(
+                "Não foi possível carregar a biblioteca Linux",
+                "Could not load the Linux library",
+                "No se pudo cargar la biblioteca de Linux",
+            ),
+            pick(
+                "Abra o launcher no ambiente em que compilou o jogo ou use Atualizar a build no ambiente em que quer jogar.",
+                "Open the launcher in the environment where you built the game, or use Update build in the environment where you want to play.",
+                "Abre el launcher en el entorno donde compilaste el juego o usa Actualizar compilación en el entorno donde quieres jugar.",
+            )
+        ));
+    }
     // (runtime/mk8/net/nextendo_probe.c: signed in, but Nextendo gave no game token in time, #125)
     if log.contains("OAuth accepted; NEX token unavailable.") {
         return Some(pick(
@@ -271,21 +319,6 @@ pub fn exit_reason(log: &str, code: Option<i32>, language: &str) -> Option<Strin
             "Nextendo accepted the sign-in but did not hand over the game token in time. Check the connection and try again; if it keeps happening, the Nextendo server may be unavailable.",
             "Nextendo aceptó el inicio de sesión, pero no entregó el token del juego a tiempo. Revisa la conexión e inténtalo de nuevo; si sigue pasando, el servidor de Nextendo puede no estar disponible.",
         ).to_owned());
-    }
-    // Linux dynamic loader (#154): the build links the FFmpeg/SDL of the environment it was compiled in, so a game
-    // built in a container and started outside it (or after a system update) cannot find them.
-    if let Some(library) = log.lines().find_map(|line| {
-        line.split_once("error while loading shared libraries: ")
-            .and_then(|(_, rest)| rest.split_once(':'))
-            .map(|(name, _)| name.trim())
-            .filter(|name| !name.is_empty())
-    }) {
-        let library: String = library.chars().take(120).collect();
-        return Some(match crate::language::pick(language, "pt", "en", "es") {
-            "pt" => format!("O sistema não encontrou {library}, que a build do jogo usa. Abra o launcher no mesmo ambiente em que o jogo foi compilado (por exemplo, o mesmo Distrobox) ou atualize a build neste ambiente."),
-            "es" => format!("El sistema no encontró {library}, que usa la build del juego. Abre el launcher en el mismo entorno donde se compiló el juego (por ejemplo, el mismo Distrobox) o actualiza la build en este entorno."),
-            _ => format!("The system could not find {library}, which the game build uses. Start the launcher in the same environment the game was built in (for example the same Distrobox), or update the build in this environment."),
-        });
     }
     let reason = match code.map(|n| n as u32) {
         Some(0xc0000135) => pick(
@@ -298,6 +331,18 @@ pub fn exit_reason(log: &str, code: Option<i32>, language: &str) -> Option<Strin
             "Windows rejected the format of a game executable or DLL.",
             "Windows rechazó el formato de un ejecutable o una DLL del juego.",
         ),
+        Some(0xc0000005)
+            if log.lines().any(|line| {
+                line == "[vk] instance layer available: VK_LAYER_RTSS"
+                    || line.starts_with("[vk] instance layer available: VK_LAYER_RTSS (")
+            }) =>
+        {
+            pick(
+                "O jogo encerrou com uma violação de acesso e o Vulkan encontrou a camada do RTSS. No RTSS, defina Application detection level como None no perfil de mk8drecomp.exe e tente de novo.",
+                "The game exited with an access violation and Vulkan found the RTSS layer. In RTSS, set Application detection level to None for mk8drecomp.exe, then try again.",
+                "El juego se cerró con una infracción de acceso y Vulkan encontró la capa de RTSS. En RTSS, establece Application detection level en None para mk8drecomp.exe y vuelve a intentarlo.",
+            )
+        }
         _ => return None,
     };
     Some(reason.to_owned())
@@ -340,15 +385,68 @@ mod tests {
             None
         );
         assert_eq!(exit_reason("[vk] loader initialized", Some(1), "en"), None);
-        let loader = "/data/builds/abc/host-optimized/mk8drecomp: error while loading shared libraries: libavformat.so.63: cannot open shared object file: No such file or directory\n";
-        let en = exit_reason(loader, Some(127), "en").unwrap();
-        assert!(en.contains("libavformat.so.63") && en.contains("same environment"));
-        assert!(exit_reason(loader, Some(127), "pt-BR")
-            .unwrap()
-            .contains("mesmo ambiente"));
-        assert!(exit_reason(loader, Some(127), "es")
-            .unwrap()
-            .contains("mismo entorno"));
+    }
+
+    #[test]
+    fn suggests_per_game_rtss_setting_for_an_access_violation_with_the_layer() {
+        let access_violation = Some(0xc0000005u32 as i32);
+        let layer = "[vk] instance layer available: VK_LAYER_RTSS (spec 1.3.224, version 1)\r\n";
+        for language in ["en", "pt-BR", "es"] {
+            let detail = exit_reason(layer, access_violation, language).unwrap();
+            assert!(detail.contains("Application detection level"));
+            assert!(detail.contains("mk8drecomp.exe"));
+        }
+        assert_eq!(exit_reason(layer, Some(1), "en"), None);
+        assert_eq!(
+            exit_reason(
+                "[vk] instance layer available: VK_LAYER_RTSS_OTHER (spec 1.3.224, version 1)",
+                access_violation,
+                "en"
+            ),
+            None
+        );
+        assert_eq!(
+            exit_reason(
+                &format!("{layer}FATAL: Vulkan device lost"),
+                access_violation,
+                "en"
+            )
+            .as_deref(),
+            Some("Vulkan device lost")
+        );
+    }
+
+    #[test]
+    fn identifies_a_missing_linux_library_and_explains_how_to_launch() {
+        let log = "/home/player/builds/id/host-optimized/mk8drecomp: error while loading shared libraries: libavformat.so.63: cannot open shared object file: No such file or directory\n";
+        for (language, guidance) in [
+            ("en", "environment where you built the game"),
+            ("pt-BR", "ambiente em que compilou o jogo"),
+            ("es", "entorno donde compilaste el juego"),
+        ] {
+            let message = exit_reason(log, Some(127), language).unwrap();
+            assert!(message.contains("libavformat.so.63") && message.contains(guidance));
+            assert!(!message.contains("/home/player"));
+        }
+        assert_eq!(exit_reason("", Some(127), "en"), None);
+        assert!(exit_reason(log.split(": No such").next().unwrap(), Some(127), "en").is_some());
+        assert_eq!(
+            exit_reason(
+                &log.replace("cannot open shared object file", "wrong ELF class"),
+                Some(127),
+                "en"
+            ),
+            None
+        );
+        assert_eq!(
+            exit_reason(
+                &format!("{log}FATAL: specific runtime error\n"),
+                Some(127),
+                "en"
+            )
+            .as_deref(),
+            Some("specific runtime error")
+        );
     }
 
     #[test]

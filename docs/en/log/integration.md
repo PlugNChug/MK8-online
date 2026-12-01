@@ -2,6 +2,18 @@
 
 [Index](README.md) · [Português](../../pt-BR/log/integration.md)
 
+## Game language selection for #177 and #139
+
+The local 4.0.1 NACP declares Latin American Spanish and European Portuguese. The launcher and F1 game language lists now expose their Switch codes, `es-419` and `pt`. The existing `es` selection still means Spanish (Spain).
+
+Three automated Windows menu runs on November 25, 2026 used isolated data and runtime SHA-256 prefix `df0d13b2`. The runtime read the menu, message and font archives from `UI/USes`, `UI/EUpt` and `UI/EUes` for the three respective choices. The browser test saved both new selections and confirmed the setting survived a launcher restart.
+
+## Device loss at race startup on a Quadro M5000M (#165) — 2026-11-26
+
+Both logs from 0.6.3 on the Quadro M5000M (`10de:13f8`, driver 582.53) report `VK_ERROR_DEVICE_LOST` from `vkWaitSemaphores` when loading a race. The occlusion fallback logged immediately before it already handled unavailable counts as visible. The driver supplied no fault detail that identifies the draw. The signature resembles [#114](https://github.com/Vnnc1/MK8-online/issues/114). The shader workaround from [#7](https://github.com/Vnnc1/MK8-online/issues/7) moved invariant texture-size queries outside the shader dispatch loop and was previously restricted to Pascal.
+
+The candidate extends that rewrite to the reported NVIDIA PCI ID. The device-selection test checks the added ID, nearby Maxwell IDs and other vendors. Four native shader, driver and occlusion tests passed. The runtime-only rebuild preserved the guest library. On the RTX 5070 Ti Laptop GPU, a cold-cache Grand Prix on Mario Kart Stadium reached frame 3420 on the baseline `5603bfb`, with and without Vulkan validation, and on the candidate. A separate test build forced the rewrite on the RTX, emitted 49 fragment shader files with hoisted texture-size queries, and reached the same capture point. The workaround still needs confirmation on the Quadro M5000M. The existing `LARECOMP_VK_DEVLOST_TRACE=1` captures recent GPU operations if that retest still loses the device.
+
 ## Issues after 0.6.3 — 2026-11-24
 
 Summary (details in the [Portuguese log](../../pt-BR/log/integration.md)):

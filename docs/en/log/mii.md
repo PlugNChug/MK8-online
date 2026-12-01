@@ -2,6 +2,24 @@
 
 [Index](README.md) · [Português](../../pt-BR/log/mii.md)
 
+## Invisible Miis in Nextendo lobbies (#224)
+
+With the same Windows runtime, account and save, Worldwide VS showed course votes on an empty globe while game-model resources were disabled. After enabling the six verified MiiModel files and restarting, the player saw Miis on the globe and faces beside the names on the next race roster. The runtime log confirmed that the game opened system archive `0100000000000802`.
+
+On `fix-chore` at `4aff3ac8`, saving an existing Mii with WebGL disabled skipped model generation even with a valid parts library. The launcher now prepares the game models independently of the editor preview. The embedded browser test covered the numbered editor, and the real converter produced and enabled all six files.
+
+The older models showed a dark patch over one Mii's glasses. Regenerating from the same parts library changed only the glasses textures. The player confirmed that glasses looked correct in a second live lobby test.
+
+## Transfer a saved Mii between builds (#143)
+
+The launcher exposes its existing 88-byte Switch CharInfo import and export in the Mii editor. A browser test using the compiled launcher checked the downloaded bytes, duplicate protection and selection of an imported profile with its original identity and appearance.
+
+## First Mii creation blocked when the 3D preview cannot start (issue #149) — 2026-11-26
+
+The 0.6.3 report shows a disabled **Create and customize** button in the Spanish launcher after entering a name. The report has no browser log. Blocking WebGL in Chromium reproduced the disabled button with a fresh profile on `fix-chore` at `5603bfb`. The editor initialized its WebGL renderer before loading the profile, so a renderer error left the form disabled.
+
+The editor now loads profiles before starting the preview. If the renderer fails, the existing numbered controls still support creation, editing and saving. The browser regression fails on the baseline and passes with the rebuilt launcher. A separate check with WebGL and prepared assets rendered the head, body and a face thumbnail. The reporter's machine was unavailable for retesting. Gameplay was not exercised.
+
 ## Launcher frozen in the Mii creator (issues #15 and #16) — 2026-11-14
 
 The launcher's HTTP server handles one request at a time. The creator requested the AFL library (4.5 MB) and handed the not-yet-read response to `FFL.initWithResource`, which first waits for the module to download `ffl-emscripten.wasm` from that same server. When the body exceeded the WebView/TCP buffers, the loop got stuck writing the library and never served the `.wasm`: the screen stayed on "Loading Mii parts…" and **all** other calls stopped (Browse, Play, status). This explains both reports, including "Play solo does nothing" after opening the creator. It depended on the buffer sizes of each machine; here the creator tests passed.

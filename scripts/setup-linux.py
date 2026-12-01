@@ -4,6 +4,7 @@ from pathlib import Path
 import shutil
 import subprocess
 import sys
+import tempfile
 
 from downloads import fetch
 
@@ -74,26 +75,26 @@ def setup_vma():
 def venv_works(python, version=(3, 12)):
     if not python.is_file():
         return False
-    probe = f"import encodings, ensurepip, sys; sys.exit(sys.version_info[:2] != {tuple(version)!r})"
+    probe = ("import encodings, pip, struct, sys; "
+             f"sys.exit(not (sys.version_info[:2] == {tuple(version)!r} and struct.calcsize('P') == 8 "
+             "and sys.prefix != sys.base_prefix))")
     try:
         return subprocess.run([python, "-I", "-c", probe], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
                               timeout=60).returncode == 0
-    except OSError:
+    except (OSError, subprocess.TimeoutExpired):
         return False
 
 
 def ensure_venv(env, base=None, version=(3, 12)):
-    """Issue #152: the venv links to its base interpreter instead of copying it (`--copies` moved the binary away
-    from its standard library, which python-build-standalone builds such as uv's cannot survive: "No module named
-    'encodings'"), and a venv that does not start (left by a failed run, or whose base Python was removed) is
-    recreated instead of reused."""
+    """Reuse a working venv and preserve incomplete environments for recovery."""
     python = env / "bin/python"
     if venv_works(python, version):
         return python
-    command = [base or sys.executable, "-I", "-m", "venv"]
-    if env.exists():
-        command.append("--clear")
-    subprocess.run([*command, env], check=True)
+    if env.exists() or env.is_symlink():
+        backup = Path(tempfile.mkdtemp(prefix="python-incomplete-", dir=env.parent)) / env.name
+        env.rename(backup)
+        print(f"Ambiente Python anterior preservado em {backup}", flush=True)
+    subprocess.run([base or sys.executable, "-I", "-m", "venv", "--symlinks", env], check=True)
     if not venv_works(python, version):
         raise ValueError(f"O ambiente Python em {env} não inicia ({base or sys.executable}). "
                          "Use outro Python 3.12 (MK8_PYTHON312) e rode a preparação de novo.")
@@ -110,7 +111,10 @@ def main():
         raise ValueError("Ferramentas Linux requerem espaço além da reserva de 4 GiB.")
     check_dependencies()
     if not sdk_ready():
-        subprocess.run([sys.executable, ROOT / "scripts/setup-linux-sdk.py"], check=True)
+        result = subprocess.run([sys.executable, ROOT / "scripts/setup-linux-sdk.py"])
+        if result.returncode:
+            # The launcher uses the last Python exception in the log as the setup error.
+            raise SystemExit(result.returncode)
     setup_vma()
     if not sdk_ready(vma=True):
         raise ValueError("SDL, cabeçalhos Vulkan ou VMA ausentes ou incompatíveis.")

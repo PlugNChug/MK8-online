@@ -148,8 +148,18 @@ int main(int argc, char **argv) {
 '''
 
 PUBLISHER_HARNESS = r'''
-struct SDL_Window { int unused; };
-typedef struct { unsigned type; } SDL_Event;
+typedef struct SDL_Window { int unused; } SDL_Window;
+typedef uint64_t Uint64;
+typedef unsigned SDL_WindowID, SDL_MouseID, SDL_WindowFlags;
+typedef struct { SDL_WindowID windowID; SDL_MouseID which; } MouseEvent;
+typedef struct { unsigned type; MouseEvent motion, button, wheel; } SDL_Event;
+enum { SDL_EVENT_MOUSE_MOTION=10, SDL_EVENT_MOUSE_BUTTON_DOWN, SDL_EVENT_MOUSE_BUTTON_UP,
+       SDL_EVENT_MOUSE_WHEEL, SDL_TOUCH_MOUSEID };
+enum { SDL_WINDOW_FULLSCREEN=1, SDL_WINDOW_INPUT_FOCUS=2, SDL_WINDOW_MOUSE_FOCUS=4 };
+static Uint64 SDL_GetTicks(void) { return 0; }
+static SDL_WindowID SDL_GetWindowID(SDL_Window *w) { (void)w; return 1; }
+static bool SDL_ShowCursor(void) { return true; }
+static bool SDL_HideCursor(void) { return true; }
 enum { SDL_EVENT_QUIT=1, SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED, SDL_EVENT_WINDOW_MINIMIZED,
        SDL_EVENT_WINDOW_RESTORED, SDL_WINDOW_MINIMIZED=0x40 };
 static struct SDL_Window test_window, *window=&test_window;
@@ -202,8 +212,6 @@ bool mk8_steam_gamepad_event(const SDL_Event *) { return false; }
 void mk8_rumble_pump(void) {}
 void mk8_edit_pump(void) {}
 void mk8_tip_sync(void) {}
-void mk8_cursor_event(const SDL_Event *event) { (void)event; }
-void mk8_cursor_idle(void) {}
 static bool menu_handle_event(const SDL_Event *event) { (void)event; return event_step==3; }
 static void input_handle_event(const SDL_Event *event) { (void)event; assert(event_step==4); input_events++; }
 static void menu_apply_window_requests(struct SDL_Window *w) {

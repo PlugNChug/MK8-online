@@ -2,6 +2,24 @@
 
 [Índice](README.md) · [English](../../en/log/graphics.md)
 
+## Reflexos superexpostos na sala online e no MKTV (#211)
+
+No Windows em `4aff3ac8`, os rostos e macacões ficaram brancos na votação do Nextendo após Wild Woods, enquanto os retratos dos cartões mantiveram suas cores. No VS offline, correr em N64 Rainbow Road e depois em Wild Woods e voltar diretamente ao MKTV produziu um halo branco-dourado em torno do painel Recent 1. Ao repetir as duas corridas com o mesmo save e desabilitar o histórico de reflexos, a moldura escura voltou a aparecer com o bloom ligado.
+
+A consulta ao pool de texturas podia substituir o registro atual por um cubemap renderizado anteriormente antes que o Vulkan examinasse a textura atual. Os logs da sala e do cinema registraram essa substituição em um array 2D quadrado. A consulta agora preserva o array registrado e sua vista quando o sampler pode ler suas camadas em grupos de seis faces por cubo. A regressão nativa reproduz a seleção incorreta e verifica que um alvo 2D incompatível durante a corrida continua usando o reflexo mantido na GPU.
+
+Com a correção e as configurações padrão de reflexo, o jogador repetiu N64 Rainbow Road e Wild Woods nessa ordem. A moldura do Recent 1 continuou escura e as luzes do teto permaneceram visíveis. Na mesma faixa da borda esquerda, a mediana do brilho foi 255/255 na base, 59/255 com o histórico desabilitado e 48/255 com a correção. O bloom estava ligado nas três execuções. O log da correção não registrou substituições no array 128×128. O teste nativo de reuso em pista passou, e 12 quadros consecutivos em Mario Kart Stadium não mostraram alternância forte de brilho. A build final foi verificada no MKTV. Ainda falta repetir a votação em sala real do Nextendo com essa build.
+
+## DLSS em 1440p com resolução dinâmica (#202)
+
+Em tela cheia a 2560×1440 no Windows, `fix-chore` (`fc6f3be`) criou o recurso DLSS em Qualidade para 1920×1080. Quando o jogo passou para 2304×1296, o NGX recusou Ultra Qualidade com `0xbad00010` e o runtime caiu. Com Qualidade nas duas resoluções, ambas as criações funcionaram na mesma GPU e o jogo chegou ao menu de cilindradas no quadro 3400. Na resolução nativa continua sendo usado DLAA.
+
+## Bloom em Vancouver Velocity em resoluções ampliadas (issue #150) — 26/11/2026
+
+Na base 0.6.3 para Windows (`5603bfb`), as luzes das árvores antes de Vancouver Park mostram pontos alaranjados repetidos em 2×. Um trace Vulkan do MK8 4.0.1 registrou a máscara de bloom de Vancouver (`0e1fa9b3719cf15b`) seguida pelos mesmos shaders de redução e desfoque horizontal e vertical de Bowser's Castle. A correção original reconhecia apenas a máscara do castelo. A sequência agora reconhece a máscara de Vancouver quando a resolução interna fica acima da nativa, inclusive quando a resolução Dinâmica seleciona uma escala acima da nativa.
+
+A recompilação apenas do runtime preservou a biblioteca do jogo. No quadro 3710 do Contra o Relógio, a build base em 2× desenhou uma grade de pontos luminosos em torno das árvores. Na captura equivalente da build corrigida, as luzes individuais e os halos das lanternas continuaram visíveis, e a grade desapareceu. Em tela cheia com resolução Dinâmica, um trace registrou uma cena interna de 2304×1296, e uma segunda comparação no quadro 3710 mostrou redução dos pontos repetidos mais fracos. Os ensaios em Windows usaram uma tela de 2560×1600 com área de jogo de 2560×1440, SMAA e geração de quadros desligada. Os testes nativos dos shaders e do roteiro passaram, incluindo a condição de escala nativa. Faltam uma comparação direta com o Switch e um ensaio no Linux.
+
 ## Codificação da textura de reflexos BC3
 
 O runtime desenha os blocos de reflexão na vista inteira de 128 bits da imagem temporária e os copia para o nível e a camada da textura BC3. O shader usa o tipo da imagem efetivamente alocada, inclusive quando o driver exige decodificação em RGBA. Nesta branch, os testes nativos verificam a seleção da vista, as cópias, a mistura de cores e a preservação dos quatro valores de 32 bits no SPIR-V.
@@ -184,6 +202,12 @@ No candidato, o log confirmou Moo Moo Meadows, Mario Circuit (GBA), Cheep Cheep 
 Na 0.3.0, após as mesmas quatro pistas, **View Results** reproduziu o sintoma da [#68](https://github.com/Vnnc1/MK8-online/issues/68). O MKTV mostrou os karts fora da pista junto à cachoeira. O log registrou consultas sem encontrar o replay final da Toad’s Turnpike e, em seguida, carregou `Gu_MarioCircuit`, o circuito do jogo base que não faz parte da Copa Casco. O Mario Circuit desta copa é a versão GBA (`Gagb_MarioCircuit`). A sessão antiga foi encerrada nessa cena a pedido do mantenedor. O anexo Markdown da issue descreve as cores da #67 e não contém um log da máquina do relator.
 
 Na versão publicada, o jogo usou a mesma pasta para os saves da conta e os replays temporários, com cinco replays anteriores no início do teste. Na `fix-chore`, a separação dos tipos de save da [PR #42](https://github.com/Vnnc1/MK8-online/pull/42) deixou os quatro replays da nova copa em espaços próprios. Essa diferença e a escolha de cenário explicam o sintoma observado; o comparativo abrange várias mudanças entre as builds e não isolou um único commit como causa. Evidências locais em `local/cup-68`. A RTX 3050 citada no relato ainda não foi retestada.
+
+## Ocultação do cursor em tela cheia
+
+O loop da janela SDL oculta o ponteiro após dois segundos de inatividade quando a janela do jogo está em tela cheia e recebe o foco do teclado e do mouse. Usar o mouse restaura o ponteiro. O menu do jogo e a configuração de controles mantêm o ponteiro visível. O launcher e os ajustes de vídeo do jogo compartilham a preferência `auto_hide_cursor`, ativada por padrão.
+
+No Windows com MK8 4.0.1, a tela de título em tela cheia a 2560×1600 na base `5603bfb` (`61dca153…`) ainda mostrava o ponteiro após 2,6 s parado. A recompilação só do host (`2df72e4c…`) ocultou o ponteiro após 2,02–2,03 s. Mover o mouse, abrir o menu nativo com F1, abrir o painel com Shift+F1 e voltar ao modo janela com F11 restauraram o ponteiro. Com a preferência desativada, o ponteiro continuou visível após 2,6 s de inatividade. Os testes nativos cobriram o temporizador, a perda de foco e os ajustes do jogo. O teste do launcher verificou a persistência no Edge. Falta verificar o comportamento no desktop Linux. [#143](https://github.com/Vnnc1/MK8-online/issues/143) · [#151](https://github.com/Vnnc1/MK8-online/issues/151)
 
 ## Auditoria nativa em tela cheia — `fix-chore` `ab9ebf8`
 

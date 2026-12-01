@@ -1,4 +1,4 @@
-"""Portuguese game language (issue #139): the prepared settings list "pt" / "Portuguese" as entry 12 of 13, keeps
+"""Portuguese game language (issue #139): the prepared settings list "pt" / "Portuguese" as the last entry, keeps
 the earlier codes in place (saved settings name the code) and maps a Portuguese host locale under Auto."""
 from pathlib import Path
 import re
@@ -9,7 +9,7 @@ import unittest
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT/'toolchain'))
 from host import prepare_host_sources
-import game_languages
+import desired_language
 
 UPSTREAM = ROOT/'upstream/smm2recomp/recomp'
 
@@ -31,11 +31,11 @@ class GameLanguageTests(unittest.TestCase):
         cls.original = (UPSTREAM/'runtime/settings.c').read_text(encoding='utf-8')
 
     def test_portuguese_is_appended(self):
-        self.assertIn('N_LANGUAGES = 13', self.header)
+        self.assertIn('N_LANGUAGES = 14', self.header)
         codes, names = array(self.settings, 'g_language_codes'), array(self.settings, 'g_language_names')
-        self.assertEqual(len(codes), 13)
-        self.assertEqual(len(names), 13)
-        self.assertEqual((codes[12], names[12]), ('pt', 'Portuguese'))
+        self.assertEqual(len(codes), 14)
+        self.assertEqual(len(names), 14)
+        self.assertEqual((codes[-1], names[-1]), ('pt', 'Portuguese (Portugal)'))
         self.assertEqual(codes[:12], array(self.original, 'g_language_codes'))  # (saved codes keep their meaning)
 
     def test_portuguese_locale_selects_it_under_auto(self):
@@ -47,7 +47,7 @@ class GameLanguageTests(unittest.TestCase):
             (runtime/'settings.h').write_text('enum { LANG_AUTO = 0, N_LANGUAGES = 14 };\n', encoding='utf-8')
             (runtime/'settings.c').write_text('', encoding='utf-8')
             with self.assertRaises(ValueError):
-                game_languages.prepare(runtime)
+                desired_language.prepare(runtime)
 
 
 if __name__ == '__main__':

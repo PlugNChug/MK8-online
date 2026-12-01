@@ -2,6 +2,24 @@
 
 [Index](README.md) · [Português](../../pt-BR/log/graphics.md)
 
+## Washed-out lobby and MKTV reflections (#211)
+
+On Windows at `4aff3ac8`, a live Nextendo vote showed white faces and suits after Wild Woods while the portraits on the vote cards retained their colors. In offline VS, racing N64 Rainbow Road then Wild Woods and returning directly to MKTV produced a white-gold halo around the Recent 1 board. Repeating the two races from the same save with reflection history disabled restored the dark board frame with bloom still on.
+
+The texture pool could substitute a previously rendered cube before the Vulkan renderer saw the current registration. The lobby and theater logs showed that substitution on a square 2D array. The lookup now keeps the registered array and its view when a cube sampler can read its layers as six faces per cube. The native regression reproduces the stale selection and checks that an incompatible 2D race target still uses the retained GPU reflection.
+
+With the fix and default reflection settings, the player repeated N64 Rainbow Road and Wild Woods in order. The Recent 1 frame stayed dark and the overhead lights remained visible. Median brightness on the same strip of its left edge was 255/255 on the baseline, 59/255 with history disabled and 48/255 with the fix. All three runs had bloom enabled. The fixed log had no recorded substitutions on the 128×128 array. The native fallback test passed, and 12 consecutive Mario Kart Stadium frames showed no strong alternating brightness. The final build has been verified in MKTV; a repeat of the live Nextendo vote on this build is still pending.
+
+## DLSS at 1440p with dynamic resolution (#202)
+
+At fullscreen 2560×1440 on Windows, `fix-chore` (`fc6f3be`) created a DLSS Quality feature for 1920×1080. When the game switched to 2304×1296, NGX rejected Ultra Quality with `0xbad00010` and the runtime crashed. With Quality selected for both sizes, both creations succeeded on the same GPU and the game reached the engine-class menu at frame 3400. Native-size rendering still selects DLAA.
+
+## Vancouver Velocity bloom at scaled resolutions (issue #150) — 2026-11-26
+
+In the Windows 0.6.3 baseline (`5603bfb`), the tree lights before Vancouver Park show repeated amber patches at 2×. A Vulkan trace from MK8 4.0.1 captured the Vancouver bloom mask (`0e1fa9b3719cf15b`) followed by the same reduction and horizontal/vertical blur shaders as Bowser's Castle. The correction originally recognized only the Castle mask. The sequence now recognizes the Vancouver mask when the internal resolution is above native, including when Dynamic selects such a scale.
+
+The runtime-only rebuild preserved the guest library. At frame 3710 in Time Trial, the original 2× build drew a grid of bright spots around the trees. In the matching capture from the corrected build, the individual bulbs and lantern halos remained visible and the grid disappeared. In Dynamic fullscreen, a trace recorded an internal scene size of 2304×1296, and a second comparison at frame 3710 showed the fainter repeated spots reduced. The Windows tests used a 2560×1600 display with a 2560×1440 game viewport, SMAA and frame generation off. The native shader and replay tests passed, including the guard for native scale. A direct Switch comparison and a Linux run are still pending.
+
 ## Local validation for the next version — menu, image and Miis
 
 The F1 menu and the native options use the same list of upscaling methods. The launcher checks the optional components and the GPU before offering them to the game. Bilinear and FSR 1 are available in the normal installation. The choice of a new temporal provider is saved for the next time the game opens. The launcher follows the preferences saved by the game and keeps local edits in progress. A slow status query also now lets the player cancel, reopen and confirm the Nextendo dialog. The browser test holds the response of that query until after the confirmation.
@@ -61,6 +79,12 @@ In the candidate, the log confirmed Moo Moo Meadows, Mario Circuit (GBA), Cheep 
 In 0.3.0, after the same four tracks, **View Results** reproduced the symptom of [#68](https://github.com/Vnnc1/MK8-online/issues/68). The MKTV showed the karts off the track next to the waterfall. The log recorded queries that did not find the final replay of Toad’s Turnpike and then loaded `Gu_MarioCircuit`, the base-game circuit that is not part of the Shell Cup. This cup’s Mario Circuit is the GBA version (`Gagb_MarioCircuit`). The old session was ended in that scene at the maintainer’s request. The issue’s Markdown attachment describes the colors from #67 and does not contain a log from the reporter’s machine.
 
 In the published version, the game used the same folder for the account saves and the temporary replays, with five earlier replays at the start of the test. In `fix-chore`, the separation of save types from [PR #42](https://github.com/Vnnc1/MK8-online/pull/42) left the four replays of the new cup in their own spaces. This difference and the scene choice explain the observed symptom; the comparison spans several changes between the builds and did not isolate a single commit as the cause. Local evidence in `local/cup-68`. The RTX 3050 cited in the report has not yet been retested.
+
+## Fullscreen cursor auto-hide
+
+The SDL window loop hides the pointer after two idle seconds while the fullscreen game window has keyboard and mouse focus. Mouse activity restores it. The in-game menu and controller setup keep it visible. The launcher and in-game Video settings share the `auto_hide_cursor` preference, which defaults to on.
+
+On Windows with MK8 4.0.1, the fullscreen title screen at 2560×1600 on baseline `5603bfb` (`61dca153…`) still showed the pointer after 2.6 s idle. The host-only rebuild (`2df72e4c…`) hid it after 2.02–2.03 s. Mouse movement, the native F1 menu, the Shift+F1 overlay and F11 each restored it. With the preference disabled, the pointer was still visible after 2.6 s idle. Native tests exercised the timer, focus loss and menu settings. The launcher test verified persistence in Edge. Linux desktop behavior remains unverified. [#143](https://github.com/Vnnc1/MK8-online/issues/143) · [#151](https://github.com/Vnnc1/MK8-online/issues/151)
 
 ## Native fullscreen audit — `fix-chore` `ab9ebf8`
 

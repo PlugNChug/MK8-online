@@ -2,6 +2,26 @@
 
 [Index](README.md) · [Português](../../pt-BR/log/launcher-install.md)
 
+## Report diagnostics for launch failures, Vulkan device loss and hangs
+
+The launcher records its latest unsuccessful game launch in `launch.log`, including the failing stage and the executable and working directory for process errors. The existing ZIP exporter includes the log and applies profile path and account redaction. This keeps the CTGP menu helper's startup error distinguishable from an error starting the game (#232).
+
+On Vulkan device loss, the runtime adds the most recent 64 submission attempts to `game.log`, with draw and dispatch counts and the first and last game fragment shader hashes available for each submission. The optional detailed trace is still available. For hangs, **Support → Create report** sends a request to a host worker while the game is running. The worker copies the guest scheduler metadata under a nonblocking lock, releases it before logging, and records the last known guest SVC location without reading guest memory. The launcher waits up to 900 ms and records the snapshot result in the ZIP summary. These diagnostics support the investigations in #244 and #246.
+
+The Windows runtime was rebuilt with the existing guest library. An automated Mario Kart Stadium Time Trial reached frame 4200 and captured six guest threads from the running process. The launcher exported a live snapshot in one Support ZIP and the stage and redacted path for a missing executable in another. A native test verified the bounds, ordering and single dump of the submission history with synthetic records. Vulkan device loss on the reporter's GPU and the glider selection freeze still need retesting. Gameplay qualification remains pending.
+
+## One playable RomFS for new package imports (#209)
+
+Preparation validates the base game and 4.0.1 update in a staging folder, then publishes the import with the `extracted/exefs` and `extracted/romfs` layout the runtime opens. The installation manifest points to this import. Older imports and manually selected folders retain their existing preparation paths.
+
+On Windows NTFS, a portable installation prepared through the launcher contained 6,597 RomFS files in one tree. Before the first race, the launcher, tools, caches and prepared game occupied 12.83 GiB. Summing file sizes by path gave 12.93 GiB. The earlier layout measured 12.87 GiB allocated and 24.28 GiB by path on the same machine. Both measurements excluded external game packages and DLC and reused the verified guest object cache.
+
+The Windows portable launcher’s Play action started a three-lap Grand Prix at Mario Kart Stadium from the new import. Mario finished third, and the standings and save update were observed. The same launcher opened an existing installation through its original `game-data` path and reached kart selection without preparing it again.
+
+## Windows Tools download at 46% (#194)
+
+A simulated timeout on the primary Zig host stopped setup on 0.6.3. With the same timeout, setup downloaded the archive from a community mirror listed by Zig, verified its pinned SHA-256 and installed a compiler reporting version 0.17.0. A verified local installation can still be reused offline.
+
 ## Long RomFS paths on Windows — 0.4.1 local
 
 Preparation aborted the build when the path of a game file reached 260 characters. In the test folder with accents and an emoji, the previous reader indexed only 6,405 of the 6,597 MK8 4.0.1 files. In the same folder, the fixed reader indexed all of them. Reading through the storage service confirmed the 192 affected files byte by byte and compared the start and end of the rest with the sources, for a total of 564,153,926 bytes verified.

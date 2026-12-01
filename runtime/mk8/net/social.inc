@@ -88,7 +88,7 @@ static bool social_listings(Json *root, Mk8Social *out) {
     return true;
 }
 
-static Json *social_get(const char *path, unsigned session, int *status) {
+static Json *nextendo_account_get(const char *path, unsigned session, int *status) {
     char token[sizeof S.access], url[512], headers[1400];
     pthread_mutex_lock(&lock);
     bool current=S.session==session && S.state==NX_SIGNED_IN;
@@ -111,21 +111,53 @@ static Json *social_get(const char *path, unsigned session, int *status) {
     return root;
 }
 
+// Bound to the same sign-in as the game token. Country is optional and never persisted.
+static char account_country[4];
+static unsigned country_session;
+
+void mk8_nextendo_load_country(void) {
+    pthread_mutex_lock(&lock);
+    unsigned session = S.session;
+    pthread_mutex_unlock(&lock);
+    int status;
+    pthread_mutex_lock(&net_lock);
+    Json *root = nextendo_account_get("/api/me", session, &status);
+    pthread_mutex_unlock(&net_lock);
+    const char *code = json_str(json_get(json_get(root, "account"), "country"), "");
+    bool valid = strlen(code) == 2 && code[0] >= 'A' && code[0] <= 'Z' && code[1] >= 'A' && code[1] <= 'Z';
+    pthread_mutex_lock(&lock);
+    if (S.session == session && S.state == NX_SIGNED_IN) {
+        country_session = session;
+        memset(account_country, 0, sizeof account_country);
+        if (valid) memcpy(account_country, code, 2);
+    }
+    pthread_mutex_unlock(&lock);
+    LOG("[nextendo] account country: %s (HTTP %d)\n", valid ? "available" : "unavailable", status);
+    json_free(root);
+}
+
+void mk8_nextendo_country(char out[4]) {
+    pthread_mutex_lock(&lock);
+    if (S.state == NX_SIGNED_IN && S.session == country_session) memcpy(out, account_country, 4);
+    else memset(out, 0, 4);
+    pthread_mutex_unlock(&lock);
+}
+
 static void *social_worker(void *arg) {
     unsigned session=*(unsigned *)arg; free(arg);
     Mk8Social *next=calloc(1,sizeof *next);
     if (next) {
         pthread_mutex_lock(&net_lock);
         int status=0;
-        Json *root=social_get("/api/friends?images=0",session,&status);
+        Json *root=nextendo_account_get("/api/friends?images=0",session,&status);
         next->friends_ok=social_friends(root,next);
         if (!next->friends_ok) { next->count=0; social_error(next->friends_error,sizeof next->friends_error,status); }
         json_free(root);
-        root=social_get("/api/my-lobby",session,&status);
+        root=nextendo_account_get("/api/my-lobby",session,&status);
         next->lobby_ok=social_lobby(root,next);
         if (!next->lobby_ok) social_error(next->lobby_error,sizeof next->lobby_error,status);
         json_free(root);
-        root=social_get("/api/status/live",session,&status);
+        root=nextendo_account_get("/api/status/live",session,&status);
         next->listings_ok=social_listings(root,next);
         if (!next->listings_ok) {
             next->lobby_count=0; next->online_players=0;

@@ -1,6 +1,6 @@
 # Project status
 
-**English** · [Português](../pt-BR/STATUS.md) · Updated 2026-11-23 · Release 0.6.3
+**English** · [Português](../pt-BR/STATUS.md) · Updated 2026-12-01 · Public release 0.6.3 · Windows test build 0.6.4
 
 This page is the current summary. Dated investigations, measurements and per-issue evidence are kept in the [technical log](log/README.md). Open work is tracked in the [roadmap](ROADMAP.md).
 
@@ -10,17 +10,24 @@ This page is the current summary. Dated investigations, measurements and per-iss
 
 | Area | Current progress | Next checkpoint |
 | --- | --- | --- |
-| Launcher | Native window, guided preparation, installer, updates, uninstall, reports; English, Brazilian Portuguese, Spanish | Upgrades from earlier versions on more PCs |
+| Launcher | Native window, guided preparation with a fallback Zig download on Windows, installer, updates, uninstall, reports, direct use of newly imported game assets; English, Brazilian Portuguese, Spanish | Upgrades from earlier versions on more PCs |
+| Diagnostics | Support ZIPs capture launch failure context, recent Vulkan submissions on device loss, and guest thread snapshots from a running game | Reports from affected hardware |
 | Solo racing | Full Mushroom Cup with replays and cup progress persisting across a restart; battles, MKTV and Time Trial reached; all 160 courses (48 base, 48 DLC, 64 CTGP) loaded in Time Trial | Full image, audio, controller and restart/save qualification |
-| Mii | Creator, profiles and the game's own Mii renderer (portraits, suits, driver, minimap) | Mii in LAN lobbies, comparison with console resources |
-| Multiplayer | Native Nextendo matchmaking through Online Play; Steam rooms with invites; local LAN tests | A Nextendo race to results; a full Steam race between two PCs |
-| Graphics | Vulkan runtime; FSR 1, FSR 3.1.6 (run on RX 580), FSR 4 / DLSS (capability-tested only); experimental ultrawide (also with frame generation) and frame generation | DLSS on RTX, FSR 4 on RDNA 4; more courses and GPUs |
+| Mii | Creator with numbered options when the 3D preview is unavailable, transferable `.charinfo` profiles and the game's own Mii renderer (portraits, suits, driver, minimap) | Mii in LAN lobbies, comparison with console resources |
+| Multiplayer | Nextendo Worldwide VS race completed. The account country flag was verified in the pre-race roster. Steam rooms support invites and local LAN tests have run. | A full Steam race between two PCs |
+| Graphics | Vulkan runtime with scaled bloom correction for Vancouver Velocity and verified MKTV lighting after VS races; FSR 1, FSR 3.1.6 (run on RX 580), FSR 4 / DLSS (capability-tested only); experimental ultrawide (also with frame generation) and frame generation | DLSS on RTX, FSR 4 on RDNA 4; more courses and GPUs |
 | Performance | Around 60 FPS in measured race windows on the test PC | VRAM stability over repeated cups, cold-cache stutters, more hardware |
+| Controllers | SDL motion steering and experimental automatic motion reading for a single Bluetooth Switch Pro Controller with Steam Input on Windows | [Controller verification](log/controllers.md#switch-pro-controller-motion-with-steam-input-164) |
 | Linux | AppImage/tar.gz built and smoke-tested in CI on Ubuntu 24.04; rendering on Intel Iris Xe | Physical Steam Deck race |
+
+## 0.6.4 Windows test build
+
+The installer on `fix-chore` includes the changes since the public 0.6.3 release. [Changes and manual checks](../releases/0.6.4.md)
+
+- Fullscreen hides the idle mouse pointer by default. The preference is shared by the launcher and the in-game Video settings. [Fullscreen cursor auto-hide](log/graphics.md#fullscreen-cursor-auto-hide)
 
 ## 0.6.3 release
 
-- **In development (fix-chore, unreleased):** fixes for the issues opened after 0.6.3 — DLSS without UltraQuality and without the crash on failure (#137), GOG Galaxy Vulkan layer disabled at game start (#140, hypothesis), European Portuguese game language (#139), idle mouse cursor hiding (#143, #151), Mii creator without WebGL (#149) and Linux setup/start (#152–#155). Covered by automated tests and a fresh build played on an RX 580 (pt language, cursor, Vulkan layers, race at 56-60 FPS); DLSS on NVIDIA not tested yet. Details in the [technical log](log/integration.md).
 - **0.6.3:** races run at 60 FPS again. Since 0.6.0 the upscaler and frame-generation checks read environment variables on every draw; a 12-racer Grand Prix on an RX 580 spent a third of the render thread there and ran at 27-45 FPS in slow motion (#133). Each option is now read once. 0.6.3 also carries the 0.6.2 fixes below.
 
 - **0.6.2:** on Linux the launcher recognizes the build again (the split-screen and LAN capabilities were read from a Windows DLL, #128); with Steam on Wayland the game uses XWayland so the Steam Controller leaves desktop mode (#131); occlusion results the driver does not return no longer end the game (#127).
@@ -36,6 +43,7 @@ This page is the current summary. Dated investigations, measurements and per-iss
 
 ## Latest local validation
 
+- The launcher and F1 Controls menu share an adjustable 0–50% dead zone for both analog sticks. The default preserves the previous stick response. [Controller log](log/controllers.md#adjustable-stick-dead-zone)
 - Clean build with game, update, DLC and keys at once: 26.7 min, DLC imported in about 20 s, race opened from the launcher at 60 FPS.
 - RX 580 2048SP: Mario Kart Stadium at 60 FPS with an empty cache; Twisted Mansion at 2x (4K internal) without running out of VRAM in 3 of 3 races (before, 3 of 4 ran out); 32:9 ultrawide with 120 of 120 generated frames.
 - Main menu in Simplified Chinese; a RomFS mod serving the menu video.

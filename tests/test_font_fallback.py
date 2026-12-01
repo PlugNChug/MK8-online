@@ -36,9 +36,8 @@ class PreparedFontTests(unittest.TestCase):
         start = text.index('static void load_fonts(void) {')
         self.assertLess(text.index('static int mk8_fontconfig_truetype('), start)
         fallback = text.index('mk8_fontconfig_truetype(found, sizeof found)', start)
-        fatal = text.index('FATAL("no usable system font substitute: install DejaVu Sans', start)
+        fatal = text.index('Install DejaVu Sans in the environment', start)
         self.assertLess(fallback, fatal)
-        self.assertNotIn('FATAL("no usable system font substitute\\n")', text)
 
 
 @unittest.skipUnless(sys.platform == 'linux' and COMPILER, 'Linux with a C compiler')

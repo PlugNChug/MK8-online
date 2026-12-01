@@ -47,9 +47,9 @@ class VenvCommandTests(unittest.TestCase):
         self.assertNotIn('--copies', command)
         self.assertNotIn('--clear', command)
 
-    def test_broken_venv_is_cleared(self):
+    def test_broken_venv_is_replaced_with_linked_interpreter(self):
         [command] = self.run_with([False, True], exists=True)
-        self.assertIn('--clear', command)
+        self.assertIn('--symlinks', command)
         self.assertNotIn('--copies', command)
 
     def test_working_venv_is_left_alone(self):

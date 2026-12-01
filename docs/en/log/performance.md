@@ -2,6 +2,12 @@
 
 [Index](README.md) · [Português](../../pt-BR/log/performance.md)
 
+## Texture uploads at track entry (28 November 2026)
+
+The Windows combined build showed a 532 ms frame at the start of Berlin Byways in Moon Cup. In a separate scripted 50 cc Grand Prix test, rearranging the game's tiled texture data for Vulkan uploads took 26–27 ms of the slowest frame even with a warm shader cache. Copying all four 16-byte sectors of a complete 64-byte row together reduced that work to 10–11 ms. Partial rows use the original copy loop.
+
+Two baseline runs and two runs with the change, in alternating pairs on the same executable and initial Berlin cache, produced worst frames of 235/254 ms and 195/197 ms respectively. Conditions were MK8D 4.0.1, an RTX 5070 Ti Laptop GPU, 1080p internal resolution, a 720p window, frame generation off, and a 4 GiB resident-memory limit. The final screenshot was taken after the measured load. Shader preparation and other rendering work still contribute to the hitch. The native regression compares both upload and readback to the pinned converter, including unaligned buffers, partial rows and 3D layouts.
+
 ## Pipeline cache persistence
 
 Later manual validation with Nextendo: the maintainer confirmed the tests ran perfectly in `local/nextendo-playtest-iub0kdkc`, runtime `268ccc00`. Login confirmed by the log; a session of approximately 11 minutes ended with code 0, with no `FATAL`. Seven periodic cache writes recorded, now also exercised in the real game. The last five windows record 60 FPS and a maximum frame time of 18 ms; they are the end of the session, not a measurement of all races. Original saves preserved. Tracks, modes and number of races were not detailed; this confirmation does not automatically close the CTGP, split-screen, Mii or APU issues, nor does it qualify Steam multiplayer between two machines. `gameplay_verified` remains false.

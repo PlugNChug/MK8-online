@@ -229,6 +229,47 @@ class MiiDesignFlowTests(unittest.TestCase):
                          'SemGL')
         page.close()
 
+    def test_first_mii_can_be_created_and_saved_without_webgl(self):
+        page = self.page
+        page.locator('#language').select_option('es')
+        expect(page.locator('html')).to_have_attribute('lang', 'es')
+        page.add_init_script("""
+            const getContext = HTMLCanvasElement.prototype.getContext;
+            HTMLCanvasElement.prototype.getContext = function(kind, ...options) {
+                if (kind.includes('webgl')) return null;
+                return getContext.call(this, kind, ...options);
+            };
+        """)
+        page.reload()
+        expect(page.locator('#mii-identity-form h2')).to_have_text('¿Cómo se llamará tu Mii?')
+        expect(page.locator('#mii-continue')).to_be_enabled()
+        page.locator('#mii-name').fill('Piloto')
+        page.locator('#mii-continue').click()
+        expect(page.locator('#mii-preview-unavailable')).to_be_visible()
+        choice = page.locator('[data-offset="45"][data-value="3"]')
+        expect(choice).to_have_text('4')
+        choice.click()
+        page.locator('#mii-save').click()
+        expect(page.locator('#mii-status')).to_contain_text('Mii guardado')
+        self.assertEqual(self.export()[45], 3)
+        profile = json.loads((self.local/'mii-profile.json').read_text(encoding='utf-8'))
+        self.assertEqual(profile['appearance']['name'], 'Piloto')
+
+        # When the library becomes available, the same profile can prepare game models without WebGL.
+        page.unroute('**/api/mii/composer/download')
+        page.route('**/api/mii/composer/download', lambda route: route.fulfill(json={
+            'ok':True, 'data':{'state':'done'}}))
+        generated = []
+        def generate(route):
+            generated.append(route.request.method)
+            route.fulfill(json={'ok':True, 'data':{'state':'running'}})
+        page.route('**/api/mii/resources/generate', generate)
+        page.route('**/api/mii/resources/job', lambda route: route.fulfill(json={
+            'ok':True, 'data':{'state':'done'}}))
+        with page.expect_request('**/api/mii/resources/job'):
+            page.reload()
+        self.assertEqual(generated, ['POST'])
+
 
 if __name__ == '__main__':
     unittest.main()
