@@ -640,6 +640,19 @@ class SettingsModulesTests(unittest.TestCase):
         expect(deadzone).to_have_value('17')
         self.assertIn('stick_deadzone = 17', (self.local/'user-no-mii/mk8d.ini').read_text())
 
+    def test_rumble_intensity_can_be_reduced_and_muted(self):
+        page = self.page
+        page.locator('#config-sub-controls').click()
+        intensity = page.locator('#config-field-rumble_intensity')
+        expect(intensity).to_have_value('100')
+        for value in ('35', '0', '100'):
+            intensity.fill(value)
+            self.save_settings()
+            page.reload()
+            page.locator('#config-sub-controls').click()
+            expect(intensity).to_have_value(value)
+            self.assertIn('rumble_intensity = '+value, (self.local/'user-no-mii/mk8d.ini').read_text())
+
     def test_audio_controller_mappings_and_keyboard_modules(self):
         page = self.page
         page.locator('#config-sub-audio').click()

@@ -23,7 +23,7 @@ Esta página é o resumo atual. Investigações datadas, medições e evidência
 
 ## Build Windows 0.6.4 para teste
 
-O instalador na `fix-chore` reúne as mudanças desde a versão pública 0.6.3. [Mudanças e roteiro de teste](../releases/0.6.4.md) · [Pendências da 0.6.4 por issue](log/integration.md#issues-do-github-na-build-windows-064)
+O instalador na `fix-chore` reúne as mudanças desde a versão pública 0.6.3. [Mudanças e roteiro de teste](../releases/0.6.4.md) · [Reteste das 49 issues na 0.6.4](log/integration.md#reteste-das-49-issues-na-064)
 
 - A tela cheia oculta por padrão o ponteiro do mouse quando fica parado. A preferência é compartilhada entre o launcher e os ajustes de vídeo do jogo. [Ocultação do cursor em tela cheia](log/graphics.md#ocultação-do-cursor-em-tela-cheia)
 
