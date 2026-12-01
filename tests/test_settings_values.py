@@ -78,12 +78,12 @@ int main(int argc,char **argv) {
         assert(mk8_stick_deadzone_percent()==atoi(argv[3]+9));
         return 0;
     }
-    assert(mk8_settings_input_native()==(g_settings.theme==THEME_NATIVE));
+    assert(mk8_settings_input_native());
     mk8_settings_values_context(true); mk8_settings_values_sync();
     if(argc==4 && !strncmp(argv[3],"theme:",6)) {
         const char *name=argv[3]+6;
         assert(!strcmp(find(0,"Menu theme").value,name));
-        assert(mk8_settings_style_active()==(g_settings.theme==THEME_NATIVE));
+        assert(mk8_settings_style_active());
         return 0;
     }
     if(argc==4 && !strcmp(argv[3],"cross-platform")) {
@@ -166,16 +166,16 @@ int main(int argc,char **argv) {
         assert(!memcmp(&shortcut,&full,sizeof full));
     }
     int theme=find(0,"Menu theme").id;
-    const char *labels[]={"Native","Simple Dark","Simple Light","NES Dark","NES Light"};
-    const char *tokens[]={"Native","Default","SimpleLight","NES","NESLight"};
+    const char *labels[]={"Native","Neon","Glacier","Ember"};
+    const char *tokens[]={"Native","Neon","Glacier","Ember"};
     assert(g_settings.theme==THEME_NATIVE);
     request(SETTINGS_STEP,theme,1); request(SETTINGS_STEP,theme,-1);
-    for(int i=0;i<5;i++) {
+    for(int i=0;i<4;i++) {
         if(i) request(SETTINGS_STEP,theme,1);
         assert(!strcmp(find(0,"Menu theme").value,labels[i]));
         assert(!strcmp(g_theme_names[g_settings.theme],tokens[i]));
-        assert(mk8_settings_style_active()==(i==0));
-        assert(mk8_menu_light()==(i==2 || i==4));
+        assert(mk8_settings_style_active() && mk8_settings_variant()==i);
+
         request(SETTINGS_FINISH,0,0); assert(mk8_settings_values_saved()==2);
         FILE *saved=fopen(argv[1],"rt"); assert(saved);
         char contents[4096]={0},expected[48];
@@ -183,7 +183,7 @@ int main(int argc,char **argv) {
         snprintf(expected,sizeof expected,"theme = %s\n",tokens[i]); assert(strstr(contents,expected));
         request(SETTINGS_BEGIN,0,0);
     }
-    for(int i=4;i>0;i--) request(SETTINGS_STEP,theme,-1);
+    for(int i=3;i>0;i--) request(SETTINGS_STEP,theme,-1);
     Mk8Setting rate=find(0,"Split-screen 60 FPS");
     assert(rate.id==MK8_MENU_SPLIT_SCREEN_60FPS && !mk8_split_screen_60fps_enabled() && !strcmp(rate.value,"Off"));
     request(SETTINGS_STEP,rate.id,1);
@@ -387,9 +387,9 @@ int main(int argc,char **argv) {
             self.assertIn('bind_key_a = F10',text)
             self.assertIn('bind_key_zr = Left Alt',text)
             check=root/'theme.ini'
-            for token,label in [(None,'Native'), ('','Native'), ('Future','Simple Dark'), ('Native','Native'),
-                                ('Default','Simple Dark'), ('SimpleLight','Simple Light'), ('NES','NES Dark'), ('NESLight','NES Light'),
-                                ('NESLight  \t','NES Light'), ('NES junk','Simple Dark')]:
+            for token,label in [(None,'Native'), ('','Native'), ('unknown','Native'), ('Native','Native'),
+                                ('Default','Native'), ('SimpleLight','Native'), ('NES','Native'), ('NESLight','Native'),
+                                ('Neon','Neon'), ('Glacier','Glacier'), ('Ember  \t','Ember')]:
                 with self.subTest(theme=token):
                     content=None if token is None else f'theme = {token}\n'.encode()
                     if content is not None: check.write_bytes(content)

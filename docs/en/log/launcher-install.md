@@ -2,6 +2,14 @@
 
 [Index](README.md) · [Português](../../pt-BR/log/launcher-install.md)
 
+## Native menu themes in the Windows 0.6.4 candidate
+
+Native is the default in-game menu theme. Neon pairs violet with teal, Glacier uses ice blue, and Ember pairs copper with burgundy. All three use the game’s panels and cursors. In-game notices follow the selected colors.
+
+The runtime mounts the color panels in the private 4.0.1 menu layout. Navigation, animations and focus indicators use the original selector. Saved Simple and NES themes migrate to Native. Older manifests require a build update to use the new colors.
+
+On Windows, an isolated 4.0.1 build rendered the four launcher previews. SDL controller input opened the menu, switched sections with R and changed the theme. The game saved Ember and displayed it again after a full restart. The notice drawing test checks the colors for all four themes. A physical controller was not tested.
+
 ## Report diagnostics for launch failures, Vulkan device loss and hangs
 
 The launcher records its latest unsuccessful game launch in `launch.log`, including the failing stage and the executable and working directory for process errors. The existing ZIP exporter includes the log and applies profile path and account redaction. This keeps the CTGP menu helper's startup error distinguishable from an error starting the game (#232).

@@ -138,7 +138,9 @@ On Windows, the game can read motion from one Bluetooth Switch Pro Controller wh
 
 ## In-game menu and settings
 
-The Menu uses the theme chosen in the launcher (**Video → Menu theme**): Native, Simple Dark, Simple Light, NES Dark or NES Light. **F1**, **Home/Guide**, **Back + Start** and the main-menu wrench open it; **Shift+F1** opens the plain overlay. It follows the launcher's language.
+Native is the default in-game menu theme. Neon pairs violet with teal, Glacier uses ice blue, and Ember pairs copper with burgundy. All three use the game’s panels and cursors. In-game notices follow the selected colors.
+
+Open the menu with **Home/Guide**, **Back + Start**, **F1** or the wrench. In **Settings → Video → Menu theme**, use left and right to try the colors. The shoulder buttons (L/R or LB/RB) switch sections. B goes back one level. You can also choose a theme under **Settings → Video** in the launcher.
 
 Press **F1** or **Back + Start** to open the in-game menu. **Play** resumes or opens your Mii profile; **Settings** has video, audio, controls and mods. After signing in to Nextendo, it also lists live MK8 rooms and friends. The optional **native settings menu** adds a wrench entry to the game's main menu.
 

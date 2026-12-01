@@ -3,6 +3,7 @@ import hashlib
 from pathlib import Path
 
 from guest_source import verified_bytes
+from menu_palettes import overlay_colors
 
 ROOT = Path(__file__).resolve().parents[1]
 UNIT = 'main_114.c'
@@ -232,14 +233,16 @@ enum { MK8_CAMERA_DISTANCE_MIN = 75, MK8_CAMERA_DISTANCE_MAX = 150, MK8_CAMERA_D
 int mk8_settings_camera_distance(void);
 void mk8_settings_set_camera_distance(int percent);
 bool mk8_settings_set_camera_distance_text(const char *text);''')
-        fields = replace(fields, 'THEME_NES = 1, N_THEMES = 2', 'THEME_NES = 1, THEME_NATIVE = 2, THEME_SIMPLE_LIGHT = 3, THEME_NES_LIGHT = 4, N_THEMES = 5')
+        fields = replace(fields, 'THEME_NES = 1, N_THEMES = 2', 'THEME_NES = 1, THEME_NATIVE = 2, THEME_SIMPLE_LIGHT = 3, THEME_NES_LIGHT = 4, THEME_NEON = 5, THEME_GLACIER = 6, THEME_EMBER = 7, N_THEMES = 8')
         header.write_text(fields, encoding='utf-8')
         original = settings.read_text(encoding='utf-8')
-        original = replace(original, 'g_theme_names[N_THEMES] = {"Default", "NES"}', 'g_theme_names[N_THEMES] = {"Default", "NES", "Native", "SimpleLight", "NESLight"}')
+        original = replace(original, 'g_theme_names[N_THEMES] = {"Default", "NES"}', 'g_theme_names[N_THEMES] = {"Default", "NES", "Native", "SimpleLight", "NESLight", "Neon", "Glacier", "Ember"}')
         original = replace(original, '            g_settings.theme = THEME_DEFAULT;',
                            """            size_t length = strlen(val);
             while (length && (val[length-1]==' ' || val[length-1]=='\\t')) val[--length]=0;
-            g_settings.theme = *val ? THEME_DEFAULT : THEME_NATIVE;""")
+            g_settings.theme = THEME_NATIVE;""")
+        original = replace(original, 'if (!strcmp(val, g_theme_names[i])) g_settings.theme = i;',
+                           'if (i >= THEME_NEON && !strcmp(val, g_theme_names[i])) g_settings.theme = i;')
         original = replace(original, '    .volume = 1.0f,', '    .theme = THEME_NATIVE,\n    .camera_distance = MK8_CAMERA_DISTANCE_STOCK,\n    .volume = MK8_VOLUME_DEFAULT / 100.0f,')
         original = replace(original, '''    if (g_settings.volume < 0) g_settings.volume = 0;
     if (g_settings.volume > 2) g_settings.volume = 2;''', '''    if (!(g_settings.volume >= MK8_VOLUME_MIN / 100.0f)) g_settings.volume = MK8_VOLUME_MIN / 100.0f;
@@ -450,9 +453,7 @@ bool settings_ahead_fast''')
     text = replace(text, marker, (ROOT / 'runtime/mk8/ui/race_settings_tip.inc').read_text(encoding='utf-8') + '\n' + marker)
     start = text.index('        float w = fminf(io.DisplaySize.x * 0.8f, 1100 * scale);', text.index('    if (!open && notice_active()) {'))
     end = text.index('        ImGui::End();', start) + len('        ImGui::End();')
-    ordinary = text[start:end]
-    text = replace(text, ordinary, '        if (fading) {\n            mk8_draw_race_settings_tip(io.DisplaySize, scale, t, alpha);\n'
-                   '        } else {\n' + '\n'.join('    '+line for line in ordinary.splitlines()) + '\n        }')
+    text = text[:start] + '        mk8_draw_race_settings_tip(io.DisplaySize, scale, t, alpha);' + text[end:]
     marker = 'bool menu_handle_event(const SDL_Event *e) {'
     text = replace(text, marker, 'extern "C" bool mk8_controller_pointer_event(const SDL_Event *);\n'
                    'extern "C" bool mk8_controller_layout_active(void);\n'
@@ -482,8 +483,8 @@ bool settings_ahead_fast''')
     marker = '    bool open = g_open.load();\n    bool kbd = g_kbd.load() == 1;'
     text = replace(text, marker, '    mk8_publish_settings(g_open.load() || mk8_settings_page_active(), SDL_GetTicks());\n    mk8_settings_values_sync();\n' + marker + '\n    float mk8_phase = mk8_settings_phase(open);')
     marker = 'static const ThemePalette &theme_palette(void) {'
-    theme = (ROOT / 'runtime/mk8/ui/settings_theme.inc').read_text(encoding='utf-8')
-    text = replace(text, marker, theme + '\n' + marker + '\n    if (mk8_settings_overlay_style_active()) return mk8_settings_palette(kThemes[0]);')
+    theme = overlay_colors() + (ROOT / 'runtime/mk8/ui/settings_theme.inc').read_text(encoding='utf-8')
+    text = replace(text, marker, theme + '\n' + marker)
     marker = '    if (ov_img) game_overlay_draw(ov_img, ov_w, ov_h, ov_full, ov_seq, io.DisplaySize);'
     text = replace(text, marker, marker + '\n    if (open) mk8_settings_backdrop(io.DisplaySize);')
     marker = '        ImGui::SetNextWindowPos(ImVec2(io.DisplaySize.x * 0.5f, io.DisplaySize.y * 0.5f), ImGuiCond_Always, ImVec2(0.5f, 0.5f));'
@@ -492,12 +493,8 @@ bool settings_ahead_fast''')
     begin = text.index('    opt_choice("Theme", &g_settings.theme,')
     end = text.index('    const char *aspects[]', begin)
     text = replace(text,text[begin:end], '    mk8_video_choice(MK8_MENU_THEME, mk8_menu_option(MK8_MENU_THEME)->help);\n')
-    text = replace(text, 'return kThemes[t >= 0 && t < N_THEMES ? t : THEME_DEFAULT];',
-                   """static const ThemePalette simple_light = mk8_light_palette(kThemes[THEME_DEFAULT],false);
-    static const ThemePalette nes_light = mk8_light_palette(kThemes[THEME_NES],true);
-    if (t == THEME_SIMPLE_LIGHT) return simple_light;
-    if (t == THEME_NES_LIGHT) return nes_light;
-    return kThemes[t == THEME_NES ? THEME_NES : THEME_DEFAULT];""")
+    text = replace(text, '    int t = g_settings.theme;\n    return kThemes[t >= 0 && t < N_THEMES ? t : THEME_DEFAULT];',
+                   '    return mk8_settings_palette(kThemes[0]);')
     marker = 'static void theme_apply(ImGuiStyle &s) {'
     text = replace(text, marker, marker + '\n    if (mk8_menu_light()) ImGui::StyleColorsLight(&s); else ImGui::StyleColorsDark(&s);')
     text = replace(text, 'kThemes[N_THEMES] = {', 'kThemes[] = {')
@@ -505,7 +502,7 @@ bool settings_ahead_fast''')
     text = replace(text, marker, '        if (!mk8_settings_overlay_style_active()) ' + marker.strip())
     marker = '    c[ImGuiCol_TitleBg] = c[ImGuiCol_TitleBgActive] = c[ImGuiCol_WindowBg];'
     text = replace(text, marker, marker + '\n    mk8_settings_style_extras(s);')
-    text = text.replace('IM_COL32(220, 216, 205, 255)', '(mk8_menu_light() ? ImGui::GetColorU32(ImGuiCol_Text) : mk8_settings_overlay_style_active() ? IM_COL32(40,65,85,255) : IM_COL32(220, 216, 205, 255))')
+    text = text.replace('IM_COL32(220, 216, 205, 255)', 'ImGui::GetColorU32(ImGuiCol_Text)')
     text = replace(text, 'theme_palette().window), NES_WHITE,', 'theme_palette().window), ImGui::GetColorU32(theme_palette().text),')
     text = replace(text, 'static void header(const char *t) {\n    ImGui::PushFont(g_font_big);',
                    'void opt_heading(const char *t) {\n    if (mk8_collecting_rows()) { mk8_collect_section(t); return; }\n    ImGui::PushFont(nes_theme() ? menu_font_big() : g_font_big);')
@@ -524,7 +521,7 @@ bool settings_ahead_fast''')
     text = path.read_text(encoding='utf-8')
     text = 'extern "C" {\n#include "../settings.h"\n}\nextern "C" bool mk8_settings_overlay_style_active(void);\n' + text
     marker = '    ImU32 fill = hov || foc ? IM_COL32(255, 255, 255, 22) : IM_COL32(0, 0, 0, 40);'
-    text = replace(text, marker, marker + '\n    if (mk8_settings_overlay_style_active()) fill = hov || foc ? IM_COL32(255,215,42,255) : IM_COL32(255,255,255,230);')
+    text = replace(text, marker, marker + '\n    if (mk8_settings_overlay_style_active()) fill = ImGui::GetColorU32(hov || foc ? ImGuiCol_Header : ImGuiCol_FrameBg);')
     marker = '    float lead = nes ? 8 * ap : 0;'
     text = replace(text, marker, '    if (mk8_settings_overlay_style_active()) label_col = ImGui::GetColorU32(off ? ImGuiCol_TextDisabled : ImGuiCol_Text);\n' + marker)
     marker = '    const bool lit = (hov || foc) && !off;'

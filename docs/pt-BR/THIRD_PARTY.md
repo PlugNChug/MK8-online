@@ -2,6 +2,10 @@
 
 [English](../en/THIRD_PARTY.md) · **Português**
 
+## Cores do menu do jogo
+
+As paletas Neon, Glacial e Brasa se inspiram nas cores das pistas Electrodrome, Mount Wario e Grumble Volcano. As prévias do launcher foram capturadas na build local para Windows. [Guia de pistas da Nintendo](https://www.nintendo.com/my/switch/aabp/course/index.html)
+
 ## País da conta Nextendo
 
 O [formato usado pelo cliente de referência](https://git.nextendo.network/NextendoNetwork/Ryujinx-Nextendo/src/commit/95b8be0b486f0321e3667d39a0317f456c37e5af/src/Ryujinx.HLE/HOS/Services/Account/Acc/AccountService/CachedAccountInfo.cs) documenta o registro da conta Nintendo de 0x68 bytes e o país no deslocamento 0x20. O MK8-online implementa a resposta em seu próprio serviço de contas e lê o país do jogador pela sessão OAuth existente.

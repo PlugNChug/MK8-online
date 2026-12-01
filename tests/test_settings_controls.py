@@ -10,6 +10,7 @@ ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/'toolchain'))
 from native import DEFAULT_COMPILER,compiler_env
 from host import DEPS,prepare_host_sources
+import settings_menu
 
 
 @unittest.skipUnless(DEFAULT_COMPILER.is_file(),'Native compiler required')
@@ -155,7 +156,7 @@ int main() {
             notice=source[source.index('static pthread_mutex_t notice_lock'):source.index('extern "C" bool touchpad_visible')]
             draw=source[source.index('    if (!open && notice_active()) {'):source.index('    if (open) touch_drag_scroll')]
             start=source.index('static void mk8_draw_race_settings_tip(')
-            (root/'tip.inc').write_text(source[start:source.index('\n}',start)+2],encoding='utf-8')
+            (root/'tip.inc').write_text(settings_menu.overlay_colors() + 'static int variant; static int mk8_settings_variant() { return variant; }\n' + source[start:source.index('\n}',start)+2],encoding='utf-8')
             (root/'shortcuts.cpp').write_text(r'''
 #include <SDL3/SDL.h>
 #include "imgui.h"
@@ -256,18 +257,15 @@ static void check_notice(const char *message,float alpha,float output_scale=1,fl
 #undef ImGui
     const auto &last=NoticeUI::last;
     if (!message) {CHECK(!last.text && NoticeUI::tip.labels.empty() && NoticeUI::tip.tiles.empty());return;}
-    if(notice_fades || (mk8_lan_claim_pending.load() && clock_ms/1000.0 >= notice_until)) {
-        CHECK(!last.text && !last.flags); // No input window covers the race.
-        NoticeUI::check_tip(message,alpha,io.DisplaySize,scale,width<400);
-        return;
+    CHECK(!last.text && !last.flags);
+    if(alpha>0) {
+        unsigned rgb=mk8_theme_colors[variant][0];
+        const ImU32 expected=IM_COL32(rgb>>16,(rgb>>8)&255,rgb&255,0);
+        CHECK((NoticeUI::tip.tiles.at(1).tl&0xffffff)==expected);
     }
-    CHECK(NoticeUI::tip.labels.empty() && NoticeUI::tip.tiles.empty());
-    CHECK(last.text && !std::strcmp(last.text,message));
-    CHECK(std::fabs(last.bg-.85f)<.001f && last.size.x==std::fmin(io.DisplaySize.x*.8f,1100*scale));
-    CHECK(last.pos.x==io.DisplaySize.x/2 && last.pivot.x==.5f && last.pivot.y==1);
-    CHECK(last.pos.y==io.DisplaySize.y-40*scale);
-    CHECK((last.flags&ImGuiWindowFlags_NoInputs)==ImGuiWindowFlags_NoInputs);
-    CHECK(last.flags&ImGuiWindowFlags_NoFocusOnAppearing);
+    bool wraps=NoticeUI::GetFont()->CalcTextSizeA(30*scale,FLT_MAX,0,message).x > std::fmin(io.DisplaySize.x*.8f,1100*scale)-88*scale;
+    NoticeUI::check_tip(message,alpha,io.DisplaySize,scale,wraps);
+
 }
 static void key(SDL_Keymod modifiers=0,SDL_Scancode scancode=SDL_SCANCODE_F1) {
     SDL_Event event={};event.type=SDL_EVENT_KEY_DOWN;event.key.scancode=scancode;event.key.mod=modifiers;
@@ -292,7 +290,9 @@ int main() {
     CHECK(legacy_saves==failed_save+1); check_notice(nullptr,0);
     mk8_lan_claim_notice(1); check_notice(mk8_lan_claim_hint,1);
     clock_ms+=10000; check_notice(mk8_lan_claim_hint,1);
-    menu_notice("Network notice",2); check_notice("Network notice",1);
+    menu_notice("Network notice",2);
+    for(variant=0; variant<4; ++variant) check_notice("Network notice",1);
+    variant=0;
     clock_ms+=2000; check_notice(mk8_lan_claim_hint,1);
     mk8_lan_claim_notice(0); check_notice(nullptr,0);
     mk8_lan_claim_notice(1); mk8_lan_claim_notice(2);

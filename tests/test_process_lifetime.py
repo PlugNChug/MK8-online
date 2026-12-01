@@ -97,7 +97,7 @@ class LifetimeTests(unittest.TestCase):
         dummy = data/'synthetic-input'
         dummy.write_bytes(b'authored fixture')
         identity = lambda p: {'path':str(p), 'sha256':hashlib.sha256(p.read_bytes()).hexdigest(), 'bytes':p.stat().st_size}
-        manifest = {'schema':2, 'identity':'fixture', 'profile':'mk8d-smm2-experimental', 'menu_themes_supported':True, 'menu_light_themes_supported':True,
+        manifest = {'schema':2, 'identity':'fixture', 'profile':'mk8d-smm2-experimental', 'menu_themes_supported':True, 'menu_light_themes_supported':True, 'native_menu_palettes':True,
                     'direct_lan_guest_supported':True,
                     'gameplay_verified':False, 'executable':identity(self.fixture),
                     'files':{k:identity(dummy) for k in ['npdm','main','sdk','subsdk0','gamelib']},
@@ -159,7 +159,7 @@ class LifetimeTests(unittest.TestCase):
                                         'LARECOMP_LAN_ROOM=MK8ONLINE', 'LARECOMP_LAN_SLOT=2',
                                         'MK8_SETTINGS_EXPERIMENT=',
                                         'MK8_SETTINGS_LANGUAGE='+('pt-BR' if native is not None else 'es' if role=='guest' else system_language())])
-                expected=original.replace(b'theme = NES',b'theme = Native') if native else original
+                expected=original.replace(b'theme = NES',b'theme = Native')
                 self.assertEqual(ini.read_bytes(),expected)
                 self.assertEqual(progress.read_bytes(),b'authored progress marker')
 
@@ -181,6 +181,7 @@ class LifetimeTests(unittest.TestCase):
         original=b'theme = NES\nvolume = 1.50\n'
         preference=data/'debug-options.json'
         env['MK8_SETTINGS_EXPERIMENT']='0'
+        manifest.pop('native_menu_palettes')
         manifest.pop('menu_light_themes_supported')
         manifest.pop('menu_themes_supported')
         manifest['files']['settings-layout']=manifest['files']['npdm']
@@ -193,7 +194,7 @@ class LifetimeTests(unittest.TestCase):
         self.assertEqual(ini.read_bytes(),original)
         self.assertEqual(json.loads(preference.read_bytes()),legacy)
         # The old parser would overwrite the new value. Refuse before starting it.
-        canonical=original.replace(b'theme = NES',b'theme = Native')
+        canonical=original.replace(b'theme = NES',b'theme = Neon')
         ini.write_bytes(canonical)
         (saves/'navigation.txt').unlink()
         result=launch()
@@ -201,12 +202,12 @@ class LifetimeTests(unittest.TestCase):
         self.assertFalse((saves/'navigation.txt').exists())
         self.assertEqual(ini.read_bytes(),canonical)
         manifest['menu_themes_supported']=True
-        for value in (b'SimpleLight',b'NESLight'):
+        for value in (b'Glacier',b'Ember'):
             light=original.replace(b'theme = NES',b'theme = '+value)
             ini.write_bytes(light)
             result=launch()
             self.assertNotEqual(result.returncode,0)
-            self.assertIn('temas claros',result.stdout)
+            self.assertIn('novas cores',result.stdout)
             self.assertFalse((saves/'navigation.txt').exists())
             self.assertEqual(ini.read_bytes(),light)
             self.assertEqual(json.loads(preference.read_bytes()),legacy)
@@ -232,7 +233,7 @@ class LifetimeTests(unittest.TestCase):
         self.assertEqual(Path((saves/'pack-path.txt').read_text()),pack/'romfs')
         self.assertEqual((saves/'menu-path.txt').read_text(),'')
         request['nextendo']=True
-        for theme in ('Native','Default','SimpleLight','NES','NESLight'):
+        for theme in ('Native','Neon','Glacier','Ember'):
             with self.subTest(nextendo=theme):
                 current=f'theme = {theme}\nvolume = 1.50\n'.encode()
                 ini.write_bytes(current)

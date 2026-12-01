@@ -138,7 +138,9 @@ No Windows, o jogo pode ler os sensores de movimento de um Switch Pro Controller
 
 ## Menu do jogo e configurações
 
-O Menu usa o tema escolhido no launcher (**Vídeo → Tema do menu**): Nativo, Simples escuro, Simples claro, NES escuro ou NES claro. **F1**, **Home/Guide**, **Menos + Mais** e a chave inglesa do menu principal o abrem; **Shift+F1** abre o painel convencional. O idioma acompanha o launcher.
+O Nativo é o tema padrão do menu do jogo. Neon combina violeta e turquesa, Glacial usa azul e Brasa combina cobre e vinho. As três variações usam os painéis e cursores do jogo. Os avisos também acompanham as cores escolhidas.
+
+Abra o menu com **Home/Guide**, **Menos + Mais** (Back + Start), **F1** ou a chave inglesa. Em **Ajustes → Vídeo → Tema do menu**, use esquerda e direita para experimentar as cores. Os botões de ombro L/R (LB/RB) trocam a seção. B volta um nível. Também é possível escolher em **Configurações → Vídeo** no launcher.
 
 Pressione **F1** ou **Menos + Mais** para abrir o menu do jogo. **Jogar** volta à partida ou abre o Perfil Mii; **Ajustes** tem vídeo, áudio, controles e mods. Após o login no Nextendo, ele também mostra as salas reais do MK8 e os amigos. O **menu nativo de configurações**, opcional, acrescenta uma chave inglesa ao menu principal do jogo.
 

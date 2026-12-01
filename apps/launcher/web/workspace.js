@@ -129,7 +129,7 @@
 
   let module = 'video', sub = 'image', content = 'dlc', focusKey = 'theme', exploredLayout = null;
   const explanations = {
-    theme: 'A captura mostra os ajustes rápidos no jogo. Salve as configurações para usar o tema no próximo início.',
+    theme: 'Use Home ou Voltar + Iniciar no controle para abrir o menu. Troque o tema em Ajustes → Vídeo.',
     aspect: 'Esticar deforma a imagem; Original 16:9 mantém barras. Ultrawide experimental mostra mais cenário sem deformar. Esta prévia usa uma tela 21:9.',
     camera_distance: 'Em corridas solo, aumente o valor para afastar a câmera atrás do piloto. 100% mantém a distância original. Se o jogo já estava compilado, faça uma compilação completa para aplicar este ajuste.',
     split_screen_60fps: 'Com três ou quatro jogadores, tenta atualizar cada vista a 60 FPS. A taxa alcançada depende do computador.',
@@ -234,13 +234,11 @@
     const screenshot = byId('config-theme-screenshot');
     screenshot.hidden = !themePreview;
     if (themePreview) {
-      const selected = value('theme');
-      const files = { Native: 'native', Default: 'default', SimpleLight: 'simple-light', NES: 'nes', NESLight: 'nes-light' };
-      const theme = Object.hasOwn(files, selected) ? selected : 'Default';
-      const src = `/menu-themes/${files[theme]}.webp`;
+      const theme = value('theme');
+      const file = ['Neon', 'Glacier', 'Ember'].includes(theme) ? theme.toLowerCase() : 'native';
+      const src = `/menu-themes/${file}.webp`;
       if (screenshot.getAttribute('src') !== src) screenshot.src = src;
-      const label = field('theme').querySelector(`option[value="${theme}"]`).textContent;
-      screenshot.alt = i18n.t(`Ajustes rápidos do menu no tema ${label}.`);
+      screenshot.alt = i18n.t(`Menu de vídeo no tema ${selectedText('theme')}.`);
     }
     byId('config-display-preview').hidden = sub !== 'image' || themePreview; byId('config-audio-preview').hidden = sub !== 'audio'; byId('config-controller-preview').hidden = sub !== 'controls';
     byId('config-preview').dataset.section = sub;

@@ -1,3 +1,5 @@
+#include "menu_language.h"
+
 // Advanced pages keep their detailed help and dynamic readouts around the shared settings.
 extern "C" bool mk8_settings_values_main_menu(void);
 
@@ -15,6 +17,14 @@ static void mk8_video_choice(Mk8MenuField field, const char *help, bool wrap = t
     int selected = mk8_menu_choice_index(field);
     if (selected < 0) selected = option.default_index;
     if (!mk8_menu_option_enabled(field, mk8_settings_values_main_menu())) opt_disable_next();
-    if (opt_choice(option.label, &selected, option.names, option.count, option.default_index, help, wrap))
+    const char *label=option.label;
+    const char *const *names=option.names;
+    if (field==MK8_MENU_THEME) {
+        Mk8MenuLanguage lang=mk8_menu_language();
+        label=mk8_menu_label(lang,mk8_theme_title);
+        names=mk8_theme_labels(lang);
+        help=mk8_menu_label(lang,mk8_theme_help);
+    }
+    if (opt_choice(label, &selected, names, option.count, option.default_index, help, wrap))
         *option.choice = option.values ? option.values[selected] : selected;
 }

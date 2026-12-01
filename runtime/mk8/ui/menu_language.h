@@ -20,6 +20,15 @@ static inline const char *mk8_menu_label(Mk8MenuLanguage language, Mk8MenuLabel 
     return mk8_menu_text(language, label.en, label.pt, label.es);
 }
 
+static inline const char *const *mk8_theme_labels(Mk8MenuLanguage language) {
+    static const char *const labels[][4]={
+        {"Native","Neon","Glacier","Ember"}, {"Nativo","Neon","Glacial","Brasa"}, {"Nativo","Neón","Glaciar","Ascua"}
+    };
+    return labels[language];
+}
+static const Mk8MenuLabel mk8_theme_title={"Menu theme","Tema do menu","Tema del menú"};
+static const Mk8MenuLabel mk8_theme_help={"Changes the menu and notifications.","Altera o menu e as notificações.","Cambia el menú y las notificaciones."};
+
 enum Mk8MenuPage { MENU_PLAY, MENU_NEXTENDO, MENU_SOCIAL, MENU_SETTINGS, MENU_PAGE_COUNT };
 static const Mk8MenuLabel mk8_menu_pages[MENU_PAGE_COUNT] = {
     {"Play","Jogar","Jugar"}, {"Nextendo","Nextendo","Nextendo"}, {"Social","Social","Social"},

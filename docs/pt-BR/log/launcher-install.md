@@ -2,6 +2,14 @@
 
 [Índice](README.md) · [English](../../en/log/launcher-install.md)
 
+## Temas nativos da candidata Windows 0.6.4
+
+O Nativo é o tema padrão do menu do jogo. Neon combina violeta e turquesa, Glacial usa azul e Brasa combina cobre e vinho. As três variações usam os painéis e cursores do jogo. Os avisos também acompanham as cores escolhidas.
+
+O runtime monta painéis de cor somente na cópia privada do layout do menu 4.0.1. A navegação, as animações e os indicadores de foco usam o seletor original. Os temas Simples e NES salvos passam para Nativo. Manifestos anteriores pedem a atualização da build para usar as novas cores.
+
+Em Windows, uma build 4.0.1 isolada gerou as quatro prévias do launcher. Entradas de controle simuladas por SDL abriram o menu, trocaram de seção com R e mudaram o tema. O jogo salvou Brasa e voltou a exibi-lo após reiniciar. O teste do desenho de avisos confere as cores dos quatro temas. O teste com controle físico continua pendente.
+
 ## Diagnósticos de falhas de inicialização, perda do dispositivo Vulkan e travamentos
 
 O launcher registra a última tentativa malsucedida de abrir o jogo em `launch.log`, com a etapa da falha e o executável e diretório de trabalho para erros de processo. O exportador de ZIP existente inclui o log e oculta o caminho do perfil e o nome da conta. Isso distingue um erro ao iniciar o utilitário do menu CTGP de um erro ao abrir o próprio jogo (#232).

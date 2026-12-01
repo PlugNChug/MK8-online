@@ -436,7 +436,7 @@ def finish(config, local, executable=None):
                  'romfs_long_paths_supported': True, 'nextendo_session_supported': True, 'live_settings_supported': True,
                  'direct_lan_guest_supported': guest_has_direct_lan(files), 'bloom_supported': True,
                  'controller_vibration_supported': True, 'rumble_intensity_supported': True,
-                 'menu_themes_supported': True, 'menu_light_themes_supported': True}
+                 'menu_themes_supported': True, 'menu_light_themes_supported': False, 'native_menu_palettes': True}
     from import_dlc import attach
     attach(candidate, local)
     candidate['identity'] = hashlib.sha256(json.dumps({'generation': generated['identity'], 'files': files, 'exe': executable}, sort_keys=True).encode()).hexdigest()
@@ -489,7 +489,8 @@ def refresh_runtime(local):
     candidate['nextendo_session_supported'] = True
     candidate['live_settings_supported'] = True
     candidate['menu_themes_supported'] = True
-    candidate['menu_light_themes_supported'] = True
+    candidate['menu_light_themes_supported'] = False
+    candidate['native_menu_palettes'] = True
     candidate['split_screen_60fps_supported'] = guest_has_split_screen_hook(candidate['files'])
     candidate['bloom_supported'] = True
     candidate['controller_vibration_supported'] = True

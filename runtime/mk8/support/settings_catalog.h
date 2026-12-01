@@ -36,7 +36,7 @@ enum { MK8_MENU_TOGGLE, MK8_MENU_CHOICE, MK8_MENU_NUMBER, MK8_MENU_INFO, MK8_MEN
     T(SKIP_INTRO, VIDEO, "Skip intro", skip_intro, false, ON_RESTART, "Skip logos on the next launch.") \
     S(SHADERS, VIDEO, "Shader preparation", INFO, "Prepares shaders in background.") \
     T(AHEAD_FAST, VIDEO, "Full-speed shaders", ahead_fast, false, ON_RESTART, "All CPU cores; next launch.") \
-    C(THEME, VIDEO, "Menu theme", theme, themes, theme_values, 0, ALWAYS, "Used the next time you open the Menu.") \
+    C(THEME, VIDEO, "Menu theme", theme, themes, theme_values, 0, ALWAYS, "Changes the menu and notifications.") \
     S(VOLUME, AUDIO, "Master Volume", NUMBER, "Adjust the game audio level.") \
     T(REVERB, AUDIO, "Reverb", reverb, true, ALWAYS, "Enable the game's room reverb.") \
     T(MOVIE_AUDIO, AUDIO, "Movie audio", movie_audio, true, ALWAYS, "Used by the next movie.") \
@@ -71,8 +71,8 @@ typedef struct {
 } Mk8MenuOption;
 
 static inline const Mk8MenuOption *mk8_menu_option(int id) {
-    static const char *const themes[]={"Native","Simple Dark","Simple Light","NES Dark","NES Light"};
-    static const int theme_values[]={THEME_NATIVE,THEME_DEFAULT,THEME_SIMPLE_LIGHT,THEME_NES,THEME_NES_LIGHT};
+    static const char *const themes[]={"Native","Neon","Glacier","Ember"};
+    static const int theme_values[]={THEME_NATIVE,THEME_NEON,THEME_GLACIER,THEME_EMBER};
     static const char *const aspects[]={"Stretch","Original 16:9","Ultrawide (experimental)"};
     static const char *const resolutions[]={"25%","50%","75%","Match display","Dynamic","1x (1080p)","2x","3x","4x"};
     static const int resolution_values[]={RES_Q25,RES_Q50,RES_Q75,RES_MATCH,RES_DYNAMIC,1,2,3,4};

@@ -10,10 +10,9 @@
           "kind": "select",
           "options": [
             ["Native", "Nativo"],
-            ["Default", "Simples escuro"],
-            ["SimpleLight", "Simples claro"],
-            ["NES", "NES escuro"],
-            ["NESLight", "NES claro"]
+            ["Neon", "Neon"],
+            ["Glacier", "Glacial"],
+            ["Ember", "Brasa"]
           ]
         },
         {

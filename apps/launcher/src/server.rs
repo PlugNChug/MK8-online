@@ -750,7 +750,7 @@ impl App {
         self.installation()
             .or_else(|| self.candidate())
             .as_ref()
-            .map_or(crate::game_settings::MenuBuild::FiveThemes, |build| {
+            .map_or(crate::game_settings::MenuBuild::NativePalettes, |build| {
                 build.into()
             })
     }
@@ -907,7 +907,7 @@ impl App {
             .or(candidate.as_ref())
             .is_some_and(|game| game.nextendo_supported);
         let runtime_upgrade = candidate.as_ref().is_some_and(|game| {
-            if !game.menu_themes_supported || !game.menu_light_themes_supported {
+            if !game.native_menu_palettes {
                 return true;
             }
             // An existing host can predate the capability fields within the same test version.
@@ -2226,19 +2226,15 @@ pub fn serve(mut app: App, server: Server, authority: String, url: String, token
         }
         if method == Method::Get {
             let asset: Option<(&[u8], &str)> = match path.as_str() {
-                "/menu-themes/default.webp" => Some((
-                    include_bytes!("../web/menu-themes/default.webp"),
-                    "image/webp",
-                )),
-                "/menu-themes/nes.webp" => {
-                    Some((include_bytes!("../web/menu-themes/nes.webp"), "image/webp"))
+                "/menu-themes/neon.webp" => {
+                    Some((include_bytes!("../web/menu-themes/neon.webp"), "image/webp"))
                 }
-                "/menu-themes/simple-light.webp" => Some((
-                    include_bytes!("../web/menu-themes/simple-light.webp"),
+                "/menu-themes/glacier.webp" => Some((
+                    include_bytes!("../web/menu-themes/glacier.webp"),
                     "image/webp",
                 )),
-                "/menu-themes/nes-light.webp" => Some((
-                    include_bytes!("../web/menu-themes/nes-light.webp"),
+                "/menu-themes/ember.webp" => Some((
+                    include_bytes!("../web/menu-themes/ember.webp"),
                     "image/webp",
                 )),
                 "/menu-themes/native.webp" => Some((
@@ -2878,7 +2874,7 @@ mod tests {
         let mut candidate = json!({"schema":2, "identity":"fixture", "profile":"mk8d-smm2-experimental",
             "executable":{"path":"fixture.exe","sha256":hash,"bytes":1}, "files":{},
             "data_root":".","shader_root":".","gameplay_verified":false,"nextendo_supported":true,
-            "menu_themes_supported":true,"menu_light_themes_supported":true,"bloom_supported":true,
+            "menu_themes_supported":true,"menu_light_themes_supported":true,"native_menu_palettes":true,"bloom_supported":true,
             "controller_vibration_supported":true,"rumble_intensity_supported":true,
             "direct_lan_guest_supported":true});
         let mut app = App::new(root.clone(), root.clone(), Config::default(), None);
@@ -2929,6 +2925,7 @@ mod tests {
             live_settings_supported: false,
             menu_themes_supported: false,
             menu_light_themes_supported: false,
+            native_menu_palettes: false,
             split_screen_60fps_supported: false,
             bloom_supported: false,
             controller_vibration_supported: false,

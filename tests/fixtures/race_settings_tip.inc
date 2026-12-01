@@ -38,8 +38,8 @@ void check_tip(const char *message,float alpha,ImVec2 display,float scale,bool w
     CHECK(left.b.x==middle.a.x && middle.b.x==right.a.x);
     CHECK(!opacity(left.tl) && !opacity(right.tr));
     CHECK(opacity(left.tr)==opacity(middle.tl) && opacity(middle.tr)==opacity(right.tl));
-    CHECK((middle.tl&0xff)>(middle.bl&0xff) && opacity(middle.bl)>=opacity(middle.tl));
-    CHECK(std::fabs(opacity(middle.tl)-185*alpha)<=1);
+    CHECK(opacity(middle.bl)>=opacity(middle.tl));
+    CHECK(std::fabs(opacity(middle.tl)-230*alpha)<=1);
 
     // At the middle of the plate adjacent square centres alternate in both directions.
     float cell=0;
