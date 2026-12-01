@@ -570,6 +570,8 @@ def prepare_host_sources(source, output):
     prepare_romfs_paths(runtime)
     from castle_blur import prepare as prepare_castle_blur
     prepare_castle_blur(runtime)
+    from diagnostic_capture import prepare as prepare_diagnostic_capture
+    prepare_diagnostic_capture(runtime)
     return runtime
 
 

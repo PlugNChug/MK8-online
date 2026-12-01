@@ -330,6 +330,7 @@ fn spawn_game(
         .env("MK8_EXPERIMENTAL_NO_MII", "1")
         .env("RECOMP_USER_NAME", username)
         .env("MK8_ROOM_MENU_SIGNAL", local.join("open-rooms"))
+        .env("MK8_HANG_REPORT_SIGNAL", local.join("hang-request"))
         .env("LARECOMP_DATA_ROOT", &saves)
         .env("LARECOMP_SAVE_DIR", &save_dir)
         .env("LARECOMP_GAME_LIB", &install.files["gamelib"].path)
@@ -393,7 +394,12 @@ fn spawn_game(
         // beside the exe instead of game.log: every session's game.log, and the logs in Support reports, were empty.
         cmd.creation_flags(0x0000_0008);
     }
-    cmd.spawn().map_err(|e| format!("Falha ao abrir jogo: {e}"))
+    cmd.spawn().map_err(|e| {
+        format!(
+            "spawn runtime (executable={:?}, cwd={:?}): {e}",
+            install.executable.path, saves
+        )
+    })
 }
 
 #[cfg(test)]

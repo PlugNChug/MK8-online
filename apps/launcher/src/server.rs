@@ -1853,7 +1853,10 @@ impl App {
                 )
             }
             ("POST", "/api/report") => {
-                let summary = self.status();
+                let mut summary = self.status();
+                if self.game.is_some() {
+                    summary["hang_snapshot"] = json!(report::capture_hang(&self.local));
+                }
                 let install = self.installation().or_else(|| self.candidate());
                 let runtime = install.as_ref().and_then(|i| i.executable.path.parent());
                 let path = report::create(&self.local, runtime, "manual", summary)?;

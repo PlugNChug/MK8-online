@@ -2,6 +2,14 @@
 
 [Index](README.md) · [Português](../../pt-BR/log/launcher-install.md)
 
+## Report diagnostics for launch failures, Vulkan device loss and hangs
+
+The launcher records its latest unsuccessful game launch in `launch.log`, including the failing stage and the executable and working directory for process errors. The existing ZIP exporter includes the log and applies profile path and account redaction. This keeps the CTGP menu helper's startup error distinguishable from an error starting the game (#232).
+
+On Vulkan device loss, the runtime adds the most recent 64 submission attempts to `game.log`, with draw and dispatch counts and the first and last game fragment shader hashes available for each submission. The optional detailed trace is still available. For hangs, **Support → Create report** sends a request to a host worker while the game is running. The worker copies the guest scheduler metadata under a nonblocking lock, releases it before logging, and records the last known guest SVC location without reading guest memory. The launcher waits up to 900 ms and records the snapshot result in the ZIP summary. These diagnostics support the investigations in #244 and #246.
+
+The Windows runtime was rebuilt with the existing guest library. An automated Mario Kart Stadium Time Trial reached frame 4200 and captured six guest threads from the running process. The launcher exported a live snapshot in one Support ZIP and the stage and redacted path for a missing executable in another. A native test verified the bounds, ordering and single dump of the submission history with synthetic records. Vulkan device loss on the reporter's GPU and the glider selection freeze still need retesting. Gameplay qualification remains pending.
+
 ## One playable RomFS for new package imports (#209)
 
 Preparation validates the base game and 4.0.1 update in a staging folder, then publishes the import with the `extracted/exefs` and `extracted/romfs` layout the runtime opens. The installation manifest points to this import. Older imports and manually selected folders retain their existing preparation paths.

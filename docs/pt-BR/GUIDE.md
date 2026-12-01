@@ -213,6 +213,8 @@ Em **Suporte → Gerar relatório**, crie o ZIP de diagnóstico e anexe a uma [i
 
 A aba **Suporte** também prepara um rascunho de issue no GitHub para você revisar e publicar; nada é enviado automaticamente.
 
+Se o jogo travar, deixe a janela aberta e volte ao launcher com **Alt+Tab**. Use **Suporte → Gerar relatório** antes de fechar o jogo. O launcher solicita uma captura das threads do jogo em execução e cria o ZIP mesmo se o tempo de espera acabar. Erros de inicialização podem incluir a etapa da falha, o executável e o diretório de trabalho envolvidos. Se o Vulkan perder o dispositivo, o `game.log` inclui um resumo de até 64 tentativas recentes de submissão.
+
 ## Solução de problemas
 
 | Sintoma | O que fazer |

@@ -1,6 +1,6 @@
 # Project status
 
-**English** · [Português](../pt-BR/STATUS.md) · Updated 2026-11-29 · Release 0.6.3
+**English** · [Português](../pt-BR/STATUS.md) · Updated 2026-12-01 · Release 0.6.3
 
 This page is the current summary. Dated investigations, measurements and per-issue evidence are kept in the [technical log](log/README.md). Open work is tracked in the [roadmap](ROADMAP.md).
 
@@ -11,6 +11,7 @@ This page is the current summary. Dated investigations, measurements and per-iss
 | Area | Current progress | Next checkpoint |
 | --- | --- | --- |
 | Launcher | Native window, guided preparation with a fallback Zig download on Windows, installer, updates, uninstall, reports, direct use of newly imported game assets; English, Brazilian Portuguese, Spanish | Upgrades from earlier versions on more PCs |
+| Diagnostics | Support ZIPs capture launch failure context, recent Vulkan submissions on device loss, and guest thread snapshots from a running game | Reports from affected hardware |
 | Solo racing | Full Mushroom Cup with replays and cup progress persisting across a restart; battles, MKTV and Time Trial reached; all 160 courses (48 base, 48 DLC, 64 CTGP) loaded in Time Trial | Full image, audio, controller and restart/save qualification |
 | Mii | Creator with numbered options when the 3D preview is unavailable, transferable `.charinfo` profiles and the game's own Mii renderer (portraits, suits, driver, minimap) | Mii in LAN lobbies, comparison with console resources |
 | Multiplayer | Nextendo Worldwide VS race completed. The account country flag was verified in the pre-race roster. Steam rooms support invites and local LAN tests have run. | A full Steam race between two PCs |
