@@ -44,7 +44,7 @@ O MK8-online é uma recompilação estática experimental do **Mario Kart 8 Delu
 | Windows x64 | [Instalador](https://github.com/Vnnc1/MK8-online/releases/download/v0.6.3/MK8-online-0.6.3-setup.exe) · [ZIP portátil](https://github.com/Vnnc1/MK8-online/releases/download/v0.6.3/MK8-online-0.6.3-portable.zip) |
 | Linux amd64 (experimental) | [AppImage](https://github.com/Vnnc1/MK8-online/releases/download/v0.6.3/MK8-online-0.6.3-linux-x86_64.AppImage) · [tar.gz](https://github.com/Vnnc1/MK8-online/releases/download/v0.6.3/MK8-online-0.6.3-linux-x86_64.tar.gz) · [Guia Linux](docs/pt-BR/LINUX.md) |
 
-[Notas da versão 0.6.3](docs/releases/0.6.3.md) · [Todas as versões](https://github.com/Vnnc1/MK8-online/releases) · [Roteiro de teste do Windows 0.6.4](docs/releases/0.6.4.md)
+[Notas da versão 0.6.3](docs/releases/0.6.3.md) · [Todas as versões](https://github.com/Vnnc1/MK8-online/releases) · [Roteiro de teste do Windows 0.6.4](docs/releases/0.6.4.md) · [Auditoria das issues da 0.6.4](docs/pt-BR/log/integration.md#issues-do-github-na-build-windows-064)
 
 ## Requisitos
 

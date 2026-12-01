@@ -22,7 +22,7 @@ This page is the current summary. Dated investigations, measurements and per-iss
 
 ## 0.6.4 Windows test build
 
-The installer on `fix-chore` includes the changes since the public 0.6.3 release. [Changes and manual checks](../releases/0.6.4.md)
+The installer on `fix-chore` includes the changes since the public 0.6.3 release. [Changes and manual checks](../releases/0.6.4.md) · [Outstanding 0.6.4 issues](log/integration.md#github-issues-in-the-windows-064-test-build)
 
 - Fullscreen hides the idle mouse pointer by default. The preference is shared by the launcher and the in-game Video settings. [Fullscreen cursor auto-hide](log/graphics.md#fullscreen-cursor-auto-hide)
 

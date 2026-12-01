@@ -17,4 +17,4 @@ New entries: add them at the top of the topic's file, one section per subject ra
 | [Graphics](graphics.md) | 18 |
 | [Performance and memory](performance.md) | 8 |
 | [Launcher, installation and tools](launcher-install.md) | 25 |
-| [PR integration, issues and verification](integration.md) | 20 |
+| [PR integration, issues and verification](integration.md) | 21 |

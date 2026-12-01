@@ -44,7 +44,7 @@ MK8-online is an experimental static recompilation of **Mario Kart 8 Deluxe 4.0.
 | Windows x64 | [Installer](https://github.com/Vnnc1/MK8-online/releases/download/v0.6.3/MK8-online-0.6.3-setup.exe) · [Portable ZIP](https://github.com/Vnnc1/MK8-online/releases/download/v0.6.3/MK8-online-0.6.3-portable.zip) |
 | Linux amd64 (experimental) | [AppImage](https://github.com/Vnnc1/MK8-online/releases/download/v0.6.3/MK8-online-0.6.3-linux-x86_64.AppImage) · [tar.gz](https://github.com/Vnnc1/MK8-online/releases/download/v0.6.3/MK8-online-0.6.3-linux-x86_64.tar.gz) · [Linux guide](docs/en/LINUX.md) |
 
-[Release notes for 0.6.3](docs/releases/0.6.3.md) · [All releases](https://github.com/Vnnc1/MK8-online/releases) · [Windows 0.6.4 testing notes](docs/releases/0.6.4.md)
+[Release notes for 0.6.3](docs/releases/0.6.3.md) · [All releases](https://github.com/Vnnc1/MK8-online/releases) · [Windows 0.6.4 testing notes](docs/releases/0.6.4.md) · [0.6.4 issue review](docs/en/log/integration.md#github-issues-in-the-windows-064-test-build)
 
 ## Requirements
 
