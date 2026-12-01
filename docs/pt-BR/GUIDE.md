@@ -186,9 +186,9 @@ O CTGP Deluxe 1.1.1 foi feito para o MK8 3.0.3. O MK8-online adapta seus recurso
 
 1. Baixe o CTGP Deluxe em [ctgpdx.com](https://www.ctgpdx.com/download) (uso pessoal) e extraia.
 2. **Instalar → Conteúdo adicional → CTGP Deluxe**: escolha a pasta extraída (a que tem `atmosphere/`) e clique em **Importar CTGP…**. No mesmo disco da pasta de dados leva segundos e não ocupa espaço extra (hardlinks). Escolha onde ficam as pistas:
+   - **Em 16 copas novas (padrão)** — as 64 pistas em mais duas páginas de copas (L/R), com nomes, imagens, músicas e ícones próprios.
    - **No lugar das copas do jogo base** — 48 pistas, +16 com o DLC.
    - **No lugar das copas do DLC** — 48 pistas ao lado das 48 originais; requer o Booster Course Pass.
-   - **Em 16 copas novas** — as 64 pistas em mais duas páginas de copas (L/R), com nomes, imagens, músicas e ícones próprios.
 3. **Ativar CTGP Deluxe** liga o pacote; desligue para jogar o jogo original. Com o CTGP ligado, o jogo usa saves próprios, criados uma vez como cópia dos seus.
 
 Nas salas Steam, todos precisam do mesmo estado de CTGP. Os menus próprios e o botão aleatório do CTGP não estão disponíveis; os fantasmas de staff são os da pista original; as sessões online usam as copas do jogo. O MK8-online não distribui o CTGP.

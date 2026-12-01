@@ -882,7 +882,7 @@
   "Sala encerrada ou credencial inválida.": "Room closed or invalid credential.",
   "Convite indisponível.": "Invitation unavailable.",
   "Sala cheia (limite de 12 jogadores).": "Room is full (12 player limit).",
-  "Pacote de pistas opcional: as pistas, músicas e copas do CTGP Deluxe no lugar das do jogo base. Desative para voltar ao jogo original; o jogo, o DLC e os seus saves não são alterados.": "Optional course pack: CTGP Deluxe's courses, music and cups in place of the base game's. Turn it off to go back to the original game; the game, the DLC and your saves are not changed.",
+  "Por padrão, as 64 pistas do CTGP Deluxe ficam em 16 copas novas. Você pode escolher outra disposição antes de importar.": "By default, the 64 CTGP Deluxe courses are added in 16 new cups. You can choose a different layout before importing.",
   "Ativar CTGP Deluxe": "Enable CTGP Deluxe",
   "Importe a pasta extraída do ZIP oficial do CTGP Deluxe.": "Import the folder extracted from the official CTGP Deluxe ZIP.",
   "Pasta do CTGP Deluxe": "CTGP Deluxe folder",
