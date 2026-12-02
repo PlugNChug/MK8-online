@@ -1428,5 +1428,12 @@
   "Desligada, a música das pistas fica em silêncio, também online. Efeitos, vozes e menus continuam. A mudança vale a partir do próximo trecho da música.": "Desactivada, la música de las pistas queda en silencio, también en línea. Los efectos, las voces y los menús siguen sonando. El cambio se aplica desde el siguiente tramo de la música.",
   "Desligue para correr só com os efeitos.": "Desactívala para correr solo con los efectos.",
   " O RecompLauncher gerencia esta instalação: atualize por ele.": " RecompLauncher gestiona esta instalación: actualiza desde él.",
-  "O RecompLauncher gerencia esta instalação: atualize por ele.": "RecompLauncher gestiona esta instalación: actualiza desde él."
+  "O RecompLauncher gerencia esta instalação: atualize por ele.": "RecompLauncher gestiona esta instalación: actualiza desde él.",
+  "Jogo já preparado.": "El juego ya está preparado.",
+  "Jogo preparado.": "El juego está preparado.",
+  "Importando a DLC.": "Importando el DLC.",
+  "Escolha o jogo base, a atualização 4.0.1 e o prod.keys do seu console.": "Elige el juego base, la actualización 4.0.1 y el prod.keys de tu consola.",
+  "--prepare só prepara o jogo; não combine com jogo, sala ou servidor": "--prepare solo prepara el juego; no lo combines con juego, sala o servidor",
+  "Falha na etapa de ferramentas.": "Falló el paso de herramientas.",
+  "Falha na preparação do jogo.": "Falló la preparación del juego."
 }

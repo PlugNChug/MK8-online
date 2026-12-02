@@ -27,6 +27,26 @@ use crate::{
 /// Window used as parent of native file dialogs; empty in headless mode.
 pub type DialogParent = Arc<OnceLock<tauri::WebviewWindow>>;
 
+/// `Launcher --prepare` (#207): the player's files, each optional once the game was imported.
+#[derive(Default)]
+pub struct HeadlessPrepare {
+    pub base: Option<PathBuf>,
+    pub update: Option<PathBuf>,
+    pub keys: Option<PathBuf>,
+    pub dlc: Option<PathBuf>,
+}
+
+/// One progress line for RecompLauncher: the launcher's own English text when it has one.
+pub(crate) fn headless_text(text: &str) -> String {
+    static ENGLISH: OnceLock<Value> = OnceLock::new();
+    let english = ENGLISH.get_or_init(|| {
+        serde_json::from_str(include_str!("../web/en.json")).unwrap_or(Value::Null)
+    });
+    let text = text.trim();
+    let text = english[text].as_str().unwrap_or(text);
+    text.split_whitespace().collect::<Vec<_>>().join(" ")
+}
+
 #[derive(Clone, Copy)]
 struct PendingPlay {
     role: &'static str,
@@ -437,6 +457,112 @@ impl App {
             ));
         }
         Ok(())
+    }
+
+    /// (#207) RecompLauncher's windowless setup step: the same Tools → import → build (→ optional DLC) flow as
+    /// Install → Prepare, reported as `progress <0..1> <text>` lines. Packages are optional once imported
+    /// (`keeps_copy`), and an up-to-date build ends at once.
+    pub fn prepare_headless(
+        &mut self,
+        request: HeadlessPrepare,
+        out: &mut dyn std::io::Write,
+    ) -> Result<()> {
+        let mut report = |fraction: f64, text: &str| {
+            let _ = writeln!(
+                out,
+                "progress {:.2} {}",
+                fraction.clamp(0.0, 1.0),
+                headless_text(text)
+            );
+            let _ = out.flush();
+        };
+        let status = self.status();
+        let dlc_wanted = request.dlc.is_some() && status["dlc"]["installed"] != true;
+        if status["candidate"] == true && status["candidate_stale"] != true && !dlc_wanted {
+            report(1.0, "Jogo já preparado.");
+            return Ok(());
+        }
+        let mut config = self.config.clone();
+        for (value, field) in [
+            (&request.base, &mut config.base_package),
+            (&request.update, &mut config.update_package),
+            (&request.keys, &mut config.prod_keys),
+        ] {
+            if let Some(path) = value {
+                *field = path.to_string_lossy().into_owned();
+            }
+        }
+        if !self.local.join("imports/mk8-4.0.1").is_dir()
+            && (config.base_package.is_empty() || config.update_package.is_empty())
+        {
+            return Err(
+                "Escolha o jogo base, a atualização 4.0.1 e o prod.keys do seu console.".into(),
+            );
+        }
+        self.store_config(config)?;
+        report(0.0, "Preparando o jogo.");
+        let dlc = if dlc_wanted {
+            request.dlc.clone()
+        } else {
+            None
+        };
+        let body = json!({"dlc_package": dlc.as_ref().map(|p| p.to_string_lossy().into_owned()).unwrap_or_default()});
+        self.handle(&Method::Post, "/api/prepare", &body.to_string())?;
+        let mut last = (-1.0f64, String::new());
+        loop {
+            let status = self.status();
+            let (setup, build, import) =
+                (&status["setup"], &status["build"], &status["dlc_import"]);
+            for (part, label) in [
+                (setup, "Falha na etapa de ferramentas."),
+                (build, "Falha na preparação do jogo."),
+            ] {
+                if matches!(part["state"].as_str(), Some("failed" | "cancelled")) {
+                    let detail = part["detail"].as_str().unwrap_or_default();
+                    return Err(format!(
+                        "{} {}",
+                        headless_text(label),
+                        headless_text(detail)
+                    ));
+                }
+            }
+            let working =
+                self.prepare_after_setup || self.prepare_dlc.is_some() || self.prepare_dlc_running;
+            if build["state"] == "candidate" && !working && !self.setup.running() {
+                if dlc.is_some() && status["dlc"]["installed"] != true {
+                    return Err(
+                        "A importação da DLC não terminou. Consulte dlc.log na pasta de dados."
+                            .into(),
+                    );
+                }
+                report(1.0, "Jogo preparado.");
+                return Ok(());
+            }
+            let (fraction, text) = if setup["state"] == "running" {
+                let total = setup["total"].as_f64().unwrap_or(1.0).max(1.0);
+                let done = setup["completed"].as_f64().unwrap_or(0.0);
+                let step = setup["steps"][done as usize]["name"]
+                    .as_str()
+                    .unwrap_or("Ferramentas");
+                (0.25 * done / total, step.to_string())
+            } else if import["state"] == "running" || self.prepare_dlc_running {
+                (0.97, "Importando a DLC.".to_string())
+            } else if build["state"] == "running" {
+                let percent = build["percent"].as_f64().unwrap_or(0.0);
+                let phase = build["phase"]
+                    .as_str()
+                    .filter(|p| !p.is_empty())
+                    .unwrap_or("Preparando o jogo.");
+                (0.25 + 0.7 * percent / 100.0, phase.to_string())
+            } else {
+                (last.0.max(0.0), last.1.clone())
+            };
+            if (fraction - last.0).abs() >= 0.01 || text != last.1 {
+                report(fraction, &text);
+                last = (fraction, text);
+            }
+            std::thread::sleep(std::time::Duration::from_millis(500));
+        }
     }
 
     fn start_game(
@@ -2914,6 +3040,62 @@ mod tests {
         save(&root.join("candidate.json"), &candidate).unwrap();
         assert!(app.status()["candidate_stale"].as_bool().unwrap());
         assert!(!app.rumble_intensity_supported());
+        drop(app);
+        fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn headless_prepare_reports_progress_lines_and_stops_when_current() {
+        let root =
+            std::env::temp_dir().join(format!("mk8-headless-prepare-{}", std::process::id()));
+        fs::create_dir_all(root.join("prebuilt/host")).unwrap();
+        let mut app = App::new(root.clone(), root.clone(), Config::default(), None);
+        // Nothing imported and no packages: the same refusal as Install → Prepare, without output.
+        let mut out = Vec::new();
+        let error = app
+            .prepare_headless(HeadlessPrepare::default(), &mut out)
+            .unwrap_err();
+        assert!(error.contains("jogo base, a atualização 4.0.1"), "{error}");
+        assert!(String::from_utf8(out)
+            .unwrap()
+            .lines()
+            .all(|l| l.starts_with("progress ")));
+        // An up-to-date build: one final line in English, and the configured paths stay as they were.
+        let hash = "a".repeat(64);
+        save(
+            &root.join("prebuilt/host/manifest.json"),
+            &json!({"files":{"mk8drecomp.exe":hash}}),
+        )
+        .unwrap();
+        save(
+            &root.join("built-with.json"),
+            &json!({"version":update::CURRENT}),
+        )
+        .unwrap();
+        save(&root.join("candidate.json"), &json!({"schema":2, "identity":"fixture", "profile":"mk8d-smm2-experimental",
+            "executable":{"path":"fixture.exe","sha256":hash,"bytes":1}, "files":{},
+            "data_root":".","shader_root":".","gameplay_verified":false,"nextendo_supported":true,
+            "menu_themes_supported":true,"menu_light_themes_supported":true,"native_menu_palettes":true,"bloom_supported":true,
+            "controller_vibration_supported":true,"rumble_intensity_supported":true,"course_music_supported":true,
+            "split_screen_60fps_supported":true,"direct_lan_guest_supported":true})).unwrap();
+        let mut out = Vec::new();
+        app.prepare_headless(
+            HeadlessPrepare {
+                base: Some(root.join("other.nsp")),
+                ..Default::default()
+            },
+            &mut out,
+        )
+        .unwrap();
+        assert_eq!(
+            String::from_utf8(out).unwrap(),
+            "progress 1.00 The game is already prepared.\n"
+        );
+        assert_eq!(app.config.base_package, "");
+        assert_eq!(
+            headless_text("Linha um\n  linha dois"),
+            "Linha um linha dois"
+        );
         drop(app);
         fs::remove_dir_all(root).unwrap();
     }

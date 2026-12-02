@@ -1428,5 +1428,12 @@
   "Desligada, a música das pistas fica em silêncio, também online. Efeitos, vozes e menus continuam. A mudança vale a partir do próximo trecho da música.": "When off, course music is silent, online too. Effects, voices and menus keep playing. The change applies from the next part of the music.",
   "Desligue para correr só com os efeitos.": "Turn off to race with effects only.",
   " O RecompLauncher gerencia esta instalação: atualize por ele.": " RecompLauncher manages this installation: update through it.",
-  "O RecompLauncher gerencia esta instalação: atualize por ele.": "RecompLauncher manages this installation: update through it."
+  "O RecompLauncher gerencia esta instalação: atualize por ele.": "RecompLauncher manages this installation: update through it.",
+  "Jogo já preparado.": "The game is already prepared.",
+  "Jogo preparado.": "The game is prepared.",
+  "Importando a DLC.": "Importing the DLC.",
+  "Escolha o jogo base, a atualização 4.0.1 e o prod.keys do seu console.": "Choose the base game, the 4.0.1 update and your console's prod.keys.",
+  "--prepare só prepara o jogo; não combine com jogo, sala ou servidor": "--prepare only prepares the game; do not combine it with play, rooms or server mode",
+  "Falha na etapa de ferramentas.": "The tools step failed.",
+  "Falha na preparação do jogo.": "Preparing the game failed."
 }
