@@ -343,9 +343,10 @@ async function fetchLibrary(){
   finally{el('mii-library-download').disabled=false;}
 }
 async function autoLibrary(){
-  if(!creatorReady||el('miis').hidden||libraryAttempted||libraryReady)return;
+  if(!creatorReady||el('miis').hidden||libraryAttempted)return;
   libraryAttempted=true;
-  await downloadLibrary();
+  if(libraryReady)await prepareForGame({onlyMissing:true});
+  else await downloadLibrary();
 }
 el('mii-library-download').onclick=downloadLibrary;
 window.addEventListener('launchertabchange',autoLibrary);
@@ -365,16 +366,17 @@ el('mii-library-load').onclick=async()=>{
 };
 // The game draws Miis with resources generated once from the same library (mii_resources). Done automatically.
 let preparing;
-function prepareForGame(){
+function prepareForGame({onlyMissing=false}={}){
   if(!libraryReady||!active)return;
-  if(!preparing) preparing=prepareResources().finally(()=>{preparing=null;});
+  if(!preparing) preparing=prepareResources(onlyMissing).finally(()=>{preparing=null;});
   return preparing;
 }
-async function prepareResources(){
+async function prepareResources(onlyMissing){
   try{
     const resources=await api('mii/resources');
-    if(resources?.enabled)return;
+    if(resources?.enabled||(onlyMissing&&resources))return;
     const native=await api('mii/native');
+    if(onlyMissing&&native.enabled)return;
     if(native.enabled)await api('mii/native/enabled',{expected:Array.from(data),enabled:false});
     await api('mii/resources/generate',{});
     status('Preparando os modelos do Mii para o jogo…');

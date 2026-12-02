@@ -191,6 +191,25 @@ class MiiDesignFlowTests(unittest.TestCase):
         self.assertTrue(page.evaluate('document.documentElement.scrollWidth <= innerWidth'))
         self.shot('05-mobile-name')
 
+    @unittest.skipUnless(os.environ.get('MK8_TEST_AFL'), 'Requires the verified local Mii parts library')
+    def test_open_saved_profile_prepares_missing_models_with_a_working_preview(self):
+        page = self.page
+        page.locator('#mii-name').fill('Piloto')
+        page.locator('#mii-continue').click()
+        expect(page.locator('#mii-workshop')).to_be_visible()
+        page.evaluate("path => api('mii/composer/resource', {path})", os.environ['MK8_TEST_AFL'])
+        generated = []
+        def generate(route):
+            generated.append(route.request.method)
+            route.fulfill(json={'ok':True, 'data':{'state':'running'}})
+        page.route('**/api/mii/resources/generate', generate)
+        page.route('**/api/mii/resources/job', lambda route: route.fulfill(json={
+            'ok':True, 'data':{'state':'done'}}))
+        with page.expect_request('**/api/mii/resources/job'):
+            page.reload()
+        expect(page.locator('#mii-stage')).to_have_attribute('data-head', 'true')
+        self.assertEqual(generated, ['POST'])
+
     def test_failed_creation_stays_on_name_and_can_retry(self):
         page = self.page
         page.route('**/api/mii/create', lambda route: route.fulfill(json={'ok':False,'error':'Falha de teste ao criar.'}))
