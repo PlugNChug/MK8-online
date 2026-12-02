@@ -65,6 +65,8 @@ To start Solo from a Steam Deck shortcut, see the [Distrobox launch command](doc
 
 Adjust the analog stick dead zone under **Settings → Controls**.
 
+On `fix-chore`, **Settings → Audio → Movie audio** enables the soundtrack embedded in the base-game credits.
+
 **Upgrading?** Use **Support → Update now**, keep your data folder, then run **Update the build** if the launcher asks. If the wrench entry is missing with a custom CTGP menu, run **Install → Tools**. The [user guide](docs/en/GUIDE.md) covers graphics, controllers, online play, DLC, CTGP, portable mode and troubleshooting.
 
 ## Project status

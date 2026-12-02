@@ -9,12 +9,20 @@ import unittest
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT/'toolchain'))
 from host import DEPS, prepare_host_sources
-from native import DEFAULT_COMPILER
+from native import DEFAULT_COMPILER, cc
 import movie_output
 
 
 @unittest.skipUnless(DEFAULT_COMPILER.is_file(), 'Native compiler required')
 class MovieOutputTests(unittest.TestCase):
+    def test_grouped_audio_video_packets(self):
+        with tempfile.TemporaryDirectory() as folder:
+            exe = Path(folder)/'movie-packets.exe'
+            subprocess.run([*cc(), '-std=c11', '-Wall', '-Wextra', '-Werror',
+                            '-I', str(ROOT/'runtime/mk8'), str(ROOT/'tests/fixtures/movie_packets.c'),
+                            '-o', str(exe)], check=True)
+            subprocess.run([str(exe)], check=True, timeout=30)
+
     def test_frame_lands_in_the_game_buffer(self):
         with tempfile.TemporaryDirectory() as folder:
             out = Path(folder)
@@ -86,7 +94,17 @@ int main(void) {
     MBuffer t = {.base = (uint64_t)(uintptr_t)&tex, .capacity = 8};
     Cpu c4 = {{0, 1, (uint64_t)(uintptr_t)&t}};
     dec_get_output_buffer(&c4);
-    return uploads == 1 ? 0 : 4;
+    if (uploads != 1) return 4;
+    /* The movie player submits PCM from its original buffer to the audio output. */
+    dec.video = false;
+    dec.out_size[1] = 64;
+    memset(game, 0, sizeof game);
+    MBuffer audio = {.base = (uint64_t)(uintptr_t)game, .capacity = sizeof game};
+    Cpu pcm = {{0, 1, (uint64_t)(uintptr_t)&audio}};
+    dec_get_output_buffer(&pcm);
+    if (pcm.x[0] || audio.base != (uint64_t)(uintptr_t)game || audio.size != 64 ||
+        audio.offset || memcmp(game, ours[1], 64) || game[64]) return 6;
+    return 0;
 }
 ''', encoding='utf-8')
             exe = out/'movie.exe'
