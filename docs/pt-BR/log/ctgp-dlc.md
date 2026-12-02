@@ -2,6 +2,10 @@
 
 [Índice](README.md) · [English](../../en/log/ctgp-dlc.md)
 
+## Entrada ausente do Booster Course Pass
+
+Se o importador não encontrar o conteúdo obrigatório do Booster Course Pass, inclusive após buscar entradas equivalentes em pacotes reempacotados, o log da importação e o ZIP de suporte incluem a contagem de nomes NCA/NCZ padrão no pacote e listam até 32 deles. A lista exclui tickets, chaves e o conteúdo dos arquivos. Isso ajuda a investigar a entrada ausente em #225, #250, #251 e #257.
+
 ## Disposição padrão das copas no launcher Windows 0.6.4
 
 Na primeira importação, o launcher seleciona 16 copas adicionais para as 64 pistas do CTGP. A prévia mostra 12 copas do jogo base, 12 da DLC opcional e 16 do CTGP. As outras disposições ficam disponíveis antes de importar. Ao reabrir um pacote instalado, o launcher lê a disposição do manifesto, inclusive a disposição do jogo base nos manifestos antigos.

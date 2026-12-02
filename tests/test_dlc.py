@@ -1,5 +1,7 @@
 """DLC com arquivos autorais: importação, hashes e comportamento IPC nativo."""
+from contextlib import redirect_stdout
 import hashlib
+import io
 import json
 import os
 from pathlib import Path
@@ -152,9 +154,20 @@ class DlcImportTests(unittest.TestCase):
                     patch.object(import_dlc, "require_space"), patch.object(import_dlc.subprocess, "run", side_effect=run):
                 missing = dict(archive)
                 del missing[b"meta.cnmt.nca"]
+                missing[b"0" * 32 + b".ncz"] = bytes(import_dlc.HEADER + 16)
+                missing[b"1" * 32 + b".cnmt.nca"] = b"metadados alternativos autorais"
+                for i in range(31):
+                    missing[f"f{i:031x}.nca".encode()] = b"conteudo adicional autoral"
                 package_path.write_bytes(package(missing))
-                with self.assertRaisesRegex(ValueError, r"falta.*meta\.cnmt\.nca.*0100152000023001 v65536"):
+                log = io.StringIO()
+                with redirect_stdout(log), self.assertRaisesRegex(ValueError, r"falta.*meta\.cnmt\.nca.*0100152000023001 v65536"):
                     import_dlc.install(package_path, root / "fixture.keys", local)
+                self.assertIn("0" * 32 + ".ncz", log.getvalue())
+                self.assertIn("1" * 32 + ".cnmt.nca", log.getvalue())
+                self.assertIn("(+1 omitidos)", log.getvalue())
+                self.assertNotIn(f"f{30:031x}.nca", log.getvalue())
+                self.assertNotIn("unrelated.nca", log.getvalue())
+                self.assertNotIn(".tik", log.getvalue())
                 empty_keys = root / "empty.keys"
                 empty_keys.touch()
                 with self.assertRaisesRegex(ValueError, "prod.keys.*ausente ou vazio"):
@@ -295,13 +308,22 @@ class DlcImportTests(unittest.TestCase):
                     import_dlc.install(package_path, root / "fixture.keys", local)
                 self.assertEqual(staged, {})
                 package_path.write_bytes(package(archive))
-                import_dlc.install(package_path, root / "fixture.keys", local)
+                log = io.StringIO()
+                with redirect_stdout(log):
+                    import_dlc.install(package_path, root / "fixture.keys", local)
+                self.assertNotIn("entradas NCA/NCZ", log.getvalue())
                 self.assertEqual(staged, {"c" * 32 + ".nca": header + body, "d" * 32 + ".cnmt.nca": b"M" * 3584})
                 installed = json.loads((local / "candidate.json").read_text())
                 self.assertIn("dlc-contents", installed["files"])
                 with patch.object(import_dlc.subprocess, "run", return_value=subprocess.CompletedProcess([], 22)):
                     with self.assertRaisesRegex(ValueError, "v65536"):
                         import_dlc.install(package_path, root / "fixture.keys", local, reinstall=True)
+                log = io.StringIO()
+                with patch.object(import_dlc.subprocess, "run", return_value=subprocess.CompletedProcess([], 23)):
+                    with redirect_stdout(log), self.assertRaisesRegex(ValueError, "não foi encontrado"):
+                        import_dlc.install(package_path, root / "fixture.keys", local, reinstall=True)
+                self.assertIn("c" * 32 + ".ncz", log.getvalue())
+                self.assertNotIn(".tik", log.getvalue())
 
     def test_adaptation_rejects_upstream_drift(self):
         with tempfile.TemporaryDirectory() as temporary:

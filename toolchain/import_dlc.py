@@ -131,6 +131,14 @@ def package_titles(index):
     return ", ".join(f"{title} ({KNOWN_TITLES.get(title.lower(), 'outro título')})" for title in titles)
 
 
+def log_package_members(index):
+    members = sorted(entry.decode("ascii") for entry in index if REPACK_NAME.fullmatch(entry.lower()))
+    listing = ", ".join(members[:32]) or "nenhum"
+    if len(members) > 32:
+        listing += f" (+{len(members) - 32} omitidos)"
+    print(f"DLC: entradas NCA/NCZ no pacote ({len(members)}): {listing}", flush=True)
+
+
 def stage_repacked(stream, index, stage, missing):
     sizes = {size for size, _ in CONTENTS.values()}
     staged = []
@@ -153,6 +161,7 @@ def stage_repacked(stream, index, stage, missing):
                 raise ValueError(f"DLC: conteúdo truncado no pacote: {name.decode()}.")
         staged.append(size)
     if not all(size in staged for size in sizes):
+        log_package_members(index)
         titles = package_titles(index)
         found = f" O pacote contém: {titles}." if titles else ""
         raise ValueError(f"DLC: falta o arquivo {missing} (ou a variante .ncz) no NSP/NSZ do Booster Course Pass "
@@ -242,6 +251,8 @@ def install(package, keys, local, *, reinstall=False):
         result = subprocess.run([tool / ("dotnet/dotnet.exe" if os.name == "nt" else "dotnet/dotnet"), tool / "mk8-import.dll", "--dlc", stage, keys, stage / "output"],
                                 stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         if result.returncode:
+            if result.returncode in (21, 23):
+                log_package_members(index)
             raise ValueError(TOOL_ERRORS.get(result.returncode,
                                              "DLC: falha na validação de metadados, chaves ou integridade do arquivo."))
         try:
