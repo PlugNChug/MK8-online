@@ -14,6 +14,9 @@ pub struct Request {
     pub network: Option<(String, u8)>,
     pub username: String,
     pub candidate: bool,
+    #[cfg(target_os = "linux")]
+    #[serde(default)]
+    pub steam_shortcut: Option<SteamShortcut>,
     /// "host" or "guest": the runtime enters the LAN room by itself (MK8_AUTO_LAN, runtime/mk8/net/auto_lan.c).
     #[serde(default)]
     pub auto_lan: Option<String>,
@@ -37,6 +40,10 @@ pub fn spawn(request: &Request) -> Result<Child> {
 
 pub fn run() -> Result<i32> {
     let request: Request = supervisor::read_request()?;
+    #[cfg(target_os = "linux")]
+    if let Some(shortcut) = &request.steam_shortcut {
+        shortcut.configure_game(request.network.is_none() && !request.nextendo);
+    }
     let _guards = acquire_game(&request.root, &request.local)
         .map_err(|e| format!("acquire game locks: {e}"))?;
     if request.candidate {
@@ -61,10 +68,9 @@ pub fn run() -> Result<i32> {
     #[cfg(target_os = "linux")]
     crate::fsr::configure(&request.local).map_err(|e| format!("configure FSR: {e}"))?;
     #[cfg(target_os = "linux")]
-    if steam_needs_x11(
-        STEAM_LAUNCH.load(std::sync::atomic::Ordering::Relaxed),
-        |key| std::env::var_os(key).is_some_and(|value| !value.is_empty()),
-    ) {
+    if steam_needs_x11(request.steam_shortcut.is_some(), |key| {
+        std::env::var_os(key).is_some_and(|value| !value.is_empty())
+    }) {
         std::env::set_var("SDL_VIDEODRIVER", "x11");
     }
     crate::debug_options::configure(&request.local)
@@ -208,15 +214,49 @@ fn ctgp_menu_overlay(request: &Request, pack: &std::path::Path) -> Result<Option
     Ok(Some(output))
 }
 
-static STEAM_LAUNCH: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+#[cfg(target_os = "linux")]
+#[derive(Clone, Serialize, Deserialize)]
+pub struct SteamShortcut {
+    app_id: Option<std::ffi::OsString>,
+    game_id: Option<std::ffi::OsString>,
+}
 
-/// Was the launcher started by Steam? Read at startup, before the launcher sets `SteamAppId` itself for Steam rooms
-/// (crates/session/src/steam.rs).
+#[cfg(target_os = "linux")]
+impl SteamShortcut {
+    fn configure_game(&self, solo: bool) {
+        if !solo {
+            return;
+        }
+        for (key, value) in [("SteamAppId", &self.app_id), ("SteamGameId", &self.game_id)] {
+            if let Some(value) = value {
+                std::env::set_var(key, value);
+            } else {
+                std::env::remove_var(key);
+            }
+        }
+    }
+}
+
+#[cfg(target_os = "linux")]
+static STEAM_SHORTCUT: std::sync::OnceLock<SteamShortcut> = std::sync::OnceLock::new();
+
+#[cfg(target_os = "linux")]
+pub fn steam_shortcut() -> Option<SteamShortcut> {
+    STEAM_SHORTCUT.get().cloned()
+}
+
+/// Capture the shortcut before Steam room initialization changes the launcher's IDs.
+#[cfg(target_os = "linux")]
 pub fn record_steam_launch() {
-    let by_steam = ["SteamGameId", "SteamAppId", "SteamClientLaunch"]
+    if ["SteamGameId", "SteamAppId", "SteamClientLaunch"]
         .iter()
-        .any(|key| std::env::var_os(key).is_some_and(|value| !value.is_empty()));
-    STEAM_LAUNCH.store(by_steam, std::sync::atomic::Ordering::Relaxed);
+        .any(|key| std::env::var_os(key).is_some_and(|value| !value.is_empty()))
+    {
+        STEAM_SHORTCUT.get_or_init(|| SteamShortcut {
+            app_id: std::env::var_os("SteamAppId"),
+            game_id: std::env::var_os("SteamGameId"),
+        });
+    }
 }
 
 /// Steam on a Wayland desktop does not follow focus from the launcher to the game window, and the Steam Controller
@@ -352,6 +392,41 @@ pub fn exit_reason(log: &str, code: Option<i32>, language: &str) -> Option<Strin
 #[cfg(test)]
 mod tests {
     use super::{exit_reason, nextendo_message, nextendo_refusal_code};
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn solo_keeps_the_shortcut_identity_and_rooms_keep_the_configured_id() {
+        const PROBE: &str = "MK8_TEST_SHORTCUT";
+        if std::env::var_os(PROBE).is_some() {
+            super::record_steam_launch();
+            let shortcut = super::steam_shortcut().unwrap();
+            let original = std::env::var_os("SteamAppId");
+            // Model the launcher-to-supervisor request crossing a process boundary.
+            let encoded = serde_json::to_vec(&shortcut).unwrap();
+            let received: super::SteamShortcut = serde_json::from_slice(&encoded).unwrap();
+            std::env::set_var("SteamAppId", "777");
+            std::env::set_var("SteamGameId", "777");
+            received.configure_game(false);
+            assert_eq!(std::env::var("SteamAppId").unwrap(), "777");
+            assert_eq!(std::env::var("SteamGameId").unwrap(), "777");
+            received.configure_game(true);
+            assert_eq!(std::env::var_os("SteamAppId"), original);
+            assert_eq!(
+                std::env::var("SteamGameId").unwrap(),
+                "12979583980323618816"
+            );
+            return;
+        }
+        for app_id in [None, Some("0")] {
+            let mut cmd = std::process::Command::new(std::env::current_exe().unwrap());
+            cmd.args(["--exact", "game_session::tests::solo_keeps_the_shortcut_identity_and_rooms_keep_the_configured_id"])
+                .env(PROBE, "1").env("SteamGameId", "12979583980323618816").env_remove("SteamAppId");
+            if let Some(id) = app_id {
+                cmd.env("SteamAppId", id);
+            }
+            assert!(cmd.status().unwrap().success());
+        }
+    }
 
     #[test]
     fn reports_the_last_fatal_or_windows_loader_status_without_guessing() {

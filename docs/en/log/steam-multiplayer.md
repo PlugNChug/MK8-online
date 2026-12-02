@@ -2,6 +2,12 @@
 
 [Index](README.md) · [Português](../../pt-BR/log/steam-multiplayer.md)
 
+## Linux Solo launched from a Steam shortcut (#232)
+
+The v0.6.3 AppImage replaced the shortcut’s inherited `SteamAppId` and `SteamGameId` with the Steam room ID (480 by default). A synthetic SDL game observed this through both `--play` and the launcher’s Solo button, on Ubuntu 24.04 and through Distrobox. The candidate passes the original IDs from the launcher to the game supervisor for Solo. Steam rooms continue to use the configured multiplayer ID. An absent `SteamAppId` stays absent.
+
+On the same X11 display the candidate preserved both IDs and opened the game window through both entry points. The test used a virtual display without the Steam client. With CTGP enabled, running Tools once restored startup on the test AppImage. The reporter then confirmed that the AppImage and direct-launch script worked in Game Mode on their Legion Go, including 120 FPS mode. [Reporter’s results](https://github.com/Vnnc1/MK8-online/issues/232#issuecomment-7349995378)
+
 ## SteamFriends and overlay in solo mode — issue #71
 
 The public 0.3.0 executable, checked against the release SHA-256, reproduced the failure of [issue #71](https://github.com/Vnnc1/MK8-online/issues/71) with the x64 Counter-Strike 2 DLL in the data folder. It offers `SteamAPI_SteamFriends_v018`; the launcher looks for `SteamAPI_SteamFriends_v017` or the legacy export `SteamFriends`. The tested Brawlhalla DLL offers `v017` and 0.3.0 managed to list friends with it.

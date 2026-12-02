@@ -46,6 +46,8 @@ MK8-online is an experimental static recompilation of **Mario Kart 8 Deluxe 4.0.
 
 [Release notes for 0.6.3](docs/releases/0.6.3.md) · [All releases](https://github.com/Vnnc1/MK8-online/releases) · [Windows 0.6.4 testing notes](docs/releases/0.6.4.md) · [0.6.4 issue review](docs/en/log/integration.md#github-issues-in-the-windows-064-test-build)
 
+To start Solo from a Steam Deck shortcut, see the [Distrobox launch command](docs/en/LINUX.md#steam-deck-ubuntu-via-distrobox).
+
 ## Requirements
 
 - Windows x64 with WebView2, or Linux amd64 ([details](docs/en/LINUX.md))

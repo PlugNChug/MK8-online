@@ -62,6 +62,14 @@ distrobox create --name mk8-ubuntu --image docker.io/library/ubuntu:24.04
 distrobox enter mk8-ubuntu
 ```
 
+Após preparar o jogo, um atalho da Steam pode executar um script que define `APP` com o caminho absoluto do AppImage executável e inicia o modo Solo diretamente:
+
+```sh
+exec distrobox enter --name mk8-ubuntu -- "$APP" --appimage-extract-and-run --play
+```
+
+Na v0.6.3, o relator conseguiu jogar assim no modo desktop. No modo de jogo, a Steam mostrou a tela de carregamento enquanto o jogo rodava em segundo plano. [Issue #232](https://github.com/Vnnc1/MK8-online/issues/232)
+
 ### Iniciar
 
 ```sh

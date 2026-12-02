@@ -19,7 +19,7 @@ Esta página é o resumo atual. Investigações datadas, medições e evidência
 | Gráficos | Runtime Vulkan com correção de bloom em resoluções ampliadas em Vancouver Velocity e iluminação do MKTV verificada após corridas VS; FSR 1, FSR 3.1.6 (executado na RX 580), FSR 4 / DLSS (só testes de capacidade); ultrawide (também com geração de quadros) e geração de quadros experimentais | DLSS em RTX, FSR 4 em RDNA 4; mais pistas e GPUs |
 | Desempenho | Cerca de 60 FPS nas janelas de corrida medidas no PC de teste | Estabilidade de VRAM em copas repetidas, engasgos com cache frio, mais hardware |
 | Controles | Direção por movimento via SDL e leitura automática experimental com um Switch Pro Controller via Bluetooth e a Entrada Steam no Windows | [Verificação de controles](log/controllers.md#movimento-do-switch-pro-controller-com-entrada-steam-164) |
-| Linux | Construído da árvore principal; AppImage/tar.gz no CI em Ubuntu 24.04; renderização em Intel Iris Xe | Corrida em Steam Deck físico |
+| Linux | AppImage/tar.gz testados no Ubuntu 24.04, renderização em Intel Iris Xe e início direto do modo Solo confirmado no modo de jogo de um Legion Go com o AppImage de teste da #232 | Corrida completa em um Steam Deck físico ([#232](https://github.com/Vnnc1/MK8-online/issues/232)) |
 
 ## Build Windows 0.6.4 para teste
 

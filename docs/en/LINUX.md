@@ -62,6 +62,14 @@ distrobox create --name mk8-ubuntu --image docker.io/library/ubuntu:24.04
 distrobox enter mk8-ubuntu
 ```
 
+After setting up the game, a Steam shortcut can run a script that sets `APP` to the absolute path of the executable AppImage and starts Solo directly:
+
+```sh
+exec distrobox enter --name mk8-ubuntu -- "$APP" --appimage-extract-and-run --play
+```
+
+On v0.6.3 the reporter could play this way in Desktop Mode. In Game Mode Steam showed its loading screen while the game ran in the background. [Issue #232](https://github.com/Vnnc1/MK8-online/issues/232)
+
 ### Launch
 
 ```sh

@@ -2,6 +2,12 @@
 
 [Índice](README.md) · [English](../../en/log/steam-multiplayer.md)
 
+## Modo Solo no Linux iniciado por um atalho da Steam (#232)
+
+O AppImage da v0.6.3 substituía os valores de `SteamAppId` e `SteamGameId` herdados do atalho pelo ID das salas Steam (480 por padrão). Um jogo SDL de teste registrou a troca tanto com `--play` quanto pelo botão Solo do launcher, no Ubuntu 24.04 e via Distrobox. A candidata passa os IDs originais do launcher ao supervisor do jogo no modo Solo. As salas Steam continuam usando o ID de multijogador configurado. Se `SteamAppId` estava ausente, continua ausente.
+
+No mesmo servidor X11, a candidata preservou os dois IDs e abriu a janela do jogo pelos dois caminhos. O teste usou uma tela virtual sem o cliente Steam. Com CTGP ativado, executar Ferramentas uma vez restaurou a inicialização no AppImage de teste. O relator então confirmou que o AppImage e o script de início direto funcionaram no modo de jogo do Legion Go, inclusive no modo de 120 FPS. [Resultados do relator](https://github.com/Vnnc1/MK8-online/issues/232#issuecomment-7349995378)
+
 ## SteamFriends e sobreposição no modo solo — issue #71
 
 O executável público da 0.3.0, conferido pelo SHA-256 da release, reproduziu a falha da [issue #71](https://github.com/Vnnc1/MK8-online/issues/71) com a DLL x64 do Counter-Strike 2 na pasta de dados. Ela oferece `SteamAPI_SteamFriends_v018`; o launcher procura `SteamAPI_SteamFriends_v017` ou o export legado `SteamFriends`. A DLL testada de Brawlhalla oferece `v017` e a 0.3.0 conseguiu listar amigos com ela.
