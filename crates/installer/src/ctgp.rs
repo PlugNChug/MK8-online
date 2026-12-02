@@ -287,6 +287,7 @@ mod tests {
             bloom_supported: false,
             controller_vibration_supported: false,
             rumble_intensity_supported: false,
+            course_music_supported: false,
             direct_lan_guest_supported: false,
             files: BTreeMap::new(),
         }

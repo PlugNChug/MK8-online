@@ -150,6 +150,16 @@ struct VkPhysicalDevicePropertiesRaw {
 }
 
 pub(crate) fn probe_gpu() -> Result<GpuInfo> {
+    with_best_device(|info, _, _| info.clone())
+}
+
+/// Runs `use_device` with the preferred physical device while its Vulkan
+/// instance is alive. It also receives the loader's `vkGetDeviceProcAddr`.
+/// (#248) AMD's FidelityFX DLL only lists FSR 4.1.2 when its version query
+/// names a physical device.
+pub(crate) fn with_best_device<T>(
+    use_device: impl FnOnce(&GpuInfo, *mut std::ffi::c_void, *mut std::ffi::c_void) -> T,
+) -> Result<T> {
     use std::ffi::c_void;
     unsafe {
         // Windows: only the system loader, never a vulkan-1.dll from the working directory or PATH.
@@ -185,6 +195,10 @@ pub(crate) fn probe_gpu() -> Result<GpuInfo> {
             loader
                 .get(b"vkDestroyInstance\0")
                 .map_err(|error| error.to_string())?;
+        let device_proc: libloading::Symbol<unsafe extern "system" fn()> = loader
+            .get(b"vkGetDeviceProcAddr\0")
+            .map_err(|error| error.to_string())?;
+        let device_proc = *device_proc as *mut c_void;
         let app_name = b"MK8-online\0";
         let app = VkApplicationInfo {
             s_type: 0,
@@ -222,7 +236,7 @@ pub(crate) fn probe_gpu() -> Result<GpuInfo> {
             destroy(instance, std::ptr::null());
             return Err(format!("vkEnumeratePhysicalDevices retornou {rc}."));
         }
-        let mut best: Option<(GpuInfo, u8)> = None;
+        let mut best: Option<(GpuInfo, u8, *mut c_void)> = None;
         for device in devices.into_iter().take(count as usize) {
             let mut raw = VkPhysicalDevicePropertiesRaw { bytes: [0; 1024] };
             properties(device, &mut raw);
@@ -249,13 +263,15 @@ pub(crate) fn probe_gpu() -> Result<GpuInfo> {
                 1 => 2, // integrated
                 _ => 1,
             };
-            if best.as_ref().is_none_or(|(_, current)| rank > *current) {
-                best = Some((info, rank));
+            if best.as_ref().is_none_or(|(_, current, _)| rank > *current) {
+                best = Some((info, rank, device));
             }
         }
+        let result = best
+            .map(|(info, _, device)| use_device(&info, device, device_proc))
+            .ok_or_else(|| "Nenhum dispositivo Vulkan utilizável.".into());
         destroy(instance, std::ptr::null());
-        best.map(|(info, _)| info)
-            .ok_or_else(|| "Nenhum dispositivo Vulkan utilizável.".into())
+        result
     }
 }
 

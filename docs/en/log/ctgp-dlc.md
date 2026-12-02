@@ -4,7 +4,7 @@
 
 ## Missing Booster Course Pass member
 
-When a required Booster Course Pass member is missing, the import log and support ZIP include the number of standard NCA/NCZ names in the package and list up to 32. The listing excludes tickets, keys, and the contents of the files. This helps diagnose the missing member reported in #225, #250 and #251.
+If the importer cannot find the required Booster Course Pass content, including after checking equivalent members in repacked archives, the import log and support ZIP include the number of standard NCA/NCZ names in the package and list up to 32. The listing excludes tickets, keys, and file contents. This helps diagnose the missing member reported in #225, #250, #251 and #257.
 
 ## Default cup layout in the Windows 0.6.4 launcher
 

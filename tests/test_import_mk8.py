@@ -68,6 +68,15 @@ class PackageTests(unittest.TestCase):
                         if len(body) == len(payload):  # (#144: the report names the content and its encoding)
                             self.assertIn(name.decode(), str(caught.exception))
                             self.assertIn("(NCA,", str(caught.exception))
+                            # A reconverted dump keeps the size: accepted for per-file verification.
+                            target.unlink()
+                            self.assertEqual(importer.write_nca(BytesIO(body), {name: (0, len(body))}, digest,
+                                                                target, reconverted=True), name.decode())
+                            self.assertEqual(target.read_bytes(), body)
+                        else:
+                            with self.assertRaises(ValueError):
+                                importer.write_nca(BytesIO(body), {name: (0, len(body))}, digest,
+                                                   Path(folder) / "other.nca", reconverted=True)
 
     def test_prepare_selects_each_base_variant_without_doubling_disk_budget(self):
         """Contêineres autorais exercitam seleção, cópia e hashes; LibHac é validado separadamente."""
@@ -118,7 +127,67 @@ class PackageTests(unittest.TestCase):
                         self.assertEqual(importer.prepare({}, local, lambda path: None), {"exefs": str(published / "exefs")})
                         extracted.assert_called_once()
 
-    def test_prepare_identifies_the_package_that_failed_hash_verification(self):
+    def test_prepare_verifies_every_file_of_a_reconverted_package(self):
+        """(#144) Same-size NCAs with another hash are imported only when each extracted file matches."""
+        import gzip
+        payloads = (b"base sintetica", b"update sintetico", b"controle sintetico")
+        digests = tuple(hashlib.sha256(payload).hexdigest() for payload in payloads)
+        names = tuple(digest[:32].encode() + b".nca" for digest in digests)
+        sizes = dict(zip(digests, map(len, payloads)))
+        extracted = {"exefs/main": b"codigo", "control/control.nacp": b"nacp", "romfs/Course/a.szs": b"pista"}
+        manifest = "".join(f"{hashlib.sha256(data).hexdigest()} {len(data)} {name}\n"
+                           for name, data in sorted(extracted.items()))
+        cases = [(index, label, outcome) for index, label in
+                 enumerate(("do jogo base", "da atualização 4.0.1", "da atualização 4.0.1"))
+                 for outcome in ("same", "changed", "extra")]
+        for index, label, outcome in cases:
+            with self.subTest(member=index, outcome=outcome), tempfile.TemporaryDirectory() as folder:
+                root = Path(folder)
+                tools = root / "tools/mk8-import"
+                tools.mkdir(parents=True)
+                (tools / "mk8-import.dll").touch()
+                (root / "manifest.gz").write_bytes(gzip.compress(manifest.encode()))
+                content = dict(zip(names, payloads))
+                content[names[index]] = b"x" * sizes[digests[index]]
+                base, update, keys = (root / name for name in ("base.nsp", "update.nsp", "fixture.keys"))
+                base.write_bytes(package({names[0]: content.pop(names[0])}))
+                update.write_bytes(package(content))
+                keys.touch()
+                config = {"base_package": str(base), "update_package": str(update), "prod_keys": str(keys)}
+                local = root / "local"
+
+                def extract(*args):
+                    output = args[6]
+                    files = dict(extracted)
+                    if outcome == "changed":
+                        files["romfs/Course/a.szs"] = b"PISTA"
+                    if outcome == "extra":
+                        files["romfs/Course/b.szs"] = b"mod"
+                    for name, data in files.items():
+                        (output / name).parent.mkdir(parents=True, exist_ok=True)
+                        (output / name).write_bytes(data)
+
+                with patch.multiple(importer, ROOT=root, BASE_VARIANTS=digests[:1], FILE_MANIFEST=root / "manifest.gz",
+                                    PATCH=digests[1], CONTROL=digests[2], SIZES=sizes), \
+                        patch.object(importer, "require_space"), \
+                        patch.object(importer, "io_workers", return_value=2), \
+                        patch.object(importer, "validate", side_effect=lambda output, check: {"exefs": str(output / "exefs")}), \
+                        patch.object(importer, "version", side_effect=("3.23.0", "0.25.0")), \
+                        patch.object(importer, "extract", side_effect=extract):
+                    if outcome == "same":
+                        result = importer.prepare(config, local, lambda path: None)
+                        self.assertTrue(Path(result["exefs"]).is_dir())
+                        continue
+                    with self.assertRaises(ValueError) as caught:
+                        importer.prepare(config, local, lambda path: None)
+                    message = str(caught.exception)
+                    self.assertTrue(message.startswith(f"Falha de integridade no pacote {label}."), message)
+                    self.assertIn("não corresponde ao MK8 4.0.1", message)
+                    self.assertIn("romfs/Course/a.szs difere" if outcome == "changed" else "sobra romfs/Course/b.szs",
+                                  message)
+                    self.assertEqual(list((local / "imports").iterdir()), [])
+
+    def test_prepare_still_rejects_a_package_with_another_size(self):
         payloads = (b"base sintetica", b"update sintetico", b"controle sintetico")
         digests = tuple(hashlib.sha256(payload).hexdigest() for payload in payloads)
         names = tuple(digest[:32].encode() + b".nca" for digest in digests)
@@ -130,7 +199,7 @@ class PackageTests(unittest.TestCase):
                 tools.mkdir(parents=True)
                 (tools / "mk8-import.dll").touch()
                 content = dict(zip(names, payloads))
-                content[names[index]] = b"x" * sizes[digests[index]]
+                content[names[index]] = b"x" * (sizes[digests[index]] + 1)
                 base, update, keys = (root / name for name in ("base.nsp", "update.nsp", "fixture.keys"))
                 base.write_bytes(package({names[0]: content.pop(names[0])}))
                 update.write_bytes(package(content))
@@ -145,8 +214,6 @@ class PackageTests(unittest.TestCase):
                     with self.assertRaises(ValueError) as caught:
                         importer.prepare(config, local, lambda path: None)
                     self.assertIn(f"Falha de integridade no pacote {label}.", str(caught.exception))
-                    self.assertIn("Hash do conteúdo diverge do perfil 4.0.1", str(caught.exception))
-                    self.assertIn(names[index].decode(), str(caught.exception))
                     extract.assert_not_called()
                     self.assertEqual(list((local / "imports").iterdir()), [])
 

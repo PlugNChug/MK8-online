@@ -38,6 +38,9 @@ class PackagePayloadTests(unittest.TestCase):
                 'toolchain/settings_menu.py',
                 'toolchain/mii_assembly.html',
                 'toolchain/ultrawide.py',
+                'toolchain/course_music.py',
+                'runtime/mk8/support/course_music.c',
+                'games/mk8d/profiles/4.0.1-files.sha256.gz',
             )
             excluded = ('runtime/private.bin', 'runtime/private.sarc',
                         'local/prod.keys', 'local/save/progress.dat')

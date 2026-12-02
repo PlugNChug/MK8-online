@@ -2,6 +2,10 @@
 
 [Index](README.md) · [Português](../../pt-BR/log/launcher-install.md)
 
+## Installer controls in short windows
+
+Setup scrolls when its contents exceed the available height. The native window can be resized or maximized, and each wizard step opens at the top. A browser regression at 640 × 440 verifies that scrolling reaches both Get Started and Install (#253).
+
 ## Community links in the sidebar
 
 The GitHub and Discord icons sit below the launcher navigation. Each opens in the default browser. GitHub leads to the MK8-online project and Discord opens the community invite. Both links support keyboard focus and have Portuguese, English and Spanish labels.

@@ -22,6 +22,8 @@ PATCH = "9b5ca1863da58ddfa3012591878ef6704cc1f39525d50b6c4252c550233a83b5"
 CONTROL = "796606c9e2b371b4a3692fb7125dc01f143b26de237a4969f73db5dfe60ba1ce"
 SIZES = {**dict.fromkeys(BASE_VARIANTS, 7242874880), PATCH: 4848707072, CONTROL: 1521152}
 ROMFS_BUDGET = 12 * GIB
+# SHA-256, size and path of every file a verified 4.0.1 import extracts (exefs/, control/, romfs/).
+FILE_MANIFEST = ROOT / "games/mk8d/profiles/4.0.1-files.sha256.gz"
 HEADER = 0x4000
 CHUNK = 1024 * 1024
 
@@ -148,20 +150,30 @@ class ContentMismatch(ValueError):
     """O conteúdo reconstruído não tem o tamanho ou hash esperado."""
 
 
-def write_nca(stream, index, digest, target):
+def package_label(digest):
+    return "do jogo base" if digest in BASE_VARIANTS else "da atualização 4.0.1"
+
+
+def write_nca(stream, index, digest, target, *, reconverted=False):
+    """Reconstruct one pinned NCA. Returns None when it is byte-identical, or the member name when
+    `reconverted` accepts a same-size NCA whose hash differs (#144: standard-crypto/re-encrypted dumps
+    rewrite the header and key area); the caller then verifies every extracted file against FILE_MANIFEST."""
     stem = digest[:32].encode()
     member = next((name for name in (stem + b".nca", stem + b".ncz") if name in index), None)
     if member is None:
         raise ValueError("Conteúdo do MK8 base ou da atualização 4.0.1 ausente no pacote.")
     try:
-        write_verified_member(stream, index, member, SIZES[digest], digest, target)
+        same = write_verified_member(stream, index, member, SIZES[digest], digest, target, other_hash=reconverted)
     except ContentMismatch as error:
-        package = "do jogo base" if digest in BASE_VARIANTS else "da atualização 4.0.1"
+        package = package_label(digest)
         raise ValueError(f"Falha de integridade no pacote {package}. "
                          f"Extraia uma nova cópia do seu console e selecione o pacote em Arquivos do jogo.\n{error}") from error
+    return None if same else member.decode(errors="replace")
 
 
-def write_verified_member(stream, index, member, size, digest, target):
+def write_verified_member(stream, index, member, size, digest, target, *, other_hash=False):
+    """Write one member, decompressing NCZ. Returns False only when `other_hash` accepts a full-size
+    result whose SHA-256 differs from `digest`."""
     entry = Entry(stream, *index[member])
     if member.endswith(b".nca") and entry.size != size:
         raise ContentMismatch("Tamanho NCA divergente.")
@@ -171,11 +183,14 @@ def write_verified_member(stream, index, member, size, digest, target):
         for data in pieces:
             out.write(data)
             hashed.update(data)
+        if out.tell() == size and hashed.hexdigest() != digest and other_hash:
+            return False
         if out.tell() != size or hashed.hexdigest() != digest:
             # (#144) Name the content and its encoding so a report tells a damaged dump from an unsupported NSZ.
             kind = "compactado NCZ (.nsz)" if member.endswith(b".ncz") else "NCA"
             raise ContentMismatch(f"Hash do conteúdo diverge do perfil 4.0.1: {member.decode(errors='replace')} "
                                   f"({kind}, {out.tell()} de {size} bytes).")
+    return True
 
 
 def tickets(stream, index):
@@ -228,6 +243,32 @@ def validate(output, validate_game_identity):
     if expected_count <= 0 or (count, size) != (expected_count, expected_bytes):
         raise ValueError("RomFS incompleto para o perfil 4.0.1.")
     return dict(exefs=str(exefs), romfs=str(romfs), nacp=str(nacp))
+
+
+def verify_files(output, workers=1):
+    """(#144) Every extracted file must match FILE_MANIFEST: same set, size and SHA-256. None when it does."""
+    import gzip
+    expected = {}
+    for line in gzip.decompress(FILE_MANIFEST.read_bytes()).decode("utf-8").splitlines():
+        digest, size, name = line.split(" ", 2)
+        expected[name] = (int(size), digest)
+    found = {path.relative_to(output).as_posix(): path for folder in ("exefs", "control", "romfs")
+             for path in (output / folder).rglob("*") if path.is_file()}
+    extra, missing = sorted(set(found) - set(expected)), sorted(set(expected) - set(found))
+    if extra or missing:
+        name = (missing or extra)[0]
+        return f"{'falta' if missing else 'sobra'} {name}; {len(missing)} ausentes, {len(extra)} a mais"
+
+    def check(name):
+        path, (size, digest) = found[name], expected[name]
+        if path.stat().st_size != size:
+            return name
+        with path.open("rb") as source:
+            return None if hashlib.file_digest(source, "sha256").hexdigest() == digest else name
+
+    with ThreadPoolExecutor(max_workers=max(1, workers)) as pool:
+        wrong = next((name for name in pool.map(check, sorted(found)) if name), None)
+    return f"{wrong} difere do 4.0.1" if wrong else None
 
 
 def prepare(config, local, validate_game_identity):
@@ -290,13 +331,24 @@ def prepare(config, local, validate_game_identity):
         def rebuild(job):
             package, index, digest, file = job
             with package.open("rb") as stream:
-                write_nca(stream, index, digest, file)
+                return digest, write_nca(stream, index, digest, file, reconverted=True)
 
         with ThreadPoolExecutor(max_workers=len(jobs)) as pool:
-            list(pool.map(rebuild, jobs))
+            reconverted = [(digest, member) for digest, member in pool.map(rebuild, jobs) if member]
+        for digest, member in reconverted:
+            print(f"Importação: {member} ({package_label(digest)}) tem o tamanho do 4.0.1 e outro hash, comum em "
+                  "dumps reconvertidos; cada arquivo extraído será conferido.", flush=True)
         # The RomFS is written by several threads (each with its own reader and the same integrity check).
         extract(*files, keys, title_keys, scratch, output, tool, io_workers(local))
         validate(output, validate_game_identity)
+        if reconverted:
+            print("Importação: conferindo o hash de cada arquivo extraído.", flush=True)
+            problem = verify_files(output, io_workers(local))
+            if problem:
+                labels = sorted({package_label(digest) for digest, _ in reconverted})
+                raise ValueError(f"Falha de integridade no pacote {' e no pacote '.join(labels)}. O conteúdo "
+                                 f"reconvertido não corresponde ao MK8 4.0.1 ({problem}). Extraia uma nova cópia "
+                                 "do seu console e selecione o pacote em Arquivos do jogo.")
         staged.rename(target)
     print("Importação 4.0.1 verificada.", flush=True)
     return {**config, **validate(target / layout, validate_game_identity)}

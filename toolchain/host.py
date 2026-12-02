@@ -578,6 +578,8 @@ def prepare_host_sources(source, output):
     prepare_mixed_gamepads(runtime)
     from romfs_paths import prepare as prepare_romfs_paths
     prepare_romfs_paths(runtime)
+    from course_music import prepare as prepare_course_music
+    prepare_course_music(runtime)
     from castle_blur import prepare as prepare_castle_blur
     prepare_castle_blur(runtime)
     from diagnostic_capture import prepare as prepare_diagnostic_capture

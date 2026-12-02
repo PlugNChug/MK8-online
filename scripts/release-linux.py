@@ -13,6 +13,7 @@ import tempfile
 
 from downloads import fetch
 from package_guard import ForbiddenArtifact, audit_archive, audit_tree
+from recomplauncher import write as write_recomplauncher
 from release import DIST, ROOT, TARGET, TAURI, VERSION, sha256, workspace_version
 
 PAYLOAD = TARGET / "portable/launcher-source.zip"
@@ -123,6 +124,7 @@ def build(tag=None, skip_package=False):
         scratch = Path(scratch)
         app = scratch / "MK8-online.AppDir"
         stage(app, launcher)
+        write_recomplauncher(app, version)  # (#207) the AppImage's /recomplauncher.json
         audit_release(app)
         archive = scratch / f"{basename}.tar.gz"
         image = scratch / f"{basename}.AppImage"

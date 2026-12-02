@@ -34,7 +34,8 @@ def payload_files(windows, importer, host, host_manifest, ffmpeg):
                  *tracked(*PROVIDER_SOURCES)):
         yield path, path.relative_to(ROOT).as_posix()
     for path in tracked("runtime", "toolchain", "games/mk8d", "scripts", "docs/licenses"):
-        if path.suffix in SOURCE_EXTENSIONS:
+        # (#144) The .sha256.gz manifest: per-file hashes of a verified import (toolchain/import_mk8.py).
+        if path.suffix in SOURCE_EXTENSIONS or path.name.endswith(".sha256.gz"):
             yield path, path.relative_to(ROOT).as_posix()
     for name in ("mk8-import.dll", "mk8-import.runtimeconfig.json", "LibHac.dll", "build-sha256.txt",
                  "dotnet/dotnet.exe" if windows else "dotnet/dotnet"):

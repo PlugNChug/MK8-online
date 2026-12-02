@@ -84,6 +84,8 @@ pub struct Installation {
     #[serde(default)]
     pub rumble_intensity_supported: bool,
     #[serde(default)]
+    pub course_music_supported: bool,
+    #[serde(default)]
     pub direct_lan_guest_supported: bool,
 }
 
