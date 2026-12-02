@@ -40,7 +40,7 @@ enum { MK8_MENU_TOGGLE, MK8_MENU_CHOICE, MK8_MENU_NUMBER, MK8_MENU_INFO, MK8_MEN
     S(VOLUME, AUDIO, "Master Volume", NUMBER, "Adjust the game audio level.") \
     T(REVERB, AUDIO, "Reverb", reverb, true, ALWAYS, "Enable the game's room reverb.") \
     T(MOVIE_AUDIO, AUDIO, "Movie audio", movie_audio, true, ALWAYS, "Used by the next movie.") \
-    T(COURSE_MUSIC, AUDIO, "Course music", course_music, true, ALWAYS, "Off silences track music; effects stay.") \
+    T(COURSE_MUSIC, AUDIO, "Course music", course_music, true, ALWAYS, "Off silences track and Super Star music.") \
     T(MUTE_IN_BACKGROUND, AUDIO, "Mute in background", mute_in_background, false, ALWAYS, "Mute while another app has focus.") \
     C(LANGUAGE, CONTROLS, "Game language", language, g_language_names, NULL, LANG_AUTO, ON_RESTART, "Applies after restarting the game.") \
     C(PROMPTS, CONTROLS, "Button icons", prompts, prompts, NULL, PROMPTS_AUTO, ALWAYS, "Choose controller button icons.") \
