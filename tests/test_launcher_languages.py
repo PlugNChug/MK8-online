@@ -353,6 +353,34 @@ class LanguageTests(unittest.TestCase):
         finally:
             page.close()
 
+    def test_installer_buttons_are_reachable_in_a_short_window(self):
+        page = self.browser.new_page(locale="en-US", viewport={"width": 640, "height": 440})
+        self.addCleanup(page.close)
+
+        def route(request):
+            path = request.request.url.removeprefix("http://mk8.test")
+            if path.startswith("/api/"):
+                request.fulfill(json={"ok": True, "data": {
+                    "version": "0.6.4", "app": r"C:\Apps\MK8-online", "data": r"D:\Games\MK8-online",
+                    "desktop": False, "update": False, "needed_gib": 30, "free_gib": 60,
+                }})
+                return
+            file = WEB / ("setup.html" if path == "/" else path[1:])
+            request.fulfill(path=file)
+
+        page.route("http://mk8.test/**", route)
+        page.goto("http://mk8.test/")
+        start = page.locator("#go-paths")
+        expect(start).not_to_be_in_viewport()
+        page.mouse.move(490, 300)
+        page.mouse.wheel(0, 900)
+        expect(start).to_be_in_viewport(timeout=2500)
+        start.click()
+        expect(page.locator("#paths h1")).to_be_in_viewport()
+        self.assertEqual(page.evaluate("window.scrollY"), 0)
+        page.mouse.wheel(0, 900)
+        expect(page.locator("#install")).to_be_in_viewport()
+
     def test_installer_refuses_data_folder_without_hard_links(self):
         page = self.browser.new_page(locale="en-US", viewport={"width": 880, "height": 620})
 

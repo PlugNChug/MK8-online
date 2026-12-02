@@ -21,6 +21,7 @@ function show(screen) {
     li.classList.toggle("active", at === now);
     li.classList.toggle("passed", at < now);
   });
+  window.scrollTo(0, 0);
 }
 document.querySelectorAll("[data-back]").forEach((b) => (b.onclick = () => show(b.dataset.back)));
 $("go-paths").onclick = () => show("paths");

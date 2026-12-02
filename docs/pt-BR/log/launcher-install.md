@@ -2,6 +2,10 @@
 
 [Índice](README.md) · [English](../../en/log/launcher-install.md)
 
+## Controles do instalador em janelas baixas
+
+O instalador permite rolar quando o conteúdo excede a altura disponível. A janela nativa pode ser redimensionada ou maximizada, e cada etapa abre no topo. Um teste no navegador a 640 × 440 verifica que a rolagem alcança os botões Começar e Instalar (#253).
+
 ## Links da comunidade na barra lateral
 
 Os ícones do GitHub e do Discord ficam no rodapé da navegação do launcher. Cada um abre o destino no navegador padrão. O link do GitHub leva ao projeto MK8-online e o Discord usa o convite da comunidade. Os dois têm foco por teclado e rótulos em português, inglês e espanhol.
