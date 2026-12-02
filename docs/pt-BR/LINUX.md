@@ -41,6 +41,8 @@ Para usar a fonte alternativa do sistema, instale a DejaVu Sans no ambiente em q
 
 ### Outras distribuições (Arch, CachyOS, Fedora)
 
+O AppImage e o arquivo tar usam a biblioteca WebKitGTK 4.1 do ambiente que executa o launcher. No Fedora, instale `webkit2gtk4.1` e `bsdtar` com `sudo dnf install webkit2gtk4.1 bsdtar`. No SteamOS, instale `libwebkit2gtk-4.1-0` e `libarchive-tools` com `sudo apt install libwebkit2gtk-4.1-0 libarchive-tools` dentro do Distrobox Ubuntu e abra o launcher no mesmo contêiner. Se o AppImage fechar imediatamente, execute-o no terminal para ver qual dependência falta e como instalá-la. [Pacote do Fedora](https://packages.fedoraproject.org/pkgs/webkitgtk/webkit2gtk4.1/)
+
 A etapa de ferramentas precisa de um **Python 3.12** de 64 bits. Distribuições com `python3` mais novo costumam não ter `python3.12`: instale pelo AUR (`python312`), com `pyenv install 3.12` ou com `uv python install 3.12`. O launcher procura `MK8_PYTHON312`, `python3.12`, um `python3` que seja 3.12 e as instalações do pyenv, uv e asdf; para indicar um específico, abra o launcher com `MK8_PYTHON312=/caminho/para/python3.12`.
 
 Mantenha essa instalação do Python disponível, pois o ambiente de ferramentas usa links simbólicos para ela. Se a instalação deixar um ambiente incompleto, execute **Ferramentas** novamente. A preparação preserva o ambiente antigo em `local/python-incomplete-*/`, no diretório da versão ativa, e cria um novo.
