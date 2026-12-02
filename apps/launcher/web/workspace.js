@@ -148,6 +148,7 @@
     reverb: 'Liga ou desliga a reverberação do áudio do jogo.',
     movie_audio: 'Controla o áudio das sequências em vídeo.',
     mute_in_background: 'Silencia o jogo enquanto outra janela estiver em foco.',
+    course_music: 'Desligada, a música das pistas fica em silêncio, também online. Efeitos, vozes e menus continuam. A mudança vale a partir do próximo trecho da música.',
     prompts: 'Escolhe os símbolos exibidos nos comandos. Isso não altera o mapeamento dos botões físicos.',
     stick_deadzone: 'Aumente a zona morta para ignorar movimentos perto do centro dos dois analógicos. O ajuste vale para todos os controles.',
     language: 'Escolhe o idioma dentro do jogo. O idioma do launcher é configurado separadamente no topo da janela.',
@@ -159,6 +160,7 @@
     resolution: 'Equilíbrio entre detalhe e custo de renderização.', upscaler: 'FSR 3, FSR 4 e DLSS são experimentais.', antialias: 'Tratamento das bordas dos objetos.',
     frame_gen: 'Quadros intermediários para a apresentação.', skip_intro: 'Vá mais rapidamente para o menu inicial.', ahead_fast: 'Priorize a preparação antecipada dos shaders.',
     reverb: 'Efeito de reverberação no áudio.', movie_audio: 'Som das sequências em vídeo.', mute_in_background: 'Silencie ao trocar de janela.',
+    course_music: 'Desligue para correr só com os efeitos.',
     rumble_intensity: '0% desliga a vibração. 100% é o padrão de cada controle.',
     language: 'Idioma do jogo, independente do launcher.', prompts: 'Símbolos Nintendo, Xbox ou PlayStation.',
   };

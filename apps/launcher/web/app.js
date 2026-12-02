@@ -247,6 +247,13 @@ async function loadGameSettings(force = false) {
         i18n.text(note, "Atualize o runtime do jogo para ajustar o bloom.");
         card.append(note);
       }
+      if (group.fields.some((field) => field.key === "course_music")) {
+        const note = document.createElement("p");
+        note.id = "music-runtime-upgrade";
+        note.className = "hint";
+        i18n.text(note, "Atualize a build do jogo para desligar a música das pistas.");
+        card.append(note);
+      }
       if (group.fields.some((field) => field.key === "rumble_intensity")) {
         const note = document.createElement("p");
         note.id = "vibration-runtime-upgrade";
@@ -403,10 +410,14 @@ async function loadGameSettings(force = false) {
   const vibrationUnsupported = data.rumble_intensity_supported === false;
   const vibrationUpgrade = $("vibration-runtime-upgrade");
   if (vibrationUpgrade) vibrationUpgrade.hidden = !vibrationUnsupported;
+  const musicUnsupported = data.course_music_supported === false;
+  const musicUpgrade = $("music-runtime-upgrade");
+  if (musicUpgrade) musicUpgrade.hidden = !musicUnsupported;
   for (const input of $("settings-groups").querySelectorAll("[data-key]")) {
     if (input.dataset.key === "split_screen_60fps") input.disabled = splitUnsupported;
     else if (input.dataset.key === "bloom") input.disabled = bloomUnsupported;
     else if (input.dataset.key === "rumble_intensity") input.disabled = vibrationUnsupported;
+    else if (input.dataset.key === "course_music") input.disabled = musicUnsupported;
     const value = data.values[input.dataset.key];
     if (input.type === "checkbox") input.checked = value !== "0";
     else {

@@ -145,7 +145,7 @@ pub fn read(local: &Path, _build: MenuBuild) -> Result<Value> {
             } else if let Some(slot) = values.get_mut(key) {
                 let value = if key == "split_screen_60fps" && value != "1" {
                     "0"
-                } else if key == "bloom" && value != "0" {
+                } else if (key == "bloom" || key == "course_music") && value != "0" {
                     "1"
                 } else {
                     value

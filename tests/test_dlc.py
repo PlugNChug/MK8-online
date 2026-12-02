@@ -242,6 +242,67 @@ class DlcImportTests(unittest.TestCase):
                     import_dlc.install(package_path, root / "fixture.keys", local)
                 self.assertFalse((root / "fora").exists())
 
+    def test_repacked_package_is_staged_by_size_and_checked_by_romfs(self):
+        # (#185 #225 #250 #251) Standard-crypto repacks rename the NCAs and drop the ticket.
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            local = root / "local"
+            data = local / "game-data/test"
+            data.mkdir(parents=True)
+            executable = local / "runtime.exe"
+            executable.write_bytes(b"executavel autoral")
+            records, inputs = {}, {}
+            for name in ("main", "sdk", "subsdk0", "main.npdm"):
+                path = local / name
+                path.write_bytes(name.encode())
+                records["npdm" if name == "main.npdm" else name] = import_dlc.file_record(path)
+                inputs[name] = records["npdm" if name == "main.npdm" else name]["sha256"]
+            candidate = {"schema": 2, "profile": "mk8d-smm2-experimental", "gameplay_verified": False,
+                         "files": records, "executable": import_dlc.file_record(executable), "data_root": str(data)}
+            (local / "candidate.json").write_text(json.dumps(candidate))
+            (local / "generation.json").write_text(json.dumps({"identity": "a" * 64}))
+            (root / "fixture.keys").write_bytes(b"authored keys fixture")
+            profile = root / "games/mk8d/profiles"
+            profile.mkdir(parents=True)
+            (profile / "4.0.1.json").write_text(json.dumps({"input_sha256": inputs}))
+            authored = root / "authored"
+            files = fixture_files(authored)
+            header = b"H" * 0x4000
+            body = b"R" * 0x2000
+            pinned = {"a" * 32 + ".nca": (len(header + body), "0" * 64), "b" * 32 + ".cnmt.nca": (3584, "0" * 64)}
+            section = struct.pack("<8sQQQQQ16s16s", b"NCZSECTN", 1, len(header), len(body), 1, 0, bytes(16), bytes(16))
+            archive = {("c" * 32 + ".ncz").encode(): header + section + ZstdCompressor().compress(body),
+                       ("d" * 32 + ".cnmt.nca").encode(): b"M" * 3584,
+                       ("e" * 32 + ".nca").encode(): b"jogo" * 100,
+                       b"../" + b"f" * 32 + b".nca": b"M" * 3584,
+                       b"0100152000022800000000000000000a.tik": b"ticket da atualizacao"}
+            package_path = root / "dlc.nsz"
+            staged = {}
+
+            def run(args, **kwargs):
+                if "--dlc" in args:
+                    stage = Path(args[-1]).parent
+                    staged.update({p.name: p.read_bytes() for p in stage.iterdir() if p.is_file()})
+                    shutil.copytree(authored, Path(args[-1]) / "romfs")
+                return subprocess.CompletedProcess(args, 0)
+
+            with patch.multiple(import_dlc, ROOT=root, FILES=files, CONTENTS=pinned), \
+                    patch.object(import_dlc, "require_space"), patch.object(import_dlc.subprocess, "run", side_effect=run):
+                only_update = {b"e" * 32 + b".nca": b"jogo" * 100,
+                               b"0100152000022800000000000000000a.tik": b"ticket da atualizacao"}
+                package_path.write_bytes(package(only_update))
+                with self.assertRaisesRegex(ValueError, r"0100152000022800 \(atualização\).*não o do jogo"):
+                    import_dlc.install(package_path, root / "fixture.keys", local)
+                self.assertEqual(staged, {})
+                package_path.write_bytes(package(archive))
+                import_dlc.install(package_path, root / "fixture.keys", local)
+                self.assertEqual(staged, {"c" * 32 + ".nca": header + body, "d" * 32 + ".cnmt.nca": b"M" * 3584})
+                installed = json.loads((local / "candidate.json").read_text())
+                self.assertIn("dlc-contents", installed["files"])
+                with patch.object(import_dlc.subprocess, "run", return_value=subprocess.CompletedProcess([], 22)):
+                    with self.assertRaisesRegex(ValueError, "v65536"):
+                        import_dlc.install(package_path, root / "fixture.keys", local, reinstall=True)
+
     def test_adaptation_rejects_upstream_drift(self):
         with tempfile.TemporaryDirectory() as temporary:
             runtime = Path(temporary)

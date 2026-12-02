@@ -158,6 +158,12 @@
           "label": "Silenciar em segundo plano",
           "default": "0",
           "kind": "bool"
+        },
+        {
+          "key": "course_music",
+          "label": "Música das pistas",
+          "default": "1",
+          "kind": "bool"
         }
       ]
     },
