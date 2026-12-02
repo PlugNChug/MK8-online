@@ -1426,5 +1426,7 @@
   "Música das pistas": "Course music",
   "Atualize a build do jogo para desligar a música das pistas.": "Update the game build to turn off course music.",
   "Desligada, a música das pistas fica em silêncio, também online. Efeitos, vozes e menus continuam. A mudança vale a partir do próximo trecho da música.": "When off, course music is silent, online too. Effects, voices and menus keep playing. The change applies from the next part of the music.",
-  "Desligue para correr só com os efeitos.": "Turn off to race with effects only."
+  "Desligue para correr só com os efeitos.": "Turn off to race with effects only.",
+  " O RecompLauncher gerencia esta instalação: atualize por ele.": " RecompLauncher manages this installation: update through it.",
+  "O RecompLauncher gerencia esta instalação: atualize por ele.": "RecompLauncher manages this installation: update through it."
 }

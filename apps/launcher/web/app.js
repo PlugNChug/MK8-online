@@ -1037,7 +1037,9 @@ function renderUpdate(result) {
   i18n.text($("update-state"), result.message);
   $("update-install").disabled = !(result.available && result.installable);
   $("update-chip").hidden = !result.available;
-  if (result.available && !result.installable)
+  if (result.available && result.managed)
+    i18n.append($("update-state"), " O RecompLauncher gerencia esta instalação: atualize por ele.");
+  else if (result.available && !result.installable)
     i18n.append($("update-state"), " Esta é uma edição de desenvolvimento: atualize pelo git.");
 }
 $("update-check").onclick = () =>
