@@ -674,7 +674,7 @@ function renderCtgp(status, busyNow, running) {
     : "Importe a pasta extraída do ZIP oficial do CTGP Deluxe.");
   const failed = status.ctgp_import?.state === "failed";
   i18n.text($("ctgp-detail"), failed ? status.ctgp_import.detail
-    : ctgp.installed && !ctgp.names_verified ? "Versão do CTGP diferente da 1.1.1: os nomes das pistas podem não corresponder." : "");
+    : ctgp.installed && !ctgp.names_verified ? "Versão do CTGP diferente da 1.1.1: os nomes das pistas podem não corresponder." : "", { translateFields: true });
   $("ctgp-detail").classList.toggle("error", failed || ctgp.state === "invalid");
 }
 
@@ -743,7 +743,7 @@ function renderInstall(status) {
     : dlc.state === "unsupported" ? "Atualize a build para usar DLC."
     : dlc.state === "unprepared" ? "Prepare o jogo antes de importar DLC."
     : "A preferência vale ao iniciar o jogo. Desativar mantém os arquivos e os saves.");
-  i18n.text($("dlc-detail"), status.dlc_import?.state === "failed" ? status.dlc_import.detail : dlc.detail || "");
+  i18n.text($("dlc-detail"), status.dlc_import?.state === "failed" ? status.dlc_import.detail : dlc.detail || "", { translateFields: true });
   $("dlc-detail").classList.toggle("error", status.dlc_import?.state === "failed" || dlc.state === "invalid");
   renderCtgp(status, busyNow, ctgpRunning);
   lastBuild = build;
@@ -781,7 +781,7 @@ function renderInstall(status) {
       : toolsState === "running"
         ? setup.steps.find((step) => step.state === "running")?.name || "Preparando…"
         : "Compilador e bibliotecas, baixados uma única vez.");
-  i18n.text($("setup-detail"), setup.state === "failed" ? setup.detail : "");
+  i18n.text($("setup-detail"), setup.state === "failed" ? setup.detail : "", { translateFields: true });
   $("setup-detail").classList.toggle("error", setup.state === "failed");
   $("setup-start").hidden = setupRunning || toolsState === "done";
   i18n.text($("setup-start"), setup.state === "failed" ? "Tentar de novo" : "Baixar ferramentas");
@@ -862,7 +862,7 @@ function renderInstall(status) {
   i18n.text($("build-took"), build.duration_s && build.state === "candidate"
     ? "Concluída em " + clock(build.duration_s) + ". Gameplay ainda experimental."
     : "Build experimental; gameplay ainda em validação.");
-  i18n.text($("build-detail"), dlcRunning ? status.dlc_import.detail : build.state === "failed" || build.state === "cancelled" ? build.detail : "");
+  i18n.text($("build-detail"), dlcRunning ? status.dlc_import.detail : build.state === "failed" || build.state === "cancelled" ? build.detail : "", { translateFields: true });
   $("build-detail").classList.toggle("error", build.state === "failed");
   let buildStep = "pending";
   if (dlcRunning) {

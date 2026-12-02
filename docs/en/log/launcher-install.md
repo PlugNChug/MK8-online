@@ -2,13 +2,13 @@
 
 [Index](README.md) · [Português](../../pt-BR/log/launcher-install.md)
 
-## Language of launcher log panels
-
-The build, tool setup, DLC and CTGP log panels use the selected launcher language for messages recognized by the translation catalog. Changing languages updates the open panels. Traceback paths, exit codes and raw output from tools stay available for diagnosis in the original log files.
-
 ## Community links in the sidebar
 
 The GitHub and Discord icons sit below the launcher navigation. Each opens in the default browser. GitHub leads to the MK8-online project and Discord opens the community invite. Both links support keyboard focus and have Portuguese, English and Spanish labels.
+
+## Language of launcher log panels and warnings
+
+The build, tool setup, DLC and CTGP log panels and warnings use the selected launcher language for messages recognized by the translation catalog. Warnings also translate the step name and known failure reason. Changing languages updates the open panels and warnings. Traceback paths, exit codes and raw output from tools stay available for diagnosis in the original log files.
 
 ## Native menu themes in the Windows 0.6.4 candidate
 

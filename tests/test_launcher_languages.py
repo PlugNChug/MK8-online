@@ -37,7 +37,7 @@ class LanguageTests(unittest.TestCase):
                 request.fulfill(content_type="text/html", body=(
                     '<meta name="mk8-language" content="en"><meta name="mk8-token" content="test">'
                     '<select id="language"><option>en</option><option>es</option><option>pt-BR</option></select>'
-                    '<pre id="log"></pre><script src="/i18n.js"></script>'
+                    '<p id="warning"></p><pre id="log"></pre><script src="/i18n.js"></script>'
                 ))
             else:
                 request.fulfill(path=WEB / path)
@@ -51,18 +51,36 @@ class LanguageTests(unittest.TestCase):
             "Etapa 1/1 (Importação do Booster Course Pass) falhou (exit code: 1). "
             "DLC: dados do jogo fora da pasta selecionada. Consulte o log, corrija e tente de novo.\n"
         )
-        page.evaluate("async (raw) => { await i18n.ready; i18n.log(document.getElementById('log'), raw); }", raw)
+        member = "a3e030a30e112d39de059a24f7c80b63.nca"
+        warning = (
+            "Etapa 1/1 (Importação do Booster Course Pass) falhou (exit code: 1). "
+            f"DLC: falta o arquivo {member} (ou a variante .ncz) no NSP/NSZ do Booster Course Pass "
+            "0100152000023001 v65536. Consulte o log, corrija e tente de novo."
+        )
+        page.evaluate("""async ([raw, warning]) => {
+            await i18n.ready;
+            i18n.log(document.getElementById('log'), raw);
+            i18n.text(document.getElementById('warning'), warning, { translateFields: true });
+        }""", [raw, warning])
         log = page.locator("#log")
+        notice = page.locator("#warning")
         expect(log).to_contain_text("Step 1/1: Booster Course Pass import")
         expect(log).to_contain_text("ValueError: DLC: game data is outside the selected folder.")
         expect(log).to_contain_text("Step 1/1 (Booster Course Pass import) failed (exit code: 1). DLC: game data is outside")
         self.assertIn('  File "C:\\Example\\import_dlc.py", line 119\n', log.text_content())
+        expect(notice).to_have_text(
+            "Step 1/1 (Booster Course Pass import) failed (exit code: 1). "
+            f"DLC: the Booster Course Pass 0100152000023001 v65536 NSP/NSZ is missing {member} "
+            "or its .ncz variant. Check the log, fix the error, and try again."
+        )
         page.select_option("#language", "es")
         expect(log).to_contain_text("Paso 1/1:")
         expect(log).to_contain_text("ValueError: DLC: los datos del juego están fuera de la carpeta seleccionada.")
+        expect(notice).to_contain_text(f"en el NSP/NSZ del Booster Course Pass 0100152000023001 v65536 falta {member}")
         page.select_option("#language", "pt-BR")
         expect(page.locator("html")).to_have_attribute("lang", "pt-BR")
         self.assertEqual(raw, log.text_content())
+        self.assertEqual(warning, notice.text_content())
 
     def start_launcher(self, folder):
         state_file = folder / "launcher.json"
