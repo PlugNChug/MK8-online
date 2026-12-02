@@ -117,7 +117,21 @@ pub fn probe(local: &Path) -> Capabilities {
     let amd = dir.join(AMD.name);
     caps.amd = AMD.valid(&amd) && AMD_LICENSE.valid(&dir.join(AMD_LICENSE.name));
     if caps.amd {
-        caps.versions = provider_versions_for(&amd, 0x0001_0000).unwrap_or_default();
+        // (#248) Without a device the AMD DLL hides 4.1.2 even on RDNA 4. Query with the
+        // physical device; fall back to the device-less query when Vulkan is unavailable.
+        caps.versions = crate::vulkan::with_best_device(|_, physical, device_proc| {
+            provider_versions_for(&amd, 0x0001_0000, physical, device_proc)
+        })
+        .and_then(|versions| versions)
+        .or_else(|_| {
+            provider_versions_for(
+                &amd,
+                0x0001_0000,
+                std::ptr::null_mut(),
+                std::ptr::null_mut(),
+            )
+        })
+        .unwrap_or_default();
     }
     caps.nvidia = NVIDIA.valid(&dir.join(NVIDIA.name))
         && NVIDIA_LICENSE.valid(&dir.join(NVIDIA_LICENSE.name));
@@ -317,7 +331,32 @@ mod ffx {
 
     type FfxQuery = unsafe extern "C" fn(*mut *mut c_void, *mut FfxHeader) -> u32;
 
-    pub(super) fn provider_versions_for(path: &Path, create_desc_type: u64) -> Result<Vec<String>> {
+    /// FidelityFX `VkDeviceContext`: device, physical device, `vkGetDeviceProcAddr`.
+    #[repr(C)]
+    struct VkDeviceContext {
+        device: *mut c_void,
+        physical: *mut c_void,
+        device_proc: *mut c_void,
+    }
+
+    /// `physical` and `device_proc` may be null; the DLL then answers without
+    /// hardware, which hides FSR 4.1.2 (#248).
+    pub(super) fn provider_versions_for(
+        path: &Path,
+        create_desc_type: u64,
+        physical: *mut c_void,
+        device_proc: *mut c_void,
+    ) -> Result<Vec<String>> {
+        let mut context = VkDeviceContext {
+            device: std::ptr::null_mut(),
+            physical,
+            device_proc,
+        };
+        let device: *mut c_void = if physical.is_null() || device_proc.is_null() {
+            std::ptr::null_mut()
+        } else {
+            (&mut context as *mut VkDeviceContext).cast()
+        };
         unsafe {
             let library = libloading::os::windows::Library::load_with_flags(
                 path,
@@ -341,7 +380,7 @@ mod ffx {
                     next: std::ptr::null_mut(),
                 },
                 create_desc_type,
-                device: std::ptr::null_mut(),
+                device,
                 output_count: &mut count,
                 version_ids: std::ptr::null_mut(),
                 version_names: std::ptr::null_mut(),
@@ -389,7 +428,12 @@ mod ffx {
 #[cfg(windows)]
 use ffx::provider_versions_for;
 #[cfg(not(windows))]
-fn provider_versions_for(_path: &Path, _create_desc_type: u64) -> Result<Vec<String>> {
+fn provider_versions_for(
+    _path: &Path,
+    _create_desc_type: u64,
+    _physical: *mut std::ffi::c_void,
+    _device_proc: *mut std::ffi::c_void,
+) -> Result<Vec<String>> {
     Ok(Vec::new())
 }
 

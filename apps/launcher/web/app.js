@@ -247,6 +247,13 @@ async function loadGameSettings(force = false) {
         i18n.text(note, "Atualize o runtime do jogo para ajustar o bloom.");
         card.append(note);
       }
+      if (group.fields.some((field) => field.key === "course_music")) {
+        const note = document.createElement("p");
+        note.id = "music-runtime-upgrade";
+        note.className = "hint";
+        i18n.text(note, "Atualize a build do jogo para desligar a música das pistas.");
+        card.append(note);
+      }
       if (group.fields.some((field) => field.key === "rumble_intensity")) {
         const note = document.createElement("p");
         note.id = "vibration-runtime-upgrade";
@@ -403,10 +410,14 @@ async function loadGameSettings(force = false) {
   const vibrationUnsupported = data.rumble_intensity_supported === false;
   const vibrationUpgrade = $("vibration-runtime-upgrade");
   if (vibrationUpgrade) vibrationUpgrade.hidden = !vibrationUnsupported;
+  const musicUnsupported = data.course_music_supported === false;
+  const musicUpgrade = $("music-runtime-upgrade");
+  if (musicUpgrade) musicUpgrade.hidden = !musicUnsupported;
   for (const input of $("settings-groups").querySelectorAll("[data-key]")) {
     if (input.dataset.key === "split_screen_60fps") input.disabled = splitUnsupported;
     else if (input.dataset.key === "bloom") input.disabled = bloomUnsupported;
     else if (input.dataset.key === "rumble_intensity") input.disabled = vibrationUnsupported;
+    else if (input.dataset.key === "course_music") input.disabled = musicUnsupported;
     const value = data.values[input.dataset.key];
     if (input.type === "checkbox") input.checked = value !== "0";
     else {
@@ -674,7 +685,7 @@ function renderCtgp(status, busyNow, running) {
     : "Importe a pasta extraída do ZIP oficial do CTGP Deluxe.");
   const failed = status.ctgp_import?.state === "failed";
   i18n.text($("ctgp-detail"), failed ? status.ctgp_import.detail
-    : ctgp.installed && !ctgp.names_verified ? "Versão do CTGP diferente da 1.1.1: os nomes das pistas podem não corresponder." : "");
+    : ctgp.installed && !ctgp.names_verified ? "Versão do CTGP diferente da 1.1.1: os nomes das pistas podem não corresponder." : "", { translateFields: true });
   $("ctgp-detail").classList.toggle("error", failed || ctgp.state === "invalid");
 }
 
@@ -743,7 +754,7 @@ function renderInstall(status) {
     : dlc.state === "unsupported" ? "Atualize a build para usar DLC."
     : dlc.state === "unprepared" ? "Prepare o jogo antes de importar DLC."
     : "A preferência vale ao iniciar o jogo. Desativar mantém os arquivos e os saves.");
-  i18n.text($("dlc-detail"), status.dlc_import?.state === "failed" ? status.dlc_import.detail : dlc.detail || "");
+  i18n.text($("dlc-detail"), status.dlc_import?.state === "failed" ? status.dlc_import.detail : dlc.detail || "", { translateFields: true });
   $("dlc-detail").classList.toggle("error", status.dlc_import?.state === "failed" || dlc.state === "invalid");
   renderCtgp(status, busyNow, ctgpRunning);
   lastBuild = build;
@@ -781,7 +792,7 @@ function renderInstall(status) {
       : toolsState === "running"
         ? setup.steps.find((step) => step.state === "running")?.name || "Preparando…"
         : "Compilador e bibliotecas, baixados uma única vez.");
-  i18n.text($("setup-detail"), setup.state === "failed" ? setup.detail : "");
+  i18n.text($("setup-detail"), setup.state === "failed" ? setup.detail : "", { translateFields: true });
   $("setup-detail").classList.toggle("error", setup.state === "failed");
   $("setup-start").hidden = setupRunning || toolsState === "done";
   i18n.text($("setup-start"), setup.state === "failed" ? "Tentar de novo" : "Baixar ferramentas");
@@ -862,7 +873,7 @@ function renderInstall(status) {
   i18n.text($("build-took"), build.duration_s && build.state === "candidate"
     ? "Concluída em " + clock(build.duration_s) + ". Gameplay ainda experimental."
     : "Build experimental; gameplay ainda em validação.");
-  i18n.text($("build-detail"), dlcRunning ? status.dlc_import.detail : build.state === "failed" || build.state === "cancelled" ? build.detail : "");
+  i18n.text($("build-detail"), dlcRunning ? status.dlc_import.detail : build.state === "failed" || build.state === "cancelled" ? build.detail : "", { translateFields: true });
   $("build-detail").classList.toggle("error", build.state === "failed");
   let buildStep = "pending";
   if (dlcRunning) {
@@ -1001,6 +1012,12 @@ $("play-nextendo").onclick = () => action(() => withPilot("play", () => {
   return viewOnly;
 }));
 $("nextendo-cancel").onclick = () => $("nextendo-consent").close();
+$("community-links").onclick = event => {
+  const link = event.target.closest("a");
+  if (!link || (!window.__TAURI_INTERNALS__ && $("community-links").dataset.native !== "true")) return;
+  event.preventDefault();
+  api("community/link", { url: link.href }).catch(error => notice(error.message, true));
+};
 $("nextendo-account-links").onclick = event => {
   const link = event.target.closest("a");
   if (!link || $("nextendo-account-links").dataset.native !== "true") return;
@@ -1020,7 +1037,9 @@ function renderUpdate(result) {
   i18n.text($("update-state"), result.message);
   $("update-install").disabled = !(result.available && result.installable);
   $("update-chip").hidden = !result.available;
-  if (result.available && !result.installable)
+  if (result.available && result.managed)
+    i18n.append($("update-state"), " O RecompLauncher gerencia esta instalação: atualize por ele.");
+  else if (result.available && !result.installable)
     i18n.append($("update-state"), " Esta é uma edição de desenvolvimento: atualize pelo git.");
 }
 $("update-check").onclick = () =>
@@ -1110,6 +1129,7 @@ async function refresh() {
     !(status.installed || status.candidate) || !!status.game_pid || running || status.setup.state === "running" || miiBusy || status.dlc_import?.state === "running";
   $("play-online").disabled = $("play-solo").disabled || !status.session.connected;
   $("play-nextendo").dataset.trusted = String(status.nextendo_trusted);
+  $("community-links").dataset.native = String(status.windowed);
   $("nextendo-account-links").dataset.native = String(status.windowed);
   $("nextendo-key").textContent = status.nextendo_game_key;
   $("nextendo-rebuild").hidden = !(status.candidate || status.installed) || status.nextendo_supported;
@@ -1159,7 +1179,7 @@ async function refresh() {
   const log = await api("log");
   const buildLog = $("build-log");
   const atEnd = buildLog.scrollTop + buildLog.clientHeight >= buildLog.scrollHeight - 30;
-  buildLog.textContent = log.text || status.build.detail;
+  i18n.log(buildLog, log.text || status.build.detail);
   if (atEnd) buildLog.scrollTop = buildLog.scrollHeight;
   if (status.build.state === "failed" && buildLog.hidden) {
     buildLog.hidden = false;
@@ -1167,15 +1187,15 @@ async function refresh() {
   }
   if (status.setup.state !== "idle") {
     const setupLog = await api("setup/log");
-    $("setup-log").textContent = setupLog.text || status.setup.detail;
+    i18n.log($("setup-log"), setupLog.text || status.setup.detail);
   }
   if (status.dlc_import && status.dlc_import.state !== "idle") {
     const log = await api("dlc/log");
-    $("dlc-log").textContent = log.text || status.dlc_import.detail;
+    i18n.log($("dlc-log"), log.text || status.dlc_import.detail);
   }
   if (status.ctgp_import && status.ctgp_import.state !== "idle") {
     const log = await api("ctgp/log");
-    $("ctgp-log").textContent = log.text || status.ctgp_import.detail;
+    i18n.log($("ctgp-log"), log.text || status.ctgp_import.detail);
   }
   return status;
 }

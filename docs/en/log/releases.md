@@ -2,6 +2,12 @@
 
 [Index](README.md) · [Português](../../pt-BR/log/releases.md)
 
+## Windows 0.6.4 installer for testing (2026-12-01)
+
+The merge of remote revision 4ae0e63 and the two local fix-chore commits produced a Windows x64 installer for manual testing. Packaging rebuilt all 236 runtime units. The portable launcher served its home page and verified the extracted prebuilt runtime key. The executable is 62,989,312 bytes. Browser tests used temporary data. Race and multiplayer qualification remain pending for this build. [Manual test notes](../../releases/0.6.4.md)
+
+SHA-256 `17d0eb69876122c01dd348779302060629805a86267dbf08892e03ae8304842e`.
+
 ## 0.5.0 distribution
 
 The Windows installer and the portable ZIP are the packages of the revision validated by the maintainer. The ZIP opened from a temporary folder, answered through the local interface and reused the precompiled runtime after the key and hashes were verified. The tests of tracks, Miis, audio, controls and graphics below describe Windows.

@@ -105,6 +105,18 @@ def prepare_host_sources(source, output):
     execute.write_text(text, encoding='utf-8')
     audio = runtime/'services/audio.c'
     text = audio.read_text(encoding='utf-8')
+    boundary = 'static void update_voice(Renderer *r, Voice *v, const uint8_t *p, uint8_t *out) {'
+    gain = '    memcpy(&v->ds_addr, p + 72, 8);'
+    if text.count(boundary) != 1 or text.count(gain) != 1:
+        raise ValueError('Audio voice update changed upstream')
+    star_music = (ROOT/'runtime/mk8/services/music_voice.inc').read_text(encoding='utf-8')
+    text = text.replace(boundary, star_music+'\n'+boundary)
+    text = text.replace(gain, gain+'''
+    if (v->fmt == 6 && v->volume != 0.f && !mk8_course_music_enabled()) {
+        uint64_t coefficient_bytes;
+        memcpy(&coefficient_bytes, p + 80, sizeof coefficient_bytes);
+        if (coefficient_bytes >= 32 && mk8_star_music_voice(v->ds_addr)) v->volume = 0.f;
+    }''')
     old = 'case 1: OUT(uint64_t, 0) = 0x1000000; resp_size(resp, 8); break;  // GetWorkBufferSize: 16 MB'
     if text.count(old) != 1:
         raise ValueError('Audio work buffer implementation changed upstream')
@@ -157,6 +169,10 @@ def prepare_host_sources(source, output):
     if text.count(old) != 1 or len(dejavu_paths) != 3:
         raise ValueError('Linux font fallback changed upstream')
     text = text.replace(old, r'''#ifdef __linux__
+    if (!fonts[0].addr) {
+        static char found[1024];
+        if (mk8_fontconfig_truetype(found, sizeof found)) load_one(found, &fonts[0]);
+    }
     if (!fonts[0].addr) FATAL(
         "no usable system font substitute. Install DejaVu Sans in the environment that runs the game "
         "(fonts-dejavu-core on Ubuntu/Debian, ttf-dejavu on Arch, dejavu-sans-fonts on Fedora). "
@@ -166,6 +182,12 @@ def prepare_host_sources(source, output):
     if text.count(boundary) != 1:
         raise ValueError('Shared font file boundary changed upstream')
     text = text.replace(boundary, (ROOT/'runtime/mk8/services/font_path.inc').read_text(encoding='utf-8')+'\n'+boundary)
+    # Issue #155: without DejaVu Sans at the fixed paths, Linux asks fontconfig for a TrueType font; the fatal
+    # message then says what to install instead of only that nothing was found.
+    loader = 'static void load_fonts(void) {'
+    if text.count(loader) != 1:
+        raise ValueError('System font fallback changed upstream')
+    text = text.replace(loader, (ROOT/'runtime/mk8/services/font_fallback.inc').read_text(encoding='utf-8')+'\n'+loader)
     fonts.write_text(text+'\n'+(ROOT/'runtime/mk8/services/shared_font.inc').read_text(encoding='utf-8'), encoding='utf-8')
     touch = runtime/'hle/touch.c'
     text = touch.read_text(encoding='utf-8')
@@ -568,8 +590,12 @@ def prepare_host_sources(source, output):
     prepare_mixed_gamepads(runtime)
     from romfs_paths import prepare as prepare_romfs_paths
     prepare_romfs_paths(runtime)
+    from course_music import prepare as prepare_course_music
+    prepare_course_music(runtime)
     from castle_blur import prepare as prepare_castle_blur
     prepare_castle_blur(runtime)
+    from diagnostic_capture import prepare as prepare_diagnostic_capture
+    prepare_diagnostic_capture(runtime)
     return runtime
 
 

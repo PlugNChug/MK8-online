@@ -15,9 +15,9 @@
 ![Plataformas](https://img.shields.io/badge/Windows_x64-Linux_amd64_%28experimental%29-0078D6)
 ![Gráficos](https://img.shields.io/badge/Gr%C3%A1ficos-Vulkan-AC162C)
 [![Licença](https://img.shields.io/badge/Licen%C3%A7a-GPL--3.0--or--later-blue)](LICENSE)
-[![Discord](https://img.shields.io/badge/Discord-Entrar-5865F2?logo=discord&logoColor=white)](https://discord.gg/4Yg4Axpkb6)
+[![Discord](https://img.shields.io/badge/Discord-Entrar-5865F2?logo=discord&logoColor=white)](https://discord.gg/Ge6uuhhd7s)
 
-[Download](https://github.com/Vnnc1/MK8-online/releases) · [Guia do usuário](docs/pt-BR/GUIDE.md) · [Estado](docs/pt-BR/STATUS.md) · [Roteiro](docs/pt-BR/ROADMAP.md) · [Relatar um problema](https://github.com/Vnnc1/MK8-online/issues) · [Discord](https://discord.gg/4Yg4Axpkb6)
+[Download](https://github.com/Vnnc1/MK8-online/releases) · [Guia do usuário](docs/pt-BR/GUIDE.md) · [Estado](docs/pt-BR/STATUS.md) · [Roteiro](docs/pt-BR/ROADMAP.md) · [Relatar um problema](https://github.com/Vnnc1/MK8-online/issues) · [Discord](https://discord.gg/Ge6uuhhd7s)
 
 </div>
 
@@ -33,9 +33,10 @@ O MK8-online é uma recompilação estática experimental do **Mario Kart 8 Delu
 - **Criador de Mii:** seu Mii aparece nos retratos, nas roupas, no piloto e no minimapa do jogo.
 - **Jogo online:** no matchmaking nativo pelo [Nextendo](https://nextendo.network/), a lista de pilotos mostra a bandeira do país da sua conta. As salas Steam permitem convidar amigos.
 - **Gráficos:** escala da resolução interna com FSR 1/3/4 e DLSS, além de ultrawide e geração de quadros experimentais. A distância da câmera e o enquadramento ultrawide também funcionam no VS local em equipes, nos cinco modos de batalha local e no VS mundial do Nextendo com um jogador local. A correção de bloom em resoluções ampliadas também cobre as luzes das árvores em Vancouver Velocity. O cinema do MKTV também mantém a iluminação ao voltar de corridas VS.
-- **Controles:** controles SDL, teclado, Pro Controller e Joy-Con do Switch, com vibração HD, direção por movimento e tela dividida local. Veja o [guia de controles](docs/pt-BR/GUIDE.md#controles) para usar a direção por movimento com a Entrada Steam no Windows.
+- **Controles:** controles SDL, teclado, Pro Controller e Joy-Con do Switch, com vibração HD, direção por movimento e tela dividida local. Veja o [guia de controles](docs/pt-BR/GUIDE.md#controles) para usar a direção por movimento com a Entrada Steam no Windows. O menu da build de teste 0.6.4 oferece quatro temas nativos e troca de seção por L/R.
 - **Tela cheia:** o ponteiro do mouse é ocultado por padrão quando fica parado. A opção fica nos ajustes de vídeo.
-- **Conteúdo extra:** DLC Booster Course Pass opcional e pacote de pistas CTGP Deluxe experimental, ambos a partir dos seus arquivos, além de mods de RomFS que você mesmo instala (texturas, modelos, músicas).
+- **Música das pistas:** desligue a opção nos ajustes de áudio para silenciar as faixas e a música da Superestrela, mantendo os efeitos sonoros.
+- **Conteúdo extra:** DLC Booster Course Pass opcional e pacote de pistas CTGP Deluxe experimental, ambos a partir dos seus arquivos, além de mods de RomFS que você mesmo instala (texturas, modelos, músicas). Por padrão, o launcher adiciona 16 copas do CTGP.
 
 ## Download
 
@@ -44,7 +45,9 @@ O MK8-online é uma recompilação estática experimental do **Mario Kart 8 Delu
 | Windows x64 | [Instalador](https://github.com/Vnnc1/MK8-online/releases/download/v0.6.3/MK8-online-0.6.3-setup.exe) · [ZIP portátil](https://github.com/Vnnc1/MK8-online/releases/download/v0.6.3/MK8-online-0.6.3-portable.zip) |
 | Linux amd64 (experimental) | [AppImage](https://github.com/Vnnc1/MK8-online/releases/download/v0.6.3/MK8-online-0.6.3-linux-x86_64.AppImage) · [tar.gz](https://github.com/Vnnc1/MK8-online/releases/download/v0.6.3/MK8-online-0.6.3-linux-x86_64.tar.gz) · [Guia Linux](docs/pt-BR/LINUX.md) |
 
-[Notas da versão 0.6.3](docs/releases/0.6.3.md) · [Todas as versões](https://github.com/Vnnc1/MK8-online/releases)
+[Notas da versão 0.6.3](docs/releases/0.6.3.md) · [Todas as versões](https://github.com/Vnnc1/MK8-online/releases) · [Roteiro de teste do Windows 0.6.4](docs/releases/0.6.4.md) · [Auditoria das issues da 0.6.4](docs/pt-BR/log/integration.md#issues-do-github-na-build-windows-064)
+
+Para iniciar o modo Solo por um atalho no Steam Deck, consulte o [comando para Distrobox](docs/pt-BR/LINUX.md#steam-deck-ubuntu-via-distrobox).
 
 ## Requisitos
 
@@ -58,11 +61,13 @@ O MK8-online é uma recompilação estática experimental do **Mario Kart 8 Delu
 1. Execute o instalador e escolha as pastas do aplicativo e dos dados. Não é preciso ser administrador.
 2. Em **Instalar**, conclua **Ferramentas** e selecione o jogo base e a atualização em **Arquivos do jogo**. No Windows, a etapa tenta outra fonte se o download da versão fixada do Zig falhar.
 3. Rode **Build do jogo**. A primeira build leva cerca de 30 minutos. Na `fix-chore`, o jogo lê os recursos diretamente da pasta de uma nova importação de pacotes.
-4. Crie um Mii ou importe um arquivo `.charinfo` em **Perfil Mii** e escolha **Jogar solo**, **Jogar no Nextendo** ou **Multijogador**. Se a prévia 3D estiver indisponível, você ainda pode editar e salvar usando as opções numeradas.
+4. Crie um Mii ou importe um arquivo `.charinfo` em **Perfil Mii** e escolha **Jogar solo**, **Jogar no Nextendo** ou **Multijogador**. Ao abrir um perfil salvo com a biblioteca de peças instalada, o launcher prepara os modelos que faltam para o jogo. Se a prévia 3D estiver indisponível, você ainda pode editar e salvar usando as opções numeradas.
 
 Ajuste a zona morta dos analógicos em **Configurações → Controles**.
 
-**Atualizando?** Use **Suporte → Atualizar agora**, mantenha a pasta de dados e rode **Atualizar a build** se o launcher pedir. O [guia do usuário](docs/pt-BR/GUIDE.md) cobre gráficos, controles, jogo online, DLC, CTGP, modo portátil e solução de problemas.
+Na `fix-chore`, **Configurações → Áudio → Áudio dos vídeos** habilita a trilha sonora embutida nos créditos do jogo base.
+
+**Atualizando?** Use **Suporte → Atualizar agora**, mantenha a pasta de dados e rode **Atualizar a build** se o launcher pedir. Se faltar a chave inglesa com um menu personalizado do CTGP, execute **Instalar → Ferramentas**. O [guia do usuário](docs/pt-BR/GUIDE.md) cobre gráficos, controles, jogo online, DLC, CTGP, modo portátil e solução de problemas.
 
 ## Estado do projeto
 
@@ -72,7 +77,7 @@ O MK8-online está em **teste público**. Ele chega ao menu e completa copas int
 
 ## Contribuir
 
-A ajuda mais útil são relatos de bugs com o ZIP de diagnóstico de **Suporte → Gerar relatório** ([como relatar](docs/pt-BR/GUIDE.md#relatar-um-problema)). Para compilar a partir do código-fonte ou enviar mudanças, leia o [CONTRIBUTING](docs/pt-BR/CONTRIBUTING.md). Agentes de IA também devem seguir o [AGENTS](AGENTS.md).
+Ao relatar um bug, anexe o ZIP de diagnóstico de **Suporte → Gerar relatório**. Se o jogo travar, deixe-o aberto enquanto gera o ZIP para que o launcher possa solicitar uma captura das threads ([como relatar](docs/pt-BR/GUIDE.md#relatar-um-problema)). Para compilar a partir do código-fonte ou enviar mudanças, leia o [CONTRIBUTING](docs/pt-BR/CONTRIBUTING.md). Agentes de IA também devem seguir o [AGENTS](AGENTS.md).
 
 ## Créditos e licença
 

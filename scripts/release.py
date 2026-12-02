@@ -76,7 +76,8 @@ def build(args):
     # (the name is what makes the launcher open as the installer)
     setup = DIST / f"MK8-online-{version}-setup.exe"
     shutil.copyfile(launcher, setup)
-    portable = DIST / f"MK8-online-{version}-portable.zip"
+    # (#207) "windows-x64" in the name: RecompLauncher picks each system's download by its file name.
+    portable = DIST / f"MK8-online-{version}-windows-x64-portable.zip"
     shutil.copyfile(launcher.parent / "MK8-online-portable.zip", portable)
     digest = sha256(setup)
     portable_digest = sha256(portable)

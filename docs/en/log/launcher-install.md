@@ -2,6 +2,34 @@
 
 [Index](README.md) · [Português](../../pt-BR/log/launcher-install.md)
 
+## Installer controls in short windows
+
+Setup scrolls when its contents exceed the available height. The native window can be resized or maximized, and each wizard step opens at the top. A browser regression at 640 × 440 verifies that scrolling reaches both Get Started and Install (#253).
+
+## Community links in the sidebar
+
+The GitHub and Discord icons sit below the launcher navigation. Each opens in the default browser. GitHub leads to the MK8-online project and Discord opens the community invite. Both links support keyboard focus and have Portuguese, English and Spanish labels.
+
+## Language of launcher log panels and warnings
+
+The build, tool setup, DLC and CTGP log panels and warnings use the selected launcher language for messages recognized by the translation catalog. Warnings also translate the step name and known failure reason. Changing languages updates the open panels and warnings. Traceback paths, exit codes and raw output from tools stay available for diagnosis in the original log files.
+
+## Native menu themes in the Windows 0.6.4 candidate
+
+Native is the default in-game menu theme. Neon pairs violet with teal, Glacier uses ice blue, and Ember pairs copper with burgundy. All three use the game’s panels and cursors. In-game notices follow the selected colors.
+
+The runtime mounts the color panels in the private 4.0.1 menu layout. Navigation, animations and focus indicators use the original selector. Saved Simple and NES themes migrate to Native. Older manifests require a build update to use the new colors.
+
+On Windows, an isolated 4.0.1 build rendered the four launcher previews. SDL controller input opened the menu, switched sections with R and changed the theme. The game saved Ember and displayed it again after a full restart. The notice drawing test checks the colors for all four themes. A physical controller was not tested.
+
+## Report diagnostics for launch failures, Vulkan device loss and hangs
+
+The launcher records its latest unsuccessful game launch in `launch.log`, including the failing stage and the executable and working directory for process errors. The existing ZIP exporter includes the log and applies profile path and account redaction. This keeps the CTGP menu helper's startup error distinguishable from an error starting the game (#232).
+
+On Vulkan device loss, the runtime adds the most recent 64 submission attempts to `game.log`, with draw and dispatch counts and the first and last game fragment shader hashes available for each submission. The optional detailed trace is still available. For hangs, **Support → Create report** sends a request to a host worker while the game is running. The worker copies the guest scheduler metadata under a nonblocking lock, releases it before logging, and records the last known guest SVC location without reading guest memory. The launcher waits up to 900 ms and records the snapshot result in the ZIP summary. These diagnostics support the investigations in #244 and #246.
+
+The Windows runtime was rebuilt with the existing guest library. An automated Mario Kart Stadium Time Trial reached frame 4200 and captured six guest threads from the running process. The launcher exported a live snapshot in one Support ZIP and the stage and redacted path for a missing executable in another. A native test verified the bounds, ordering and single dump of the submission history with synthetic records. Vulkan device loss on the reporter's GPU and the glider selection freeze still need retesting. Gameplay qualification remains pending.
+
 ## One playable RomFS for new package imports (#209)
 
 Preparation validates the base game and 4.0.1 update in a staging folder, then publishes the import with the `extracted/exefs` and `extracted/romfs` layout the runtime opens. The installation manifest points to this import. Older imports and manually selected folders retain their existing preparation paths.

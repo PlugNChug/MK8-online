@@ -1,6 +1,7 @@
 #include "imgui.h"
 #include "imgui_internal.h"
 #include "settings_catalog.h"
+#include "ui/menu_language.h"
 #include "mk8_upscaler_choices.h"
 #include <SDL3/SDL.h>
 #include <atomic>

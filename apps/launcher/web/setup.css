@@ -1,5 +1,5 @@
 /* The setup window (880 x 620): a side rail with the steps, one screen at a time. */
-body.setup { flex-direction: row; min-height: 100vh; overflow: hidden; }
+body.setup { flex-direction: row; min-height: 100vh; }
 .side { width: 230px; flex: none; display: flex; flex-direction: column; gap: 2rem; padding: 1.6rem 1.3rem; border-right: 1px solid var(--line);
   background: radial-gradient(140% 70% at 0% 0%, color-mix(in srgb, var(--accent) 16%, var(--surface)) 0%, var(--surface) 60%); }
 .side .chip { margin-top: auto; align-self: flex-start; }

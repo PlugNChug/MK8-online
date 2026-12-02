@@ -118,6 +118,7 @@ bool mk8_mii_menu_available(void) { return mii_available; }
 bool mk8_room_menu_available(void) { return rooms_available; }
 void mk8_open_mii_menu(void) { assert(mii_available); ++mii_requests; }
 void mk8_open_room_menu(void) { assert(rooms_available); ++rooms_requests; }
+int mk8_settings_variant(void) { return 0; }
 bool mk8_settings_style_active(void) { return native_style; }
 static bool missing_layout,loading_layout;
 bool mk8_settings_input_native(void) { return native_style; }
@@ -1210,6 +1211,8 @@ int main(void) {
     press(1); apply_number("117"); assert(!editing && camera->current==117);
     press(1); press(1ull<<14); press(2); assert(!editing && camera->current==117);
     press(1); for(int i=0;i<5;i++) press(1ull<<12); press(1); assert(camera->current==75);
+    focus=1; press(1ull<<7); assert(category==1 && focus==0);
+    press(1ull<<6); assert(category==0);
     focus=0; press(1ull<<14); assert(category==1);
     press(1ull<<15); press(1); assert(editing);
     assert(!strcmp(last_hint,"Type a value or use the arrow keys."));

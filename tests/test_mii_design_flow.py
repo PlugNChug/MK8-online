@@ -191,6 +191,25 @@ class MiiDesignFlowTests(unittest.TestCase):
         self.assertTrue(page.evaluate('document.documentElement.scrollWidth <= innerWidth'))
         self.shot('05-mobile-name')
 
+    @unittest.skipUnless(os.environ.get('MK8_TEST_AFL'), 'Requires the verified local Mii parts library')
+    def test_open_saved_profile_prepares_missing_models_with_a_working_preview(self):
+        page = self.page
+        page.locator('#mii-name').fill('Piloto')
+        page.locator('#mii-continue').click()
+        expect(page.locator('#mii-workshop')).to_be_visible()
+        page.evaluate("path => api('mii/composer/resource', {path})", os.environ['MK8_TEST_AFL'])
+        generated = []
+        def generate(route):
+            generated.append(route.request.method)
+            route.fulfill(json={'ok':True, 'data':{'state':'running'}})
+        page.route('**/api/mii/resources/generate', generate)
+        page.route('**/api/mii/resources/job', lambda route: route.fulfill(json={
+            'ok':True, 'data':{'state':'done'}}))
+        with page.expect_request('**/api/mii/resources/job'):
+            page.reload()
+        expect(page.locator('#mii-stage')).to_have_attribute('data-head', 'true')
+        self.assertEqual(generated, ['POST'])
+
     def test_failed_creation_stays_on_name_and_can_retry(self):
         page = self.page
         page.route('**/api/mii/create', lambda route: route.fulfill(json={'ok':False,'error':'Falha de teste ao criar.'}))
@@ -204,6 +223,30 @@ class MiiDesignFlowTests(unittest.TestCase):
         page.unroute('**/api/mii/create')
         page.locator('#mii-continue').click()
         expect(page.locator('#mii-workshop-title')).to_have_text('Personalize Teste')
+
+    def test_creation_works_without_webgl(self):
+        # Issue #149: with no WebGL (GPU blocked / acceleration off in WebView2) the 3D stage threw before the profiles
+        # loaded, so "Criar e personalizar" stayed disabled with a valid name.
+        page = self.browser.new_page(locale='pt-BR', viewport={'width':1440,'height':1000})
+        page.on('pageerror', lambda error: self.errors.append(str(error)))
+        page.add_init_script('''(() => {
+            const original = HTMLCanvasElement.prototype.getContext;
+            HTMLCanvasElement.prototype.getContext = function(kind, ...rest) {
+                return /webgl/i.test(kind) ? null : original.call(this, kind, ...rest);
+            };
+        })();''')
+        page.route('**/api/mii/composer/download', lambda route: route.fulfill(json={
+            'ok':True, 'data':{'state':'failed','detail':'Biblioteca indisponível neste teste offline.'}}))
+        page.goto(self.url+'/#miis')
+        expect(page.locator('#mii-status')).to_contain_text('WebGL', timeout=30000)
+        page.locator('#mii-name').fill('SemGL')
+        expect(page.locator('#mii-continue')).to_be_enabled()
+        page.locator('#mii-continue').click()
+        expect(page.locator('#mii-workshop')).to_be_visible()
+        expect(page.locator('#mii-step-customize')).to_be_enabled()
+        self.assertEqual(json.loads((self.local/'mii-profile.json').read_text(encoding='utf-8'))['appearance']['name'],
+                         'SemGL')
+        page.close()
 
     def test_first_mii_can_be_created_and_saved_without_webgl(self):
         page = self.page

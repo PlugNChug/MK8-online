@@ -103,35 +103,12 @@ static void mk8_hub_draw(float scale) {
     ImGuiIO &io = ImGui::GetIO();
     ImGuiStyle saved = ImGui::GetStyle();
     ImGuiStyle &style = ImGui::GetStyle();
-    const bool light = mk8_menu_light();
-    const ImVec4 online = light ? ImVec4(.08f,.36f,.21f,1) : ImVec4(.48f,.82f,.65f,1);
-    const ImVec4 accent = (light || nes_theme()) ? theme_palette().accent : ImVec4(1, .47f, .29f, 1);
-    const ImVec4 muted = (light || nes_theme()) ? theme_palette().muted : ImVec4(.65f, .66f, .69f, 1);
+    const ImVec4 online(.48f,.82f,.65f,1);
+    const ImVec4 accent = theme_palette().accent;
+    const ImVec4 muted = theme_palette().muted;
     style.WindowPadding = ImVec2(32 * scale, 26 * scale);
     style.FramePadding = ImVec2(18 * scale, 12 * scale);
     style.ItemSpacing = ImVec2(14 * scale, 14 * scale);
-    if (!nes_theme() && !light) {
-        style.WindowRounding = 20 * scale;
-        style.FrameRounding = 8 * scale;
-        style.ChildRounding = 12 * scale;
-        style.WindowBorderSize = 1;
-        style.Colors[ImGuiCol_WindowBg] = ImVec4(.043f,.055f,.063f,.98f);
-        style.Colors[ImGuiCol_ChildBg] = ImVec4(0,0,0,0);
-        style.Colors[ImGuiCol_Text] = ImVec4(.96f,.96f,.97f,1);
-        style.Colors[ImGuiCol_TextDisabled] = muted;
-        style.Colors[ImGuiCol_Border] = ImVec4(.21f,.21f,.22f,1);
-        style.Colors[ImGuiCol_Separator] = ImVec4(.17f,.20f,.22f,1);
-        style.Colors[ImGuiCol_TableHeaderBg] = ImVec4(.10f,.12f,.14f,1);
-        style.Colors[ImGuiCol_Button] = ImVec4(.15f,.15f,.16f,1);
-        style.Colors[ImGuiCol_ButtonHovered] = ImVec4(.36f,.22f,.18f,1);
-        style.Colors[ImGuiCol_ButtonActive] = ImVec4(.48f,.26f,.19f,1);
-        style.Colors[ImGuiCol_FrameBg] = ImVec4(.15f,.15f,.16f,1);
-        style.Colors[ImGuiCol_Header] = ImVec4(.26f,.17f,.14f,1);
-        style.Colors[ImGuiCol_HeaderHovered] = ImVec4(.34f,.21f,.16f,1);
-        style.Colors[ImGuiCol_CheckMark] = accent;
-        style.Colors[ImGuiCol_SliderGrab] = accent;
-        style.Colors[ImGuiCol_NavCursor] = accent;
-    }
     ImGui::GetBackgroundDrawList()->AddRectFilled(ImVec2(0,0), io.DisplaySize, IM_COL32(0,0,0,125));
     const float w = fminf(io.DisplaySize.x * .92f, 1560 * scale);
     const float h = fminf(io.DisplaySize.y * .88f, 900 * scale);
@@ -148,7 +125,7 @@ static void mk8_hub_draw(float scale) {
     auto play_text = [&](Mk8PlayField field) { return mk8_menu_play_text(language,&session,field); };
     ImVec2 brand = ImGui::GetCursorScreenPos();
     const ImVec2 digit = ImGui::CalcTextSize("8");
-    ImGui::GetWindowDrawList()->AddCircleFilled(ImVec2(brand.x+21*scale,brand.y+22*scale),21*scale,IM_COL32(255,119,74,255));
+    ImGui::GetWindowDrawList()->AddCircleFilled(ImVec2(brand.x+21*scale,brand.y+22*scale),21*scale,ImGui::GetColorU32(accent));
     ImGui::GetWindowDrawList()->AddText(ImVec2(brand.x+21*scale-digit.x*.5f,brand.y+22*scale-digit.y*.5f),IM_COL32(18,21,24,255),"8");
     ImGui::Dummy(ImVec2(48*scale,44*scale)); ImGui::SameLine();
     ImGui::TextUnformatted("MK8 online");
@@ -175,7 +152,7 @@ static void mk8_hub_draw(float scale) {
         if (ImGui::Button("##section", ImVec2(ImGui::GetContentRegionAvail().x,66 * scale))) open_home_page(i);
         const ImVec2 pos = ImGui::GetItemRectMin();
         ImDrawList *d = ImGui::GetWindowDrawList();
-        const ImVec4 active_ink = nes_theme() && !light ? theme_palette().child : accent;
+        const ImVec4 active_ink = accent;
         ImU32 ink = ImGui::GetColorU32(current ? active_ink : muted);
         mk8_hub_icon(d,ImVec2(pos.x+32*scale,pos.y+33*scale),scale,i,ink);
         d->AddText(ImVec2(pos.x+62*scale,pos.y+(66*scale-ImGui::GetFontSize())*.5f),ink,mk8_menu_label(language,mk8_menu_pages[i]));
@@ -212,10 +189,9 @@ static void mk8_hub_draw(float scale) {
     if (page == MENU_PLAY) {
         ImGui::TextWrapped("%s",play_text(PLAY_INSTRUCTION));
         ImGui::Spacing();
-        ImGui::PushStyleColor(ImGuiCol_Button, light ? style.Colors[ImGuiCol_Header] : accent);
-        ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(.08f,.08f,.08f,1));
+        ImGui::PushStyleColor(ImGuiCol_Button, style.Colors[ImGuiCol_Header]);
         if (ImGui::Button(mk8_menu_label(language,mk8_play_back), ImVec2(300*scale,64*scale))) set_open(false);
-        ImGui::PopStyleColor(2);
+        ImGui::PopStyleColor();
         if (ImGui::GetContentRegionAvail().x > 630*scale) ImGui::SameLine();
         if(focus_play) { ImGui::SetKeyboardFocusHere(); focus_play=false; }
         if (ImGui::Button(mk8_menu_label(language,mk8_play_open_nextendo), ImVec2(300*scale,64*scale))) {
@@ -332,7 +308,7 @@ static void mk8_hub_draw(float scale) {
                 ImGui::GetWindowPos().x + ImGui::GetWindowContentRegionMax().x) ImGui::SameLine();
             ImGui::PushID(i);
             ImGui::PushStyleColor(ImGuiCol_Button,style.Colors[settings_page==i ? ImGuiCol_Header : ImGuiCol_Button]);
-            const ImVec4 active_ink = nes_theme() && !light ? theme_palette().child : accent;
+            const ImVec4 active_ink = accent;
             ImGui::PushStyleColor(ImGuiCol_Text,settings_page==i ? active_ink : muted);
             if (ImGui::Button(name)) { settings_page=i; if(i!=MENU_ACCOUNT) account_return=-1; }
             ImGui::PopStyleColor(2);

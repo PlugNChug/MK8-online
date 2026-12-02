@@ -366,6 +366,7 @@ def guest_has_direct_lan(files):
 def finish(config, local, executable=None):
     # A candidate enables only the explicit diagnostic launch, never normal/online play.
     from host import GAME_NAME, build_host, link_game
+    from music_voices import prepare as prepare_star_music
     from native import TARGET, WINDOWS, compiler_path
     generated = json.loads((local/'generation.json').read_text(encoding='utf-8'))
     native = json.loads((local/'native.json').read_text(encoding='utf-8'))
@@ -421,6 +422,7 @@ def finish(config, local, executable=None):
     files['settings-layout'] = file_record(settings_layout)
     files['settings-common-layout'] = file_record(settings_layout.with_name('common.sarc'))
     files['controller-layout'] = file_record(output/CONTROLLER_RELATIVE)
+    files['star-music-voices'] = file_record(prepare_star_music(romfs, output))
     for name in ('main', 'sdk', 'subsdk0', 'main.npdm'):
         record = file_record(exefs/name)
         if record['sha256'] != generated['inputs'][name]:
@@ -435,8 +437,8 @@ def finish(config, local, executable=None):
                  'nextendo_supported': True, 'cups_supported': True, 'temporal_upscaling_supported': True,
                  'romfs_long_paths_supported': True, 'nextendo_session_supported': True, 'live_settings_supported': True,
                  'direct_lan_guest_supported': guest_has_direct_lan(files), 'bloom_supported': True,
-                 'controller_vibration_supported': True, 'rumble_intensity_supported': True,
-                 'menu_themes_supported': True, 'menu_light_themes_supported': True}
+                 'controller_vibration_supported': True, 'rumble_intensity_supported': True, 'course_music_supported': True,
+                 'menu_themes_supported': True, 'menu_light_themes_supported': False, 'native_menu_palettes': True}
     from import_dlc import attach
     attach(candidate, local)
     candidate['identity'] = hashlib.sha256(json.dumps({'generation': generated['identity'], 'files': files, 'exe': executable}, sort_keys=True).encode()).hexdigest()
@@ -447,6 +449,7 @@ def finish(config, local, executable=None):
 def refresh_runtime(local):
     """Relink only host-side fixes; the generated code and ABI must remain unchanged."""
     from host import GAME_NAME, build_host
+    from music_voices import prepare as prepare_star_music
     from native import WINDOWS, compiler_path
     generated = json.loads((local/'generation.json').read_text(encoding='utf-8'))
     candidate = json.loads((local/'candidate.json').read_text(encoding='utf-8'))
@@ -462,10 +465,12 @@ def refresh_runtime(local):
     candidate['files'].pop('settings-layout', None)
     candidate['files'].pop('settings-common-layout', None)
     candidate['files'].pop('controller-layout', None)
+    candidate['files'].pop('star-music-voices', None)
     for file in candidate['files'].values():
         if sha(file['path']) != file['sha256']:
             raise ValueError('Biblioteca/dado alterado; use --finish: '+file['path'])
-    settings_layout = prepare_settings_layout(Path(candidate['data_root'])/'extracted/romfs', output)
+    romfs = Path(candidate['data_root'])/'extracted/romfs'
+    settings_layout = prepare_settings_layout(romfs, output)
     exe = build_host(source, output, game_library=None if WINDOWS else candidate["files"]["gamelib"]["path"])
     if WINDOWS:
         subprocess.run([python_tool(), ROOT/'scripts/runtime-dlls.py', output], check=True)
@@ -478,6 +483,7 @@ def refresh_runtime(local):
     candidate['files']['settings-layout'] = file_record(settings_layout)
     candidate['files']['settings-common-layout'] = file_record(settings_layout.with_name('common.sarc'))
     candidate['files']['controller-layout'] = file_record(output/CONTROLLER_RELATIVE)
+    candidate['files']['star-music-voices'] = file_record(prepare_star_music(romfs, output))
     from import_dlc import attach
     attach(candidate, local)
     candidate['identity'] = hashlib.sha256(json.dumps({'generation': generated['identity'], 'files': candidate['files'], 'exe': candidate['executable']}, sort_keys=True).encode()).hexdigest()
@@ -489,11 +495,13 @@ def refresh_runtime(local):
     candidate['nextendo_session_supported'] = True
     candidate['live_settings_supported'] = True
     candidate['menu_themes_supported'] = True
-    candidate['menu_light_themes_supported'] = True
+    candidate['menu_light_themes_supported'] = False
+    candidate['native_menu_palettes'] = True
     candidate['split_screen_60fps_supported'] = guest_has_split_screen_hook(candidate['files'])
     candidate['bloom_supported'] = True
     candidate['controller_vibration_supported'] = True
     candidate['rumble_intensity_supported'] = True
+    candidate['course_music_supported'] = True  # runtime/mk8/support/course_music.c (#236)
     candidate['direct_lan_guest_supported'] = guest_has_direct_lan(candidate['files'])
     candidate['cups_supported'] = candidate.get('cups_supported', False)  # (the game library's, kept as it was)
     atomic_json(local/'candidate.json', candidate)

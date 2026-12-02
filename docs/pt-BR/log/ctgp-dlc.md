@@ -2,6 +2,18 @@
 
 [Índice](README.md) · [English](../../en/log/ctgp-dlc.md)
 
+## Inicialização com menu personalizado do CTGP antes de instalar as ferramentas (#259)
+
+Uma atualização do launcher pode selecionar uma nova pasta de ferramentas enquanto a build e o pacote CTGP instalado continuam válidos. Se faltar o executável Python que combina os layouts, o jogo solo e as salas Steam abrem com o próprio menu do CTGP. Use F1 para acessar as configurações. Execute **Instalar → Ferramentas** no novo launcher para restaurar o menu da chave inglesa. Uma falha do script depois de iniciar ainda impede a abertura do jogo.
+
+## Entrada ausente do Booster Course Pass
+
+Se o importador não encontrar o conteúdo obrigatório do Booster Course Pass, inclusive após buscar entradas equivalentes em pacotes reempacotados, o log da importação e o ZIP de suporte incluem a contagem de nomes NCA/NCZ padrão no pacote e listam até 32 deles. A lista exclui tickets, chaves e o conteúdo dos arquivos. Isso ajuda a investigar a entrada ausente em #225, #250, #251 e #257.
+
+## Disposição padrão das copas no launcher Windows 0.6.4
+
+Na primeira importação, o launcher seleciona 16 copas adicionais para as 64 pistas do CTGP. A prévia mostra 12 copas do jogo base, 12 da DLC opcional e 16 do CTGP. As outras disposições ficam disponíveis antes de importar. Ao reabrir um pacote instalado, o launcher lê a disposição do manifesto, inclusive a disposição do jogo base nos manifestos antigos.
+
 ## Crash ao abrir o menu principal com CTGP e configurações nativas na 0.4.0
 
 O relatório de 19/11 registra uma build concluída em 65,1 s e o pré-teste Vulkan concluído. Com CTGP Deluxe, Booster Course Pass, recursos Mii e menu nativo ativos, a criação do menu principal terminou em acesso nulo na função guest `f_7000732a30` (exceção `0xc0000005`, saída do processo `0xc0000409`). O runtime publicado reproduziu a mesma falha no mesmo ponto com uma cópia dos saves. Nos controles, tanto CTGP com o menu nativo desligado quanto o menu nativo sem CTGP passaram pela abertura.

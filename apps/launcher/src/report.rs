@@ -7,16 +7,104 @@ use mk8_manifest::Result;
 use serde_json::{json, Value};
 use std::{
     fs,
-    io::{Read, Seek, SeekFrom},
+    io::{Read, Seek, SeekFrom, Write},
     path::{Path, PathBuf},
     process::Command,
-    time::{SystemTime, UNIX_EPOCH},
+    thread,
+    time::{Duration, Instant, SystemTime, UNIX_EPOCH},
 };
 
 /// Largest tail of a single file copied into a report.
 const TAIL: u64 = 4 << 20;
 /// Reports kept in `reports/`; older ones are removed when a new one is written.
 const KEEP: usize = 20;
+
+pub fn record_launch_failure(local: &Path, executable: &Path, error: &str) {
+    let path = local.join("launch.log");
+    if crate::debug_options::plain(&path).is_ok() {
+        let error: String = error.chars().take(4096).collect();
+        let _ = fs::write(
+            path,
+            redact(&format!(
+                "[launch] latest failed attempt (unix time {})\n[launch] requested runtime={executable:?}\n[launch] {error}\n",
+                stamp()
+            )),
+        );
+    }
+}
+
+/// Ask the live runtime for a bounded scheduler snapshot before archiving game.log.
+pub fn capture_hang(local: &Path) -> &'static str {
+    let signal = local.join("hang-request");
+    let log = local.join("game.log");
+    if crate::debug_options::plain(&signal).is_err() || crate::debug_options::plain(&log).is_err() {
+        return "unavailable";
+    }
+    let Ok(mut log) = fs::File::open(log) else {
+        return "unavailable";
+    };
+    let Ok(start) = log.seek(SeekFrom::End(0)) else {
+        return "unavailable";
+    };
+    let nonce = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .unwrap_or_default()
+        .as_nanos();
+    let nonce = format!("{nonce:032x}");
+    let Ok(mut request) = fs::OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .open(&signal)
+    else {
+        return "unavailable";
+    };
+    let sent = request.write_all(nonce.as_bytes()).is_ok();
+    drop(request);
+    let result = if sent {
+        wait_for_hang_snapshot(&mut log, start, &nonce, Duration::from_millis(900))
+    } else {
+        "unavailable"
+    };
+    let _ = fs::remove_file(signal);
+    result
+}
+
+fn wait_for_hang_snapshot(
+    log: &mut fs::File,
+    start: u64,
+    nonce: &str,
+    timeout: Duration,
+) -> &'static str {
+    let deadline = Instant::now() + timeout;
+    let complete = format!("[hang] {nonce} complete");
+    let busy = format!("[hang] {nonce} scheduler busy");
+    loop {
+        let Ok(end) = log.seek(SeekFrom::End(0)) else {
+            return "unavailable";
+        };
+        // Only inspect new output and cap each read, including when the game is very chatty.
+        let from = start.max(end.saturating_sub(32 << 10));
+        let mut bytes = Vec::new();
+        if log.seek(SeekFrom::Start(from)).is_err()
+            || log.take(32 << 10).read_to_end(&mut bytes).is_err()
+        {
+            return "unavailable";
+        }
+        for line in String::from_utf8_lossy(&bytes).lines() {
+            if line.ends_with(&complete) {
+                return "captured";
+            }
+            if line.ends_with(&busy) {
+                return "scheduler_busy";
+            }
+        }
+        let remaining = deadline.saturating_duration_since(Instant::now());
+        if remaining.is_zero() {
+            return "timed_out";
+        }
+        thread::sleep(remaining.min(Duration::from_millis(30)));
+    }
+}
 
 pub fn folder(local: &Path) -> PathBuf {
     local.join("reports")
@@ -199,6 +287,7 @@ fn fill(
     let mut files = Vec::new();
     let mut sources: Vec<(String, PathBuf)> = vec![
         ("game.log".into(), local.join("game.log")),
+        ("launch.log".into(), local.join("launch.log")),
         ("build.log".into(), local.join("build.log")),
         ("setup.log".into(), local.join("setup.log")),
         ("dlc.log".into(), local.join("dlc.log")),
@@ -306,6 +395,39 @@ mod tests {
     }
 
     #[test]
+    fn live_report_waits_for_the_matching_snapshot_and_removes_its_request() {
+        let local = std::env::temp_dir().join(format!("mk8-hang-report-{}", std::process::id()));
+        fs::create_dir_all(&local).unwrap();
+        let log = local.join("game.log");
+        let signal = local.join("hang-request");
+        fs::write(&log, "[hang] unrelated complete\n").unwrap();
+        let worker = thread::spawn(move || {
+            let deadline = Instant::now() + Duration::from_secs(2);
+            let token = loop {
+                if let Ok(text) = fs::read_to_string(&signal) {
+                    if text.len() == 32 {
+                        break text;
+                    }
+                }
+                assert!(Instant::now() < deadline, "missing snapshot request");
+                thread::sleep(Duration::from_millis(5));
+            };
+            let mut out = fs::OpenOptions::new().append(true).open(log).unwrap();
+            writeln!(out, "   1.250 [hang] {token} complete").unwrap();
+        });
+        assert_eq!(capture_hang(&local), "captured");
+        worker.join().unwrap();
+        assert!(!local.join("hang-request").exists());
+        let mut log = fs::File::open(local.join("game.log")).unwrap();
+        let end = log.metadata().unwrap().len();
+        assert_eq!(
+            wait_for_hang_snapshot(&mut log, end, "unrelated", Duration::ZERO),
+            "timed_out"
+        );
+        fs::remove_dir_all(local).unwrap();
+    }
+
+    #[test]
     fn report_contains_logs_and_summary_but_no_saves() {
         let local = std::env::temp_dir().join(format!("mk8-report-{}", std::process::id()));
         fs::create_dir_all(local.join("user-no-mii/save")).unwrap();
@@ -318,6 +440,11 @@ mod tests {
         .unwrap();
         fs::write(local.join("prod.keys"), "private key fixture").unwrap();
         fs::write(local.join("vulkan-check.log"), "DLL dependency failed\n").unwrap();
+        record_launch_failure(
+            &local,
+            &Path::new(&profile).join("test/mk8drecomp"),
+            "prepare CTGP settings menu: run layout helper (executable=python, cwd=Launcher): error 2",
+        );
         fs::write(local.join("user-no-mii/save/save_0"), "private save").unwrap();
         let runtime = local.join("builds/test/host-optimized");
         fs::create_dir_all(&runtime).unwrap();
@@ -347,6 +474,10 @@ mod tests {
         let names = String::from_utf8_lossy(&listing.stdout);
         assert!(names.contains("report.json") && names.contains("game.log"));
         assert!(names.contains("vulkan-check.log"));
+        assert!(names.contains("launch.log"));
+        let launch = fs::read_to_string(local.join("launch.log")).unwrap();
+        assert!(launch.contains("mk8drecomp") && launch.contains("layout helper"));
+        assert!(!launch.to_lowercase().contains(&profile.to_lowercase()));
         assert!(names.contains("mk8drecomp.log"));
         assert!(names.contains("mk8drecomp.previous.log"));
         assert!(!names.contains("private-save.bin"));

@@ -235,9 +235,17 @@ fn signed_dll_versions(upscaler: &Path, framegeneration: &Path) -> (Vec<String>,
     if !upscaler.is_file() && !framegeneration.is_file() {
         return (Vec::new(), Vec::new());
     }
-    let versions = install::provider_versions_for(upscaler, 0x0001_0000).unwrap_or_default();
-    let framegeneration_versions =
-        install::provider_versions_for(framegeneration, 0x0004_0001).unwrap_or_default();
+    // (#248) Name the GPU in the query; a device-less query hides 4.1.2 on RDNA 4.
+    let query = |path: &Path, desc: u64| {
+        crate::vulkan::with_best_device(|_, physical, device_proc| {
+            install::provider_versions_on_device(path, desc, physical, device_proc)
+        })
+        .and_then(|versions| versions)
+        .or_else(|_| install::provider_versions_for(path, desc))
+        .unwrap_or_default()
+    };
+    let versions = query(upscaler, 0x0001_0000);
+    let framegeneration_versions = query(framegeneration, 0x0004_0001);
     let value = (versions, framegeneration_versions);
     let _ = VERSIONS.set(value.clone());
     value

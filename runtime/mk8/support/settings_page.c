@@ -23,7 +23,8 @@ typedef struct {
     uint64_t join_buttons[4], join_plus[2], symbol_help, symbol_dialog, symbol_parts[5][SYMBOL_COUNT], shown_symbols[5];
     uint64_t title_label, scrollbar, dialog, dialog_buttons[2], dialog_animations[2], dialog_labels[3];
     uint64_t dialog_cursor, cursor_animation, back_animation, back_icon;
-    uint64_t held_pulse;
+    uint64_t held_pulse, theme_panels[3];
+    int shown_theme;
     bool menu_cursor_active, play_layout, nextendo_layout, visible, reset_motion;
 } MenuPanes;
 // Only guest presentation objects are per page. Input, current section, edits and pending saves stay in one session.
@@ -587,7 +588,12 @@ static void settings_tips(Cpu *c) {
         action_tips(c,help,save,2,""); return;
     }
     if(reset_confirm) { action_tips(c,"Reset these bindings?",reset,2,""); return; }
-    if(!focus) { action_tips(c,NULL,category_tips,3,"Select a category or setting."); return; }
+    if(!focus) {
+        const char *help=NULL;
+        if(!settings_from_service && tips.source>=MK8_TIP_NINTENDO && tips.source<=MK8_TIP_GENERIC)
+            help=mk8_menu_text(mk8_menu_language(),"Bumpers switch sections.","Use os ombros para mudar de seção.","Los botones superiores cambian de sección.");
+        action_tips(c,help,category_tips,3,"Select a category or setting."); return;
+    }
     if(rich_category()) {
         Mk8NativeRow row={0};
         mk8_native_rows_get(focus-1,rich_revision,&row);
@@ -689,7 +695,17 @@ static unsigned menu_action_count(void) {
     if(nextendo_page()) return menu_level==MENU_ROOM_DETAILS ? room_detail_row_count() : service_count;
     return menu_level==MENU_HOME ? HOME_COUNT : play_count;
 }
+static void paint_theme(Cpu *c) {
+    int selected = mk8_settings_variant();
+    if (panes->shown_theme == selected) return;
+    for (unsigned i=0; i<3; ++i)
+        if (panes->theme_panels[i])
+            call(c,0x70008ade74ull,panes->theme_panels[i],selected==(int)i+1,0,0,0);
+    panes->shown_theme=selected;
+}
+
 static void paint(Cpu *c) {
+    paint_theme(c);
     bool options=menu_level==MENU_OPTIONS,play=menu_level==MENU_PLAY_ACTIONS;
     bool rooms=nextendo_page();
     if(panes->play_layout!=play || panes->nextendo_layout!=rooms) {
@@ -1407,6 +1423,10 @@ static void build_widgets(Cpu *c,uint64_t page) {
     Cpu saved=*c; c->sp-=512;
     panes->page=page;
     panes->root=attach(c,page,0,"L_SettingsRoot"); heap(panes->root,0x88);
+    static const char *const panel_names[]={"P_Neon","P_Glacier","P_Ember"};
+    for (unsigned i=0; i<3; ++i)
+        panes->theme_panels[i]=call(c,0x70008ad8e8ull,panes->root,string(c,panel_names[i]),0,0,0);
+    panes->shown_theme=-1;
     uint64_t title=attach(c,page,panes->root,"L_SettingsTitle");
     panes->title_label=find(c,title,"T_Title_00"); text(c,panes->title_label,"Settings");
     uint64_t help=attach(c,page,panes->root,"L_SettingsHint");
@@ -1839,10 +1859,18 @@ void mk8_settings_page_tick(uint64_t page, bool open) {
             else if(confirm) { Mk8Setting row=selected(); change=post(SETTINGS_ACTIVATE,row.id,0); reset_confirm=false; }
         }
         else {
-            if (edge&((1ull<<13)|(1ull<<17))) { focus=focus ? focus-1 : count; change=true; }
-            if (edge&((1ull<<15)|(1ull<<19))) { focus=focus<count ? focus+1 : 0; change=true; }
-            if (edge&((1ull<<12)|(1ull<<16))) direction=-1;
-            if (edge&((1ull<<14)|(1ull<<18))) direction=1;
+            // Bumpers change section from any normal options row. A modal consumes its own input.
+            uint64_t bumpers=b&(3ull<<6);
+            if (!close && (edge&bumpers) && bumpers!=(3ull<<6) && !settings_from_service && !(rich_category() && rich_depth)) {
+                focus=0;
+                direction=bumpers==(1ull<<6) ? -1 : 1;
+                confirm=false;
+            } else {
+                if (edge&((1ull<<13)|(1ull<<17))) { focus=focus ? focus-1 : count; change=true; }
+                if (edge&((1ull<<15)|(1ull<<19))) { focus=focus<count ? focus+1 : 0; change=true; }
+                if (edge&((1ull<<12)|(1ull<<16))) direction=-1;
+                if (edge&((1ull<<14)|(1ull<<18))) direction=1;
+            }
             if(focus && rich_category()) {
                 if((confirm || direction) && mk8_native_rows_activate(focus-1,rich_revision,direction)) {
                     if(confirm) pulse_slot(c,focus-offset);

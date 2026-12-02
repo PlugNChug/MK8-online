@@ -55,7 +55,7 @@ The **Tools** step prepares private Python directly, without PowerShell or .NET 
 
 **Direct play:** `Launcher.exe --play` starts an already prepared solo game without the launcher window. Add `--data-dir "D:\MK8\data"` to select existing data. It still validates files, Vulkan and resource locks, but does not install tools or build the game. Errors return a nonzero exit code. Steam rooms still need the launcher.
 
-**Portable package:** extract `MK8-online-<version>-portable.zip` to a writable folder and keep `portable.txt` next to `Launcher.exe`. Sources, tools and data are stored in the adjacent `portable` folder. `--data-dir` overrides only the game-data location. Existing installed data is not moved automatically. To update, replace the executable and keep `portable/`; the setup-based updater is disabled in this mode.
+**Portable package:** extract `MK8-online-<version>-windows-x64-portable.zip` (`MK8-online-<version>-portable.zip` up to 0.6.4) to a writable folder and keep `portable.txt` next to `Launcher.exe`. Sources, tools and data are stored in the adjacent `portable` folder. `--data-dir` overrides only the game-data location. Existing installed data is not moved automatically. To update, replace the executable and keep `portable/`; the setup-based updater is disabled in this mode.
 
 **Moving a portable copy:** open the new version once, close the game and launcher, then copy or move the **whole folder**, including `portable/`. On the next start, internal paths and the Python environment are rebased automatically; the original metadata is kept in `portable/.relocation-backups/`. Saves and binary game assets are not rewritten. Files selected outside the portable folder stay external dependencies.
 
@@ -138,7 +138,9 @@ On Windows, the game can read motion from one Bluetooth Switch Pro Controller wh
 
 ## In-game menu and settings
 
-The Menu uses the theme chosen in the launcher (**Video → Menu theme**): Native, Simple Dark, Simple Light, NES Dark or NES Light. **F1**, **Home/Guide**, **Back + Start** and the main-menu wrench open it; **Shift+F1** opens the plain overlay. It follows the launcher's language.
+Native is the default in-game menu theme. Neon pairs violet with teal, Glacier uses ice blue, and Ember pairs copper with burgundy. All three use the game’s panels and cursors. In-game notices follow the selected colors.
+
+Open the menu with **Home/Guide**, **Back + Start**, **F1** or the wrench. In **Settings → Video → Menu theme**, use left and right to try the colors. The shoulder buttons (L/R or LB/RB) switch sections. B goes back one level. You can also choose a theme under **Settings → Video** in the launcher.
 
 Press **F1** or **Back + Start** to open the in-game menu. **Play** resumes or opens your Mii profile; **Settings** has video, audio, controls and mods. After signing in to Nextendo, it also lists live MK8 rooms and friends. The optional **native settings menu** adds a wrench entry to the game's main menu.
 
@@ -184,9 +186,9 @@ CTGP Deluxe 1.1.1 targets MK8 3.0.3. MK8-online adapts its course resources to 4
 
 1. Download CTGP Deluxe from [ctgpdx.com](https://www.ctgpdx.com/download) (personal use) and extract it.
 2. **Install → Additional content → CTGP Deluxe**: choose the extracted folder (the one with `atmosphere/`) and click **Import CTGP…**. On the same disk as the data folder it takes seconds and no extra space (hard links). Choose where the courses go:
+   - **16 new cups (default)** — all 64 courses on two more cup pages (L/R), with their own names, images, music and icons.
    - **Replace the base game's cups** — 48 courses, +16 with the DLC.
    - **Replace the DLC's cups** — 48 courses next to the 48 originals; needs the Booster Course Pass.
-   - **16 new cups** — all 64 courses on two more cup pages (L/R), with their own names, images, music and icons.
 3. **Enable CTGP Deluxe** to switch it on; turn it off to play the original game. With CTGP on, the game uses its own saves, created once as a copy of yours.
 
 In Steam rooms everyone needs the same CTGP state. CTGP's own menus and random button are unavailable; Time Trial staff ghosts are the original course's; online sessions use the game's cups. MK8-online does not distribute CTGP.
@@ -212,6 +214,8 @@ By default, dialogs use substitute fonts (Segoe UI before Arial on Windows). To 
 In **Support → Create report**, create a diagnostic ZIP and attach it to an [issue](https://github.com/Vnnc1/MK8-online/issues) with your CPU/GPU, launcher version, what you did and what happened. For multiplayer, attach reports from **both** PCs. Reports include game, build, tool and DLC logs; personal paths and account names are redacted, and saves and keys are excluded. Review attachments before sharing. Never post ROMs, console keys or private files.
 
 The **Support** tab can also prepare a GitHub issue draft for you to review and publish yourself; nothing is uploaded automatically.
+
+If the game freezes, leave its window open and switch back to the launcher with **Alt+Tab**. Select **Support → Create report** before closing the game. The launcher requests a snapshot of the running game's guest threads and creates the ZIP even if the snapshot times out. Startup errors can include the failed stage and the executable and working directory involved. On Vulkan device loss, `game.log` includes a summary of up to 64 recent submission attempts.
 
 ## Troubleshooting
 

@@ -129,7 +129,7 @@
 
   let module = 'video', sub = 'image', content = 'dlc', focusKey = 'theme', exploredLayout = null;
   const explanations = {
-    theme: 'A captura mostra os ajustes rápidos no jogo. Salve as configurações para usar o tema no próximo início.',
+    theme: 'Use Home ou Voltar + Iniciar no controle para abrir o menu. Troque o tema em Ajustes → Vídeo.',
     aspect: 'Esticar deforma a imagem; Original 16:9 mantém barras. Ultrawide experimental mostra mais cenário sem deformar. Esta prévia usa uma tela 21:9.',
     camera_distance: 'Em corridas compatíveis com um jogador local, incluindo VS mundial do Nextendo, aumente o valor para afastar a câmera atrás do piloto. 100% mantém a distância original. Se o jogo já estava compilado, faça uma compilação completa para aplicar este ajuste.',
     split_screen_60fps: 'Com três ou quatro jogadores, tenta atualizar cada vista a 60 FPS. A taxa alcançada depende do computador.',
@@ -148,6 +148,7 @@
     reverb: 'Liga ou desliga a reverberação do áudio do jogo.',
     movie_audio: 'Controla o áudio das sequências em vídeo.',
     mute_in_background: 'Silencia o jogo enquanto outra janela estiver em foco.',
+    course_music: 'Desligada, a música das pistas fica em silêncio, também online. Efeitos, vozes e menus continuam. A mudança vale a partir do próximo trecho da música.',
     prompts: 'Escolhe os símbolos exibidos nos comandos. Isso não altera o mapeamento dos botões físicos.',
     stick_deadzone: 'Aumente a zona morta para ignorar movimentos perto do centro dos dois analógicos. O ajuste vale para todos os controles.',
     language: 'Escolhe o idioma dentro do jogo. O idioma do launcher é configurado separadamente no topo da janela.',
@@ -159,6 +160,7 @@
     resolution: 'Equilíbrio entre detalhe e custo de renderização.', upscaler: 'FSR 3, FSR 4 e DLSS são experimentais.', antialias: 'Tratamento das bordas dos objetos.',
     frame_gen: 'Quadros intermediários para a apresentação.', skip_intro: 'Vá mais rapidamente para o menu inicial.', ahead_fast: 'Priorize a preparação antecipada dos shaders.',
     reverb: 'Efeito de reverberação no áudio.', movie_audio: 'Som das sequências em vídeo.', mute_in_background: 'Silencie ao trocar de janela.',
+    course_music: 'Desligue para correr só com os efeitos.',
     rumble_intensity: '0% desliga a vibração. 100% é o padrão de cada controle.',
     language: 'Idioma do jogo, independente do launcher.', prompts: 'Símbolos Nintendo, Xbox ou PlayStation.',
   };
@@ -234,13 +236,11 @@
     const screenshot = byId('config-theme-screenshot');
     screenshot.hidden = !themePreview;
     if (themePreview) {
-      const selected = value('theme');
-      const files = { Native: 'native', Default: 'default', SimpleLight: 'simple-light', NES: 'nes', NESLight: 'nes-light' };
-      const theme = Object.hasOwn(files, selected) ? selected : 'Default';
-      const src = `/menu-themes/${files[theme]}.webp`;
+      const theme = value('theme');
+      const file = ['Neon', 'Glacier', 'Ember'].includes(theme) ? theme.toLowerCase() : 'native';
+      const src = `/menu-themes/${file}.webp`;
       if (screenshot.getAttribute('src') !== src) screenshot.src = src;
-      const label = field('theme').querySelector(`option[value="${theme}"]`).textContent;
-      screenshot.alt = i18n.t(`Ajustes rápidos do menu no tema ${label}.`);
+      screenshot.alt = i18n.t(`Menu de vídeo no tema ${selectedText('theme')}.`);
     }
     byId('config-display-preview').hidden = sub !== 'image' || themePreview; byId('config-audio-preview').hidden = sub !== 'audio'; byId('config-controller-preview').hidden = sub !== 'controls';
     byId('config-preview').dataset.section = sub;

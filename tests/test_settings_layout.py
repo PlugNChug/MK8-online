@@ -181,6 +181,10 @@ class SettingsLayoutTests(unittest.TestCase):
             if b'cm_L_Scroll_List_00\0' in section:
                 headings.append(struct.unpack_from('<f',section,48)[0])
             pos+=size
+        themed = [s for _,s in layout.sections(result) if s[:4]==b'pic1']
+        self.assertEqual([s[12:36].rstrip(b'\0').decode() for s in themed], ['P_Neon','P_Glacier','P_Ember'])
+        self.assertTrue(all(not s[8]&1 and len(s)==104 for s in themed))
+        self.assertEqual(len({s[84:100] for s in themed}),3)
         self.assertEqual(rows,[60,0,-60,-120,-180])
         self.assertEqual(headings,[150])
         self.assertEqual(depth,0)

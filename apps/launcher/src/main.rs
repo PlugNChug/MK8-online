@@ -53,6 +53,16 @@ fn argument(args: &[String], name: &str) -> Option<String> {
         .cloned()
 }
 
+/// `--name value` or `--name=value` (RecompLauncher passes optional files as one argument).
+fn file_argument(args: &[String], name: &str) -> Option<PathBuf> {
+    let joined = format!("{name}=");
+    args.iter()
+        .find_map(|arg| arg.strip_prefix(&joined).map(str::to_owned))
+        .or_else(|| argument(args, name))
+        .filter(|value| !value.is_empty())
+        .map(PathBuf::from)
+}
+
 /// `canonicalize` on Windows returns `\\?\C:\…`. In that verbatim form `/` is not a separator, so
 /// `local.join("imports/mk8-4.0.1")`, the build's `data_root` and the game's paths stop resolving.
 /// Keep the ordinary drive/UNC spelling; other prefixes (or non-UTF-8 paths) stay as they are.
@@ -104,16 +114,16 @@ pub(crate) fn fatal(message: &str) {
 }
 
 fn main() {
-    game_session::record_steam_launch();
     #[cfg(target_os = "linux")]
     unsafe {
+        game_session::record_steam_launch();
         // Steam reads its application ID from the process environment.
         mk8_session::steam::configure_process();
     }
     let args: Vec<String> = std::env::args().collect();
     let headless = args
         .iter()
-        .any(|v| v == "--headless" || v == "--no-browser" || v == "--play");
+        .any(|v| v == "--headless" || v == "--no-browser" || v == "--play" || v == "--prepare");
     #[cfg(target_os = "linux")]
     if update::is_handoff(&args) {
         if let Err(error) = update::run_handoff(&args) {
@@ -229,7 +239,10 @@ fn main() {
         console::attach_parent();
     }
     if let Err(error) = run(&args, headless) {
-        if headless {
+        if args.iter().any(|arg| arg == "--prepare") {
+            // (#207) RecompLauncher shows this line to the player.
+            eprintln!("MK8-online: {}", server::headless_text(&error.to_string()));
+        } else if headless {
             eprintln!("MK8-online: {error}");
         } else {
             fatal(&format!("O Launcher não pôde iniciar: {error}"));
@@ -451,6 +464,20 @@ fn run_at(root: PathBuf, args: &[String], headless: bool) -> Result<(), Error> {
     let local = canonical(&local)?;
     if let Some(home) = portable_home {
         portable::relocate(&home, &root, &local)?;
+    }
+    if args.iter().any(|arg| arg == "--prepare") {
+        // (#207) RecompLauncher's setup step: no window, progress lines on stdout.
+        let mut app = launcher_app(root, &local, None)?;
+        let request = server::HeadlessPrepare {
+            base: file_argument(args, "--base"),
+            update: file_argument(args, "--update"),
+            keys: file_argument(args, "--keys"),
+            dlc: file_argument(args, "--dlc"),
+        };
+        let stdout = std::io::stdout();
+        return app
+            .prepare_headless(request, &mut stdout.lock())
+            .map_err(|error| server::headless_text(&error).into());
     }
     let direct = args.iter().any(|arg| arg == "--play");
     let needs_editor = direct

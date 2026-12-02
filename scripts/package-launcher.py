@@ -1,4 +1,5 @@
 """Build the launcher with its allowlisted preparation payload embedded."""
+import json
 import os
 from pathlib import Path
 import shutil
@@ -9,6 +10,8 @@ from zipfile import ZIP_DEFLATED, ZipFile
 from cargo_target import target_dir
 from launcher_payload import write_payload
 from package_guard import audit_archive
+from recomplauncher import NAME as RECOMPLAUNCHER, manifest as recomplauncher_manifest
+from release import workspace_version
 
 ROOT = Path(__file__).resolve().parents[1]
 TARGET = target_dir()
@@ -51,6 +54,8 @@ def main():
             archive.write(launcher, LAUNCHER)
             archive.writestr("portable.txt", "MK8-online portable mode\n")
             archive.write(ROOT / "LICENSE", "LICENSE")
+            # (#207) RecompLauncher reads this beside the executable at the top of the zip.
+            archive.writestr(RECOMPLAUNCHER, json.dumps(recomplauncher_manifest(workspace_version()), indent=2) + "\n")
             archive.writestr("README.txt", "Extract to a writable folder. Run Launcher.exe to prepare your own game files.\n"
                              "Run Launcher.exe --play to start an already prepared game without the launcher window.\n"
                              "Data is stored in portable/. Keep this folder when updating Launcher.exe.\n"

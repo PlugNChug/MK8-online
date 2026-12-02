@@ -36,7 +36,16 @@ pub fn repository() -> Option<String> {
 }
 
 /// Whether this executable can replace itself: only the packaged launcher; a source checkout updates with git.
+/// (#207) Started by RecompLauncher, which installs releases itself (scripts/recomplauncher.py).
+pub fn managed_externally() -> bool {
+    std::env::var("RECOMPLAUNCHER").as_deref() == Ok("1")
+}
+
 pub fn installable() -> bool {
+    // RecompLauncher's manifest contract: a game must not replace itself.
+    if managed_externally() {
+        return false;
+    }
     #[cfg(target_os = "linux")]
     {
         cfg!(mk8_portable) && linux::package_present()
@@ -211,6 +220,7 @@ pub fn check() -> Result<Value> {
         "latest": release.summary(),
         "available": available,
         "installable": installable(),
+        "managed": managed_externally(),
         "message": if available {
             format!("Versão {} disponível.", release.tag)
         } else {
@@ -221,6 +231,9 @@ pub fn check() -> Result<Value> {
 
 /// Starts the verified package update. The caller exits the launcher after the handoff starts.
 pub fn download_and_start(local: &Path) -> Result<PathBuf> {
+    if managed_externally() {
+        return Err("O RecompLauncher gerencia esta instalação: atualize por ele.".into());
+    }
     if !installable() {
         #[cfg(target_os = "linux")]
         return Err("Esta instalação não oferece atualização automática.".into());

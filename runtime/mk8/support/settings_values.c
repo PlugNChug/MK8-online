@@ -37,9 +37,13 @@ bool mk8_settings_save_checked(void);
 void mk8_settings_window_changed(void);
 void renderer_get_scale(float *,float *);
 double output_scale_dynamic_factor(void);
-static _Atomic bool native_theme;
-bool mk8_settings_style_active(void) { return native_theme; }
-bool mk8_settings_input_native(void) { return g_settings.theme==THEME_NATIVE; }
+static _Atomic int native_theme = THEME_NATIVE;
+bool mk8_settings_input_native(void) { return g_settings.theme == THEME_NATIVE || g_settings.theme >= THEME_NEON; }
+bool mk8_settings_style_active(void) { return native_theme == THEME_NATIVE || native_theme >= THEME_NEON; }
+int mk8_settings_variant(void) {
+    int theme = native_theme;
+    return theme >= THEME_NEON && theme <= THEME_EMBER ? 1 + theme - THEME_NEON : 0;
+}
 void menu_notice(const char *,double);
 
 // Sample on the renderer thread, including after a controller binding finishes.
@@ -193,7 +197,7 @@ static void apply(Request r) {
 
 // Called by the existing menu renderer: all real settings writes share its thread.
 void mk8_settings_values_sync(void) {
-    native_theme=g_settings.theme==THEME_NATIVE;
+    native_theme=g_settings.theme;
     if(!boot_set) { boot_settings=g_settings; boot_set=true; }
     Request batch[REQUEST_LIMIT+1]; unsigned n;
     pthread_mutex_lock(&lock); n=requested; memcpy(batch,requests,n*sizeof *batch); requested=0; pthread_mutex_unlock(&lock);
@@ -204,7 +208,7 @@ void mk8_settings_values_sync(void) {
     if(opened && seen_binding>=0 && serial!=seen_binding && (kind==1 || kind==2 || kind==5)) dirty=true;
     seen_binding=serial;
     for(unsigned i=0;i<n;i++) apply(batch[i]);
-    if(n) native_theme=g_settings.theme==THEME_NATIVE;
+    if(n) native_theme=g_settings.theme;
     int cd,cs,ms;
     capturing=bind_capture_active(&cd,&cs,&ms);
     Mk8Setting next[SETTINGS_CATEGORIES][MAX_ROWS]={0};
@@ -241,6 +245,11 @@ void mk8_settings_values_sync(void) {
             continue;
         }
         snprintf(v->label,sizeof v->label,"%s",o->label); snprintf(v->help,sizeof v->help,"%s",o->help);
+        if (v->id==MK8_MENU_THEME) {
+            Mk8MenuLanguage lang=mk8_menu_language();
+            snprintf(v->label,sizeof v->label,"%s",mk8_menu_label(lang,mk8_theme_title));
+            snprintf(v->help,sizeof v->help,"%s",mk8_menu_label(lang,mk8_theme_help));
+        }
         if(v->id==SHADERS) {
             AheadStatus a=shader_ahead_status(); v->kind=SETTING_INFO; v->enabled=false;
             snprintf(v->value,sizeof v->value,a.state==2 ? "Prepared" : a.state==1 ? "Preparing (%d)" : "Starts with the game",a.items);
@@ -275,7 +284,10 @@ void mk8_settings_values_sync(void) {
         } else {
             int index=mk8_menu_choice_index(v->id);
             v->maximum=o->count-1;
-            if(index>=0) { v->current=index; snprintf(v->value,sizeof v->value,"%s",o->names[index]); }
+            if(index>=0) {
+                const char *const *names=v->id==MK8_MENU_THEME ? mk8_theme_labels(mk8_menu_language()) : o->names;
+                v->current=index; snprintf(v->value,sizeof v->value,"%s",names[index]);
+            }
             else snprintf(v->value,sizeof v->value,"Custom (%d)",*o->choice);
         }
         if (v->id==MK8_MENU_RESOLUTION && opened) {

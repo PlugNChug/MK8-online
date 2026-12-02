@@ -25,6 +25,16 @@ pub fn validate_args(args: &[String]) -> Result<(), crate::Error> {
             return Err("--data-dir exige o caminho da pasta de dados".into());
         }
     }
+    if args.iter().any(|arg| arg == "--prepare")
+        && args.iter().any(|arg| {
+            matches!(
+                arg.as_str(),
+                "--play" | "+connect_lobby" | "--port" | "--headless" | "--no-browser"
+            )
+        })
+    {
+        return Err("--prepare só prepara o jogo; não combine com jogo, sala ou servidor".into());
+    }
     if args.iter().any(|arg| arg == "--play")
         && args.iter().any(|arg| {
             matches!(

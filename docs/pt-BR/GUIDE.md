@@ -55,7 +55,7 @@ A etapa **Ferramentas** prepara o Python privado diretamente, sem PowerShell nem
 
 **Inicialização direta:** `Launcher.exe --play` abre o jogo solo já preparado sem a janela do launcher. Acrescente `--data-dir "D:\MK8\data"` para selecionar dados existentes. As validações de arquivos, Vulkan e bloqueios continuam; não instala ferramentas nem recompila. Erros retornam código de saída diferente de zero. Salas Steam continuam pelo launcher.
 
-**Pacote portátil:** extraia `MK8-online-<versão>-portable.zip` numa pasta gravável e mantenha `portable.txt` ao lado de `Launcher.exe`. Fontes, ferramentas e dados ficam na pasta `portable` ao lado. `--data-dir` muda só o local dos dados do jogo. Instalações existentes não são migradas automaticamente. Para atualizar, substitua o executável e mantenha `portable/`; o atualizador por instalador fica desativado nesse modo.
+**Pacote portátil:** extraia `MK8-online-<versão>-windows-x64-portable.zip` (`MK8-online-<versão>-portable.zip` até a 0.6.4) numa pasta gravável e mantenha `portable.txt` ao lado de `Launcher.exe`. Fontes, ferramentas e dados ficam na pasta `portable` ao lado. `--data-dir` muda só o local dos dados do jogo. Instalações existentes não são migradas automaticamente. Para atualizar, substitua o executável e mantenha `portable/`; o atualizador por instalador fica desativado nesse modo.
 
 **Mover uma cópia portátil:** abra a nova versão uma vez, feche o jogo e o launcher e copie ou mova a **pasta inteira**, incluindo `portable/`. Na próxima abertura, os caminhos internos e o ambiente Python são ajustados automaticamente; os metadados anteriores ficam em `portable/.relocation-backups/`. Saves e arquivos binários do jogo não são reescritos. Arquivos selecionados fora da pasta portátil continuam externos.
 
@@ -138,7 +138,9 @@ No Windows, o jogo pode ler os sensores de movimento de um Switch Pro Controller
 
 ## Menu do jogo e configurações
 
-O Menu usa o tema escolhido no launcher (**Vídeo → Tema do menu**): Nativo, Simples escuro, Simples claro, NES escuro ou NES claro. **F1**, **Home/Guide**, **Menos + Mais** e a chave inglesa do menu principal o abrem; **Shift+F1** abre o painel convencional. O idioma acompanha o launcher.
+O Nativo é o tema padrão do menu do jogo. Neon combina violeta e turquesa, Glacial usa azul e Brasa combina cobre e vinho. As três variações usam os painéis e cursores do jogo. Os avisos também acompanham as cores escolhidas.
+
+Abra o menu com **Home/Guide**, **Menos + Mais** (Back + Start), **F1** ou a chave inglesa. Em **Ajustes → Vídeo → Tema do menu**, use esquerda e direita para experimentar as cores. Os botões de ombro L/R (LB/RB) trocam a seção. B volta um nível. Também é possível escolher em **Configurações → Vídeo** no launcher.
 
 Pressione **F1** ou **Menos + Mais** para abrir o menu do jogo. **Jogar** volta à partida ou abre o Perfil Mii; **Ajustes** tem vídeo, áudio, controles e mods. Após o login no Nextendo, ele também mostra as salas reais do MK8 e os amigos. O **menu nativo de configurações**, opcional, acrescenta uma chave inglesa ao menu principal do jogo.
 
@@ -184,9 +186,9 @@ O CTGP Deluxe 1.1.1 foi feito para o MK8 3.0.3. O MK8-online adapta seus recurso
 
 1. Baixe o CTGP Deluxe em [ctgpdx.com](https://www.ctgpdx.com/download) (uso pessoal) e extraia.
 2. **Instalar → Conteúdo adicional → CTGP Deluxe**: escolha a pasta extraída (a que tem `atmosphere/`) e clique em **Importar CTGP…**. No mesmo disco da pasta de dados leva segundos e não ocupa espaço extra (hardlinks). Escolha onde ficam as pistas:
+   - **Em 16 copas novas (padrão)** — as 64 pistas em mais duas páginas de copas (L/R), com nomes, imagens, músicas e ícones próprios.
    - **No lugar das copas do jogo base** — 48 pistas, +16 com o DLC.
    - **No lugar das copas do DLC** — 48 pistas ao lado das 48 originais; requer o Booster Course Pass.
-   - **Em 16 copas novas** — as 64 pistas em mais duas páginas de copas (L/R), com nomes, imagens, músicas e ícones próprios.
 3. **Ativar CTGP Deluxe** liga o pacote; desligue para jogar o jogo original. Com o CTGP ligado, o jogo usa saves próprios, criados uma vez como cópia dos seus.
 
 Nas salas Steam, todos precisam do mesmo estado de CTGP. Os menus próprios e o botão aleatório do CTGP não estão disponíveis; os fantasmas de staff são os da pista original; as sessões online usam as copas do jogo. O MK8-online não distribui o CTGP.
@@ -212,6 +214,8 @@ Por padrão, os diálogos usam fontes substitutas (Segoe UI antes de Arial no Wi
 Em **Suporte → Gerar relatório**, crie o ZIP de diagnóstico e anexe a uma [issue](https://github.com/Vnnc1/MK8-online/issues) com CPU/GPU, versão do launcher, o que você fez e o que aconteceu. Para multijogador, anexe relatórios dos **dois** PCs. Os relatórios incluem logs do jogo, da build, das ferramentas e do DLC; caminhos pessoais e nomes de conta são ocultados, e saves e chaves ficam de fora. Revise os anexos antes de compartilhar. Nunca publique ROMs, chaves do console ou arquivos privados.
 
 A aba **Suporte** também prepara um rascunho de issue no GitHub para você revisar e publicar; nada é enviado automaticamente.
+
+Se o jogo travar, deixe a janela aberta e volte ao launcher com **Alt+Tab**. Use **Suporte → Gerar relatório** antes de fechar o jogo. O launcher solicita uma captura das threads do jogo em execução e cria o ZIP mesmo se o tempo de espera acabar. Erros de inicialização podem incluir a etapa da falha, o executável e o diretório de trabalho envolvidos. Se o Vulkan perder o dispositivo, o `game.log` inclui um resumo de até 64 tentativas recentes de submissão.
 
 ## Solução de problemas
 

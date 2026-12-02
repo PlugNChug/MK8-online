@@ -29,38 +29,30 @@ class SettingsMenuTests(unittest.TestCase):
             self.assertNotEqual(first, prepared_headers(runtime))
 
     @unittest.skipUnless(DEFAULT_COMPILER.is_file(), 'Native compiler required')
-    def test_light_palette_has_readable_text_and_selected_rows(self):
+    def test_native_palettes_have_readable_text_and_focus(self):
         menu = (ROOT / 'upstream/smm2recomp/recomp/runtime/ui/menu.mm').read_text(encoding='utf-8')
         palette = re.search(r'typedef struct \{\n    ImVec4 window, child, popup;.*?\} ThemePalette;', menu, re.S)[0]
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
             source = root / 'palette.cpp'
             source.write_text('#include "imgui.h"\n#include <initializer_list>\n#include <math.h>\n#include <assert.h>\n'
-                              'static bool hub, native_settings;\n'
+                              'static bool hub; static int variant;\n'
                               'static bool mk8_hub_enabled() { return hub; }\n'
-                              'extern "C" bool mk8_settings_style_active() { return native_settings; }\n' + palette + '\n' +
+                              'extern "C" int mk8_settings_variant() { return variant; }\n' + palette + '\n' +
+                              settings_menu.overlay_colors() +
                               (ROOT / 'runtime/mk8/ui/settings_theme.inc').read_text(encoding='utf-8') + r'''
 static float channel(float v) { return v <= .04045f ? v/12.92f : powf((v+.055f)/1.055f,2.4f); }
 static float light(ImVec4 v) { return .2126f*channel(v.x)+.7152f*channel(v.y)+.0722f*channel(v.z); }
 static float contrast(ImVec4 a, ImVec4 b) { float x=light(a),y=light(b); return (fmaxf(x,y)+.05f)/(fminf(x,y)+.05f); }
 int main() {
-    for (int flags = 0; flags < 4; flags++) {
-        hub = flags & 1; native_settings = flags & 2;
-        assert(mk8_settings_overlay_style_active() == (native_settings && !hub));
-    }
-    ThemePalette base={}; const ThemePalette &p=mk8_settings_palette(base);
-    assert(contrast(p.text,p.window)>4.5f && contrast(p.text,p.hover)>4.5f);
-    assert(contrast(p.text_dim,p.child)>4.5f && contrast(p.accent,p.window)>4.5f);
-    assert(p.hover.x>.9f && p.hover.y>.7f && p.hover.z<.2f);
-    assert(!p.row_notch && p.window_round>0);
-    for (bool nes : { false, true }) {
-        base.row_notch=nes ? 4 : 0; base.window_round=nes ? 0 : 14;
-        ThemePalette v=mk8_light_palette(base,nes);
-        assert(light(v.window)>.8f && v.row_notch==base.row_notch && v.window_round==base.window_round);
-        for (ImVec4 bg : {v.window,v.child,v.frame,v.button,v.hover,v.active,v.pressed,v.tab_selected}) {
-            assert(contrast(v.text,bg)>4.5f && contrast(v.muted,bg)>4.5f && contrast(v.accent,bg)>4.5f);
+    ThemePalette base={};
+    for (variant=0; variant<4; ++variant) {
+        const ThemePalette &p=mk8_settings_palette(base);
+        for (ImVec4 bg : {p.window,p.child,p.frame,p.hover,p.pressed,p.tab_selected}) {
+            assert(contrast(p.text,bg)>4.5f && contrast(p.muted,bg)>4.5f);
+            assert(contrast(p.accent,bg)>3.f);
         }
-        assert(contrast(v.accent_dim,v.frame)>3);
+        assert(!p.row_notch);
     }
 }
 ''', encoding='utf-8')

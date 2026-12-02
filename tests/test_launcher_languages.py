@@ -25,6 +25,63 @@ class LanguageTests(unittest.TestCase):
         cls.browser.close()
         cls.pw.stop()
 
+    def test_launcher_log_uses_the_selected_language(self):
+        page = self.browser.new_page(locale="en-US")
+        self.addCleanup(page.close)
+
+        def route(request):
+            path = request.request.url.removeprefix("http://mk8.test/")
+            if path == "api/language":
+                request.fulfill(json={"ok": True})
+            elif not path:
+                request.fulfill(content_type="text/html", body=(
+                    '<meta name="mk8-language" content="en"><meta name="mk8-token" content="test">'
+                    '<select id="language"><option>en</option><option>es</option><option>pt-BR</option></select>'
+                    '<p id="warning"></p><pre id="log"></pre><script src="/i18n.js"></script>'
+                ))
+            else:
+                request.fulfill(path=WEB / path)
+
+        page.route("http://mk8.test/**", route)
+        page.goto("http://mk8.test/")
+        raw = (
+            "== Etapa 1/1: Importação do Booster Course Pass ==\n"
+            "  File \"C:\\Example\\import_dlc.py\", line 119\n"
+            "ValueError: DLC: dados do jogo fora da pasta selecionada.\n"
+            "Etapa 1/1 (Importação do Booster Course Pass) falhou (exit code: 1). "
+            "DLC: dados do jogo fora da pasta selecionada. Consulte o log, corrija e tente de novo.\n"
+        )
+        member = "a3e030a30e112d39de059a24f7c80b63.nca"
+        warning = (
+            "Etapa 1/1 (Importação do Booster Course Pass) falhou (exit code: 1). "
+            f"DLC: falta o arquivo {member} (ou a variante .ncz) no NSP/NSZ do Booster Course Pass "
+            "0100152000023001 v65536. Consulte o log, corrija e tente de novo."
+        )
+        page.evaluate("""async ([raw, warning]) => {
+            await i18n.ready;
+            i18n.log(document.getElementById('log'), raw);
+            i18n.text(document.getElementById('warning'), warning, { translateFields: true });
+        }""", [raw, warning])
+        log = page.locator("#log")
+        notice = page.locator("#warning")
+        expect(log).to_contain_text("Step 1/1: Booster Course Pass import")
+        expect(log).to_contain_text("ValueError: DLC: game data is outside the selected folder.")
+        expect(log).to_contain_text("Step 1/1 (Booster Course Pass import) failed (exit code: 1). DLC: game data is outside")
+        self.assertIn('  File "C:\\Example\\import_dlc.py", line 119\n', log.text_content())
+        expect(notice).to_have_text(
+            "Step 1/1 (Booster Course Pass import) failed (exit code: 1). "
+            f"DLC: the Booster Course Pass 0100152000023001 v65536 NSP/NSZ is missing {member} "
+            "or its .ncz variant. Check the log, fix the error, and try again."
+        )
+        page.select_option("#language", "es")
+        expect(log).to_contain_text("Paso 1/1:")
+        expect(log).to_contain_text("ValueError: DLC: los datos del juego están fuera de la carpeta seleccionada.")
+        expect(notice).to_contain_text(f"en el NSP/NSZ del Booster Course Pass 0100152000023001 v65536 falta {member}")
+        page.select_option("#language", "pt-BR")
+        expect(page.locator("html")).to_have_attribute("lang", "pt-BR")
+        self.assertEqual(raw, log.text_content())
+        self.assertEqual(warning, notice.text_content())
+
     def start_launcher(self, folder):
         state_file = folder / "launcher.json"
         if state_file.exists():
@@ -352,6 +409,34 @@ class LanguageTests(unittest.TestCase):
             expect(page.locator("#language")).to_have_value(language)
         finally:
             page.close()
+
+    def test_installer_buttons_are_reachable_in_a_short_window(self):
+        page = self.browser.new_page(locale="en-US", viewport={"width": 640, "height": 440})
+        self.addCleanup(page.close)
+
+        def route(request):
+            path = request.request.url.removeprefix("http://mk8.test")
+            if path.startswith("/api/"):
+                request.fulfill(json={"ok": True, "data": {
+                    "version": "0.6.4", "app": r"C:\Apps\MK8-online", "data": r"D:\Games\MK8-online",
+                    "desktop": False, "update": False, "needed_gib": 30, "free_gib": 60,
+                }})
+                return
+            file = WEB / ("setup.html" if path == "/" else path[1:])
+            request.fulfill(path=file)
+
+        page.route("http://mk8.test/**", route)
+        page.goto("http://mk8.test/")
+        start = page.locator("#go-paths")
+        expect(start).not_to_be_in_viewport()
+        page.mouse.move(490, 300)
+        page.mouse.wheel(0, 900)
+        expect(start).to_be_in_viewport(timeout=2500)
+        start.click()
+        expect(page.locator("#paths h1")).to_be_in_viewport()
+        self.assertEqual(page.evaluate("window.scrollY"), 0)
+        page.mouse.wheel(0, 900)
+        expect(page.locator("#install")).to_be_in_viewport()
 
     def test_installer_refuses_data_folder_without_hard_links(self):
         page = self.browser.new_page(locale="en-US", viewport={"width": 880, "height": 620})

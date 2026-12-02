@@ -5,6 +5,8 @@ import shutil
 import struct
 import tempfile
 
+from menu_palettes import PALETTES
+
 MENU_SHA256 = '88333fb16dc2a43e758b3aefca3e455b13a666b46f8229033ac2d111b9ec3b13'
 COMMON_SHA256 = '8d371bdfe7235d5652857b4450437aef4b1661d79eb1d1210db7806f2b584902'
 LAYOUT_HASH = 0x6ec7bb3c
@@ -576,6 +578,26 @@ def dialog_button(source):
     return b'Yaz0'+struct.pack('>I',len(packed))+bytes(8)+b''.join(b'\xff'+packed[i:i+8] for i in range(0,len(packed),8))
 
 
+def theme_panes():
+    # The same untextured vertex-color material used by the private controller keycaps.
+    material = b'MenuTint'.ljust(28, b'\0') + bytes.fromhex('00000000 00020408 00000000 ffffffff')
+    table = b'mat1' + struct.pack('<IHHI', 16 + len(material), 1, 0, 16) + material
+    panels = []
+    for name, (left, right, _) in PALETTES.items():
+        quad = bytearray(pane(b'pic1', 'P_' + name, visible=False))
+        # MK8 presents these vertex colors in linear space. Encode sRGB before
+        # tinting the checker so the authored dark colors survive presentation.
+        for rgb in (left, right, left, right):
+            for channel in bytes.fromhex(rgb):
+                v = channel / 255
+                quad.append(round(255 * (v / 12.92 if v <= .04045 else ((v + .055) / 1.055) ** 2.4)))
+            quad.append(164)
+        quad.extend(struct.pack('<HBB', 0, 0, 0))
+        struct.pack_into('<I', quad, 4, len(quad))
+        panels.append(quad)
+    return table, panels
+
+
 def add_page(data, container=False):
     """Own layout tree referencing the game's shared selector parts."""
     pos, sections, depth, root_end = 20, [], 0, None
@@ -620,7 +642,15 @@ def add_page(data, container=False):
             pane(b'prt1','L_SettingsCursor',reference='cm_L_BtnCursor_00'),b'pae1\x08\0\0\0']
     if container:
         own = [pane(b'prt1', 'L_SettingsRoot', reference=SETTINGS_PAGE)]
+    else:
+        if any(section[:4] == b'mat1' for section in sections):
+            raise ValueError('Unexpected material in the private Settings page')
+        material, panels = theme_panes()
+        own[3:3] = panels  # Above the stock checker and below all controls.
     sections[root_end:root_end] = own
+    if not container:
+        first_pane = next(i for i, section in enumerate(sections) if section[:4] in (b'pan1', b'pas1'))
+        sections.insert(first_pane, material)
     header = bytearray(data[:20])
     struct.pack_into('<IH', header, 12, 20+sum(map(len, sections)), len(sections))
     return bytes(header)+b''.join(sections)

@@ -1,5 +1,7 @@
 """Regression tests for tool setup without downloads or an installed game."""
 import importlib.util
+import json
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -21,6 +23,35 @@ def load_script(name):
 
 
 SETUP = load_script("setup-linux")
+
+
+@unittest.skipUnless(sys.platform == "linux", "Requires Linux package entry point")
+class LinuxPackageLaunchTests(unittest.TestCase):
+    def test_missing_webkit_explains_the_dependency_before_running_the_launcher(self):
+        with tempfile.TemporaryDirectory(prefix="mk8 package ") as folder:
+            root = Path(folder)
+            entry = root / "AppRun"
+            launcher = root / "usr/bin/Launcher"
+            launcher.parent.mkdir(parents=True)
+            loader = root / "ldd"
+            loader.write_text('#!/bin/sh\n[ "${1##*/}" = Launcher ] || exit 2\n'
+                              'printf "%s\\n" "libwebkit2gtk-4.1.so.0 => not found"\nexit 1\n')
+            launcher.write_text('#!/bin/sh\nprintf "%s\\n" "$MK8_PACKAGE_ROOT" "$@"\n')
+            metadata = json.dumps({"target_directory": str(root / "target")})
+            with patch.dict(sys.modules), patch.object(subprocess, "check_output", return_value=metadata):
+                entry.write_text(load_script("release-linux").APP_RUN)
+            for path in (entry, launcher, loader):
+                path.chmod(0o755)
+            env = dict(os.environ, PATH=f'{root}{os.pathsep}{os.environ["PATH"]}')
+            args = [entry, "--data-dir", "existing data"]
+            missing = subprocess.run(args, env=env, capture_output=True, text=True, timeout=10)
+            self.assertEqual(missing.returncode, 127)
+            self.assertIn("sudo dnf install webkit2gtk4.1", missing.stderr)
+            self.assertIn("Distrobox", missing.stderr)
+            self.assertEqual(missing.stdout, "")
+            loader.write_text("#!/bin/sh\nexit 0\n")
+            present = subprocess.run(args, env=env, capture_output=True, text=True, timeout=10, check=True)
+            self.assertEqual(present.stdout.splitlines(), [str(root), "--data-dir", "existing data"])
 
 
 class LinuxSetupTests(unittest.TestCase):
@@ -52,7 +83,7 @@ class LinuxSetupTests(unittest.TestCase):
                     raise subprocess.CalledProcessError(1, command)
                 self.python.write_text("working", encoding="ascii")
             elif "-c" in command:
-                return subprocess.CompletedProcess(command, 1)
+                return subprocess.CompletedProcess(command, int(self.python.read_text(encoding="ascii") != "working"))
             elif "pip" in command:
                 self.assertEqual(len(creations), 2, "retry tried pip in the incomplete environment")
             return subprocess.CompletedProcess(command, 0)
@@ -86,9 +117,9 @@ class LinuxSetupTests(unittest.TestCase):
         self.python.parent.mkdir(parents=True)
         self.python.write_bytes(b"not an executable")
         with patch.object(SETUP, "ROOT", self.root):
-            self.assertEqual(SETUP.setup_python(), self.python)
+            self.assertEqual(SETUP.ensure_venv(self.root / "local/python"), self.python)
             self.assertTrue(self.python.is_symlink())
             original_config = self.python.parent.parent / "pyvenv.cfg"
             created_at = original_config.stat().st_mtime_ns
-            self.assertEqual(SETUP.setup_python(), self.python)
+            self.assertEqual(SETUP.ensure_venv(self.root / "local/python"), self.python)
             self.assertEqual(original_config.stat().st_mtime_ns, created_at)

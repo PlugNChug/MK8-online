@@ -2,6 +2,12 @@
 
 [Índice](README.md) · [English](../../en/log/releases.md)
 
+## Instalador Windows 0.6.4 para teste (2026-12-01)
+
+A integração da revisão remota 4ae0e63 e dos dois commits locais na fix-chore gerou um setup x64 para teste manual. O empacotador recompilou as 236 unidades do runtime, e o launcher portátil abriu a página inicial e validou a chave do runtime extraído. O executável tem 62.989.312 bytes. Os dados usados nos testes de interface eram temporários. A qualificação de corrida e multiplayer desta candidata continua pendente. [Roteiro de teste](../../releases/0.6.4.md)
+
+SHA-256 `17d0eb69876122c01dd348779302060629805a86267dbf08892e03ae8304842e`.
+
 ## Notas que estavam no README (até a 0.5.0)
 
 O README passou a ser só a apresentação do projeto. As notas de versão, correções e instruções que ele acumulava foram movidas para cá sem alteração; o uso atual está em `docs/GUIDE.pt-BR.md`.

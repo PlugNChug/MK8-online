@@ -39,6 +39,7 @@ def prepare(runtime):
     settings = replace(settings, '"English", "Spanish", "French"', '"English", "Spanish (Spain)", "French"')
     settings = replace(settings, '"Chinese (Traditional)"};', '"Chinese (Traditional)",\n'
                        '                                                   "Spanish (Latin America)", "Portuguese (Portugal)"};')
+    settings = replace(settings, '{"fr", "fr"}, {"es", "es"}};', '{"fr", "fr"}, {"es", "es"}, {"pt", "pt"}};')
     settings_source.write_text(settings, encoding='utf-8')
 
     am = runtime/'services/am.c'

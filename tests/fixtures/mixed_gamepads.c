@@ -374,6 +374,13 @@ static void check_stick_deadzone(void) {
     expect_sticks(1, 0, 0, 0, -32767);
     mk8_set_stick_deadzone(0);
     expect_sticks(1, 6000, -6000, 0, -32767);
+    // A 2% rightward drift on an active stick is filtered by a 5% dead zone (#238).
+    assert(SDL_SetJoystickVirtualAxis(sticks[PRO], SDL_GAMEPAD_AXIS_LEFTX, 655));
+    assert(SDL_SetJoystickVirtualAxis(sticks[PRO], SDL_GAMEPAD_AXIS_LEFTY, 0));
+    pump();
+    expect_sticks(0, 655, 0, -32767, 0);
+    mk8_set_stick_deadzone(5);
+    expect_sticks(0, 0, 0, -32767, 0);
 }
 
 static void check_blocked_settings_chord(void) {

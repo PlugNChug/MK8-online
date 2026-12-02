@@ -9,7 +9,7 @@ import unittest
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT/'toolchain'))
 from host import prepare_host_sources
-from native import DEFAULT_COMPILER, TOOLS
+from native import DEFAULT_COMPILER, compiler_env
 
 
 @unittest.skipUnless(DEFAULT_COMPILER.is_file(), 'Native compiler required')
@@ -91,6 +91,7 @@ static void expect_missing_font(const char *format, ...) {
 #define getenv fake_getenv
 #define FATAL expect_missing_font
 #define __linux__ 1
+static int mk8_fontconfig_truetype(char *path, size_t size) { return 0; }
 static int load_one(const char *path, Font *font) {
     calls++;
     for (int i=0;i<4;i++) if (available[i] && !strcmp(path,available[i])) {
@@ -123,7 +124,7 @@ int main(void) {
 }
 ''', encoding='utf-8')
             exe = output/'font-preference.exe'
-            env = dict(os.environ, ZIG_GLOBAL_CACHE_DIR=str(TOOLS/'cache'))
+            env = compiler_env()
             subprocess.run([str(DEFAULT_COMPILER), 'cc', '-target', 'x86_64-windows-gnu', '-O2', '-UNDEBUG',
                             str(program), '-o', str(exe)], env=env, check=True)
             subprocess.run([str(exe)], check=True, timeout=30)

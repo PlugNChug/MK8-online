@@ -65,8 +65,6 @@ pub fn window(uninstall_app: Option<PathBuf>) -> Result<(), Error> {
                     "MK8-online Setup"
                 })
                 .inner_size(880.0, 620.0)
-                .resizable(false)
-                .maximizable(false)
                 .theme(Some(tauri::Theme::Dark))
                 .center()
                 .disable_drag_drop_handler()

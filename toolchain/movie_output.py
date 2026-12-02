@@ -1,10 +1,11 @@
-"""Video frames of MK8 4.0.1's menus (the mode previews): the decoded NV12 frame goes into the game's own buffer.
+"""Copy decoded NV12 frames and PCM samples into MK8 4.0.1's movie playback buffers.
 
 The game passes a buffer of its own to the decoder's GetOutputBuffer for every frame and reads the frame from it;
 upstream pointed the Buffer at the decoder's internal one, so the game's stayed zeroed and the previews were solid green
 (08/11/2026: decoded frames had mean Y 123 / UV 127, the game's buffers zeros). MK8_TRACE_MOVIE=1 also logs those
-buffers and the mean of each decoded plane.
+buffers and the mean of each decoded plane. The credits player similarly submits its own PCM buffer to AudioOut.
 """
+from pathlib import Path
 
 TRACE = ('    if (d->video && b->base && b->capacity == 8) {\n', '''    if (getenv("MK8_TRACE_MOVIE") && d->video) {  // MK8 (toolchain/movie_output.py)
         static int n;
@@ -26,10 +27,9 @@ OWN = ('''    memset(b, 0, sizeof *b);
     b->base = (uint64_t)(uintptr_t)d->out_mem[i];
     b->capacity = d->out_cap;
     b->size = (int32_t)d->out_size[i];
-''', '''    // MK8 (toolchain/movie_output.py): MK8 4.0.1 hands the decoder its own buffer for each frame and reads the frame
-    // from there (its menu previews copy it into their Y / UV textures); pointing the Buffer at ours left that memory
-    // zeroed, and zeroed NV12 is solid green. MK8_MOVIE_OWN_BUFFER=1: upstream (our buffer).
-    if (d->video && b->base && b->capacity != 8 && b->capacity >= d->out_size[i] && !getenv("MK8_MOVIE_OWN_BUFFER")) {
+''', '''    // MK8 submits its original PCM buffer to AudioOut and uploads video from its original NV12 buffer.
+    // Texture output has already returned above. MK8_MOVIE_OWN_BUFFER selects the upstream decoder buffer.
+    if (b->base && b->capacity && b->capacity >= d->out_size[i] && !getenv("MK8_MOVIE_OWN_BUFFER")) {
         memcpy((void *)(uintptr_t)b->base, d->out_mem[i], d->out_size[i]);
         b->offset = 0;
         b->size = (int32_t)d->out_size[i];
@@ -43,8 +43,8 @@ OWN = ('''    memset(b, 0, sizeof *b);
 ''')
 
 
-def replace(text, old, new):
-    if text.count(old) != 1:
+def replace(text, old, new, count=1):
+    if text.count(old) != count:
         raise ValueError(f'Movie output boundary changed: {old.strip()[:80]}')
     return text.replace(old, new)
 
@@ -52,4 +52,16 @@ def replace(text, old, new):
 def prepare(runtime):
     movie = runtime/'hle/movie.c'
     text = replace(movie.read_text(encoding='utf-8'), *TRACE)
-    movie.write_text(replace(text, *OWN), encoding='utf-8')
+    text = replace(text, *OWN)
+    packets = Path(__file__).resolve().parents[1]/'runtime/mk8/services/movie_packets.inc'
+    extractor = 'typedef struct {\n    AVFormatContext *fmt;'
+    text = replace(text, extractor, packets.read_text(encoding='utf-8') + '\n' + extractor + '\n    Mk8MoviePackets queue;')
+    text = replace(text, 'if (av_read_frame(e->fmt, e->pkt) < 0)',
+                   'if (mk8_read_movie_packet(e->fmt, e->selected, e->pkt, &e->queue) < 0)')
+    text = replace(text, '    e->eof = false;\n    av_seek_frame',
+                   '    mk8_clear_movie_packets(&e->queue);\n    e->eof = false;\n    av_seek_frame')
+    skip = 'if (av_seek_frame(e->fmt, -1, to, AVSEEK_FLAG_BACKWARD) >= 0) {'
+    text = replace(text, skip, skip + '\n                mk8_clear_movie_packets(&e->queue);')
+    # Both the extractor destructor and the runtime reset close the input.
+    text = replace(text, 'avformat_close_input(&e->fmt);', 'mk8_close_movie_input(&e->fmt, &e->queue);', count=2)
+    movie.write_text(text, encoding='utf-8')

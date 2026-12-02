@@ -4,6 +4,14 @@
 
 > Translation of the Portuguese file, which remains the reference record. If the two disagree, the Portuguese text and the license files in [docs/licenses](../licenses/) prevail.
 
+## Community icons
+
+The launcher sidebar uses the GitHub and Discord marks from Bootstrap Icons 1.11.3. [Project](https://github.com/twbs/icons/tree/v1.11.3) · [MIT license](../licenses/bootstrap-icons-MIT.txt)
+
+## In-game menu colors
+
+The Neon, Glacier and Ember palettes draw on the colors of Electrodrome, Mount Wario and Grumble Volcano. The launcher previews are captures of the local Windows build. [Nintendo course guide](https://www.nintendo.com/my/switch/aabp/course/index.html)
+
 ## Nextendo account country
 
 The [reference client's account layout](https://git.nextendo.network/NextendoNetwork/Ryujinx-Nextendo/src/commit/95b8be0b486f0321e3667d39a0317f456c37e5af/src/Ryujinx.HLE/HOS/Services/Account/Acc/AccountService/CachedAccountInfo.cs) documents the 0x68-byte Nintendo account record and the country at offset 0x20. MK8-online implements the response in its own account service and reads the signed-in player's country through the existing OAuth session.

@@ -14,6 +14,9 @@ pub struct Request {
     pub network: Option<(String, u8)>,
     pub username: String,
     pub candidate: bool,
+    #[cfg(target_os = "linux")]
+    #[serde(default)]
+    pub steam_shortcut: Option<SteamShortcut>,
     /// "host" or "guest": the runtime enters the LAN room by itself (MK8_AUTO_LAN, runtime/mk8/net/auto_lan.c).
     #[serde(default)]
     pub auto_lan: Option<String>,
@@ -26,37 +29,52 @@ pub struct Request {
 }
 
 pub fn spawn(request: &Request) -> Result<Child> {
-    supervisor::spawn_request("--game-supervisor", request)
+    supervisor::spawn_request("--game-supervisor", request).inspect_err(|error| {
+        crate::report::record_launch_failure(
+            &request.local,
+            &request.install.executable.path,
+            error,
+        );
+    })
 }
 
 pub fn run() -> Result<i32> {
     let request: Request = supervisor::read_request()?;
-    let _guards = acquire_game(&request.root, &request.local)?;
-    if request.candidate {
-        mk8_installer::validate_candidate(&request.install)?;
-    } else {
-        mk8_installer::validate_installation(&request.install)?;
+    #[cfg(target_os = "linux")]
+    if let Some(shortcut) = &request.steam_shortcut {
+        shortcut.configure_game(request.network.is_none() && !request.nextendo);
     }
-    crate::vulkan::check(&request.install, &request.local)?;
+    let _guards = acquire_game(&request.root, &request.local)
+        .map_err(|e| format!("acquire game locks: {e}"))?;
+    if request.candidate {
+        mk8_installer::validate_candidate(&request.install)
+    } else {
+        mk8_installer::validate_installation(&request.install)
+    }
+    .map_err(|e| format!("validate game installation: {e}"))?;
+    crate::vulkan::check(&request.install, &request.local)
+        .map_err(|e| format!("check Vulkan: {e}"))?;
     std::env::set_var(
         "MK8_MANUAL_VIEWER",
-        std::env::current_exe().map_err(|e| e.to_string())?,
+        std::env::current_exe().map_err(|e| format!("locate launcher: {e}"))?,
     );
 
-    crate::graphics::configure(&request.local, (&request.install).into())?;
-    crate::fonts::configure(&request.local)?;
+    crate::graphics::configure(&request.local, (&request.install).into())
+        .map_err(|e| format!("configure graphics: {e}"))?;
+    crate::fonts::configure(&request.local).map_err(|e| format!("configure fonts: {e}"))?;
     let wrench_layout =
-        crate::game_settings::configure_menu(&request.local, (&request.install).into())?;
+        crate::game_settings::configure_menu(&request.local, (&request.install).into())
+            .map_err(|e| format!("configure settings menu: {e}"))?;
     #[cfg(target_os = "linux")]
-    crate::fsr::configure(&request.local)?;
+    crate::fsr::configure(&request.local).map_err(|e| format!("configure FSR: {e}"))?;
     #[cfg(target_os = "linux")]
-    if steam_needs_x11(
-        STEAM_LAUNCH.load(std::sync::atomic::Ordering::Relaxed),
-        |key| std::env::var_os(key).is_some_and(|value| !value.is_empty()),
-    ) {
+    if steam_needs_x11(request.steam_shortcut.is_some(), |key| {
+        std::env::var_os(key).is_some_and(|value| !value.is_empty())
+    }) {
         std::env::set_var("SDL_VIDEODRIVER", "x11");
     }
-    crate::debug_options::configure(&request.local)?;
+    crate::debug_options::configure(&request.local)
+        .map_err(|e| format!("configure debug options: {e}"))?;
     let saved = crate::language::read(&request.local);
     let overlay_language = if !saved.is_empty() {
         saved
@@ -69,16 +87,22 @@ pub fn run() -> Result<i32> {
     std::env::set_var("MK8_SETTINGS_LANGUAGE", overlay_language);
     std::env::remove_var("MK8_SETTINGS_ROMFS");
     if !request.nextendo && wrench_layout {
-        if let Some(pack) = mk8_installer::ctgp::launch_overlay(&request.local, &request.install)? {
-            if let Some(output) = ctgp_menu_overlay(&request, &pack)? {
+        if let Some(pack) = mk8_installer::ctgp::launch_overlay(&request.local, &request.install)
+            .map_err(|e| format!("locate CTGP overlay: {e}"))?
+        {
+            if let Some(output) = ctgp_menu_overlay(&request, &pack)
+                .map_err(|e| format!("prepare CTGP settings menu: {e}"))?
+            {
                 std::env::set_var("MK8_SETTINGS_ROMFS", output);
             }
         }
     }
     let signal = request.local.join("open-rooms");
     if signal.exists() {
-        std::fs::remove_file(signal).map_err(|e| e.to_string())?;
+        std::fs::remove_file(signal).map_err(|e| format!("reset room menu signal: {e}"))?;
     }
+    // A report request belongs to the current game session.
+    let _ = std::fs::remove_file(request.local.join("hang-request"));
     // (inherited by the game the launch below starts; never left over from the launcher's own environment)
     let role = match request.auto_lan.as_deref() {
         Some("host") if request.network.is_some() => Some("host"),
@@ -105,7 +129,7 @@ pub fn run() -> Result<i32> {
         mk8_installer::launch
     };
     if request.nextendo && (request.network.is_some() || request.auto_lan.is_some()) {
-        return Err("Nextendo não pode usar uma sala LAN/Steam.".into());
+        return Err("validate game mode: Nextendo não pode usar uma sala LAN/Steam.".into());
     }
     let mut game = if request.nextendo {
         if let Some(name) = request.nextendo_session.as_ref() {
@@ -118,7 +142,7 @@ pub fn run() -> Result<i32> {
             &request.local,
             &request.username,
             request.candidate,
-        )?
+        )
     } else {
         std::env::remove_var("MK8_NEXTENDO_SESSION");
         launch(
@@ -126,8 +150,9 @@ pub fn run() -> Result<i32> {
             &request.local,
             request.network,
             &request.username,
-        )?
-    };
+        )
+    }
+    .map_err(|e| format!("start game: {e}"))?;
     // Once the game exists, a closed UI pipe must not kill it or release its locks.
     let _ = supervisor::ready();
     let exit = game.wait().map_err(|e| e.to_string())?;
@@ -155,12 +180,7 @@ fn ctgp_menu_overlay(request: &Request, pack: &std::path::Path) -> Result<Option
             .ok_or_else(|| "Caminho do layout do menu inválido.".into());
     }
     let output = request.local.join("derived/settings-ctgp");
-    let python = if cfg!(windows) {
-        "local/python/Scripts/python.exe"
-    } else {
-        "local/python/bin/python"
-    };
-    let mut command = std::process::Command::new(request.root.join(python));
+    let mut command = std::process::Command::new(crate::setup::local_python(&request.root));
     command
         .arg(request.root.join("toolchain/settings_layout.py"))
         .arg(&menu.path)
@@ -171,7 +191,20 @@ fn ctgp_menu_overlay(request: &Request, pack: &std::path::Path) -> Result<Option
         use std::os::windows::process::CommandExt;
         command.creation_flags(0x08000000);
     }
-    let result = command.output().map_err(|e| e.to_string())?;
+    let result = match command.output() {
+        Ok(result) => result,
+        // A new launcher version has its own Tools directory. The runtime already supports a
+        // custom CTGP menu without the optional wrench overlay.
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(None),
+        Err(error) => {
+            let cwd = std::env::current_dir()
+                .map_or_else(|_| "<unavailable>".into(), |p| p.display().to_string());
+            return Err(format!(
+                "run layout helper (executable={:?}, cwd={cwd:?}): {error}",
+                command.get_program()
+            ));
+        }
+    };
     if !result.status.success() {
         return Err(format!(
             "Could not combine CTGP and Settings layouts: {}",
@@ -181,15 +214,49 @@ fn ctgp_menu_overlay(request: &Request, pack: &std::path::Path) -> Result<Option
     Ok(Some(output))
 }
 
-static STEAM_LAUNCH: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+#[cfg(target_os = "linux")]
+#[derive(Clone, Serialize, Deserialize)]
+pub struct SteamShortcut {
+    app_id: Option<std::ffi::OsString>,
+    game_id: Option<std::ffi::OsString>,
+}
 
-/// Was the launcher started by Steam? Read at startup, before the launcher sets `SteamAppId` itself for Steam rooms
-/// (crates/session/src/steam.rs).
+#[cfg(target_os = "linux")]
+impl SteamShortcut {
+    fn configure_game(&self, solo: bool) {
+        if !solo {
+            return;
+        }
+        for (key, value) in [("SteamAppId", &self.app_id), ("SteamGameId", &self.game_id)] {
+            if let Some(value) = value {
+                std::env::set_var(key, value);
+            } else {
+                std::env::remove_var(key);
+            }
+        }
+    }
+}
+
+#[cfg(target_os = "linux")]
+static STEAM_SHORTCUT: std::sync::OnceLock<SteamShortcut> = std::sync::OnceLock::new();
+
+#[cfg(target_os = "linux")]
+pub fn steam_shortcut() -> Option<SteamShortcut> {
+    STEAM_SHORTCUT.get().cloned()
+}
+
+/// Capture the shortcut before Steam room initialization changes the launcher's IDs.
+#[cfg(target_os = "linux")]
 pub fn record_steam_launch() {
-    let by_steam = ["SteamGameId", "SteamAppId", "SteamClientLaunch"]
+    if ["SteamGameId", "SteamAppId", "SteamClientLaunch"]
         .iter()
-        .any(|key| std::env::var_os(key).is_some_and(|value| !value.is_empty()));
-    STEAM_LAUNCH.store(by_steam, std::sync::atomic::Ordering::Relaxed);
+        .any(|key| std::env::var_os(key).is_some_and(|value| !value.is_empty()))
+    {
+        STEAM_SHORTCUT.get_or_init(|| SteamShortcut {
+            app_id: std::env::var_os("SteamAppId"),
+            game_id: std::env::var_os("SteamGameId"),
+        });
+    }
 }
 
 /// Steam on a Wayland desktop does not follow focus from the launcher to the game window, and the Steam Controller
@@ -325,6 +392,41 @@ pub fn exit_reason(log: &str, code: Option<i32>, language: &str) -> Option<Strin
 #[cfg(test)]
 mod tests {
     use super::{exit_reason, nextendo_message, nextendo_refusal_code};
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn solo_keeps_the_shortcut_identity_and_rooms_keep_the_configured_id() {
+        const PROBE: &str = "MK8_TEST_SHORTCUT";
+        if std::env::var_os(PROBE).is_some() {
+            super::record_steam_launch();
+            let shortcut = super::steam_shortcut().unwrap();
+            let original = std::env::var_os("SteamAppId");
+            // Model the launcher-to-supervisor request crossing a process boundary.
+            let encoded = serde_json::to_vec(&shortcut).unwrap();
+            let received: super::SteamShortcut = serde_json::from_slice(&encoded).unwrap();
+            std::env::set_var("SteamAppId", "777");
+            std::env::set_var("SteamGameId", "777");
+            received.configure_game(false);
+            assert_eq!(std::env::var("SteamAppId").unwrap(), "777");
+            assert_eq!(std::env::var("SteamGameId").unwrap(), "777");
+            received.configure_game(true);
+            assert_eq!(std::env::var_os("SteamAppId"), original);
+            assert_eq!(
+                std::env::var("SteamGameId").unwrap(),
+                "12979583980323618816"
+            );
+            return;
+        }
+        for app_id in [None, Some("0")] {
+            let mut cmd = std::process::Command::new(std::env::current_exe().unwrap());
+            cmd.args(["--exact", "game_session::tests::solo_keeps_the_shortcut_identity_and_rooms_keep_the_configured_id"])
+                .env(PROBE, "1").env("SteamGameId", "12979583980323618816").env_remove("SteamAppId");
+            if let Some(id) = app_id {
+                cmd.env("SteamAppId", id);
+            }
+            assert!(cmd.status().unwrap().success());
+        }
+    }
 
     #[test]
     fn reports_the_last_fatal_or_windows_loader_status_without_guessing() {

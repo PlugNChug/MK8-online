@@ -1976,6 +1976,40 @@ pub fn provider_version_for(path: &Path, create_desc_type: u64) -> Result<String
 /// uses this to distinguish AMD's 3.1.6/2.3.4 DLLs from a provider that really
 /// exposes 4.1.2.
 pub fn provider_versions_for(path: &Path, create_desc_type: u64) -> Result<Vec<String>> {
+    provider_versions_on_device(
+        path,
+        create_desc_type,
+        std::ptr::null_mut(),
+        std::ptr::null_mut(),
+    )
+}
+
+/// FidelityFX `VkDeviceContext`: device, physical device, `vkGetDeviceProcAddr`.
+#[repr(C)]
+struct VkDeviceContext {
+    device: *mut c_void,
+    physical: *mut c_void,
+    device_proc: *mut c_void,
+}
+
+/// Same query naming a Vulkan physical device. (#248) AMD's Windows DLL hides
+/// 4.1.2 from a device-less query even on RDNA 4.
+pub fn provider_versions_on_device(
+    path: &Path,
+    create_desc_type: u64,
+    physical: *mut c_void,
+    device_proc: *mut c_void,
+) -> Result<Vec<String>> {
+    let mut context = VkDeviceContext {
+        device: std::ptr::null_mut(),
+        physical,
+        device_proc,
+    };
+    let device: *mut c_void = if physical.is_null() || device_proc.is_null() {
+        std::ptr::null_mut()
+    } else {
+        (&mut context as *mut VkDeviceContext).cast()
+    };
     unsafe {
         let library = libloading::Library::new(path).map_err(|error| {
             format!(
@@ -1993,7 +2027,7 @@ pub fn provider_versions_for(path: &Path, create_desc_type: u64) -> Result<Vec<S
                 next: std::ptr::null_mut(),
             },
             create_desc_type,
-            device: std::ptr::null_mut(),
+            device,
             output_count: &mut count,
             version_ids: std::ptr::null_mut(),
             version_names: std::ptr::null_mut(),

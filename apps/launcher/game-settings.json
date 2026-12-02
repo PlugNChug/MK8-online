@@ -10,10 +10,9 @@
           "kind": "select",
           "options": [
             ["Native", "Nativo"],
-            ["Default", "Simples escuro"],
-            ["SimpleLight", "Simples claro"],
-            ["NES", "NES escuro"],
-            ["NESLight", "NES claro"]
+            ["Neon", "Neon"],
+            ["Glacier", "Glacial"],
+            ["Ember", "Brasa"]
           ]
         },
         {
@@ -158,6 +157,12 @@
           "key": "mute_in_background",
           "label": "Silenciar em segundo plano",
           "default": "0",
+          "kind": "bool"
+        },
+        {
+          "key": "course_music",
+          "label": "Música das pistas",
+          "default": "1",
           "kind": "bool"
         }
       ]

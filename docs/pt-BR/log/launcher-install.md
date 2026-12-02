@@ -2,6 +2,34 @@
 
 [Índice](README.md) · [English](../../en/log/launcher-install.md)
 
+## Controles do instalador em janelas baixas
+
+O instalador permite rolar quando o conteúdo excede a altura disponível. A janela nativa pode ser redimensionada ou maximizada, e cada etapa abre no topo. Um teste no navegador a 640 × 440 verifica que a rolagem alcança os botões Começar e Instalar (#253).
+
+## Links da comunidade na barra lateral
+
+Os ícones do GitHub e do Discord ficam no rodapé da navegação do launcher. Cada um abre o destino no navegador padrão. O link do GitHub leva ao projeto MK8-online e o Discord usa o convite da comunidade. Os dois têm foco por teclado e rótulos em português, inglês e espanhol.
+
+## Idioma dos painéis de log e avisos do launcher
+
+Os painéis de log e avisos da compilação, das ferramentas, do DLC e do CTGP usam o idioma selecionado no launcher para as mensagens reconhecidas no catálogo. Os avisos traduzem também o nome da etapa e o motivo conhecido da falha. A troca de idioma atualiza os painéis e avisos abertos. Os caminhos das exceções, códigos de saída e saídas brutas das ferramentas continuam disponíveis nos arquivos originais para diagnóstico.
+
+## Temas nativos da candidata Windows 0.6.4
+
+O Nativo é o tema padrão do menu do jogo. Neon combina violeta e turquesa, Glacial usa azul e Brasa combina cobre e vinho. As três variações usam os painéis e cursores do jogo. Os avisos também acompanham as cores escolhidas.
+
+O runtime monta painéis de cor somente na cópia privada do layout do menu 4.0.1. A navegação, as animações e os indicadores de foco usam o seletor original. Os temas Simples e NES salvos passam para Nativo. Manifestos anteriores pedem a atualização da build para usar as novas cores.
+
+Em Windows, uma build 4.0.1 isolada gerou as quatro prévias do launcher. Entradas de controle simuladas por SDL abriram o menu, trocaram de seção com R e mudaram o tema. O jogo salvou Brasa e voltou a exibi-lo após reiniciar. O teste do desenho de avisos confere as cores dos quatro temas. O teste com controle físico continua pendente.
+
+## Diagnósticos de falhas de inicialização, perda do dispositivo Vulkan e travamentos
+
+O launcher registra a última tentativa malsucedida de abrir o jogo em `launch.log`, com a etapa da falha e o executável e diretório de trabalho para erros de processo. O exportador de ZIP existente inclui o log e oculta o caminho do perfil e o nome da conta. Isso distingue um erro ao iniciar o utilitário do menu CTGP de um erro ao abrir o próprio jogo (#232).
+
+Se o Vulkan perder o dispositivo, o runtime acrescenta ao `game.log` as 64 tentativas mais recentes de submissão, com contagens de desenhos e despachos e os hashes do primeiro e do último shader de fragmento do jogo disponíveis em cada submissão. O rastreamento detalhado opcional continua disponível. Para travamentos, **Suporte → Gerar relatório** faz uma solicitação a uma thread nativa com o jogo ainda em execução. A thread copia os metadados do escalonador guest sob um bloqueio que pode recusar a tentativa sem esperar, libera o bloqueio antes de escrever e registra a última localização conhecida da SVC sem ler memória guest. O launcher aguarda até 900 ms e registra o resultado da captura no resumo do ZIP. Esses diagnósticos apoiam as investigações de #244 e #246.
+
+O runtime Windows foi recompilado com a biblioteca guest existente. Um Contra o Relógio automatizado no Mario Kart Stadium chegou ao quadro 4200 e capturou seis threads guest do processo em execução. O launcher exportou uma captura do jogo em execução em um ZIP de suporte e a etapa e o caminho redigido de um executável ausente em outro. Um teste nativo verificou os limites, a ordem e a escrita única do histórico de submissões com registros sintéticos. A perda do dispositivo na GPU do relator e o travamento ao selecionar o planador ainda precisam de reteste. A qualificação de gameplay continua pendente.
+
 ## Um único RomFS para jogar após uma nova importação de pacotes (#209)
 
 A preparação valida o jogo base e a atualização 4.0.1 em uma pasta temporária e publica a importação com a estrutura `extracted/exefs` e `extracted/romfs` que o runtime abre. O manifesto da instalação aponta para essa importação. Importações antigas e pastas selecionadas manualmente mantêm os caminhos de preparação anteriores.

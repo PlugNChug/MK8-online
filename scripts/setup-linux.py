@@ -72,26 +72,32 @@ def setup_vma():
     pending.replace(include / "vk_mem_alloc.h")
 
 
-def setup_python():
-    env = ROOT / "local/python"
+def venv_works(python, version=(3, 12)):
+    if not python.is_file():
+        return False
+    probe = ("import encodings, pip, struct, sys; "
+             f"sys.exit(not (sys.version_info[:2] == {tuple(version)!r} and struct.calcsize('P') == 8 "
+             "and sys.prefix != sys.base_prefix))")
+    try:
+        return subprocess.run([python, "-I", "-c", probe], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                              timeout=60).returncode == 0
+    except (OSError, subprocess.TimeoutExpired):
+        return False
+
+
+def ensure_venv(env, base=None, version=(3, 12)):
+    """Reuse a working venv and preserve incomplete environments for recovery."""
     python = env / "bin/python"
-    if python.is_file():
-        probe = ("import encodings, pip, struct, sys; "
-                 "sys.exit(not (sys.version_info[:2] == (3, 12) and struct.calcsize('P') == 8 "
-                 "and sys.prefix != sys.base_prefix))")
-        try:
-            result = subprocess.run([python, "-I", "-c", probe],
-                                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-            if result.returncode == 0:
-                return python
-        except OSError:
-            pass
+    if venv_works(python, version):
+        return python
     if env.exists() or env.is_symlink():
         backup = Path(tempfile.mkdtemp(prefix="python-incomplete-", dir=env.parent)) / env.name
         env.rename(backup)
         print(f"Ambiente Python anterior preservado em {backup}", flush=True)
-    # Standalone Python builds must be able to find their original standard library.
-    subprocess.run([sys.executable, "-I", "-m", "venv", "--symlinks", env], check=True)
+    subprocess.run([base or sys.executable, "-I", "-m", "venv", "--symlinks", env], check=True)
+    if not venv_works(python, version):
+        raise ValueError(f"O ambiente Python em {env} não inicia ({base or sys.executable}). "
+                         "Use outro Python 3.12 (MK8_PYTHON312) e rode a preparação de novo.")
     return python
 
 
@@ -114,7 +120,7 @@ def main():
         raise ValueError("SDL, cabeçalhos Vulkan ou VMA ausentes ou incompatíveis.")
     if sys.version_info[:2] != (3, 12):
         raise ValueError("Instale Python 3.12 x64 com suporte a venv.")
-    python = setup_python()
+    python = ensure_venv(ROOT / "local/python")
     for requirements in ("upstream/smm2recomp/recomp/tools/requirements-gen.txt", "toolchain/requirements-host.txt"):
         subprocess.run([python, "-I", "-m", "pip", "--isolated", "install", "--only-binary=:all:",
                         "--require-hashes", "-r", ROOT / requirements], check=True)

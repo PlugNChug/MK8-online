@@ -41,9 +41,19 @@ For the system font fallback, install DejaVu Sans in the environment where you r
 
 ### Other distributions (Arch, CachyOS, Fedora)
 
+The AppImage and tarball use the WebKitGTK 4.1 library of the environment that runs the launcher. On Fedora, install `webkit2gtk4.1` and `bsdtar` with `sudo dnf install webkit2gtk4.1 bsdtar`. On SteamOS, install `libwebkit2gtk-4.1-0` and `libarchive-tools` with `sudo apt install libwebkit2gtk-4.1-0 libarchive-tools` inside the Ubuntu Distrobox and run the launcher from there. If the AppImage closes immediately, run it in a terminal to see the missing dependency and install command. [Fedora package](https://packages.fedoraproject.org/pkgs/webkitgtk/webkit2gtk4.1/)
+
 The tools step needs a 64-bit **Python 3.12**. Distributions that ship a newer `python3` usually have no `python3.12`: install it from the AUR (`python312`), with `pyenv install 3.12` or with `uv python install 3.12`. The launcher looks for `MK8_PYTHON312`, `python3.12`, a `python3` that is 3.12, and the pyenv, uv and asdf installs; to point at a specific one, start the launcher with `MK8_PYTHON312=/path/to/python3.12`.
 
 Keep that Python installation available because the tools environment links to it. If setup leaves an incomplete environment, run **Tools** again. Setup preserves the old environment under `local/python-incomplete-*/` inside the active version directory and creates a fresh one.
+
+On Arch, the equivalent build packages are:
+
+```sh
+sudo pacman -S --needed base-devel clang lld llvm cmake ninja pkgconf curl vulkan-headers vulkan-icd-loader   shaderc ffmpeg webkit2gtk-4.1 libx11 libxext libxrandr libxcursor libxi libxss wayland wayland-protocols   libxkbcommon libdecor alsa-lib libpulse pipewire ttf-dejavu
+```
+
+The game uses the libraries (FFmpeg, SDL) of the environment it was built in. On immutable systems (SteamOS, Bazzite, Fedora Atomic), build **and start** the launcher inside the same Distrobox; starting it outside fails with `error while loading shared libraries`. Without DejaVu Sans, the game uses a TrueType font that fontconfig points to.
 
 ### Steam Deck: Ubuntu via Distrobox
 
@@ -51,6 +61,14 @@ Keep that Python installation available because the tools environment links to i
 distrobox create --name mk8-ubuntu --image docker.io/library/ubuntu:24.04
 distrobox enter mk8-ubuntu
 ```
+
+After setting up the game, a Steam shortcut can run a script that sets `APP` to the absolute path of the executable AppImage and starts Solo directly:
+
+```sh
+exec distrobox enter --name mk8-ubuntu -- "$APP" --appimage-extract-and-run --play
+```
+
+On v0.6.3 the reporter could play this way in Desktop Mode. In Game Mode Steam showed its loading screen while the game ran in the background. [Issue #232](https://github.com/Vnnc1/MK8-online/issues/232)
 
 ### Launch
 

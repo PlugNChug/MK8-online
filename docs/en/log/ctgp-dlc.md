@@ -2,6 +2,18 @@
 
 [Index](README.md) · [Português](../../pt-BR/log/ctgp-dlc.md)
 
+## Launching a custom CTGP menu before Tools setup (#259)
+
+A launcher update can select a new Tools directory while the prepared game and installed CTGP pack are still usable. If the layout helper's Python executable is missing, Solo and Steam rooms now launch with CTGP's own menu. Open settings with F1 in the meantime. Run **Install → Tools** in the new launcher to restore the merged wrench menu. An error from a layout helper that did run still stops launch.
+
+## Missing Booster Course Pass member
+
+If the importer cannot find the required Booster Course Pass content, including after checking equivalent members in repacked archives, the import log and support ZIP include the number of standard NCA/NCZ names in the package and list up to 32. The listing excludes tickets, keys, and file contents. This helps diagnose the missing member reported in #225, #250, #251 and #257.
+
+## Default cup layout in the Windows 0.6.4 launcher
+
+On a first import, the launcher selects 16 additional cups for all 64 CTGP courses. The preview shows 12 base cups, 12 optional DLC cups and 16 CTGP cups. Other layouts remain available before import. Reopening an existing pack reads the layout from its manifest, including the base layout for older manifests.
+
 ## Crash opening the main menu with CTGP and native settings in 0.4.0
 
 The report from 19 November records a build completed in 65.1 s and the Vulkan pre-test completed. With CTGP Deluxe, Booster Course Pass, Mii resources and the native menu active, creation of the main menu ended in a null access in the guest function `f_7000732a30` (exception `0xc0000005`, process exit `0xc0000409`). The published runtime reproduced the same failure at the same point with a copy of the saves. In the controls, both CTGP with the native menu turned off and the native menu without CTGP got past the opening.

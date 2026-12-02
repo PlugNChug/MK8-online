@@ -140,10 +140,12 @@ static class Dlc
         {
             var keys = KeySet.CreateDefaultKeySet();
             ExternalKeyReader.ReadKeyFile(keys, keyPath, null, null, null);
+            // Standard-crypto repacks carry no ticket; the NCA key area then holds the key.
             string[] tickets = Directory.GetFiles(input, "*.tik");
-            if (tickets.Length != 1) throw new InvalidDataException();
-            using (var stream = File.OpenRead(tickets[0]))
+            if (tickets.Length > 1) throw new InvalidDataException();
+            if (tickets.Length == 1)
             {
+                using var stream = File.OpenRead(tickets[0]);
                 var ticket = new Ticket(stream);
                 string entry = Convert.ToHexString(ticket.RightsId).ToLowerInvariant() + " = "
                              + Convert.ToHexString(ticket.GetTitleKey(keys)).ToLowerInvariant() + "\n";
@@ -151,10 +153,29 @@ static class Dlc
             }
             const ulong title = 0x0100152000023001UL;
             const IntegrityCheckLevel check = IntegrityCheckLevel.ErrorOnInvalid;
-            using var metadataStorage = new LocalStorage(Path.Combine(input, "1fa7f2036e3aabdede91fa1cd78705ca.cnmt.nca"), FileAccess.Read);
+            // (#185 #225 #250 #251) Repacked dumps rename their NCAs, so locate them by header, not by name.
+            // The importer still pins the hashes of the extracted RomFS files.
+            var headers = new Dictionary<string, (ulong Title, NcaContentType Type)>();
+            foreach (string path in Directory.GetFiles(input, "*.nca"))
+            {
+                try
+                {
+                    using var probe = new LocalStorage(path, FileAccess.Read);
+                    var nca = new Nca(keys, probe);
+                    headers[path] = (nca.Header.TitleId, nca.Header.ContentType);
+                }
+                catch (Exception)
+                {
+                }
+            }
+            string[] metas = headers.Where(h => h.Value == (title, NcaContentType.Meta)).Select(h => h.Key).ToArray();
+            if (metas.Length != 1)
+            {
+                Console.Error.WriteLine($"DLC: {metas.Length} metadata NCAs for the Booster Course Pass");
+                return 21;
+            }
+            using var metadataStorage = new LocalStorage(metas[0], FileAccess.Read);
             var metadata = new Nca(keys, metadataStorage);
-            if (metadata.Header.TitleId != title || metadata.Header.ContentType != NcaContentType.Meta)
-                throw new InvalidDataException();
             using var metaFs = metadata.OpenFileSystem(NcaSectionType.Data, check);
             string metaOutput = Path.Combine(output, "meta");
             Extractor.Extract(metaFs, metaOutput, null);
@@ -165,15 +186,30 @@ static class Dlc
             if (cnmt.Type != LibHac.Ncm.ContentMetaType.AddOnContent || cnmt.TitleId != title ||
                 cnmt.ApplicationTitleId != 0x0100152000022000UL || cnmt.TitleVersion.Version != 65536 ||
                 cnmt.MinimumApplicationVersion.Version > 1507328 || cnmt.ContentEntries.Length != 1)
-                throw new InvalidDataException();
+            {
+                Console.Error.WriteLine($"DLC: metadata v{cnmt.TitleVersion.Version}, {cnmt.ContentEntries.Length} contents");
+                return 22;
+            }
             var content = cnmt.ContentEntries[0];
+            if (content.Type != LibHac.Ncm.ContentType.Data)
+                return 22;
             string id = Convert.ToHexString(content.NcaId).ToLowerInvariant();
-            if (content.Type != LibHac.Ncm.ContentType.Data || id != "a3e030a30e112d39de059a24f7c80b63" || content.Size != 114688)
-                throw new InvalidDataException();
             string contentPath = Path.Combine(input, id + ".nca");
-            if (new FileInfo(contentPath).Length != content.Size ||
-                !SHA256.HashData(File.ReadAllBytes(contentPath)).SequenceEqual(content.Hash))
-                throw new InvalidDataException();
+            bool original = File.Exists(contentPath) && new FileInfo(contentPath).Length == content.Size &&
+                            SHA256.HashData(File.ReadAllBytes(contentPath)).SequenceEqual(content.Hash);
+            if (!original)
+            {
+                // A re-encrypted NCA keeps its size but not the hash recorded in the metadata.
+                string[] found = headers.Where(h => h.Value == (title, NcaContentType.PublicData) &&
+                                                   new FileInfo(h.Key).Length == content.Size)
+                                       .Select(h => h.Key).ToArray();
+                if (found.Length != 1)
+                {
+                    Console.Error.WriteLine($"DLC: {found.Length} data NCAs for the Booster Course Pass");
+                    return 23;
+                }
+                contentPath = found[0];
+            }
             using var dataStorage = new LocalStorage(contentPath, FileAccess.Read);
             var data = new Nca(keys, dataStorage);
             if (data.Header.TitleId != title || data.Header.ContentType != NcaContentType.PublicData)

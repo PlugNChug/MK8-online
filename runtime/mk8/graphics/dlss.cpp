@@ -603,16 +603,63 @@ const char *mk8_dlss_requirement_text(unsigned bits, char *buffer, size_t size) 
     return buffer[0] ? buffer : "unsupported";
 }
 
+// NGX quality modes (NVSDK_NGX_PerfQuality_Value; ngx/mk8_ngx_abi.h needs Vulkan, so the probe-only
+// build gets the values here and the feature path checks them against the ABI header).
+enum { MK8_DLSS_Q_PERFORMANCE = 0, MK8_DLSS_Q_BALANCED = 1, MK8_DLSS_Q_QUALITY = 2,
+       MK8_DLSS_Q_ULTRA_PERFORMANCE = 3, MK8_DLSS_Q_DLAA = 5 };
+
+static const char *quality_for(uint32_t rw, uint32_t rh, uint32_t ow, uint32_t oh, int *quality) {
+    // The game fixes the render resolution and the window fixes the display resolution; pick the
+    // NGX quality mode that describes that ratio. Equal sizes are DLAA (native-resolution AA).
+    double ratio = ow ? (double)rw / (double)ow : 1.0;
+    if (rw + 1 >= ow && rh + 1 >= oh) {
+        *quality = MK8_DLSS_Q_DLAA;
+        return "dlaa";
+    }
+    if (ratio <= 0.40) {
+        *quality = MK8_DLSS_Q_ULTRA_PERFORMANCE;
+        return "ultra-performance";
+    }
+    if (ratio <= 0.55) {
+        *quality = MK8_DLSS_Q_PERFORMANCE;
+        return "performance";
+    }
+    if (ratio <= 0.65) {
+        *quality = MK8_DLSS_Q_BALANCED;
+        return "balanced";
+    }
+    // Everything above stays Quality, up to just below native: current DLSS models refuse
+    // UltraQuality with FAIL_UnsupportedParameter (0xBAD00010; issue #137, 1152x648 -> 1280x720
+    // crashed), and Quality takes any input size up to the output size.
+    *quality = MK8_DLSS_Q_QUALITY;
+    return "quality";
+}
+
+// The quality mode the feature is created with, for logs and tests (probe-only builds have it too).
+const char *mk8_dlss_quality_name(uint32_t rw, uint32_t rh, uint32_t ow, uint32_t oh, int *quality) {
+    int value = 0;
+    const char *name = quality_for(rw, rh, ow, oh, &value);
+    if (quality) *quality = value;
+    return name;
+}
+
+#if !defined(MK8_DLSS_PROBE_ONLY)
 // ---------------------------------------------------------------------------------------
 // Vulkan / NGX feature path.
 // ---------------------------------------------------------------------------------------
-#if !defined(MK8_DLSS_PROBE_ONLY)
 
 #include <math.h>
 #include <time.h>
 
 #include "vulkan/vk.h"
 #include "ngx/mk8_ngx_abi.h"
+
+static_assert(MK8_DLSS_Q_PERFORMANCE == MK8_NGX_PERFQUALITY_MAX_PERF &&
+                  MK8_DLSS_Q_BALANCED == MK8_NGX_PERFQUALITY_BALANCED &&
+                  MK8_DLSS_Q_QUALITY == MK8_NGX_PERFQUALITY_MAX_QUALITY &&
+                  MK8_DLSS_Q_ULTRA_PERFORMANCE == MK8_NGX_PERFQUALITY_ULTRA_PERFORMANCE &&
+                  MK8_DLSS_Q_DLAA == MK8_NGX_PERFQUALITY_DLAA,
+              "DLSS quality values must match the NGX ABI");
 #include "sampled_image.h"
 
 extern "C" {
@@ -711,6 +758,7 @@ static const char *result_name(int result) {
     case MK8_NGX_RESULT_FAIL_NOT_INITIALIZED: return "not-initialized";
     case MK8_NGX_RESULT_FAIL_UNABLE_TO_INITIALIZE_FEATURE: return "unable-to-initialize-feature";
     case MK8_NGX_RESULT_FAIL_UNABLE_TO_WRITE_TO_APP_DATA_PATH: return "unable-to-write-app-data-path";
+    case MK8_NGX_RESULT_FAIL_UNSUPPORTED_PARAMETER: return "unsupported-parameter";
     default: return "failure";
     }
 }
@@ -961,32 +1009,6 @@ static bool resolve_runtime_symbols(void) {
     return (dlss.init || dlss.init9) && dlss.get_capability_parameters && dlss.set_ui && dlss.set_i &&
            dlss.set_f && dlss.set_pointer && dlss.get_ui && dlss.evaluate && dlss.release &&
            (dlss.create_feature1 || dlss.create_feature);
-}
-
-static const char *quality_for(uint32_t rw, uint32_t rh, uint32_t ow, uint32_t oh, int *quality) {
-    // The game fixes the render resolution and the window fixes the display resolution; pick the
-    // NGX quality mode that describes that ratio. Equal sizes are DLAA (native-resolution AA).
-    double ratio = ow ? (double)rw / (double)ow : 1.0;
-    if (rw + 1 >= ow && rh + 1 >= oh) {
-        *quality = MK8_NGX_PERFQUALITY_DLAA;
-        return "dlaa";
-    }
-    if (ratio <= 0.40) {
-        *quality = MK8_NGX_PERFQUALITY_ULTRA_PERFORMANCE;
-        return "ultra-performance";
-    }
-    if (ratio <= 0.55) {
-        *quality = MK8_NGX_PERFQUALITY_MAX_PERF;
-        return "performance";
-    }
-    if (ratio <= 0.65) {
-        *quality = MK8_NGX_PERFQUALITY_BALANCED;
-        return "balanced";
-    }
-    // Keep Quality for high sub-native scales. On a 1440p display NGX rejects
-    // Ultra Quality when dynamic resolution steps from 1080p to 1296p.
-    *quality = MK8_NGX_PERFQUALITY_MAX_QUALITY;
-    return "quality";
 }
 
 static bool load_ngx(uint32_t rw, uint32_t rh, uint32_t ow, uint32_t oh) {
@@ -1422,9 +1444,11 @@ static bool ensure_feature(VkCommandBuffer cb, uint32_t rw, uint32_t rh, uint32_
             fprintf(stderr, "[dlss] SuperSampling.FeatureInitResult = %u\n", init_result);
         snprintf(dlss.probe.reason, sizeof dlss.probe.reason,
                  "NVSDK_NGX_VULKAN_CreateFeature failed 0x%08x (%s)", (unsigned)rc, result_name(rc));
+        // DLSS stays off for the session (the caller sets dlss.failed). No Shutdown1 here and no image
+        // destroyed: the command buffer being recorded already references the output image, and the
+        // driver's NGX crashed inside Shutdown1 right after a failed CreateFeature (issue #137, access
+        // violation at 0x29 in _nvngx.dll). The images go with the device at exit.
         dlss.handle = NULL;
-        shutdown_ngx();
-        destroy_feature_images();
         return false;
     }
     dlss.rw = rw;

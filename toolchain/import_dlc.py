@@ -4,6 +4,7 @@ import hashlib
 import os
 import json
 from pathlib import Path
+import re
 import shutil
 import struct
 import subprocess
@@ -13,7 +14,7 @@ import time
 
 from build import atomic_json, file_record, sha
 from build_lock import exclusive_build
-from import_mk8 import Entry, entries, write_verified_member
+from import_mk8 import CHUNK, HEADER, Entry, entries, ncz_chunks, write_verified_member
 from repair import is_link
 from storage import GIB, require_space
 
@@ -29,6 +30,19 @@ FILES = {
     "version.txt": (5, "56acd2f85500d246e0851f77035f8b4414a57c4f31735c8f37c9cec0f3739d47"),
 }
 MANIFEST = struct.Struct("<8sQQIIQQ32s32s")
+# Repacked dumps (standard crypto, other dump tools) rename the NCAs. Stage hex-named NCAs whose
+# size matches the pinned contents and let the native tool identify them by header; the extracted
+# RomFS files stay pinned by FILES.
+REPACK_NAME = re.compile(rb"[0-9a-f]{32}(\.cnmt)?\.nc[az]")
+REPACK_LIMIT = 16
+KNOWN_TITLES = {"0100152000022000": "jogo base", "0100152000022800": "atualização",
+                "0100152000023001": "Booster Course Pass"}
+TOOL_ERRORS = {
+    21: "DLC: o pacote não tem os metadados do Booster Course Pass 0100152000023001. Confira se o arquivo é a DLC "
+        "e se o prod.keys é do mesmo console.",
+    22: "DLC: o Booster Course Pass do pacote não é a versão v65536 suportada.",
+    23: "DLC: o conteúdo do Booster Course Pass não foi encontrado ou está incompleto no pacote.",
+}
 
 
 def regular_path(path):
@@ -91,6 +105,70 @@ def attach(candidate, local):
         candidate["files"][label] = file_record(path)
 
 
+def unpacked_size(entry, name):
+    """Size of the NCA a member decodes to; None when an NCZ header is unreadable."""
+    if name.endswith(b".nca"):
+        return entry.size
+    entry.pos = HEADER
+    head = entry.read(16)
+    if len(head) != 16:
+        return None
+    magic, count = struct.unpack("<8sQ", head)
+    if magic != b"NCZSECTN" or not 0 < count <= 64:
+        return None
+    total = HEADER
+    for _ in range(count):
+        section = entry.read(64)
+        if len(section) != 64:
+            return None
+        total += struct.unpack_from("<QQ", section)[1]
+    return total
+
+
+def package_titles(index):
+    titles = sorted({name[:16].decode() for name in index
+                     if name.endswith(b".tik") and re.fullmatch(rb"[0-9a-fA-F]{32}\.tik", name)})
+    return ", ".join(f"{title} ({KNOWN_TITLES.get(title.lower(), 'outro título')})" for title in titles)
+
+
+def log_package_members(index):
+    members = sorted(entry.decode("ascii") for entry in index if REPACK_NAME.fullmatch(entry.lower()))
+    listing = ", ".join(members[:32]) or "nenhum"
+    if len(members) > 32:
+        listing += f" (+{len(members) - 32} omitidos)"
+    print(f"DLC: entradas NCA/NCZ no pacote ({len(members)}): {listing}", flush=True)
+
+
+def stage_repacked(stream, index, stage, missing):
+    sizes = {size for size, _ in CONTENTS.values()}
+    staged = []
+    for name in sorted(index):
+        if not REPACK_NAME.fullmatch(name):
+            continue
+        entry = Entry(stream, *index[name])
+        size = unpacked_size(entry, name)
+        if size not in sizes:
+            continue
+        target = stage / (os.fsdecode(name[:-4]) + ".nca")
+        if target.exists() or len(staged) >= REPACK_LIMIT:
+            raise ValueError("DLC: o NSP/NSZ contém conteúdos repetidos ou demais para o Booster Course Pass.")
+        entry.pos = 0
+        pieces = ncz_chunks(entry, size) if name.endswith(b".ncz") else iter(lambda: entry.read(CHUNK), b"")
+        with target.open("xb") as out:
+            for data in pieces:
+                out.write(data)
+            if out.tell() != size:
+                raise ValueError(f"DLC: conteúdo truncado no pacote: {name.decode()}.")
+        staged.append(size)
+    if not all(size in staged for size in sizes):
+        log_package_members(index)
+        titles = package_titles(index)
+        found = f" O pacote contém: {titles}." if titles else ""
+        raise ValueError(f"DLC: falta o arquivo {missing} (ou a variante .ncz) no NSP/NSZ do Booster Course Pass "
+                         f"{TITLE:016X} v65536, e nenhum conteúdo equivalente foi encontrado.{found} "
+                         "Selecione o arquivo da DLC, não o do jogo ou da atualização.")
+
+
 def install(package, keys, local, *, reinstall=False):
     local = local.absolute()
     regular_path(local)
@@ -147,28 +225,41 @@ def install(package, keys, local, *, reinstall=False):
         stage = Path(folder)
         with package.open("rb") as stream:
             index = entries(stream, package.stat().st_size)
-            for name, (size, expected) in CONTENTS.items():
-                matches = [n.encode() for n in (name, name.removesuffix(".nca") + ".ncz") if n.encode() in index]
-                if not matches:
-                    raise ValueError(f"DLC: falta o arquivo {name} (ou a variante .ncz) no NSP/NSZ do "
-                                     f"Booster Course Pass {TITLE:016X} v65536.")
+            variants = {name: [n.encode() for n in (name, name.removesuffix(".nca") + ".ncz") if n.encode() in index]
+                        for name in CONTENTS}
+            for name, matches in variants.items():
                 if len(matches) > 1:
                     raise ValueError(f"DLC: o NSP/NSZ contém as duas variantes (.nca e .ncz) de {name} no "
                                      f"Booster Course Pass {TITLE:016X} v65536.")
-                write_verified_member(stream, index, matches[0], size, expected, stage / name)
-            # Combined NSPs may contain other titles; extract only this pinned DLC and its ticket.
+            # Combined NSPs may contain other titles; extract only this DLC and its ticket.
             tickets = [name for name in index if name.endswith(b".tik") and name.startswith(b"0100152000023001")]
-            if len(tickets) != 1 or index[tickets[0]][1] > 16384:
+            if len(tickets) > 1 or any(index[name][1] > 16384 for name in tickets):
                 raise ValueError("DLC: ticket ausente ou incompatível.")
-            (stage / "content.tik").write_bytes(Entry(stream, *index[tickets[0]]).read())
+            if all(variants.values()):
+                if not tickets:
+                    raise ValueError("DLC: ticket ausente ou incompatível.")
+                for name, (size, expected) in CONTENTS.items():
+                    write_verified_member(stream, index, variants[name][0], size, expected, stage / name)
+            else:
+                missing = next(name for name, matches in variants.items() if not matches)
+                stage_repacked(stream, index, stage, missing)
+            if tickets:
+                (stage / "content.tik").write_bytes(Entry(stream, *index[tickets[0]]).read())
         require_space(ROOT / "tools", 4 * GIB + 128 * 1024**2)
         subprocess.run([sys.executable, ROOT / "scripts/setup-import-tool.py"], check=True)
         tool = ROOT / "tools/mk8-import"
         result = subprocess.run([tool / ("dotnet/dotnet.exe" if os.name == "nt" else "dotnet/dotnet"), tool / "mk8-import.dll", "--dlc", stage, keys, stage / "output"],
                                 stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         if result.returncode:
-            raise ValueError("DLC: falha na validação de metadados, chaves ou integridade do arquivo.")
-        validate_files(stage / "output/romfs")
+            if result.returncode in (21, 23):
+                log_package_members(index)
+            raise ValueError(TOOL_ERRORS.get(result.returncode,
+                                             "DLC: falha na validação de metadados, chaves ou integridade do arquivo."))
+        try:
+            validate_files(stage / "output/romfs")
+        except ValueError as error:
+            raise ValueError(f"{error} O Booster Course Pass do pacote não corresponde à edição v65536 verificada; "
+                             "extraia uma nova cópia do seu console.") from error
         publish = stage / "publish"
         target = publish / f"{TITLE:016x}"
         target.mkdir(parents=True)
