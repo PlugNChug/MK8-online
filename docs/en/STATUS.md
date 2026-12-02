@@ -4,7 +4,7 @@
 
 This page is the current summary. Dated investigations, measurements and per-issue evidence are kept in the [technical log](log/README.md). Open work is tracked in the [roadmap](ROADMAP.md).
 
-The launcher setup candidate for 0.7.0 starts with game files. One **Prepare game** action installs any missing tools and builds the game. [Launcher log](log/launcher-install.md#game-files-first-in-the-launcher)
+The launcher setup candidate for 0.7.0 starts with game files. One **Prepare game** action installs any missing tools and builds the game. An extracted 4.0.1 folder can use the default system fonts. [Launcher log](log/launcher-install.md#game-files-first-in-the-launcher)
 
 ## Qualification
 

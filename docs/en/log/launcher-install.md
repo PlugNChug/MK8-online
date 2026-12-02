@@ -8,6 +8,8 @@ The installation view opens with the game file selectors even when tools are mis
 
 When preparation finishes, **Play now** opens the Play tab. The launcher opens a current prepared install directly in that tab on restart. DLC and CTGP can still be managed in **Additional content**.
 
+A clean test with an extracted game folder found that the file readiness check required a custom font path. The fallback to system fonts now satisfies that check. An explicitly selected font directory is still checked for existence.
+
 ## Installer controls in short windows
 
 Setup scrolls when its contents exceed the available height. The native window can be resized or maximized, and each wizard step opens at the top. A browser regression at 640 × 440 verifies that scrolling reaches both Get Started and Install (#253).

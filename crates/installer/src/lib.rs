@@ -73,7 +73,6 @@ pub fn inspect(config: &Config) -> Vec<Check> {
         ("ExeFS", &config.exefs, true),
         ("RomFS extraído", &config.romfs, true),
         ("Metadados NACP", &config.nacp, false),
-        ("Fontes do jogo", &config.fonts, true),
     ] {
         let p = Path::new(raw);
         let ok = !raw.is_empty() && if directory { p.is_dir() } else { p.is_file() };
@@ -87,6 +86,20 @@ pub fn inspect(config: &Config) -> Vec<Check> {
             },
         });
     }
+    let fonts = Path::new(&config.fonts);
+    let system_fonts = config.fonts.is_empty();
+    let game_fonts = fonts.is_dir();
+    checks.push(Check {
+        name: "Fontes do jogo".into(),
+        ok: system_fonts || game_fonts,
+        detail: if system_fonts {
+            "Usando as fontes do sistema.".into()
+        } else if game_fonts {
+            "Encontrado; identidade será validada na preparação.".into()
+        } else {
+            "Informe um caminho existente.".into()
+        },
+    });
     for module in ["main", "sdk", "subsdk0", "main.npdm"] {
         let p = Path::new(&config.exefs).join(module);
         checks.push(Check {
@@ -421,6 +434,26 @@ fn spawn_game(
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn an_unset_font_path_passes_the_install_check() {
+        let check_fonts = |config: &Config| {
+            inspect(config)
+                .into_iter()
+                .find(|check| check.name == "Fontes do jogo")
+                .unwrap()
+        };
+        let mut config = Config::default();
+        assert!(check_fonts(&config).ok);
+        let root = std::env::temp_dir();
+        config.fonts = root.to_string_lossy().into_owned();
+        assert!(check_fonts(&config).ok);
+        config.fonts = root
+            .join(format!("mk8-fonts-missing-{}", std::process::id()))
+            .to_string_lossy()
+            .into_owned();
+        assert!(!check_fonts(&config).ok);
+    }
+
     #[test]
     fn overlay_layers_are_disabled_unless_the_player_chose() {
         assert_eq!(vk_layers_disabled(None), Some("GalaxyOverlayVkLayer*"));

@@ -8,6 +8,8 @@ A instalação abre com os seletores de arquivos do jogo mesmo quando faltam fer
 
 Ao terminar a preparação, **Jogar agora** abre a aba Jogar. Quando uma instalação atualizada já está pronta, o launcher reabre diretamente nessa aba. Os controles da DLC e do CTGP ficam em **Conteúdo adicional**.
 
+Um teste limpo com uma pasta de jogo extraída mostrou que a verificação dos arquivos exigia uma pasta de fontes personalizada. As fontes do sistema agora satisfazem essa verificação. Quando o jogador seleciona uma pasta de fontes, o launcher verifica se ela existe.
+
 ## Controles do instalador em janelas baixas
 
 O instalador permite rolar quando o conteúdo excede a altura disponível. A janela nativa pode ser redimensionada ou maximizada, e cada etapa abre no topo. Um teste no navegador a 640 × 440 verifica que a rolagem alcança os botões Começar e Instalar (#253).

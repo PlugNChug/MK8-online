@@ -4,7 +4,7 @@
 
 Esta página é o resumo atual. Investigações datadas, medições e evidências por issue ficam no [registro técnico](log/README.md). As pendências estão no [roteiro](ROADMAP.md).
 
-A candidata de instalação pelo launcher para a 0.7.0 começa pelos arquivos do jogo. A ação **Preparar jogo** instala as ferramentas que faltam e compila o jogo. [Registro do launcher](log/launcher-install.md#arquivos-do-jogo-primeiro-no-launcher)
+A candidata de instalação pelo launcher para a 0.7.0 começa pelos arquivos do jogo. A ação **Preparar jogo** instala as ferramentas que faltam e compila o jogo. Uma pasta 4.0.1 extraída pode usar as fontes padrão do sistema. [Registro do launcher](log/launcher-install.md#arquivos-do-jogo-primeiro-no-launcher)
 
 ## Qualificação
 

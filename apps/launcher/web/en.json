@@ -427,6 +427,7 @@
   "ExeFS AArch64 (64 bits); arquitetura compatível com o tradutor. Gameplay ainda não qualificado.": "AArch64 ExeFS (64-bit); architecture compatible with the translator. Gameplay is not yet qualified.",
   "Este ExeFS é AArch32 (32 bits). O tradutor exige AArch64. Importe o ExeFS de uma atualização de 64 bits do MK8.": "This ExeFS is AArch32 (32-bit). The translator requires AArch64. Import ExeFS from a 64-bit MK8 update.",
   "Informe um caminho existente.": "Enter an existing path.",
+  "Usando as fontes do sistema.": "Using system fonts.",
   "Instalação ainda não qualificada para o runtime MK8.": "Installation not yet qualified for the MK8 runtime.",
   "Manifesto experimental inválido.": "Invalid experimental manifest.",
   "Instalação sem {0}": "Installation missing {0}",
