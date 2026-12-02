@@ -105,6 +105,18 @@ def prepare_host_sources(source, output):
     execute.write_text(text, encoding='utf-8')
     audio = runtime/'services/audio.c'
     text = audio.read_text(encoding='utf-8')
+    boundary = 'static void update_voice(Renderer *r, Voice *v, const uint8_t *p, uint8_t *out) {'
+    gain = '    memcpy(&v->ds_addr, p + 72, 8);'
+    if text.count(boundary) != 1 or text.count(gain) != 1:
+        raise ValueError('Audio voice update changed upstream')
+    star_music = (ROOT/'runtime/mk8/services/music_voice.inc').read_text(encoding='utf-8')
+    text = text.replace(boundary, star_music+'\n'+boundary)
+    text = text.replace(gain, gain+'''
+    if (v->fmt == 6 && v->volume != 0.f && !mk8_course_music_enabled()) {
+        uint64_t coefficient_bytes;
+        memcpy(&coefficient_bytes, p + 80, sizeof coefficient_bytes);
+        if (coefficient_bytes >= 32 && mk8_star_music_voice(v->ds_addr)) v->volume = 0.f;
+    }''')
     old = 'case 1: OUT(uint64_t, 0) = 0x1000000; resp_size(resp, 8); break;  // GetWorkBufferSize: 16 MB'
     if text.count(old) != 1:
         raise ValueError('Audio work buffer implementation changed upstream')

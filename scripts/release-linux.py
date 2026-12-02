@@ -25,12 +25,26 @@ RUNTIME_SHA256 = "2fca8b443c92510f1483a883f60061ad09b46b978b2631c807cd873a47ec26
 RUNTIME_LICENSE_URL = "https://raw.githubusercontent.com/AppImage/type2-runtime/dd6cebedcbddde9c82f89b011e8e1d40b6e43868/LICENSE"
 RUNTIME_LICENSE_SHA256 = "aa154fc9070614bbe7921f89db11efd1dba7a1f3a41685958110e2230f9c0ca1"
 
-APP_RUN = """#!/bin/sh
+APP_RUN = r"""#!/bin/sh
 set -eu
 entry=$(readlink -f -- "$0")
 MK8_PACKAGE_ROOT=$(dirname -- "$entry")
 export MK8_PACKAGE_ROOT
-exec "$MK8_PACKAGE_ROOT/usr/bin/Launcher" "$@"
+launcher="$MK8_PACKAGE_ROOT/usr/bin/Launcher"
+if command -v ldd >/dev/null 2>&1; then
+    libraries=$(LC_ALL=C ldd "$launcher" 2>/dev/null || true)
+    case "$libraries" in
+        *"libwebkit2gtk-4.1.so.0 => not found"*)
+            printf '%s\n' \
+                'MK8-online needs WebKitGTK 4.1 in the environment where it runs.' \
+                'Fedora: sudo dnf install webkit2gtk4.1 bsdtar' \
+                'Ubuntu/Debian: sudo apt install libwebkit2gtk-4.1-0 libarchive-tools' \
+                'SteamOS: install those Ubuntu packages inside your Distrobox, then launch from that same box.' >&2
+            exit 127
+            ;;
+    esac
+fi
+exec "$launcher" "$@"
 """
 
 DESKTOP = """[Desktop Entry]

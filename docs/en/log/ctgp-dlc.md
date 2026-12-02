@@ -2,6 +2,10 @@
 
 [Index](README.md) · [Português](../../pt-BR/log/ctgp-dlc.md)
 
+## Launching a custom CTGP menu before Tools setup (#259)
+
+A launcher update can select a new Tools directory while the prepared game and installed CTGP pack are still usable. If the layout helper's Python executable is missing, Solo and Steam rooms now launch with CTGP's own menu. Open settings with F1 in the meantime. Run **Install → Tools** in the new launcher to restore the merged wrench menu. An error from a layout helper that did run still stops launch.
+
 ## Missing Booster Course Pass member
 
 If the importer cannot find the required Booster Course Pass content, including after checking equivalent members in repacked archives, the import log and support ZIP include the number of standard NCA/NCZ names in the package and list up to 32. The listing excludes tickets, keys, and file contents. This helps diagnose the missing member reported in #225, #250, #251 and #257.

@@ -14,18 +14,20 @@ This page is the current summary. Dated investigations, measurements and per-iss
 | In-game menu | Native, Neon, Glacier and Ember with matching notifications and gamepad navigation | Physical-controller retest |
 | Diagnostics | Support ZIPs capture launch failure context, recent Vulkan submissions on device loss, and guest thread snapshots from a running game | Reports from affected hardware |
 | Solo racing | Full Mushroom Cup with replays and cup progress persisting across a restart; battles, MKTV and Time Trial reached; all 160 courses (48 base, 48 DLC, 64 CTGP) loaded in Time Trial | Full image, audio, controller and restart/save qualification |
-| Mii | Creator with numbered options when the 3D preview is unavailable, transferable `.charinfo` profiles and the game's own Mii renderer (portraits, suits, driver, minimap) | Mii in LAN lobbies, comparison with console resources |
+| Mii | Creator with numbered options when the 3D preview is unavailable, automatic game-model preparation when opening a saved profile, transferable `.charinfo` profiles and the game's own Mii renderer (portraits, suits, driver, minimap) | Mii in LAN lobbies, comparison with console resources |
 | Multiplayer | Nextendo Worldwide VS race completed. The account country flag was verified in the pre-race roster. Steam rooms support invites and local LAN tests have run. | A full Steam race between two PCs |
 | Graphics | Vulkan runtime with scaled bloom correction for Vancouver Velocity and verified MKTV lighting after VS races; FSR 1, FSR 3.1.6 (run on RX 580), FSR 4 / DLSS (capability-tested only); experimental ultrawide (also with frame generation) and frame generation | DLSS on RTX, FSR 4 on RDNA 4; more courses and GPUs |
 | Performance | Around 60 FPS in measured race windows on the test PC | VRAM stability over repeated cups, cold-cache stutters, more hardware |
 | Controllers | SDL motion steering and experimental automatic motion reading for a single Bluetooth Switch Pro Controller with Steam Input on Windows | [Controller verification](log/controllers.md#switch-pro-controller-motion-with-steam-input-164) |
-| Linux | AppImage/tar.gz built and smoke-tested in CI on Ubuntu 24.04; rendering on Intel Iris Xe | Physical Steam Deck race |
+| Linux | AppImage/tar.gz tested on Ubuntu 24.04, rendering on Intel Iris Xe, and direct Solo confirmed in Game Mode on a Legion Go with the #232 test AppImage | Full race on a physical Steam Deck ([#232](https://github.com/Vnnc1/MK8-online/issues/232)) |
 
 ## 0.6.4 Windows test build
 
+- A custom CTGP menu remains usable after a launcher update while the new Tools environment is absent. Install Tools to restore the merged wrench entry. [CTGP launch details](log/ctgp-dlc.md#launching-a-custom-ctgp-menu-before-tools-setup-259)
+
 The installer on `fix-chore` includes the changes since the public 0.6.3 release. [Changes and manual checks](../releases/0.6.4.md) · [Retest of 49 issues on 0.6.4](log/integration.md#retest-of-49-issues-on-064)
 
-- After 0.6.4: the DLC importer accepts repacked Booster Course Pass dumps (#250 #251 #225 #185), the setup window scrolls and resizes at large display scaling (#253), and the FSR 4 version query names the GPU so RDNA 4 can list 4.1.2 (#248). A new option turns off course music, online too (#236). Reconverted base and update dumps are accepted after checking every extracted file (#144). Each release now carries RecompLauncher's `recomplauncher.json` (#207). [New issues after 0.6.4](log/integration.md#new-issues-after-064-248-250253)
+- After 0.6.4: the DLC importer accepts repacked Booster Course Pass dumps (#250 #251 #225 #185), the setup window scrolls and resizes at large display scaling (#253), and the FSR 4 version query names the GPU so RDNA 4 can list 4.1.2 (#248). The Course music option silences tracks and Super Star music (#236). Reconverted base and update dumps are accepted after checking every extracted file (#144). Each release now carries RecompLauncher's `recomplauncher.json` (#207). [New issues after 0.6.4](log/integration.md#new-issues-after-064-248-250253)
 - The base-game credits player receives the embedded soundtrack and feeds audio and video to the decoders in timestamp order.
 - Fullscreen hides the idle mouse pointer by default. The preference is shared by the launcher and the in-game Video settings. [Fullscreen cursor auto-hide](log/graphics.md#fullscreen-cursor-auto-hide)
 

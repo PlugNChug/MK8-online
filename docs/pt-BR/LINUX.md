@@ -41,6 +41,8 @@ Para usar a fonte alternativa do sistema, instale a DejaVu Sans no ambiente em q
 
 ### Outras distribuições (Arch, CachyOS, Fedora)
 
+O AppImage e o arquivo tar usam a biblioteca WebKitGTK 4.1 do ambiente que executa o launcher. No Fedora, instale `webkit2gtk4.1` e `bsdtar` com `sudo dnf install webkit2gtk4.1 bsdtar`. No SteamOS, instale `libwebkit2gtk-4.1-0` e `libarchive-tools` com `sudo apt install libwebkit2gtk-4.1-0 libarchive-tools` dentro do Distrobox Ubuntu e abra o launcher no mesmo contêiner. Se o AppImage fechar imediatamente, execute-o no terminal para ver qual dependência falta e como instalá-la. [Pacote do Fedora](https://packages.fedoraproject.org/pkgs/webkitgtk/webkit2gtk4.1/)
+
 A etapa de ferramentas precisa de um **Python 3.12** de 64 bits. Distribuições com `python3` mais novo costumam não ter `python3.12`: instale pelo AUR (`python312`), com `pyenv install 3.12` ou com `uv python install 3.12`. O launcher procura `MK8_PYTHON312`, `python3.12`, um `python3` que seja 3.12 e as instalações do pyenv, uv e asdf; para indicar um específico, abra o launcher com `MK8_PYTHON312=/caminho/para/python3.12`.
 
 Mantenha essa instalação do Python disponível, pois o ambiente de ferramentas usa links simbólicos para ela. Se a instalação deixar um ambiente incompleto, execute **Ferramentas** novamente. A preparação preserva o ambiente antigo em `local/python-incomplete-*/`, no diretório da versão ativa, e cria um novo.
@@ -59,6 +61,14 @@ O jogo usa as bibliotecas (FFmpeg, SDL) do ambiente em que foi compilado. Em sis
 distrobox create --name mk8-ubuntu --image docker.io/library/ubuntu:24.04
 distrobox enter mk8-ubuntu
 ```
+
+Após preparar o jogo, um atalho da Steam pode executar um script que define `APP` com o caminho absoluto do AppImage executável e inicia o modo Solo diretamente:
+
+```sh
+exec distrobox enter --name mk8-ubuntu -- "$APP" --appimage-extract-and-run --play
+```
+
+Na v0.6.3, o relator conseguiu jogar assim no modo desktop. No modo de jogo, a Steam mostrou a tela de carregamento enquanto o jogo rodava em segundo plano. [Issue #232](https://github.com/Vnnc1/MK8-online/issues/232)
 
 ### Iniciar
 

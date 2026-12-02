@@ -10,6 +10,10 @@ O instalador permite rolar quando o conteúdo excede a altura disponível. A jan
 
 Os ícones do GitHub e do Discord ficam no rodapé da navegação do launcher. Cada um abre o destino no navegador padrão. O link do GitHub leva ao projeto MK8-online e o Discord usa o convite da comunidade. Os dois têm foco por teclado e rótulos em português, inglês e espanhol.
 
+## Idioma dos painéis de log e avisos do launcher
+
+Os painéis de log e avisos da compilação, das ferramentas, do DLC e do CTGP usam o idioma selecionado no launcher para as mensagens reconhecidas no catálogo. Os avisos traduzem também o nome da etapa e o motivo conhecido da falha. A troca de idioma atualiza os painéis e avisos abertos. Os caminhos das exceções, códigos de saída e saídas brutas das ferramentas continuam disponíveis nos arquivos originais para diagnóstico.
+
 ## Temas nativos da candidata Windows 0.6.4
 
 O Nativo é o tema padrão do menu do jogo. Neon combina violeta e turquesa, Glacial usa azul e Brasa combina cobre e vinho. As três variações usam os painéis e cursores do jogo. Os avisos também acompanham as cores escolhidas.
