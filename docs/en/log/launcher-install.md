@@ -10,6 +10,10 @@ Setup scrolls when its contents exceed the available height. The native window c
 
 The GitHub and Discord icons sit below the launcher navigation. Each opens in the default browser. GitHub leads to the MK8-online project and Discord opens the community invite. Both links support keyboard focus and have Portuguese, English and Spanish labels.
 
+## Language of launcher log panels and warnings
+
+The build, tool setup, DLC and CTGP log panels and warnings use the selected launcher language for messages recognized by the translation catalog. Warnings also translate the step name and known failure reason. Changing languages updates the open panels and warnings. Traceback paths, exit codes and raw output from tools stay available for diagnosis in the original log files.
+
 ## Native menu themes in the Windows 0.6.4 candidate
 
 Native is the default in-game menu theme. Neon pairs violet with teal, Glacier uses ice blue, and Ember pairs copper with burgundy. All three use the game’s panels and cursors. In-game notices follow the selected colors.
