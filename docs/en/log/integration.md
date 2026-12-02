@@ -2,6 +2,10 @@
 
 [Index](README.md) · [Português](../../pt-BR/log/integration.md)
 
+## Linux package missing WebKitGTK (#260, #182)
+
+The Linux package uses the WebKitGTK 4.1 from the host or container. A clean Fedora 44 container with GTK reproduced the released v0.6.4 launch failure. Both package formats use `AppRun`, which now reports the missing library and the installation commands before starting the launcher. After installing `webkit2gtk4.1` and `bsdtar`, the same Fedora container started the launcher API. WebKitGTK is still a system dependency. [Linux dependency guide](../LINUX.md)
+
 ## New issues after 0.6.4 (#248, #250–#253)
 
 Review of December 1, 2026 on `fix-chore`, after 0.6.4 was published.

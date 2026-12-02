@@ -2,6 +2,10 @@
 
 [Índice](README.md) · [English](../../en/log/integration.md)
 
+## Pacote Linux sem WebKitGTK (#260, #182)
+
+O pacote Linux usa a WebKitGTK 4.1 do sistema ou do contêiner. Um contêiner Fedora 44 limpo com GTK reproduziu a falha de inicialização da 0.6.4 publicada. Os dois formatos usam `AppRun`, que agora informa a biblioteca ausente e os comandos de instalação antes de iniciar o launcher. Depois de instalar `webkit2gtk4.1` e `bsdtar`, o mesmo contêiner Fedora iniciou a API do launcher. A WebKitGTK continua sendo uma dependência do sistema. [Guia de dependências Linux](../LINUX.md)
+
 ## Issues novas após a 0.6.4 (#248, #250–#253)
 
 Revisão de 01/12/2026 na `fix-chore`, depois da publicação da 0.6.4.
