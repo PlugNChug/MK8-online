@@ -62,7 +62,7 @@ O MK8-online é uma recompilação estática experimental do **Mario Kart 8 Delu
 
 Ajuste a zona morta dos analógicos em **Configurações → Controles**.
 
-**Atualizando?** Use **Suporte → Atualizar agora**, mantenha a pasta de dados e rode **Atualizar a build** se o launcher pedir. O [guia do usuário](docs/pt-BR/GUIDE.md) cobre gráficos, controles, jogo online, DLC, CTGP, modo portátil e solução de problemas.
+**Atualizando?** Use **Suporte → Atualizar agora**, mantenha a pasta de dados e rode **Atualizar a build** se o launcher pedir. Se faltar a chave inglesa com um menu personalizado do CTGP, execute **Instalar → Ferramentas**. O [guia do usuário](docs/pt-BR/GUIDE.md) cobre gráficos, controles, jogo online, DLC, CTGP, modo portátil e solução de problemas.
 
 ## Estado do projeto
 

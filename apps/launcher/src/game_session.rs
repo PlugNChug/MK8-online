@@ -174,12 +174,7 @@ fn ctgp_menu_overlay(request: &Request, pack: &std::path::Path) -> Result<Option
             .ok_or_else(|| "Caminho do layout do menu inválido.".into());
     }
     let output = request.local.join("derived/settings-ctgp");
-    let python = if cfg!(windows) {
-        "local/python/Scripts/python.exe"
-    } else {
-        "local/python/bin/python"
-    };
-    let mut command = std::process::Command::new(request.root.join(python));
+    let mut command = std::process::Command::new(crate::setup::local_python(&request.root));
     command
         .arg(request.root.join("toolchain/settings_layout.py"))
         .arg(&menu.path)
@@ -190,14 +185,20 @@ fn ctgp_menu_overlay(request: &Request, pack: &std::path::Path) -> Result<Option
         use std::os::windows::process::CommandExt;
         command.creation_flags(0x08000000);
     }
-    let result = command.output().map_err(|e| {
-        let cwd = std::env::current_dir()
-            .map_or_else(|_| "<unavailable>".into(), |p| p.display().to_string());
-        format!(
-            "run layout helper (executable={:?}, cwd={cwd:?}): {e}",
-            command.get_program()
-        )
-    })?;
+    let result = match command.output() {
+        Ok(result) => result,
+        // A new launcher version has its own Tools directory. The runtime already supports a
+        // custom CTGP menu without the optional wrench overlay.
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(None),
+        Err(error) => {
+            let cwd = std::env::current_dir()
+                .map_or_else(|_| "<unavailable>".into(), |p| p.display().to_string());
+            return Err(format!(
+                "run layout helper (executable={:?}, cwd={cwd:?}): {error}",
+                command.get_program()
+            ));
+        }
+    };
     if !result.status.success() {
         return Err(format!(
             "Could not combine CTGP and Settings layouts: {}",
