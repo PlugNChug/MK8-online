@@ -62,7 +62,7 @@ MK8-online is an experimental static recompilation of **Mario Kart 8 Deluxe 4.0.
 
 Adjust the analog stick dead zone under **Settings → Controls**.
 
-**Upgrading?** Use **Support → Update now**, keep your data folder, then run **Update the build** if the launcher asks. The [user guide](docs/en/GUIDE.md) covers graphics, controllers, online play, DLC, CTGP, portable mode and troubleshooting.
+**Upgrading?** Use **Support → Update now**, keep your data folder, then run **Update the build** if the launcher asks. If the wrench entry is missing with a custom CTGP menu, run **Install → Tools**. The [user guide](docs/en/GUIDE.md) covers graphics, controllers, online play, DLC, CTGP, portable mode and troubleshooting.
 
 ## Project status
 

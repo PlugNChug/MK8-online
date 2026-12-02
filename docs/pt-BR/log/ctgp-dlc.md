@@ -2,6 +2,10 @@
 
 [Índice](README.md) · [English](../../en/log/ctgp-dlc.md)
 
+## Inicialização com menu personalizado do CTGP antes de instalar as ferramentas (#259)
+
+Uma atualização do launcher pode selecionar uma nova pasta de ferramentas enquanto a build e o pacote CTGP instalado continuam válidos. Se faltar o executável Python que combina os layouts, o jogo solo e as salas Steam abrem com o próprio menu do CTGP. Use F1 para acessar as configurações. Execute **Instalar → Ferramentas** no novo launcher para restaurar o menu da chave inglesa. Uma falha do script depois de iniciar ainda impede a abertura do jogo.
+
 ## Entrada ausente do Booster Course Pass
 
 Se o importador não encontrar o conteúdo obrigatório do Booster Course Pass, inclusive após buscar entradas equivalentes em pacotes reempacotados, o log da importação e o ZIP de suporte incluem a contagem de nomes NCA/NCZ padrão no pacote e listam até 32 deles. A lista exclui tickets, chaves e o conteúdo dos arquivos. Isso ajuda a investigar a entrada ausente em #225, #250, #251 e #257.

@@ -241,6 +241,31 @@ class LifetimeTests(unittest.TestCase):
                 self.assertEqual(result.returncode,0,result.stdout+result.stderr)
                 self.assertEqual((saves/'nextendo-theme.txt').read_bytes(),current)
 
+    def test_ctgp_custom_menu_launches_before_tools_are_installed(self):
+        data = self.base/'pack-menu-no-tools'
+        request, env, launch = self.probe_install(data)
+        pack = data/'ctgp/pack'
+        menu = pack/'romfs/UI/cmn/menu.sarc'
+        menu.parent.mkdir(parents=True)
+        menu.write_bytes(b'fixture menu')
+        (pack/'manifest.json').write_text(json.dumps({'kind':'ctgp-deluxe','schema':1,
+            'files':{'UI/cmn/menu.sarc':{'bytes':menu.stat().st_size}}}))
+        (data/'ctgp.json').write_text('{"enabled":true}')
+        install = request['install']
+        install['pack_supported'] = True
+        install['files']['settings-layout'] = install['files']['npdm']
+        env.update(MK8_PACK_PROBE='1', MK8_SETTINGS_ROMFS='stale-layout')
+        saves = data/'user-no-mii'
+        for role in (None, 'host'):
+            with self.subTest(role=role):
+                request.update(auto_lan=role, network=['127.0.0.1:47820', 2] if role else None)
+                result = launch()
+                self.assertEqual(result.returncode, 0, result.stdout+result.stderr)
+                self.assertEqual(Path((saves/'pack-path.txt').read_text()), pack/'romfs')
+                self.assertEqual((saves/'menu-path.txt').read_text(), '')
+                self.assertIn(f'MK8_AUTO_LAN={role or ""}', (saves/'navigation.txt').read_text().splitlines())
+        self.assertEqual((data/'ctgp.json').read_text(), '{"enabled":true}')
+
     def test_steam_guest_direct_entry_requires_capable_game_and_relay(self):
         data=self.base/'direct-guest'
         request,env,launch=self.probe_install(data)
