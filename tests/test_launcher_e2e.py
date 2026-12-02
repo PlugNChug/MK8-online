@@ -1108,6 +1108,51 @@ class LauncherTests(unittest.TestCase):
         page.screenshot(path=str(ROOT/"local/screenshots/launcher-support.png"),full_page=True)
         self.assertFalse(errors);page.close()
 
+    def test_portable_storage_and_update_controls(self):
+        page = self.page(viewport={"width": 420, "height": 680})
+        page.locator('[data-tab="support"]').click()
+        expect(page.locator("#portable-storage")).to_be_hidden()
+        expect(page.locator("#update-install")).to_be_visible()
+
+        folder = r"C:\Games\MK8 Portable"
+        archive = folder + r"\portable\data\updates\MK8-online-0.7.0-windows-x64-portable.zip"
+        status = {"folder": folder, "external_data": False, "zip_updates": True}
+
+        def portable_status(route):
+            response = route.fetch()
+            body = response.json()
+            body["data"]["portable"] = status
+            route.fulfill(response=response, json=body)
+
+        page.route("**/api/status", portable_status)
+        page.route("**/api/update/check", lambda route: route.fulfill(json={"ok": True, "data": {
+            "available": True, "installable": False, "portable_zip": True, "managed": False,
+            "message": "Versão v0.7.0 disponível.",
+        }}))
+        page.route("**/api/update/portable", lambda route: route.fulfill(json={"ok": True, "data": {
+            "path": archive, "message": "ZIP portátil baixado e verificado.",
+        }}))
+
+        expect(page.locator("#portable-dir")).to_have_text(folder)
+        expect(page.locator("#portable-storage")).to_be_visible()
+        expect(page.locator("#portable-external-data")).to_be_hidden()
+        expect(page.locator("#open-portable")).to_be_hidden()
+        expect(page.locator("#update-install")).to_be_hidden()
+        expect(page.locator("#update-portable")).to_be_disabled()
+        page.locator("#update-check").click()
+        page.locator("#language").select_option("en")
+        expect(page.locator("#update-portable")).to_have_text("Download portable ZIP")
+        expect(page.locator("#update-state")).to_have_text("Version v0.7.0 is available.")
+        page.locator("#update-portable").click()
+        expect(page.locator("#portable-update-path")).to_have_text(archive)
+        expect(page.locator("#notice")).to_have_text("Portable ZIP downloaded and verified.")
+
+        status["external_data"] = True
+        expect(page.locator("#portable-external-data")).to_contain_text("contains your saves")
+        page.locator("#language").select_option("es")
+        expect(page.locator("#update-portable")).to_have_text("Descargar ZIP portátil")
+        expect(page.locator("#portable-update-path")).to_have_text(archive)
+
     @unittest.skipUnless(os.name=="nt","WebView2 window is Windows-only")
     def test_11_native_window_opens_install_screen(self):
         folder=Path(self.temporary.name)/'window';folder.mkdir()

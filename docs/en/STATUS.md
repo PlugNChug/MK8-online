@@ -6,6 +6,8 @@ This page is the current summary. Dated investigations, measurements and per-iss
 
 The launcher setup candidate for 0.7.0 starts with game files. One **Prepare game** action installs any missing tools and builds the game. An extracted 4.0.1 folder can use the default system fonts. **Update the build** reuses a verified compatible game library and falls back to full preparation when compatibility cannot be established. [Launcher log](log/launcher-install.md#game-files-first-in-the-launcher)
 
+In portable mode, **Support** shows the folder to move and flags data stored outside it. On Windows, **Download portable ZIP** verifies the archive and shows where it was saved for manual replacement of `Launcher.exe`. [Launcher log](log/launcher-install.md#windows-portable-mode-in-support)
+
 ## Qualification
 
 `gameplay_verified` and `multiplayer_verified` are both `false`. Qualification needs, together: menu, a full race, restart/save, image, audio, controller and clock speed. Multiplayer needs separate validation on two machines. The milestones below are observations, not a completion percentage.

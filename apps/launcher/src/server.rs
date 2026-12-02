@@ -63,6 +63,7 @@ impl PendingPlay {
 pub struct App {
     root: PathBuf,
     local: PathBuf,
+    pub(crate) portable_home: Option<PathBuf>,
     config: Config,
     build: Manager,
     setup: setup::Setup,
@@ -204,6 +205,7 @@ impl App {
         Self {
             root,
             local,
+            portable_home: None,
             config,
             build: Manager::default(),
             setup: setup::Setup::default(),
@@ -1114,7 +1116,12 @@ impl App {
             .map(|room| room.code.clone())
             .or_else(|| self.steam_room.as_ref().map(|room| room.code.clone()))
             .or(p2p_code);
-        let mut status = json!({"dlc":dlc,"dlc_import":self.dlc_import.status(),"ctgp":ctgp,"ctgp_import":self.ctgp_import.status(),"mii_preparation":mii_preparation,"package_import":package_import,"import_ready":package_import && imported.is_dir(),"room_menu":self.room_menu,"setup":self.setup.status(),"tools":self.tools,"tools_ready":self.tools.iter().all(|c|c["ok"]==true),"native_dialogs":self.window.is_some(),"build":build,"candidate":candidate_exists,"candidate_stale":candidate_stale,"candidate_version":candidate_version,"game_exit":self.game_exit,"installed":install.is_some(),"profile":install.as_ref().map(|i|&i.profile),"gameplay_verified":install.as_ref().is_some_and(|i|i.gameplay_verified),"game_pid":self.game.as_ref().map(|c|c.id()),"session":{"hosting":self.host.is_some(),"internet_available":relay::url().is_some(),"room_code":room_code,"stun_endpoint":self.host.as_ref().and_then(|h|h.stun_endpoint.map(|e|e.to_string())),"steam_available":steam_status.dll_found,"steam_active":self.steam_room.is_some(),"steam_lobby_id":self.steam_room.as_ref().map(|r|r.lobby_id.to_string()),"steam_persona":steam_status.persona,"steam_ready":steam_status.ready,"steam_invites":self.steam_invites.len(),"steam_error":self.steam_error,"pending_play":self.pending_play.map(|play| play.role),"steam_auto_join":self.steam_auto_join,"relay":self.host.as_ref().map(|h|h.address.to_string()),"participants":self.host.as_ref().map(|h|h.connected()).unwrap_or(0),"connected":self.gateway.as_ref().is_some_and(|g|g.connected()),"slot":self.gateway.as_ref().map(|g|g.slot),"bridge_port":self.gateway.as_ref().map(|g|g.local_addr.port()),"diagnostic_only":install.is_none() && self.candidate().is_none()},"checks":mk8_installer::inspect(&paths),"files":game_files(&self.config, package_import && imported.is_dir()),"upstream":"Runtime local","root":self.root,"version":update::CURRENT,"updates":{"configured":update::repository().is_some(),"installable":update::installable()},"last_report":self.last_report,"data_dir":self.local,"windowed":self.window.is_some(),"platform":std::env::consts::OS});
+        let mut status = json!({"dlc":dlc,"dlc_import":self.dlc_import.status(),"ctgp":ctgp,"ctgp_import":self.ctgp_import.status(),"mii_preparation":mii_preparation,"package_import":package_import,"import_ready":package_import && imported.is_dir(),"room_menu":self.room_menu,"setup":self.setup.status(),"tools":self.tools,"tools_ready":self.tools.iter().all(|c|c["ok"]==true),"native_dialogs":self.window.is_some(),"build":build,"candidate":candidate_exists,"candidate_stale":candidate_stale,"candidate_version":candidate_version,"game_exit":self.game_exit,"installed":install.is_some(),"profile":install.as_ref().map(|i|&i.profile),"gameplay_verified":install.as_ref().is_some_and(|i|i.gameplay_verified),"game_pid":self.game.as_ref().map(|c|c.id()),"session":{"hosting":self.host.is_some(),"internet_available":relay::url().is_some(),"room_code":room_code,"stun_endpoint":self.host.as_ref().and_then(|h|h.stun_endpoint.map(|e|e.to_string())),"steam_available":steam_status.dll_found,"steam_active":self.steam_room.is_some(),"steam_lobby_id":self.steam_room.as_ref().map(|r|r.lobby_id.to_string()),"steam_persona":steam_status.persona,"steam_ready":steam_status.ready,"steam_invites":self.steam_invites.len(),"steam_error":self.steam_error,"pending_play":self.pending_play.map(|play| play.role),"steam_auto_join":self.steam_auto_join,"relay":self.host.as_ref().map(|h|h.address.to_string()),"participants":self.host.as_ref().map(|h|h.connected()).unwrap_or(0),"connected":self.gateway.as_ref().is_some_and(|g|g.connected()),"slot":self.gateway.as_ref().map(|g|g.slot),"bridge_port":self.gateway.as_ref().map(|g|g.local_addr.port()),"diagnostic_only":install.is_none() && self.candidate().is_none()},"checks":mk8_installer::inspect(&paths),"files":game_files(&self.config, package_import && imported.is_dir()),"upstream":"Runtime local","root":self.root,"version":update::CURRENT,"updates":{"configured":update::repository().is_some(),"installable":update::installable(self.portable_home.is_some())},"last_report":self.last_report,"data_dir":self.local,"windowed":self.window.is_some(),"platform":std::env::consts::OS});
+        status["portable"] = json!(self.portable_home.as_ref().map(|home| json!({
+            "folder": home.parent(),
+            "external_data": !self.local.starts_with(home),
+            "zip_updates": update::portable_zip(true) && !update::managed_externally(),
+        })));
         status["session"]["direct_lan_guest_supported"] = json!(install
             .as_ref()
             .or(candidate.as_ref())
@@ -2022,6 +2029,15 @@ impl App {
                     Some("reports") => report::folder(&self.local),
                     Some("logs") => self.local.join("logs"),
                     Some("data") => self.local.clone(),
+                    Some("portable") => self
+                        .portable_home
+                        .as_deref()
+                        .and_then(Path::parent)
+                        .ok_or("Esta instalação não está em modo portátil.")?
+                        .to_path_buf(),
+                    Some("updates") if update::portable_zip(self.portable_home.is_some()) => {
+                        self.local.join("updates")
+                    }
                     _ => return Err("Pasta desconhecida.".into()),
                 };
                 if self.window.is_none() {
@@ -2095,8 +2111,8 @@ impl App {
                 }
                 Ok(json!({"message":"Abrindo o GitHub no navegador. Revise antes de publicar."}))
             }
-            ("POST", "/api/update/check") => update::check(),
-            ("POST", "/api/update/install") => {
+            ("POST", "/api/update/check") => update::check(self.portable_home.is_some()),
+            ("POST", "/api/update/install" | "/api/update/portable") => {
                 self.status();
                 if self.session_busy()
                     || self.setup.running()
@@ -2109,7 +2125,14 @@ impl App {
                     return Err("Encerre a sessão multijogador antes de atualizar.".into());
                 }
                 let _guards = mk8_build_manager::acquire_operation(&self.root, &self.local)?;
-                let setup = update::download_and_start(&self.local)?;
+                let portable = self.portable_home.is_some();
+                if path == "/api/update/portable" {
+                    let archive = update::download_portable(&self.local, portable)?;
+                    return Ok(
+                        json!({"path":archive,"message":"ZIP portátil baixado e verificado."}),
+                    );
+                }
+                let setup = update::download_and_start(&self.local, portable)?;
                 self.exit_requested = true;
                 Ok(
                     json!({"path":setup,"message":"Instalando a atualização. O Launcher vai reabrir sozinho."}),

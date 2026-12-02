@@ -9,6 +9,7 @@ Legend: **[blocker]** prevents normal use · **[visible]** gets in the way but c
 ## Proposed 0.7.0
 
 - **Launcher setup.** Start with game files, then use one action to install missing tools and prepare the game. **Update the build** checks whether the game library can be reused. Validate both update paths with release packages.
+- **Portable mode.** Show which folder to move, flag external data, and offer a verified Windows portable ZIP from Support. [Portable mode guide](GUIDE.md#updating-portable-mode-and-uninstalling)
 - **Camera coverage.** Review and integrate [PR #240](https://github.com/Vnnc1/MK8-online/pull/240) for online, Team VS and Battle support, with particular attention to proportional Battle HUDs and split-screen layouts.
 - **First person.** Bring forward the vehicle and character-eye cameras if validation succeeds. Give each player a camera selector alongside the existing assists in kart selection and pause, and verify the solo and split-screen layouts.
 

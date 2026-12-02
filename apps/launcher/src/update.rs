@@ -3,7 +3,8 @@
 //! The repository comes from `MK8_UPDATE_REPO` (`owner/name`), set when the release is packaged or at launch.
 //! The newest non-draft release is used, pre-releases included, because the project is experimental.
 //! The published package must match its GitHub SHA-256 digest or the adjacent checksum file.
-//! Windows runs the setup silently. Linux replaces its current package after the launcher exits.
+//! Windows runs setup silently or saves a portable ZIP for manual replacement.
+//! Linux replaces its current package after the launcher exits.
 use mk8_manifest::{hash_file, Result};
 use serde_json::{json, Value};
 use std::{
@@ -41,9 +42,9 @@ pub fn managed_externally() -> bool {
     std::env::var("RECOMPLAUNCHER").as_deref() == Ok("1")
 }
 
-pub fn installable() -> bool {
+pub fn installable(portable: bool) -> bool {
     // RecompLauncher's manifest contract: a game must not replace itself.
-    if managed_externally() {
+    if managed_externally() || portable_zip(portable) {
         return false;
     }
     #[cfg(target_os = "linux")]
@@ -52,23 +53,12 @@ pub fn installable() -> bool {
     }
     #[cfg(not(target_os = "linux"))]
     {
-        if !cfg!(mk8_portable) {
-            return false;
-        }
-        // After interactive setup the window stays in the installer process. A portable
-        // marker next to the downloaded setup does not describe the installed launcher.
-        #[cfg(windows)]
-        if matches!(
-            crate::installer::mode(&std::env::args().collect::<Vec<_>>()),
-            Some(crate::installer::Mode::Install { .. })
-        ) {
-            return true;
-        }
-        std::env::current_exe()
-            .ok()
-            .and_then(|exe| crate::startup::portable_home(&exe).ok())
-            .is_some_and(|home| home.is_none())
+        cfg!(mk8_portable)
     }
+}
+
+pub fn portable_zip(portable: bool) -> bool {
+    cfg!(all(windows, mk8_portable)) && portable
 }
 
 /// (major, minor, patch, release-after-prerelease, prerelease text) of "v1.2.3-alpha.1".
@@ -196,7 +186,7 @@ fn pick(releases: &Value, suffix: &str) -> Option<Release> {
     })
 }
 
-pub fn latest() -> Result<Release> {
+fn latest(portable_zip: bool) -> Result<Release> {
     let repo =
         repository().ok_or("Atualizações não configuradas nesta edição (MK8_UPDATE_REPO).")?;
     let text = get_text(
@@ -209,17 +199,23 @@ pub fn latest() -> Result<Release> {
     let suffix = linux::release_suffix();
     #[cfg(not(target_os = "linux"))]
     let suffix = "-setup.exe";
+    let suffix = if portable_zip {
+        "-windows-x64-portable.zip"
+    } else {
+        suffix
+    };
     pick(&releases, suffix).ok_or_else(|| "Nenhuma versão com este pacote publicada ainda.".into())
 }
 
-pub fn check() -> Result<Value> {
-    let release = latest()?;
+pub fn check(portable: bool) -> Result<Value> {
+    let release = latest(portable_zip(portable))?;
     let available = newer(&release.tag, CURRENT);
     Ok(json!({
         "current": CURRENT,
         "latest": release.summary(),
         "available": available,
-        "installable": installable(),
+        "installable": installable(portable),
+        "portable_zip": portable_zip(portable),
         "managed": managed_externally(),
         "message": if available {
             format!("Versão {} disponível.", release.tag)
@@ -230,17 +226,43 @@ pub fn check() -> Result<Value> {
 }
 
 /// Starts the verified package update. The caller exits the launcher after the handoff starts.
-pub fn download_and_start(local: &Path) -> Result<PathBuf> {
+pub fn download_and_start(local: &Path, portable: bool) -> Result<PathBuf> {
     if managed_externally() {
         return Err("O RecompLauncher gerencia esta instalação: atualize por ele.".into());
     }
-    if !installable() {
+    if portable_zip(portable) {
+        return Err("Use Baixar ZIP portátil para atualizar esta cópia.".into());
+    }
+    if !installable(portable) {
         #[cfg(target_os = "linux")]
         return Err("Esta instalação não oferece atualização automática.".into());
         #[cfg(not(target_os = "linux"))]
         return Err("Edição de desenvolvimento: atualize o código com git e recompile.".into());
     }
-    let release = latest()?;
+    let (release, expected) = verified_release(false)?;
+    #[cfg(target_os = "linux")]
+    {
+        linux::download_and_start(local, &release, &expected)
+    }
+    #[cfg(not(target_os = "linux"))]
+    {
+        windows_install(local, &release, &expected)
+    }
+}
+
+pub fn download_portable(local: &Path, portable: bool) -> Result<PathBuf> {
+    if managed_externally() {
+        return Err("O RecompLauncher gerencia esta instalação: atualize por ele.".into());
+    }
+    if !portable_zip(portable) {
+        return Err("Esta instalação não usa o ZIP portátil.".into());
+    }
+    let (release, expected) = verified_release(true)?;
+    download_package(local, &release, &expected)
+}
+
+fn verified_release(portable_zip: bool) -> Result<(Release, String)> {
+    let release = latest(portable_zip)?;
     if !newer(&release.tag, CURRENT) {
         return Err(format!("Você já está na versão mais recente ({CURRENT})."));
     }
@@ -252,32 +274,28 @@ pub fn download_and_start(local: &Path) -> Result<PathBuf> {
             .filter(|h| h.len() == 64 && h.chars().all(|c| c.is_ascii_hexdigit()))
             .ok_or("Arquivo .sha256 inválido na versão publicada.")?
             .to_ascii_lowercase(),
-        (None, None) => {
-            return Err("A versão publicada não informa o SHA-256 do instalador.".into())
-        }
+        (None, None) => return Err("A versão publicada não informa o SHA-256 do pacote.".into()),
     };
     let safe = |c: char| c.is_ascii_alphanumeric() || "-_.".contains(c);
     if !release.setup_name.chars().all(safe) {
-        return Err("Nome de instalador inesperado.".into());
+        return Err("Nome de pacote inesperado.".into());
     }
-    #[cfg(target_os = "linux")]
-    {
-        linux::download_and_start(local, &release, &expected)
-    }
-    #[cfg(not(target_os = "linux"))]
-    {
-        windows_install(local, &release, &expected)
-    }
+    Ok((release, expected))
 }
 
-#[cfg(not(target_os = "linux"))]
-fn windows_install(local: &Path, release: &Release, expected: &str) -> Result<PathBuf> {
+fn download_package(local: &Path, release: &Release, expected: &str) -> Result<PathBuf> {
     let folder = local.join("updates");
     std::fs::create_dir_all(&folder).map_err(|e| e.to_string())?;
     let target = folder.join(&release.setup_name);
     let partial = folder.join(format!("{}.partial", release.setup_name));
     download_verified(&release.setup_url, expected, &partial, 2u64 << 30)?;
     std::fs::rename(&partial, &target).map_err(|e| e.to_string())?;
+    Ok(target)
+}
+
+#[cfg(not(target_os = "linux"))]
+fn windows_install(local: &Path, release: &Release, expected: &str) -> Result<PathBuf> {
+    let target = download_package(local, release, expected)?;
     // The setup (installer.rs) installs silently over this copy, with its folders, and starts the new launcher.
     Command::new(&target)
         .args([
@@ -318,9 +336,7 @@ fn verify_download(expected: &str, partial: &Path) -> Result<()> {
     let actual = hash_file(partial)?.sha256;
     if actual != expected {
         let _ = std::fs::remove_file(partial);
-        return Err(
-            "O instalador baixado não confere com o SHA-256 publicado; nada foi instalado.".into(),
-        );
+        return Err("O download não confere com o SHA-256 publicado.".into());
     }
     Ok(())
 }

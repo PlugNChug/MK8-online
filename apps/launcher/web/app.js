@@ -1046,10 +1046,11 @@ function renderUpdate(result) {
   update = result;
   i18n.text($("update-state"), result.message);
   $("update-install").disabled = !(result.available && result.installable);
+  $("update-portable").disabled = !(result.available && result.portable_zip && !result.managed);
   $("update-chip").hidden = !result.available;
   if (result.available && result.managed)
     i18n.append($("update-state"), " O RecompLauncher gerencia esta instalação: atualize por ele.");
-  else if (result.available && !result.installable)
+  else if (result.available && !result.installable && !result.portable_zip)
     i18n.append($("update-state"), " Esta é uma edição de desenvolvimento: atualize pelo git.");
 }
 $("update-check").onclick = () =>
@@ -1065,6 +1066,13 @@ $("update-install").onclick = () =>
       return { message: "Atualização adiada." };
     return api("update/install", {});
   });
+$("update-portable").onclick = () =>
+  action(async () => {
+    const result = await api("update/portable", {});
+    $("portable-update-path").textContent = result.path;
+    $("portable-update-saved").hidden = false;
+    return result;
+  });
 $("report").onclick = () =>
   action(async () => {
     const result = await api("report", {});
@@ -1074,6 +1082,8 @@ $("report").onclick = () =>
   });
 $("open-reports").onclick = () => action(() => api("open", { what: "reports" }));
 $("open-data").onclick = () => action(() => api("open", { what: "data" }));
+$("open-portable").onclick = () => action(() => api("open", { what: "portable" }));
+$("open-updates").onclick = () => action(() => api("open", { what: "updates" }));
 
 async function refresh() {
   const status = await api("status");
@@ -1096,6 +1106,16 @@ async function refresh() {
   $("open-reports").hidden = !status.windowed;
   $("open-data").hidden = !status.windowed;
   $("data-dir").textContent = status.data_dir;
+  const portable = status.portable;
+  $("portable-storage").hidden = !portable;
+  $("portable-dir").textContent = portable?.folder ?? "";
+  $("open-portable").hidden = !(portable && status.windowed);
+  $("portable-external-data").hidden = !portable?.external_data;
+  $("update-install").hidden = Boolean(portable?.zip_updates);
+  $("update-portable").hidden = !portable?.zip_updates;
+  $("update-help").hidden = Boolean(portable?.zip_updates);
+  $("portable-update-help").hidden = !portable?.zip_updates;
+  $("open-updates").hidden = !(status.windowed && $("portable-update-path").textContent);
   const refusal = status.nextendo_refusal_message;
   if (refusal && refusal !== lastRefusal && lastReport !== null) notice(refusal, true);
   lastRefusal = refusal;

@@ -14,6 +14,12 @@ Um teste limpo com uma pasta de jogo extraída mostrou que a verificação dos a
 
 **Atualizar a build** verifica o recibo da compilação do guest, os arquivos atuais do jogo, a plataforma, as ferramentas de compilação, os cabeçalhos compartilhados e os arquivos da biblioteca. O launcher prepara o runtime a partir das fontes atuais em uma pasta separada, cria hard links para a biblioteca verificada e executa o carregador da biblioteca antes de publicar o novo manifesto. Recibo ausente ou incompatível, arquivos do jogo alterados ou biblioteca rejeitada levam à preparação completa. A primeira atualização de uma build sem recibo de compatibilidade usa a preparação completa. A opção de recompilar também usa esse fluxo.
 
+## Modo portátil do Windows no Suporte
+
+O Suporte indica a pasta portátil que pode ser copiada ou movida e mostra a pasta de dados em uso. Quando a pasta de dados fica fora da árvore portátil, o Suporte avisa que os saves permanecem no local original. A verificação de atualizações do portátil no Windows seleciona um ZIP para Windows x64. O launcher baixa e confere o SHA-256 antes de salvar o arquivo em `updates`, dentro da pasta de dados. O jogador substitui o `Launcher.exe` depois de fechar o jogo e o launcher. O RecompLauncher continua gerenciando as cópias abertas por ele.
+
+No Windows, um launcher empacotado de teste com uma lista local de releases selecionou o ZIP correto, recusou um download corrompido e baixou o pacote 0.6.5 verificado. Depois de renomear a pasta portátil para um caminho com espaços e acentos, o launcher corrigiu um caminho de entrada interno e preservou o caminho da entrada externa, o save e o idioma. A substituição do executável pelo do ZIP 0.6.5 reabriu a mesma pasta de dados. O teste também conferiu uma pasta de dados externa e a seleção do instalador para uma instalação comum. Um teste de navegador exercita o Suporte em português, inglês e espanhol.
+
 ## Controles do instalador em janelas baixas
 
 O instalador permite rolar quando o conteúdo excede a altura disponível. A janela nativa pode ser redimensionada ou maximizada, e cada etapa abre no topo. Um teste no navegador a 640 × 440 verifica que a rolagem alcança os botões Começar e Instalar (#253).

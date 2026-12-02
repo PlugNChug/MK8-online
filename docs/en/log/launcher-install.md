@@ -14,6 +14,12 @@ A clean test with an extracted game folder found that the file readiness check r
 
 **Update the build** checks the guest build receipt, the current game inputs, the target, the toolchain and shared headers, and the linked game files. It prepares the destination runtime from the current launcher sources in a separate directory, links the verified guest files there, and runs the runtime's game-library loader before publishing the new manifest. A missing or incompatible receipt, changed game files, or a rejected library triggers full preparation. The first upgrade from a build without a compatibility receipt uses the full path. Deliberate rebuilds also use that path.
 
+## Windows portable mode in Support
+
+Support identifies the portable folder to copy or move and shows the actual data folder. If a data override points outside the portable tree, Support calls out that the saves stay there. The Windows portable update check selects a Windows x64 ZIP. It downloads and checks the SHA-256 before saving the ZIP under the data folder's `updates` directory. The player replaces `Launcher.exe` after closing the game and launcher. RecompLauncher still manages copies launched through it.
+
+On Windows, a packaged test launcher with a local release feed selected the correct ZIP, rejected a damaged download and downloaded the verified 0.6.5 archive. After renaming the portable folder to a path with spaces and accents, the launcher repaired an internal input path and retained the external input path, save and language. Replacing the executable with the one from the 0.6.5 ZIP reopened the same data folder. The test also checked an external data override and the installer asset selection for a regular installation. A browser regression exercises Support in Portuguese, English and Spanish.
+
 ## Installer controls in short windows
 
 Setup scrolls when its contents exceed the available height. The native window can be resized or maximized, and each wizard step opens at the top. A browser regression at 640 × 440 verifies that scrolling reaches both Get Started and Install (#253).
