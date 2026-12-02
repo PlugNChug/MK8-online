@@ -546,6 +546,7 @@ document.querySelectorAll("[data-browse]").forEach((button) => {
       });
       if (!result.path) return { message: "Nenhum arquivo selecionado." };
       input.value = result.path;
+      if (input.id === "save-import-source") return { message: "Pasta selecionada." };
       if (input.id === "font-folder") return { message: "Pasta selecionada." };
       if (input.id === "game-folder") return selectGameFolder();
       if (input.id.startsWith("dlc-")) {
@@ -1084,6 +1085,20 @@ $("open-reports").onclick = () => action(() => api("open", { what: "reports" }))
 $("open-data").onclick = () => action(() => api("open", { what: "data" }));
 $("open-portable").onclick = () => action(() => api("open", { what: "portable" }));
 $("open-updates").onclick = () => action(() => api("open", { what: "updates" }));
+$("save-import-form").onsubmit = event => {
+  event.preventDefault();
+  action(async () => {
+    const source = $("save-import-source").value.trim();
+    const choice = $("save-import-target");
+    const target = choice.value;
+    if (!source || !target) return viewOnly;
+    if (!confirm(i18n.t(`Importar o save para ${choice.selectedOptions[0].textContent}? Se já houver um save, o launcher fará um backup antes de substituí-lo.`))) return viewOnly;
+    const result = await api("save/import", { source, target });
+    $("save-import-backup").textContent = result.backup ?? "";
+    $("save-import-backed-up").hidden = !result.backup;
+    return result;
+  });
+};
 
 async function refresh() {
   const status = await api("status");
@@ -1102,6 +1117,8 @@ async function refresh() {
     loadSteam();
   }
   const running = status.build.state === "running";
+  $("save-import-fields").disabled = running || status.setup?.state === "running" || dlcBusy
+    || !!status.game_pid || status.session.hosting || status.session.connected || status.session.steam_active;
   i18n.text($("version"), "v" + status.version);
   $("open-reports").hidden = !status.windowed;
   $("open-data").hidden = !status.windowed;

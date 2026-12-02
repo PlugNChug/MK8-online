@@ -8,6 +8,8 @@ A candidata de instalação pelo launcher para a 0.7.0 começa pelos arquivos do
 
 No modo portátil, o **Suporte** mostra qual pasta mover e avisa quando os dados ficam fora dela. No Windows, **Baixar ZIP portátil** verifica o arquivo e mostra onde ele foi salvo para substituir o `Launcher.exe` manualmente. [Registro do launcher](log/launcher-install.md#modo-portátil-do-windows-no-suporte)
 
+**Suporte → Importar save** valida o save de conta extraído da versão 4.0.1, guarda um backup do destino escolhido e substitui o save do jogo normal ou do CTGP. [Guia de importação](GUIDE.md#importar-saves)
+
 ## Qualificação
 
 `gameplay_verified` e `multiplayer_verified` continuam `false`. A qualificação exige, juntos: menu, corrida inteira, reinício/save, imagem, áudio, controle e velocidade do relógio. O multijogador exige validação separada em duas máquinas. Os marcos abaixo são observações, não um percentual de conclusão.

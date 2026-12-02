@@ -554,6 +554,29 @@
             <p class="muted">Pasta de dados: <code id="data-dir" class="storage-path" data-user-content>—</code></p>
             <button id="open-data" class="ghost" hidden>Abrir pasta de dados</button>
           </div>
+          <form id="save-import-form" class="card" aria-labelledby="save-import-title">
+            <h2 id="save-import-title">Importar save</h2>
+            <p class="muted">Escolha a pasta extraída do seu save 4.0.1 que contém userdata.dat.</p>
+            <fieldset id="save-import-fields" disabled>
+              <div class="file-field">
+                <label for="save-import-source">Pasta do save</label>
+                <div class="row">
+                  <input id="save-import-source" type="text" required spellcheck="false">
+                  <button type="button" class="ghost" data-browse="save-import-source" data-kind="folder" aria-label="Selecionar pasta do save" hidden>Escolher</button>
+                </div>
+              </div>
+              <div class="row">
+                <label for="save-import-target">Destino</label>
+                <select id="save-import-target" required>
+                  <option value="">Escolha o destino</option>
+                  <option value="regular">Jogo normal</option>
+                  <option value="ctgp">CTGP Deluxe</option>
+                </select>
+                <button type="submit" class="primary">Importar save</button>
+              </div>
+            </fieldset>
+            <p id="save-import-backed-up" class="hint" role="status" hidden>Backup anterior em <code id="save-import-backup" class="storage-path" data-user-content></code></p>
+          </form>
           <div id="portable-storage" class="card" hidden>
             <h2>Modo portátil</h2>
             <p><code id="portable-dir" class="storage-path" data-user-content></code></p>

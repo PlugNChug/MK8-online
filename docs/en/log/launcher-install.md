@@ -20,6 +20,12 @@ Support identifies the portable folder to copy or move and shows the actual data
 
 On Windows, a packaged test launcher with a local release feed selected the correct ZIP, rejected a damaged download and downloaded the verified 0.6.5 archive. After renaming the portable folder to a path with spaces and accents, the launcher repaired an internal input path and retained the external input path, save and language. Replacing the executable with the one from the 0.6.5 ZIP reopened the same data folder. The test also checked an external data override and the installer asset selection for a regular installation. A browser regression exercises Support in Portuguese, English and Spanish.
 
+## Importing extracted 4.0.1 saves (#239)
+
+The launcher checks the length, SUTC signature and CRC of `userdata.dat`. It stages the account folder with supported ghosts and MKTV replays, checks their headers, then moves the previous account folder to `save-backups` before publishing the import. Regular and CTGP use separate destinations. The launcher uses its existing game and preparation locks. If it is interrupted after moving the previous save and before publishing the import, the next launch or import restores the previous save.
+
+Independent Windows tests identified the same 80,736-byte account save in Ryubing Canary 1.3.354, Eden 0.2.1 and the recomp with MK8 Deluxe 4.0.1. Eden with older game code wrote a smaller file. The checksum layout was checked against a published editor and confirmed against the two emulator saves. [MK8DX Save Editor source](https://github.com/Nolar-Hack/MK8DX-Save-Editor/tree/main/MK8D-Editors/js) · [Ghost file observations](https://github.com/Dinostraw/MK8Leaderboards/wiki/Ghost-Data-%28Deluxe%29)
+
 ## Installer controls in short windows
 
 Setup scrolls when its contents exceed the available height. The native window can be resized or maximized, and each wizard step opens at the top. A browser regression at 640 × 440 verifies that scrolling reaches both Get Started and Install (#253).

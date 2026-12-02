@@ -9,6 +9,7 @@ pub mod mii_composer;
 pub mod mii_data;
 pub mod mii_native;
 pub mod mii_resources;
+pub mod save_import;
 use std::{
     fs,
     path::Path,
@@ -304,11 +305,15 @@ fn spawn_game(
         }
     };
     let saves = local.join("user-no-mii");
+    save_import::recover(local, save_import::Target::Regular)?;
+    if pack.is_some() {
+        save_import::recover(local, save_import::Target::Ctgp)?;
+    }
     fs::create_dir_all(&saves).map_err(|e| e.to_string())?;
     // The CTGP pack keeps its own saves (records and ghosts of its courses), seeded once from the regular ones.
     let save_dir = match &pack {
         Some(_) => ctgp::save_folder(&saves)?,
-        None => saves.join("save"),
+        None => save_import::Target::Regular.folder(&saves),
     };
     rotate_game_log(local)?;
     let log = fs::File::create(local.join("game.log")).map_err(|e| e.to_string())?;

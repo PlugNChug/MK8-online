@@ -65,6 +65,8 @@ Para iniciar o modo Solo por um atalho no Steam Deck, consulte o [comando para D
 
 Ajuste a zona morta dos analógicos em **Configurações → Controles**.
 
+Traga seu progresso da versão 4.0.1 por **Suporte → Importar save**. Escolha o jogo normal ou o CTGP Deluxe. [Guia de importação](docs/pt-BR/GUIDE.md#importar-saves)
+
 Na `fix-chore`, **Configurações → Áudio → Áudio dos vídeos** habilita a trilha sonora embutida nos créditos do jogo base.
 
 **Usando o ZIP portátil no Windows?** Extraia o ZIP numa pasta gravável e abra `Launcher.exe`. Em **Suporte → Modo portátil**, você encontra a pasta que pode mover e o local dos seus saves. [Guia do modo portátil](docs/pt-BR/GUIDE.md#atualização-modo-portátil-e-desinstalação)

@@ -1182,6 +1182,7 @@ impl App {
             | ("POST", "/api/debug-options")
             | ("POST", "/api/fonts")
             | ("POST", "/api/fsr/settings")
+            | ("POST", "/api/save/import")
             | ("POST", "/api/dlc/toggle")
             | ("POST", "/api/dlc/import")
             | ("POST", "/api/ctgp/toggle")
@@ -1205,6 +1206,21 @@ impl App {
                 pipeline
                     .try_lock()
                     .map_err(|_| "Já existe uma preparação usando esta pasta de dados.")?;
+                if path == "/api/save/import" {
+                    #[derive(serde::Deserialize)]
+                    struct SaveImport {
+                        source: PathBuf,
+                        target: mk8_installer::save_import::Target,
+                    }
+                    let request: SaveImport = serde_json::from_str(body)
+                        .map_err(|_| "Selecione uma pasta de save e um destino válidos.")?;
+                    let backup = mk8_installer::save_import::import(
+                        &self.local,
+                        &request.source,
+                        request.target,
+                    )?;
+                    return Ok(json!({"backup":backup,"message":"Save importado."}));
+                }
                 if path == "/api/debug-options" {
                     let mut options: crate::debug_options::Options =
                         serde_json::from_str(body).map_err(|e| e.to_string())?;

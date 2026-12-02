@@ -87,6 +87,8 @@ main { padding: 2.5rem clamp(1.25rem, 3vw, 3.5rem) 3rem; min-width: 0; }
 .row, .cta { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; margin-top: 0.75rem; }
 .statusbar { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: 0.75rem 1.25rem; }
 .storage-path { overflow-wrap: anywhere; }
+#save-import-fields { border: 0; padding: 0; margin: 0; min-width: 0; }
+#save-import-fields .row > :is(input, select) { flex: 1 1 12rem; }
 
 /* notice */
 #notice-popup { position: fixed; z-index: 100; top: 0.75rem; left: 50%; transform: translateX(-50%); width: min(680px, calc(100% - 1.5rem)); display: flex; align-items: flex-start; gap: 0.75rem; padding: 0.75rem; border-radius: 10px; background: color-mix(in srgb, var(--ok) 10%, var(--surface)); border: 1px solid color-mix(in srgb, var(--ok) 35%, var(--line)); box-shadow: 0 8px 30px #0007; }

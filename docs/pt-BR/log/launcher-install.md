@@ -20,6 +20,12 @@ O Suporte indica a pasta portátil que pode ser copiada ou movida e mostra a pas
 
 No Windows, um launcher empacotado de teste com uma lista local de releases selecionou o ZIP correto, recusou um download corrompido e baixou o pacote 0.6.5 verificado. Depois de renomear a pasta portátil para um caminho com espaços e acentos, o launcher corrigiu um caminho de entrada interno e preservou o caminho da entrada externa, o save e o idioma. A substituição do executável pelo do ZIP 0.6.5 reabriu a mesma pasta de dados. O teste também conferiu uma pasta de dados externa e a seleção do instalador para uma instalação comum. Um teste de navegador exercita o Suporte em português, inglês e espanhol.
 
+## Importação de saves extraídos da versão 4.0.1 (#239)
+
+O launcher confere tamanho, assinatura SUTC e CRC de `userdata.dat`. Ele prepara a pasta de conta com fantasmas e replays MKTV compatíveis, confere os cabeçalhos e move o save anterior para `save-backups` antes de publicar a importação. O jogo normal e o CTGP usam destinos separados. O launcher usa os bloqueios de jogo e de preparação já existentes. Se for interrompido depois de mover o save anterior e antes de publicar a importação, a próxima abertura do jogo ou importação restaura o save anterior.
+
+Ensaios independentes no Windows identificaram o mesmo save de conta de 80.736 bytes no Ryubing Canary 1.3.354, no Eden 0.2.1 e no recomp com MK8 Deluxe 4.0.1. O Eden com código de jogo anterior gravou um arquivo menor. O layout do checksum foi comparado com um editor público e conferido nos dois saves de emulador. [Código do MK8DX Save Editor](https://github.com/Nolar-Hack/MK8DX-Save-Editor/tree/main/MK8D-Editors/js) · [Observações sobre arquivos de fantasmas](https://github.com/Dinostraw/MK8Leaderboards/wiki/Ghost-Data-%28Deluxe%29)
+
 ## Controles do instalador em janelas baixas
 
 O instalador permite rolar quando o conteúdo excede a altura disponível. A janela nativa pode ser redimensionada ou maximizada, e cada etapa abre no topo. Um teste no navegador a 640 × 440 verifica que a rolagem alcança os botões Começar e Instalar (#253).

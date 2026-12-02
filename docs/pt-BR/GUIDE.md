@@ -9,6 +9,7 @@ Este guia explica como instalar, configurar e jogar o MK8-online. No Linux, come
 - [Requisitos](#requisitos)
 - [Instalar e jogar](#instalar-e-jogar)
 - [Atualização, modo portátil e desinstalação](#atualização-modo-portátil-e-desinstalação)
+- [Importar saves](#importar-saves)
 - [Mii](#mii)
 - [Gráficos](#gráficos)
 - [Controles](#controles)
@@ -67,6 +68,14 @@ Em **Instalar → Preparar jogo → Ferramentas**, é possível acompanhar o pro
 Após uma atualização, conclua a etapa **Instalar → Preparar jogo → Ferramentas**. O launcher verifica as ferramentas ativas e remove as versões antigas que reconhece. Mantenha as ferramentas ativas para reparos e recompilações.
 
 **Desinstalar:** abra **Uninstall.exe** ao lado de **Launcher.exe**. Por padrão, saves, Miis, configurações e o jogo preparado são mantidos; escolha a mesma pasta de dados ao reinstalar para reutilizá-los. A remoção completa mostra a pasta de dados e pede confirmação.
+
+## Importar saves
+
+Feche o jogo e abra **Suporte → Importar save**. Escolha a pasta extraída do save de conta do Mario Kart 8 Deluxe 4.0.1 que contém `userdata.dat`. Se o backup estiver em ZIP, extraia antes. Escolha **Jogo normal** ou **CTGP Deluxe** e confirme. O launcher copia o arquivo de progresso validado e os arquivos compatíveis de índice de fantasmas, fantasmas e replays do MKTV presentes na pasta. O save anterior do modo escolhido é substituído por inteiro.
+
+Se o modo já tiver um save, o launcher mostra o caminho do backup em `save-backups`, dentro da pasta de dados. Para restaurar um backup compatível, importe essa pasta no mesmo modo. Para recuperar manualmente, feche o jogo e o launcher, mova a pasta `save_0` atual para um local seguro e copie o backup com o nome `save_0`. Use `user-no-mii/save` no jogo normal ou `user-no-mii/save-ctgp` no CTGP.
+
+A importação aceita o formato de save da versão 4.0.1. Um emulador pode gravar outro formato quando executa uma versão anterior do jogo. Antes de exportar de um jogo na versão 4.0.1, confira se ele mostra o progresso que você quer importar.
 
 ## Mii
 

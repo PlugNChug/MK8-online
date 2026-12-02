@@ -10,6 +10,7 @@ Legenda: **[bloqueia]** impede o uso normal · **[visível]** atrapalha, mas dá
 
 - **Instalação pelo launcher.** Começar pelos arquivos do jogo e usar uma única ação para instalar as ferramentas que faltam e preparar o jogo. **Atualizar a build** verifica se a biblioteca do jogo pode ser reaproveitada. Validar os dois caminhos de atualização nos pacotes de distribuição.
 - **Modo portátil.** Mostrar qual pasta mover, avisar quando os dados ficam fora dela e oferecer o ZIP portátil do Windows verificado pelo Suporte. [Guia do modo portátil](GUIDE.md#atualização-modo-portátil-e-desinstalação)
+- **Importação de saves.** Importar saves de conta compatíveis com 4.0.1 no jogo normal ou CTGP com backup automático. [Guia de importação](GUIDE.md#importar-saves)
 - **Cobertura das câmeras.** Revisar e integrar a [PR #240](https://github.com/Vnnc1/MK8-online/pull/240) para os modos online, VS em equipes e Batalha. Conferir em especial as proporções das interfaces de batalha e os layouts de tela dividida.
 - **Primeira pessoa.** Incluir as câmeras do veículo e dos olhos do personagem se a validação passar. Oferecer a cada jogador um seletor de câmera ao lado das assistências na seleção de peças e na pausa. Conferir os layouts solo e de tela dividida.
 

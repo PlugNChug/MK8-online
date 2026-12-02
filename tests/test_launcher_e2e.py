@@ -10,6 +10,7 @@ import struct
 import tempfile
 import time
 import unittest
+import zlib
 from playwright.sync_api import sync_playwright, expect
 
 ROOT=Path(__file__).resolve().parents[1]
@@ -1107,6 +1108,58 @@ class LauncherTests(unittest.TestCase):
             expect(page.get_by_role('button',name='Atualizar agora',exact=True)).to_be_disabled()
         page.screenshot(path=str(ROOT/"local/screenshots/launcher-support.png"),full_page=True)
         self.assertFalse(errors);page.close()
+
+    def test_save_import_validates_then_backs_up_the_selected_target(self):
+        page = self.page(1, viewport={"width": 420, "height": 680})
+        local = Path(self.temporary.name) / "1"
+        source = Path(self.temporary.name) / "extracted save"
+        source.mkdir()
+        userdata = bytearray(80_736)
+        userdata[:4] = b"SUTC"
+        userdata[0x195c] = 37
+        struct.pack_into("<I", userdata, 0x38, zlib.crc32(userdata) ^ 0xb33778cd)
+        (source / "userdata.dat").write_bytes(userdata)
+        users = local / "user-no-mii"
+        regular = users / "save/save_0"
+        ctgp = users / "save-ctgp/save_0"
+        for folder, previous in ((regular, b"regular progress"), (ctgp, b"CTGP progress")):
+            folder.mkdir(parents=True, exist_ok=True)
+            (folder / "userdata.dat").write_bytes(previous)
+
+        page.locator('[data-tab="support"]').click()
+        page.locator("#language").select_option("en")
+        form = page.locator("#save-import-form")
+        submit = form.get_by_role("button", name="Import save")
+        form.get_by_role("textbox", name="Save folder", exact=True).fill(str(source))
+        form.get_by_label("Destination").select_option("ctgp")
+
+        page.once("dialog", lambda dialog: dialog.dismiss())
+        submit.click()
+        self.assertEqual((ctgp / "userdata.dat").read_bytes(), b"CTGP progress")
+
+        def confirm_ctgp(dialog):
+            self.assertIn("CTGP Deluxe", dialog.message)
+            dialog.accept()
+
+        page.once("dialog", confirm_ctgp)
+        with page.expect_response("**/api/save/import"):
+            submit.click()
+        expect(page.locator("#notice")).to_have_text("Save imported.")
+        backup = Path(page.locator("#save-import-backup").text_content())
+        self.assertEqual(backup.parent, local / "save-backups")
+        self.assertEqual((backup / "userdata.dat").read_bytes(), b"CTGP progress")
+        self.assertEqual((ctgp / "userdata.dat").read_bytes(), userdata)
+        self.assertEqual((regular / "userdata.dat").read_bytes(), b"regular progress")
+
+        userdata[0x38] ^= 1
+        (source / "userdata.dat").write_bytes(userdata)
+        form.get_by_label("Destination").select_option("regular")
+        page.once("dialog", lambda dialog: dialog.accept())
+        with page.expect_response("**/api/save/import"):
+            submit.click()
+        expect(page.locator("#notice")).to_have_text("The userdata.dat checksum is invalid.")
+        self.assertEqual((regular / "userdata.dat").read_bytes(), b"regular progress")
+        self.assertEqual(list((local / "save-backups").iterdir()), [backup])
 
     def test_portable_storage_and_update_controls(self):
         page = self.page(viewport={"width": 420, "height": 680})

@@ -65,6 +65,8 @@ To start Solo from a Steam Deck shortcut, see the [Distrobox launch command](doc
 
 Adjust the analog stick dead zone under **Settings → Controls**.
 
+Bring existing 4.0.1 progress over with **Support → Import save**. Choose the regular game or CTGP Deluxe. [Save import guide](docs/en/GUIDE.md#importing-save-data)
+
 On `fix-chore`, **Settings → Audio → Movie audio** enables the soundtrack embedded in the base-game credits.
 
 **Using the Windows Portable ZIP?** Extract it into a writable folder and open `Launcher.exe`. Under **Support → Portable mode**, you can find the folder to move and see where your saves live. [Portable mode guide](docs/en/GUIDE.md#updating-portable-mode-and-uninstalling)

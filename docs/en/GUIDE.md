@@ -9,6 +9,7 @@ This guide covers installing, configuring and playing MK8-online. On Linux, star
 - [Requirements](#requirements)
 - [Install and play](#install-and-play)
 - [Updating, portable mode and uninstalling](#updating-portable-mode-and-uninstalling)
+- [Importing save data](#importing-save-data)
 - [Mii](#mii)
 - [Graphics](#graphics)
 - [Controllers](#controllers)
@@ -67,6 +68,14 @@ This guide covers installing, configuring and playing MK8-online. On Linux, star
 After an update, completing **Install → Prepare game → Tools** removes recognized obsolete tool versions once the active tools pass verification. Keep the active tools for repairs and rebuilds.
 
 **Uninstalling:** run **Uninstall.exe** next to **Launcher.exe**. By default it keeps saves, Miis, settings and the prepared game; select the same data folder when reinstalling to use them again. Full removal shows the data location and asks for confirmation.
+
+## Importing save data
+
+Close the game and open **Support → Import save**. Choose the extracted Mario Kart 8 Deluxe 4.0.1 account save folder that directly contains `userdata.dat`. For a ZIP backup, extract it first. Choose **Regular game** or **CTGP Deluxe**, then confirm. The launcher copies the validated progress file and any supported ghost index, ghost files and MKTV replays in that folder. The existing save for the selected mode is replaced as a set.
+
+If that mode already has a save, the launcher shows the backup location under `save-backups` in the data folder. To restore a compatible backup, import that folder into the same mode. For manual recovery, close the game and launcher, move the current `save_0` aside and copy the backup in as `save_0`. Use `user-no-mii/save` for Regular or `user-no-mii/save-ctgp` for CTGP.
+
+Imports accept the 4.0.1 save format. An emulator can write a different format when it runs an older game version. Before exporting from a game running 4.0.1, check that it shows the progress you want to import.
 
 ## Mii
 
