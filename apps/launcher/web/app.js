@@ -1,10 +1,11 @@
 "use strict";
 const $ = (id) => document.getElementById(id);
 const token = document.querySelector('meta[name="mk8-token"]').content;
-// Only the three files of step 2 are edited here; the other paths (ExeFS, RomFS, fonts…) are found by the launcher.
+// Only package and key paths are edited here; the other paths (ExeFS, RomFS, fonts…) are found by the launcher.
 const fieldNames = ["base_package", "update_package", "prod_keys"];
 let savedConfig = {};
 let installationFilesDirty = false;
+let pendingGameFileSave = false;
 let busy = false;
 async function api(path, body) {
   const response = await fetch("/api/" + path, {
@@ -44,6 +45,7 @@ async function action(fn) {
     notice(error.message, true);
   } finally {
     busy = false;
+    if (pendingGameFileSave) saveChangedGameFiles();
   }
 }
 
@@ -518,15 +520,15 @@ function minutes(seconds) {
 
 $("setup-start").onclick = () => action(() => api("setup", {}));
 $("setup-cancel").onclick = () => action(() => api("setup/cancel", {}));
-fieldNames.forEach((key) => {
-  $(key).addEventListener("change", () =>
-    action(async () => {
-  await i18n.ready;
-      await saveGameFileConfig();
-      return { message: "Arquivos salvos." };
-    }),
-  );
-});
+function saveChangedGameFiles() {
+  pendingGameFileSave = busy;
+  return action(async () => {
+    await i18n.ready;
+    await saveGameFileConfig();
+    return { message: "Arquivos salvos." };
+  });
+}
+fieldNames.forEach((key) => $(key).addEventListener("change", saveChangedGameFiles));
 [...fieldNames, "game-folder"].forEach(key => $(key).addEventListener("input", () => {
   installationFilesDirty = true;
   window.dispatchEvent(new Event("installationfileschange"));
@@ -579,6 +581,7 @@ $("build").onclick = () =>
     const result = await api("prepare", { dlc_package: $("prepare-dlc-package").value.trim() });
     userOpened.delete("step-build");
     openStep("step-build", true);
+    window.dispatchEvent(new Event("installationpreparing"));
     return result;
   });
 $("cancel").onclick = () =>
@@ -719,10 +722,11 @@ function renderInstall(status) {
   const build = status.build;
   const files = status.files;
   const setupRunning = setup.state === "running";
+  const setupInterrupted = setup.state === "failed" || setup.state === "cancelled";
   const buildRunning = build.state === "running";
   const dlcRunning = status.dlc_import?.state === "running";
   const ctgpRunning = status.ctgp_import?.state === "running";
-  const busyNow = setupRunning || buildRunning || dlcRunning || ctgpRunning || !!status.game_pid || status.session.steam_active;
+  const busyNow = setupRunning || buildRunning || dlcRunning || ctgpRunning || !!status.game_pid || !!status.session.steam_active;
   settingsBlocked = busyNow;
   const dlc = status.dlc || { state: "unprepared", installed: false, enabled: false };
   if (lastDlcImport === "running" && status.dlc_import?.state === "done") dlcReplace = false;
@@ -773,10 +777,11 @@ function renderInstall(status) {
     $("tools-bar").style.width = pct + "%";
     setStep("stage-tools", "tools-state", "running", "Baixando " + percentText(pct));
     toolsState = "running";
-  } else if (setup.state === "failed") {
+  } else if (setupInterrupted) {
     $("tools-meter").hidden = true;
-    setStep("stage-tools", "tools-state", "failed", "Requer atenção");
-    toolsState = "failed";
+    const failed = setup.state === "failed";
+    setStep("stage-tools", "tools-state", setup.state, failed ? "Requer atenção" : "Cancelado");
+    toolsState = setup.state;
   } else if (status.tools_ready) {
     $("tools-meter").hidden = true;
     setStep("stage-tools", "tools-state", "done", "Prontas");
@@ -792,10 +797,9 @@ function renderInstall(status) {
       : toolsState === "running"
         ? setup.steps.find((step) => step.state === "running")?.name || "Preparando…"
         : "Compilador e bibliotecas, baixados uma única vez.");
-  i18n.text($("setup-detail"), setup.state === "failed" ? setup.detail : "", { translateFields: true });
+  i18n.text($("setup-detail"), setupInterrupted ? setup.detail : "", { translateFields: true });
   $("setup-detail").classList.toggle("error", setup.state === "failed");
   $("setup-start").hidden = setupRunning || toolsState === "done";
-  i18n.text($("setup-start"), setup.state === "failed" ? "Tentar de novo" : "Baixar ferramentas");
   $("setup-start").disabled = busyNow;
   $("setup-cancel").hidden = !setupRunning;
 
@@ -834,7 +838,8 @@ function renderInstall(status) {
   // (a game built by an earlier launcher version: its runtime lacks this version's fixes until it is rebuilt)
   const dlcUpgrade = status.candidate && dlc.state === "unsupported";
   const stale = (!!status.candidate_stale || dlcUpgrade) && build.state !== "running";
-  const done = !stale && !dlcRunning && (build.state === "candidate" || (status.candidate && !["running", "failed", "cancelled"].includes(build.state)));
+  const done = !stale && !setupRunning && !dlcRunning && (build.state === "candidate" ||
+    ((status.candidate || status.installed) && !["running", "failed", "cancelled"].includes(build.state)));
   $("build-stale").hidden = !stale;
   if (stale)
     i18n.text($("build-stale"), dlcUpgrade ? "Atualize a build para usar DLC." :
@@ -842,13 +847,17 @@ function renderInstall(status) {
       "O jogo deste computador foi preparado por " + (status.candidate_version ? "a versão " + status.candidate_version : "uma versão anterior") +
       " do launcher. Atualize a build para aplicar as correções da versão " + status.version +
       ": o que já foi feito é reaproveitado e leva poucos minutos.");
-  $("build-idle").hidden = buildRunning || done;
-  $("build-live").hidden = !buildRunning && !(build.state === "failed" && build.started_ms);
+  $("build-idle").hidden = setupRunning || buildRunning || dlcRunning || done;
+  $("build-live").hidden = setupRunning || (!buildRunning && !(build.state === "failed" && build.started_ms));
   $("build-done").hidden = !done || buildRunning;
-  $("build-actions").hidden = buildRunning;
+  $("build-actions").hidden = setupRunning || buildRunning || dlcRunning;
   $("go-play").hidden = !done;
-  i18n.text($("build"), build.state === "failed" || build.state === "cancelled" ? "Tentar de novo" : stale ? "Atualizar a build" : done ? "Recompilar jogo" : "Iniciar build");
+  i18n.text($("build"), done ? "Recompilar jogo" : setupInterrupted || build.state === "failed" || build.state === "cancelled"
+    ? "Tentar de novo" : stale ? "Atualizar a build" : "Preparar jogo");
+  $("build").classList.toggle("primary", !done);
+  $("build").classList.toggle("ghost", done);
   $("build").disabled = busyNow;
+  $("build").dataset.busy = String(busyNow);
   $("cancel").disabled = !buildRunning;
   $("cancel").hidden = !buildRunning;
   if (buildRunning || build.state === "failed") {
@@ -873,7 +882,8 @@ function renderInstall(status) {
   i18n.text($("build-took"), build.duration_s && build.state === "candidate"
     ? "Concluída em " + clock(build.duration_s) + ". Gameplay ainda experimental."
     : "Build experimental; gameplay ainda em validação.");
-  i18n.text($("build-detail"), dlcRunning ? status.dlc_import.detail : build.state === "failed" || build.state === "cancelled" ? build.detail : "", { translateFields: true });
+  i18n.text($("build-detail"), dlcRunning || status.dlc_import?.state === "failed" ? status.dlc_import.detail
+    : !setupRunning && (build.state === "failed" || build.state === "cancelled") ? build.detail : "", { translateFields: true });
   $("build-detail").classList.toggle("error", build.state === "failed");
   let buildStep = "pending";
   if (dlcRunning) {
@@ -1214,7 +1224,7 @@ async function refresh() {
       await withPilot("play", playSolo);
     }
     else if (["install", "settings", "play", "miis", "session", "support", "fsr"].includes(linkedTab)) showTab(linkedTab);
-    else if (!pendingPilotPlay && status.tools_ready && (status.candidate || status.installed) && !status.candidate_stale) showTab("play");
+    else if (!pendingPilotPlay && $("step-build").dataset.state === "done") showTab("play");
     i18n.text($("update-state"), "Versão instalada: " + status.version);
     if (status.updates.configured) api("update/check", {}).then(renderUpdate).catch(() => {});
     else i18n.append($("update-state"), ". Atualizações automáticas não configuradas nesta edição.");

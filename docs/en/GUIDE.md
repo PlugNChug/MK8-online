@@ -36,10 +36,9 @@ This guide covers installing, configuring and playing MK8-online. On Linux, star
 ## Install and play
 
 1. Download `MK8-online-<version>-setup.exe` from [Releases](https://github.com/Vnnc1/MK8-online/releases) and choose the application and data folders. Installation is per user and needs no administrator rights. The installer can open the launcher in the same window when it finishes.
-2. Open **Install** and complete **Tools**.
-3. In **Game files**, select the base game and the 4.0.1 update. The launcher finds keys next to the game, or you can select your own. You can also add an optional Booster Course Pass NSP/NSZ here.
-4. Run **Build the game**. A clean build takes around 30 minutes; later rebuilds reuse finished work.
-5. Choose **Play solo**.
+2. In **Install → Game files**, select the base game and the 4.0.1 update. The launcher finds keys next to the game, or you can select your own. You can also add an optional Booster Course Pass NSP/NSZ here.
+3. Choose **Prepare game**. The launcher downloads missing tools, builds the game and imports any selected DLC. A clean build takes around 30 minutes. If preparation stops, **Try again** reuses finished work.
+4. Choose **Play now**, then **Play solo**. The launcher opens in **Play** on later starts when the build is current.
 
 **Extracted game folder:** the folder must contain `exefs`, `romfs` and `control.nacp` (or `control/control.nacp`). Choose **I already have an extracted game folder**. Direct NSP/NSZ import accepts two verified variants of the base program. The active profile is 4.0.1 AArch64; other game versions and XCI/XCZ import are not validated.
 
@@ -47,11 +46,11 @@ This guide covers installing, configuring and playing MK8-online. On Linux, star
 
 **Language:** the launcher and installer offer English, Português (Brasil) and Español (**Language / Idioma**). The game's language is set separately, above **Play** or in **Settings**.
 
-The **Tools** step prepares private Python directly, without PowerShell or .NET ZIP loading. CPython comes from the pinned official NuGet package, and archive and dependency hashes are checked. Keep your antivirus enabled.
+**Install → Prepare game → Tools** shows tool progress and logs and lets you install tools separately. CPython comes from the pinned official NuGet package. The launcher verifies the archive and dependency hashes and tries a second source if the pinned Zig download fails on Windows. Keep your antivirus enabled.
 
 ## Updating, portable mode and uninstalling
 
-**Updating:** use **Support → Update now**. Your data folder and saves are kept. If **Install** then offers **Update the build** or opens **Tools**, finish those steps: the game is recompiled with the new runtime.
+**Updating:** use **Support → Update now**. Your data folder and saves are kept. If **Prepare game** offers **Update the build**, choose it to install any missing tools and rebuild the game with the new runtime.
 
 **Direct play:** `Launcher.exe --play` starts an already prepared solo game without the launcher window. Add `--data-dir "D:\MK8\data"` to select existing data. It still validates files, Vulkan and resource locks, but does not install tools or build the game. Errors return a nonzero exit code. Steam rooms still need the launcher.
 
@@ -63,7 +62,7 @@ The **Tools** step prepares private Python directly, without PowerShell or .NET 
 
 **Existing installations.** You can keep playing without reimporting. Older installs can show a RomFS under both `imports` and `game-data`. In our previous measurement, those paths shared 11.31 GiB of game assets through NTFS hard links. Keep both folders. When copying an older install to another drive, use a tool that preserves hard links to avoid duplicating the assets.
 
-After an update, completing **Install → Tools** removes recognized obsolete tool versions once the active tools pass verification. Keep the active tools for repairs and rebuilds.
+After an update, completing **Install → Prepare game → Tools** removes recognized obsolete tool versions once the active tools pass verification. Keep the active tools for repairs and rebuilds.
 
 **Uninstalling:** run **Uninstall.exe** next to **Launcher.exe**. By default it keeps saves, Miis, settings and the prepared game; select the same data folder when reinstalling to use them again. Full removal shows the data location and asks for confirmation.
 
@@ -221,9 +220,9 @@ If the game freezes, leave its window open and switch back to the launcher with 
 
 | Symptom | What to do |
 | --- | --- |
-| Build stopped with the RomFS `MAX_PATH` message | Install 0.5.0 or later, keep the same data folder and retry **Install → Build the game**. Completed work is reused. |
+| Build stopped with the RomFS `MAX_PATH` message | Install 0.5.0 or later, keep the same data folder and retry **Install → Prepare game**. Completed work is reused. |
 | Game exits unexpectedly | The launcher shows the last fatal runtime message and saves a diagnostic ZIP under **Support**. Attach it to an issue. |
-| A fix from a new version does not appear | Rebuild: **Install → Update the build** (or **Tools → Build the game**). Most runtime fixes need a rebuild. |
+| A fix from a new version does not appear | Choose **Update the build** under **Install → Prepare game**. Most runtime fixes need a rebuild. |
 | Stutter the first time an effect appears | Expected with a cold shader cache; the disk cache helps on later races. |
 | Steam friends list is empty or `SteamAPI_SteamFriends_v017` is missing | See [Steam DLL](#steam-rooms-with-friends). |
 | `discord_unlinked` on Nextendo | Link Discord to the same Nextendo account and try again. |

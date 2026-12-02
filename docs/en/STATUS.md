@@ -4,6 +4,8 @@
 
 This page is the current summary. Dated investigations, measurements and per-issue evidence are kept in the [technical log](log/README.md). Open work is tracked in the [roadmap](ROADMAP.md).
 
+The launcher setup candidate for 0.7.0 starts with game files. One **Prepare game** action installs any missing tools and builds the game. [Launcher log](log/launcher-install.md#game-files-first-in-the-launcher)
+
 ## Qualification
 
 `gameplay_verified` and `multiplayer_verified` are both `false`. Qualification needs, together: menu, a full race, restart/save, image, audio, controller and clock speed. Multiplayer needs separate validation on two machines. The milestones below are observations, not a completion percentage.

@@ -164,17 +164,18 @@ class LauncherTests(unittest.TestCase):
                 requests.append(route.request.post_data_json)
                 route.fulfill(json={'ok':True, 'data':{'message':'Preparando o jogo.'}})
             page.route('**/api/prepare', prepare)
-            page.locator('#flow-step-2').click()
+            page.locator('#flow-step-1').click()
             page.locator('#build').click()
             expect(page.locator('#notice')).to_have_text('Preparando o jogo.')
             page.wait_for_function('() => !busy')
             self.assertEqual(requests, [{'dlc_package':'optional-owned-dlc.nsp'}])
-            page.locator('#flow-step-1').click()
+            page.locator('#flow-step-0').click()
             page.locator('#prepare-dlc-package').fill('')
-            page.locator('#flow-step-2').click()
+            page.locator('#flow-step-1').click()
             page.locator('#build').click()
             page.wait_for_function('() => !busy')
             self.assertEqual(requests[-1], {'dlc_package':''})
+            page.route('**/api/mii/active', lambda route: route.fulfill(json={'ok':True,'data':'Piloto'}))
             page.locator('[data-tab="session"]').click()
             hosts = []
             def host(route):
@@ -399,7 +400,7 @@ class LauncherTests(unittest.TestCase):
             route.fulfill(response=response,json=body)
         page.route('**/api/status',status)
         page.evaluate('() => refresh()')
-        page.locator('#flow-step-1').click()
+        page.locator('#flow-step-0').click()
 
     def prepare_error(self,page,index=0):
         token=page.locator('meta[name="mk8-token"]').get_attribute('content')
@@ -914,6 +915,8 @@ class LauncherTests(unittest.TestCase):
             expect(page.locator('#setup-start')).to_be_hidden()
         else:
             expect(page.locator('#tools-state')).to_have_text('Pendente')
+            page.locator('#flow-step-1').click()
+            page.locator('#prepare-tools summary').click()
             expect(page.get_by_role('button',name='Baixar ferramentas',exact=True)).to_be_visible()
         # Empty data dir: no files, no build -> nothing is reported as ready.
         expect(page.locator('#files-state')).not_to_have_text(re.compile('Prontos|Extraídos'))
@@ -921,8 +924,8 @@ class LauncherTests(unittest.TestCase):
         expect(page.locator('#prepare-state')).to_have_text('Pendente')
         expect(page.locator('#play-state')).to_have_text('Bloqueado')
         self.assertEqual(status['files']['ready'],False)
-        # Incomplete prerequisites keep the build locked; file selection follows tools.
-        expect(page.locator('#flow-step-2')).to_be_disabled()
+        # Incomplete files keep Prepare disabled without blocking file selection.
+        expect(page.locator('#build')).to_be_disabled()
         self.show_files(page)
         for label in ('Jogo base','Atualização 4.0.1','Arquivo prod.keys'):
             expect(page.get_by_label(label, exact=True)).to_be_visible()
@@ -995,21 +998,16 @@ class LauncherTests(unittest.TestCase):
             route.fulfill(json={'ok':True,'data':data})
         page.route('**/api/status',status)
         page.reload()
-        expect(page.locator('#flow-step-0')).to_have_attribute('aria-current', 'step')
-        expect(page.locator('#flow-step-2')).to_be_disabled()
-        tools_installed = True
-        expect(page.locator('#flow-step-2')).to_have_attribute('aria-current', 'step')
+        expect(page.locator('#flow-step-1')).to_have_attribute('aria-current', 'step')
         expect(page.locator('#build-stale')).to_be_visible()
         expect(page.locator('#build-stale')).to_contain_text('versão 0.1.2')
-        expect(page.get_by_role('button',name='Atualizar a build',exact=True)).to_be_visible()
+        expect(page.get_by_role('button',name='Atualizar a build',exact=True)).to_be_enabled()
         expect(page.locator('#prepare-state')).to_have_text('Atualizar')
         expect(page.locator('#build-done')).to_be_hidden()
         tools_installed = files_ready = False
         page.reload()
-        expect(page.locator('#flow-step-0')).to_have_attribute('aria-current', 'step')
-        tools_installed = True
         expect(page.locator('#flow-step-1')).to_have_attribute('aria-current', 'step')
-        expect(page.locator('#flow-step-2')).to_be_disabled()
+        expect(page.locator('#build')).to_be_disabled()
         self.assertFalse(errors);page.close()
 
     def test_mii_resource_stream_finishes_before_wasm_request(self):

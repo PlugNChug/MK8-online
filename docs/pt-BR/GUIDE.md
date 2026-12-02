@@ -36,10 +36,9 @@ Este guia explica como instalar, configurar e jogar o MK8-online. No Linux, come
 ## Instalar e jogar
 
 1. Baixe `MK8-online-<versão>-setup.exe` em [Releases](https://github.com/Vnnc1/MK8-online/releases) e escolha as pastas do aplicativo e dos dados. A instalação é por usuário, sem administrador. O instalador pode abrir o launcher na mesma janela ao terminar.
-2. Abra **Instalar** e conclua **Ferramentas**.
-3. Em **Arquivos do jogo**, selecione o jogo base e a atualização 4.0.1. O launcher encontra as chaves junto do jogo, ou selecione as suas. Também é possível incluir aqui um NSP/NSZ opcional do Booster Course Pass.
-4. Rode **Build do jogo**. Uma build limpa leva cerca de 30 minutos; as seguintes reaproveitam o que já foi feito.
-5. Escolha **Jogar solo**.
+2. Em **Instalar → Arquivos do jogo**, selecione o jogo base e a atualização 4.0.1. O launcher encontra as chaves junto do jogo, ou selecione as suas. Também é possível incluir aqui um NSP/NSZ opcional do Booster Course Pass.
+3. Escolha **Preparar jogo**. O launcher baixa as ferramentas que faltam, compila o jogo e importa a DLC selecionada. Uma build limpa leva cerca de 30 minutos. Se a preparação for interrompida, **Tentar de novo** reaproveita o que já foi feito.
+4. Escolha **Jogar agora** e depois **Jogar solo**. Nas próximas aberturas, o launcher vai direto para **Jogar** se a build estiver atualizada.
 
 **Pasta extraída:** precisa conter `exefs`, `romfs` e `control.nacp` (ou `control/control.nacp`). Use **Já tenho o jogo extraído numa pasta**. A importação direta de NSP/NSZ aceita duas variantes verificadas do programa base. O perfil ativo é o 4.0.1 AArch64; outras versões do jogo e importação de XCI/XCZ não foram validadas.
 
@@ -47,11 +46,11 @@ Este guia explica como instalar, configurar e jogar o MK8-online. No Linux, come
 
 **Idioma:** o launcher e o instalador oferecem English, Português (Brasil) e Español (**Language / Idioma**). O idioma do jogo é escolhido à parte, acima de **Jogar** ou em **Configurações**.
 
-A etapa **Ferramentas** prepara o Python privado diretamente, sem PowerShell nem carregamento de ZIP pelo .NET. O CPython vem do pacote oficial NuGet fixado, e o arquivo e as dependências são conferidos por hash. Mantenha o antivírus ativo.
+Em **Instalar → Preparar jogo → Ferramentas**, é possível acompanhar o progresso, consultar os logs e instalar as ferramentas separadamente. O CPython vem do pacote oficial NuGet fixado. O launcher verifica os hashes do pacote e das dependências e tenta outra fonte no Windows se o download da versão fixada do Zig falhar. Mantenha o antivírus ativo.
 
 ## Atualização, modo portátil e desinstalação
 
-**Atualizar:** use **Suporte → Atualizar agora**. A pasta de dados e os saves são mantidos. Se **Instalar** oferecer **Atualizar a build** ou abrir **Ferramentas**, conclua essas etapas: o jogo é recompilado com o runtime novo.
+**Atualizar:** use **Suporte → Atualizar agora**. A pasta de dados e os saves são mantidos. Se **Preparar jogo** oferecer **Atualizar a build**, escolha essa opção para instalar as ferramentas que faltam e recompilar o jogo com o runtime novo.
 
 **Inicialização direta:** `Launcher.exe --play` abre o jogo solo já preparado sem a janela do launcher. Acrescente `--data-dir "D:\MK8\data"` para selecionar dados existentes. As validações de arquivos, Vulkan e bloqueios continuam; não instala ferramentas nem recompila. Erros retornam código de saída diferente de zero. Salas Steam continuam pelo launcher.
 
@@ -63,7 +62,7 @@ A etapa **Ferramentas** prepara o Python privado diretamente, sem PowerShell nem
 
 **Instalações existentes.** Você pode continuar jogando sem reimportar. Instalações antigas podem mostrar um RomFS em `imports` e outro em `game-data`. Na medição anterior, os dois caminhos compartilhavam 11,31 GiB de recursos do jogo por meio de links físicos do NTFS. Mantenha as duas pastas. Ao copiar uma instalação antiga para outra unidade, use uma ferramenta que preserve os links físicos para evitar a duplicação dos arquivos.
 
-Após uma atualização, conclua a etapa **Instalar → Ferramentas**. O launcher verifica as ferramentas ativas e remove as versões antigas que reconhece. Mantenha as ferramentas ativas para reparos e recompilações.
+Após uma atualização, conclua a etapa **Instalar → Preparar jogo → Ferramentas**. O launcher verifica as ferramentas ativas e remove as versões antigas que reconhece. Mantenha as ferramentas ativas para reparos e recompilações.
 
 **Desinstalar:** abra **Uninstall.exe** ao lado de **Launcher.exe**. Por padrão, saves, Miis, configurações e o jogo preparado são mantidos; escolha a mesma pasta de dados ao reinstalar para reutilizá-los. A remoção completa mostra a pasta de dados e pede confirmação.
 
@@ -221,9 +220,9 @@ Se o jogo travar, deixe a janela aberta e volte ao launcher com **Alt+Tab**. Use
 
 | Sintoma | O que fazer |
 | --- | --- |
-| A build parou com a mensagem `MAX_PATH` do RomFS | Instale a 0.5.0 ou mais nova, mantenha a mesma pasta de dados e tente de novo em **Instalar → Build do jogo**. O trabalho concluído é reaproveitado. |
+| A build parou com a mensagem `MAX_PATH` do RomFS | Instale a 0.5.0 ou mais nova, mantenha a mesma pasta de dados e tente de novo em **Instalar → Preparar jogo**. O trabalho concluído é reaproveitado. |
 | O jogo fecha inesperadamente | O launcher mostra a última mensagem fatal do runtime e guarda um ZIP de diagnóstico em **Suporte**. Anexe-o a uma issue. |
-| Uma correção da versão nova não aparece | Recompile: **Instalar → Atualizar a build** (ou **Ferramentas → Build do jogo**). A maioria das correções do runtime exige recompilação. |
+| Uma correção da versão nova não aparece | Escolha **Atualizar a build** em **Instalar → Preparar jogo**. A maioria das correções do runtime exige recompilação. |
 | Engasgo na primeira vez que um efeito aparece | Esperado com cache de shaders frio; o cache em disco ajuda nas corridas seguintes. |
 | Lista de amigos Steam vazia ou falta `SteamAPI_SteamFriends_v017` | Veja [DLL Steam](#salas-steam-com-amigos). |
 | `discord_unlinked` no Nextendo | Vincule o Discord à mesma conta Nextendo e tente de novo. |

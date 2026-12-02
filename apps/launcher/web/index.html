@@ -53,7 +53,6 @@
           <div class="panel-head">
             <div>
               <h1>Instalação</h1>
-              <p class="muted">Três passos e o jogo fica pronto neste computador.</p>
             </div>
             <span id="build-state" class="pill">Aguardando</span>
           </div>
@@ -65,6 +64,8 @@
           </ol>
 
           <!-- 1. Ferramentas -->
+          <details id="prepare-tools" class="alt">
+          <summary>Ferramentas</summary>
           <article id="step-tools" class="step card" data-state="pending">
             <button type="button" class="step-head" aria-expanded="false">
               <span class="step-num">1</span>
@@ -86,6 +87,7 @@
               <pre id="setup-log" class="log" aria-label="Log das ferramentas" hidden>Nenhuma instalação de ferramentas iniciada.</pre>
             </div>
           </article>
+          </details>
 
           <!-- 2. Arquivos do jogo -->
           <article id="step-files" class="step card" data-state="pending">
@@ -168,7 +170,7 @@
                 <div><strong>Jogo pronto para jogar</strong><small id="build-took"></small></div>
               </div>
               <div id="build-actions" class="cta">
-                <button type="button" id="build" class="primary big">Iniciar build</button>
+                <button type="button" id="build" class="primary big" disabled>Preparar jogo</button>
                 <button type="button" id="go-play" class="primary big" hidden>Jogar agora</button>
               </div>
               <p id="build-detail" class="hint" role="status"></p>

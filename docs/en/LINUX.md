@@ -19,7 +19,7 @@ The AppImage contains the native Linux launcher, the importer and the sources us
 1. **Ubuntu 24.04** — install the [packages](#ubuntu-2404-packages) below. They supply the desktop libraries, Python 3.12 and the compiler that builds your own game. Keep the Vulkan driver for your GPU installed.
 2. **Steam Deck** — switch to Desktop Mode. If Distrobox and rootless Podman are available, [create an Ubuntu 24.04 container](#steam-deck-ubuntu-via-distrobox) and install the dependencies there. Run the AppImage, now and on later launches, inside that same container. This keeps development packages off the SteamOS system partition. Use a writable folder in your home directory with ample space. [Distrobox setup](https://distrobox.it/compatibility/) · [Creating a container](https://distrobox.it/usage/distrobox-create/)
 3. Download **both** the AppImage and its checksum to the same folder, then [launch it](#launch). The tar.gz in Releases also opens via `MK8-online/AppRun`.
-4. Follow **Install → Tools → Game files → Build the game**. Select your own base game, 4.0.1 update and console keys. DLC is optional.
+4. In **Install → Game files**, select your own base game, 4.0.1 update and console keys. DLC is optional. Choose **Prepare game** to install missing tools and build the game, then **Play now**.
 
 Data defaults to `$XDG_DATA_HOME/MK8-online` or `~/.local/share/MK8-online`. Keep the launcher and its data in writable locations. When reporting an issue, include the distro, GPU/driver, mode and the report from **Support**.
 
@@ -45,7 +45,7 @@ The AppImage and tarball use the WebKitGTK 4.1 library of the environment that r
 
 The tools step needs a 64-bit **Python 3.12**. Distributions that ship a newer `python3` usually have no `python3.12`: install it from the AUR (`python312`), with `pyenv install 3.12` or with `uv python install 3.12`. The launcher looks for `MK8_PYTHON312`, `python3.12`, a `python3` that is 3.12, and the pyenv, uv and asdf installs; to point at a specific one, start the launcher with `MK8_PYTHON312=/path/to/python3.12`.
 
-Keep that Python installation available because the tools environment links to it. If setup leaves an incomplete environment, run **Tools** again. Setup preserves the old environment under `local/python-incomplete-*/` inside the active version directory and creates a fresh one.
+Keep that Python installation available because the tools environment links to it. If setup leaves an incomplete environment, retry **Prepare game**. Setup preserves the old environment under `local/python-incomplete-*/` inside the active version directory and creates a fresh one.
 
 On Arch, the equivalent build packages are:
 

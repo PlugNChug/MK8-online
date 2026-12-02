@@ -158,7 +158,7 @@ class LanguageTests(unittest.TestCase):
                 page.get_by_role("button", name="Install", exact=True).click()
                 expect(page.locator('#prepare-dlc-package')).to_have_attribute('placeholder', 'Leave empty to build without importing DLC')
                 expect(page.locator("#flow-step-2")).to_be_disabled()
-                expect(page.locator("#flow-guidance")).to_have_text("Install the tools to unlock game file selection.")
+                expect(page.locator("#flow-next")).to_have_text("Prepare game")
                 response = page.request.post(url + "/api/language", headers={"X-MK8-Token": token}, data=json.dumps({"language": "fr"}))
                 self.assertEqual(response.status, 400)
                 self.assertEqual(json.loads((folder / "language.json").read_text()), "en")
@@ -349,7 +349,7 @@ class LanguageTests(unittest.TestCase):
         expect(rebuild).to_have_text("Update build")
         status.update(candidate=False, candidate_stale=False)
         page.evaluate("refresh()")
-        expect(rebuild).to_have_text("Start build")
+        expect(rebuild).to_have_text("Prepare game")
         self.assertEqual(errors, [])
 
     def test_uninstaller_uses_saved_language_and_requires_full_removal_confirmation(self):

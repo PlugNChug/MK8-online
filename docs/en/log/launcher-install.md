@@ -2,6 +2,12 @@
 
 [Index](README.md) · [Português](../../pt-BR/log/launcher-install.md)
 
+## Game files first in the launcher
+
+The installation view opens with the game file selectors even when tools are missing. **Prepare game** calls the existing `/api/prepare` endpoint. The same screen shows tool download and build progress, cancellation, and logs. Retry uses the saved game paths and the pipeline's existing reuse checks. Manual tool installation is under **Install → Prepare game → Tools**.
+
+When preparation finishes, **Play now** opens the Play tab. The launcher opens a current prepared install directly in that tab on restart. DLC and CTGP can still be managed in **Additional content**.
+
 ## Installer controls in short windows
 
 Setup scrolls when its contents exceed the available height. The native window can be resized or maximized, and each wizard step opens at the top. A browser regression at 640 × 440 verifies that scrolling reaches both Get Started and Install (#253).

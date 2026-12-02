@@ -19,7 +19,7 @@ O AppImage inclui o launcher nativo para Linux, o importador e os fontes usados 
 1. **Ubuntu 24.04** — instale os [pacotes](#pacotes-do-ubuntu-2404) abaixo. Eles fornecem as bibliotecas da interface, o Python 3.12 e o compilador usado para preparar seu jogo. Mantenha instalado o driver Vulkan da sua GPU.
 2. **Steam Deck** — entre no modo desktop. Se tiver Distrobox e Podman em modo usuário, [crie um ambiente Ubuntu 24.04](#steam-deck-ubuntu-via-distrobox) e instale as dependências nele. Abra o AppImage nesse mesmo ambiente, agora e nas próximas vezes. Assim, as ferramentas ficam fora da partição de sistema do SteamOS. Use uma pasta gravável na sua área de usuário, com espaço para compilar o jogo. [Configuração do Distrobox](https://distrobox.it/compatibility/) · [Criação do ambiente](https://distrobox.it/usage/distrobox-create/)
 3. Baixe o AppImage **e** seu arquivo SHA-256 na mesma pasta e [inicie-o](#iniciar). O tar.gz da release também abre por `MK8-online/AppRun`.
-4. Siga **Instalação → Ferramentas → Arquivos do jogo → Build do jogo**. Selecione seus arquivos de jogo base, atualização 4.0.1 e chaves do console. O DLC é opcional.
+4. Em **Instalar → Arquivos do jogo**, selecione seus arquivos de jogo base, atualização 4.0.1 e chaves do console. O DLC é opcional. Escolha **Preparar jogo** para instalar as ferramentas que faltam e compilar o jogo, depois **Jogar agora**.
 
 Os dados ficam em `$XDG_DATA_HOME/MK8-online` ou `~/.local/share/MK8-online`. Mantenha o launcher e os dados em pastas graváveis. Para relatar um problema, envie a distribuição, a GPU, o driver, o modo de jogo e o relatório da tela **Suporte**.
 
@@ -45,7 +45,7 @@ O AppImage e o arquivo tar usam a biblioteca WebKitGTK 4.1 do ambiente que execu
 
 A etapa de ferramentas precisa de um **Python 3.12** de 64 bits. Distribuições com `python3` mais novo costumam não ter `python3.12`: instale pelo AUR (`python312`), com `pyenv install 3.12` ou com `uv python install 3.12`. O launcher procura `MK8_PYTHON312`, `python3.12`, um `python3` que seja 3.12 e as instalações do pyenv, uv e asdf; para indicar um específico, abra o launcher com `MK8_PYTHON312=/caminho/para/python3.12`.
 
-Mantenha essa instalação do Python disponível, pois o ambiente de ferramentas usa links simbólicos para ela. Se a instalação deixar um ambiente incompleto, execute **Ferramentas** novamente. A preparação preserva o ambiente antigo em `local/python-incomplete-*/`, no diretório da versão ativa, e cria um novo.
+Mantenha essa instalação do Python disponível, pois o ambiente de ferramentas usa links simbólicos para ela. Se a instalação deixar um ambiente incompleto, tente **Preparar jogo** de novo. A preparação preserva o ambiente antigo em `local/python-incomplete-*/`, no diretório da versão ativa, e cria um novo.
 
 No Arch, os pacotes de compilação equivalentes são:
 

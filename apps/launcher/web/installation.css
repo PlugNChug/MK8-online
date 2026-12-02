@@ -4,7 +4,9 @@
 #install-flow { min-width: 0; }
 .installation-wizard > .stepper { display: none; }
 .installation-wizard .flow-shell { height: max(420px, calc(100dvh - 310px)); }
-.installation-wizard .flow-page > .step { padding: 0; border: 0; background: transparent; margin: 0; }
+.installation-wizard .flow-page > .step, .installation-wizard #prepare-tools > .step { padding: 0; border: 0; background: transparent; margin: 0; }
+.installation-wizard #prepare-tools { margin: 0 0 1rem; }
+.installation-wizard .flow-steps { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .installation-wizard .step-head { display: none; }
 .installation-wizard .step-body { display: block; padding: 0; border: 0; }
 .installation-wizard .files { grid-template-columns: 1fr; }

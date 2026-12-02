@@ -2,6 +2,12 @@
 
 [Índice](README.md) · [English](../../en/log/launcher-install.md)
 
+## Arquivos do jogo primeiro no launcher
+
+A instalação abre com os seletores de arquivos do jogo mesmo quando faltam ferramentas. **Preparar jogo** chama o endpoint existente `/api/prepare`. A mesma tela mostra os downloads e a compilação, com opção de cancelar e consultar os logs. Uma nova tentativa usa os caminhos salvos e as verificações de reaproveitamento do pipeline. A instalação manual de ferramentas fica em **Instalar → Preparar jogo → Ferramentas**.
+
+Ao terminar a preparação, **Jogar agora** abre a aba Jogar. Quando uma instalação atualizada já está pronta, o launcher reabre diretamente nessa aba. Os controles da DLC e do CTGP ficam em **Conteúdo adicional**.
+
 ## Controles do instalador em janelas baixas
 
 O instalador permite rolar quando o conteúdo excede a altura disponível. A janela nativa pode ser redimensionada ou maximizada, e cada etapa abre no topo. Um teste no navegador a 640 × 440 verifica que a rolagem alcança os botões Começar e Instalar (#253).
