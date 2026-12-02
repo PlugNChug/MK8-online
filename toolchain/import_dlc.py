@@ -4,6 +4,7 @@ import hashlib
 import os
 import json
 from pathlib import Path
+import re
 import shutil
 import struct
 import subprocess
@@ -150,6 +151,12 @@ def install(package, keys, local, *, reinstall=False):
             for name, (size, expected) in CONTENTS.items():
                 matches = [n.encode() for n in (name, name.removesuffix(".nca") + ".ncz") if n.encode() in index]
                 if not matches:
+                    members = sorted(entry.decode("ascii") for entry in index
+                                     if re.fullmatch(rb"[0-9a-f]{32}(?:\.cnmt)?\.nc[az]", entry, re.IGNORECASE))
+                    listing = ", ".join(members[:32]) or "nenhum"
+                    if len(members) > 32:
+                        listing += f" (+{len(members) - 32} omitidos)"
+                    print(f"DLC: entradas NCA/NCZ no pacote ({len(members)}): {listing}", flush=True)
                     raise ValueError(f"DLC: falta o arquivo {name} (ou a variante .ncz) no NSP/NSZ do "
                                      f"Booster Course Pass {TITLE:016X} v65536.")
                 if len(matches) > 1:

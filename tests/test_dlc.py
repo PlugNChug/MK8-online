@@ -1,5 +1,7 @@
 """DLC com arquivos autorais: importação, hashes e comportamento IPC nativo."""
+from contextlib import redirect_stdout
 import hashlib
+import io
 import json
 import os
 from pathlib import Path
@@ -152,9 +154,20 @@ class DlcImportTests(unittest.TestCase):
                     patch.object(import_dlc, "require_space"), patch.object(import_dlc.subprocess, "run", side_effect=run):
                 missing = dict(archive)
                 del missing[b"meta.cnmt.nca"]
+                missing[b"0" * 32 + b".ncz"] = b"conteudo alternativo autoral"
+                missing[b"1" * 32 + b".cnmt.nca"] = b"metadados alternativos autorais"
+                for i in range(31):
+                    missing[f"f{i:031x}.nca".encode()] = b"conteudo adicional autoral"
                 package_path.write_bytes(package(missing))
-                with self.assertRaisesRegex(ValueError, r"falta.*meta\.cnmt\.nca.*0100152000023001 v65536"):
+                log = io.StringIO()
+                with redirect_stdout(log), self.assertRaisesRegex(ValueError, r"falta.*meta\.cnmt\.nca.*0100152000023001 v65536"):
                     import_dlc.install(package_path, root / "fixture.keys", local)
+                self.assertIn("0" * 32 + ".ncz", log.getvalue())
+                self.assertIn("1" * 32 + ".cnmt.nca", log.getvalue())
+                self.assertIn("(+1 omitidos)", log.getvalue())
+                self.assertNotIn(f"f{30:031x}.nca", log.getvalue())
+                self.assertNotIn("unrelated.nca", log.getvalue())
+                self.assertNotIn(".tik", log.getvalue())
                 empty_keys = root / "empty.keys"
                 empty_keys.touch()
                 with self.assertRaisesRegex(ValueError, "prod.keys.*ausente ou vazio"):

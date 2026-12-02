@@ -2,6 +2,10 @@
 
 [Index](README.md) · [Português](../../pt-BR/log/ctgp-dlc.md)
 
+## Missing Booster Course Pass member
+
+When a required Booster Course Pass member is missing, the import log and support ZIP include the number of standard NCA/NCZ names in the package and list up to 32. The listing excludes tickets, keys, and the contents of the files. This helps diagnose the missing member reported in #225, #250 and #251.
+
 ## Default cup layout in the Windows 0.6.4 launcher
 
 On a first import, the launcher selects 16 additional cups for all 64 CTGP courses. The preview shows 12 base cups, 12 optional DLC cups and 16 CTGP cups. Other layouts remain available before import. Reopening an existing pack reads the layout from its manifest, including the base layout for older manifests.
