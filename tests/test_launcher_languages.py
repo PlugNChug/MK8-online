@@ -25,6 +25,45 @@ class LanguageTests(unittest.TestCase):
         cls.browser.close()
         cls.pw.stop()
 
+    def test_launcher_log_uses_the_selected_language(self):
+        page = self.browser.new_page(locale="en-US")
+        self.addCleanup(page.close)
+
+        def route(request):
+            path = request.request.url.removeprefix("http://mk8.test/")
+            if path == "api/language":
+                request.fulfill(json={"ok": True})
+            elif not path:
+                request.fulfill(content_type="text/html", body=(
+                    '<meta name="mk8-language" content="en"><meta name="mk8-token" content="test">'
+                    '<select id="language"><option>en</option><option>es</option><option>pt-BR</option></select>'
+                    '<pre id="log"></pre><script src="/i18n.js"></script>'
+                ))
+            else:
+                request.fulfill(path=WEB / path)
+
+        page.route("http://mk8.test/**", route)
+        page.goto("http://mk8.test/")
+        raw = (
+            "== Etapa 1/1: Importação do Booster Course Pass ==\n"
+            "  File \"C:\\Example\\import_dlc.py\", line 119\n"
+            "ValueError: DLC: dados do jogo fora da pasta selecionada.\n"
+            "Etapa 1/1 (Importação do Booster Course Pass) falhou (exit code: 1). "
+            "DLC: dados do jogo fora da pasta selecionada. Consulte o log, corrija e tente de novo.\n"
+        )
+        page.evaluate("async (raw) => { await i18n.ready; i18n.log(document.getElementById('log'), raw); }", raw)
+        log = page.locator("#log")
+        expect(log).to_contain_text("Step 1/1: Booster Course Pass import")
+        expect(log).to_contain_text("ValueError: DLC: game data is outside the selected folder.")
+        expect(log).to_contain_text("Step 1/1 (Booster Course Pass import) failed (exit code: 1). DLC: game data is outside")
+        self.assertIn('  File "C:\\Example\\import_dlc.py", line 119\n', log.text_content())
+        page.select_option("#language", "es")
+        expect(log).to_contain_text("Paso 1/1:")
+        expect(log).to_contain_text("ValueError: DLC: los datos del juego están fuera de la carpeta seleccionada.")
+        page.select_option("#language", "pt-BR")
+        expect(page.locator("html")).to_have_attribute("lang", "pt-BR")
+        self.assertEqual(raw, log.text_content())
+
     def start_launcher(self, folder):
         state_file = folder / "launcher.json"
         if state_file.exists():

@@ -1166,7 +1166,7 @@ async function refresh() {
   const log = await api("log");
   const buildLog = $("build-log");
   const atEnd = buildLog.scrollTop + buildLog.clientHeight >= buildLog.scrollHeight - 30;
-  buildLog.textContent = log.text || status.build.detail;
+  i18n.log(buildLog, log.text || status.build.detail);
   if (atEnd) buildLog.scrollTop = buildLog.scrollHeight;
   if (status.build.state === "failed" && buildLog.hidden) {
     buildLog.hidden = false;
@@ -1174,15 +1174,15 @@ async function refresh() {
   }
   if (status.setup.state !== "idle") {
     const setupLog = await api("setup/log");
-    $("setup-log").textContent = setupLog.text || status.setup.detail;
+    i18n.log($("setup-log"), setupLog.text || status.setup.detail);
   }
   if (status.dlc_import && status.dlc_import.state !== "idle") {
     const log = await api("dlc/log");
-    $("dlc-log").textContent = log.text || status.dlc_import.detail;
+    i18n.log($("dlc-log"), log.text || status.dlc_import.detail);
   }
   if (status.ctgp_import && status.ctgp_import.state !== "idle") {
     const log = await api("ctgp/log");
-    $("ctgp-log").textContent = log.text || status.ctgp_import.detail;
+    i18n.log($("ctgp-log"), log.text || status.ctgp_import.detail);
   }
   return status;
 }

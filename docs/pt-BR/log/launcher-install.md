@@ -2,6 +2,10 @@
 
 [Índice](README.md) · [English](../../en/log/launcher-install.md)
 
+## Idioma dos painéis de log do launcher
+
+Os painéis de log da compilação, das ferramentas, do DLC e do CTGP usam o idioma selecionado no launcher para as mensagens reconhecidas no catálogo. A troca de idioma atualiza os painéis abertos. Os caminhos das exceções, códigos de saída e saídas brutas das ferramentas continuam disponíveis nos arquivos originais para diagnóstico.
+
 ## Links da comunidade na barra lateral
 
 Os ícones do GitHub e do Discord ficam no rodapé da navegação do launcher. Cada um abre o destino no navegador padrão. O link do GitHub leva ao projeto MK8-online e o Discord usa o convite da comunidade. Os dois têm foco por teclado e rótulos em português, inglês e espanhol.

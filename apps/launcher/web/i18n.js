@@ -34,11 +34,12 @@ window.i18n = (() => {
     patterns = loaded.patterns;
   }
   const dynamic = new Map();
+  const logs = new WeakMap();
   const staticText = new WeakMap();
   const registeredAttributes = new WeakMap();
   const picker = document.getElementById("language");
   const escape = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  function t(value) {
+  function t(value, translateFields = false) {
     if (value == null) return "";
     const source = String(value);
     if (language === "pt-BR") return source;
@@ -48,7 +49,10 @@ window.i18n = (() => {
       for (const [pattern, target] of patterns) {
         const match = pattern.exec(key);
         if (match) {
-          translated = target.replace(/\{(\d+)\}/g, (_, n) => match[Number(n) + 1]);
+          translated = target.replace(/\{(\d+)\}/g, (_, n) => {
+            const field = match[Number(n) + 1];
+            return translateFields === true ? t(field) : field;
+          });
           break;
         }
       }
@@ -58,6 +62,15 @@ window.i18n = (() => {
   function text(element, value) {
     dynamic.set(element, [value == null ? "" : String(value)]);
     const translated = t(value);
+    if (element.textContent !== translated) element.textContent = translated;
+  }
+  function log(element, value) {
+    const source = String(value ?? "");
+    if (logs.get(element) === source) return;
+    const lines = source.split(/(?<=\n)/);
+    dynamic.set(element, lines);
+    logs.set(element, source);
+    const translated = lines.map((line) => t(line, true)).join("");
     if (element.textContent !== translated) element.textContent = translated;
   }
   // Register trusted interface templates when modules create them after page load.
@@ -104,7 +117,7 @@ window.i18n = (() => {
       for (const [name, source] of registeredAttributes.get(element) || []) element.setAttribute(name, t(source));
     for (const [element, parts] of dynamic) {
       if (!element.isConnected) { dynamic.delete(element); continue; }
-      const translated = parts.map(t).join("");
+      const translated = parts.map((part) => t(part, logs.has(element))).join("");
       if (element.textContent !== translated) element.textContent = translated;
     }
   }
@@ -137,5 +150,5 @@ window.i18n = (() => {
       picker.disabled = false;
     }
   });
-  return { get language() { return language; }, t, text, append, html, register, ready };
+  return { get language() { return language; }, t, text, log, append, html, register, ready };
 })();
