@@ -8,7 +8,7 @@ Legenda: **[bloqueia]** impede o uso normal · **[visível]** atrapalha, mas dá
 
 ## Proposta para a 0.7.0
 
-- **Instalação pelo launcher.** Começar pelos arquivos do jogo e usar uma única ação para instalar as ferramentas que faltam e preparar o jogo. Validar instalação nova, retomada e reabertura no Windows e no Linux. Em seguida, avaliar como aplicar atualizações só do runtime às instalações já preparadas.
+- **Instalação pelo launcher.** Começar pelos arquivos do jogo e usar uma única ação para instalar as ferramentas que faltam e preparar o jogo. **Atualizar a build** verifica se a biblioteca do jogo pode ser reaproveitada. Validar os dois caminhos de atualização nos pacotes de distribuição.
 - **Cobertura das câmeras.** Revisar e integrar a [PR #240](https://github.com/Vnnc1/MK8-online/pull/240) para os modos online, VS em equipes e Batalha. Conferir em especial as proporções das interfaces de batalha e os layouts de tela dividida.
 - **Primeira pessoa.** Incluir as câmeras do veículo e dos olhos do personagem se a validação passar. Oferecer a cada jogador um seletor de câmera ao lado das assistências na seleção de peças e na pausa. Conferir os layouts solo e de tela dividida.
 

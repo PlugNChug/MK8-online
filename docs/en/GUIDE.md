@@ -50,7 +50,7 @@ This guide covers installing, configuring and playing MK8-online. On Linux, star
 
 ## Updating, portable mode and uninstalling
 
-**Updating:** use **Support → Update now**. Your data folder and saves are kept. If **Prepare game** offers **Update the build**, choose it to install any missing tools and rebuild the game with the new runtime.
+**Updating:** use **Support → Update now**. Your data folder and saves are kept. If **Prepare game** offers **Update the build**, choose it to install any missing tools and update the runtime. A compatible game library is reused. The launcher does a full preparation when the library or its build receipt is missing or incompatible. A full preparation records compatibility for later updates.
 
 **Direct play:** `Launcher.exe --play` starts an already prepared solo game without the launcher window. Add `--data-dir "D:\MK8\data"` to select existing data. It still validates files, Vulkan and resource locks, but does not install tools or build the game. Errors return a nonzero exit code. Steam rooms still need the launcher.
 

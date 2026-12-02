@@ -80,7 +80,8 @@ pub struct App {
     nextendo_refusal: Option<String>,
     username: String,
     browser_language: String,
-    prepare_after_setup: bool,
+    // The pending preparation's preference for a runtime update.
+    prepare_after_setup: Option<bool>,
     prepare_dlc: Option<PathBuf>,
     prepare_dlc_running: bool,
     room_menu: u64,
@@ -220,7 +221,7 @@ impl App {
             nextendo_refusal: None,
             username,
             browser_language: String::new(),
-            prepare_after_setup: false,
+            prepare_after_setup: None,
             prepare_dlc: None,
             prepare_dlc_running: false,
             room_menu: 0,
@@ -526,8 +527,9 @@ impl App {
                     ));
                 }
             }
-            let working =
-                self.prepare_after_setup || self.prepare_dlc.is_some() || self.prepare_dlc_running;
+            let working = self.prepare_after_setup.is_some()
+                || self.prepare_dlc.is_some()
+                || self.prepare_dlc_running;
             if build["state"] == "candidate" && !working && !self.setup.running() {
                 if dlc.is_some() && status["dlc"]["installed"] != true {
                     return Err(
@@ -779,7 +781,7 @@ impl App {
     }
 
     fn store_config(&mut self, config: Config) -> Result<()> {
-        if self.prepare_after_setup
+        if self.prepare_after_setup.is_some()
             || self.build.poll().state == "running"
             || self.imports_running()
         {
@@ -794,7 +796,7 @@ impl App {
     /// The upstream DLC importer verifies and updates a completed candidate.
     /// Keep optional import in this preparation flow, after a successful build.
     fn finish_optional_dlc(&mut self, state: &str) {
-        if self.prepare_after_setup || self.setup.running() {
+        if self.prepare_after_setup.is_some() || self.setup.running() {
             return;
         }
         if self.prepare_dlc_running && !self.dlc_import.running() {
@@ -831,7 +833,7 @@ impl App {
         }
     }
 
-    fn start_build(&mut self) -> Result<()> {
+    fn start_build(&mut self, prefer_runtime_update: bool) -> Result<()> {
         self.tools = setup::tool_checks(&self.root);
         if !self.tools.iter().all(|check| check["ok"] == true) {
             return Err("Instale as ferramentas antes de iniciar a build.".into());
@@ -843,8 +845,12 @@ impl App {
             let _guards = mk8_build_manager::acquire_operation(&self.root, &self.local)?;
             save(&self.local.join("config.json"), &self.config)?;
         }
-        self.build
-            .start(&self.root, &self.local.join("config.json"), &self.local)
+        self.build.start(
+            &self.root,
+            &self.local.join("config.json"),
+            &self.local,
+            prefer_runtime_update,
+        )
     }
 
     fn log_tail(&self, name: &str) -> Result<String> {
@@ -1006,10 +1012,12 @@ impl App {
         }
         if self.setup.poll() {
             self.tools = setup::tool_checks(&self.root);
-            if std::mem::take(&mut self.prepare_after_setup)
-                && self.setup.status()["state"] == "done"
+            if let Some(prefer_runtime_update) = self
+                .prepare_after_setup
+                .take()
+                .filter(|_| self.setup.status()["state"] == "done")
             {
-                let started = self.start_build();
+                let started = self.start_build(prefer_runtime_update);
                 self.build.record_start(started);
             }
             if self.setup.status()["state"] != "done" {
@@ -1625,7 +1633,7 @@ impl App {
                 Ok(json!({"message":"Caminhos salvos."}))
             }
             ("POST", "/api/prepare") => {
-                self.status();
+                let prefer_runtime_update = self.status()["candidate_stale"] == true;
                 if self.session_busy()
                     || self.setup.running()
                     || self.imports_running()
@@ -1675,13 +1683,13 @@ impl App {
                 };
                 self.tools = setup::tool_checks(&self.root);
                 if self.tools.iter().all(|tool| tool["ok"] == true) {
-                    self.start_build()?;
+                    self.start_build(prefer_runtime_update)?;
                     self.prepare_dlc = dlc;
                     Ok(json!({"message":"Preparando o jogo."}))
                 } else {
                     self.setup.start_guarded(&self.root, &self.local)?;
                     self.prepare_dlc = dlc;
-                    self.prepare_after_setup = true;
+                    self.prepare_after_setup = Some(prefer_runtime_update);
                     Ok(json!({"message":"Instalando ferramentas. A preparação começa em seguida."}))
                 }
             }
@@ -1700,7 +1708,7 @@ impl App {
             }
             ("POST", "/api/setup/cancel") => {
                 self.setup.cancel()?;
-                self.prepare_after_setup = false;
+                self.prepare_after_setup = None;
                 self.prepare_dlc = None;
                 self.tools = setup::tool_checks(&self.root);
                 Ok(json!({"message":"Instalação de ferramentas cancelada."}))
@@ -1725,7 +1733,7 @@ impl App {
                 if self.setup.running() || self.imports_running() {
                     return Err("Aguarde a operação atual terminar.".into());
                 }
-                self.start_build()?;
+                self.start_build(false)?;
                 Ok(json!({"message":"Preparação iniciada. Acompanhe o diagnóstico."}))
             }
             ("POST", "/api/build/cancel") => {
@@ -2981,11 +2989,11 @@ mod tests {
         assert!(!Path::new(&config.prod_keys).exists());
         let mut app = App::new(root.clone(), root.clone(), config, None);
         // A previous candidate must not start the new import while tools install.
-        app.prepare_after_setup = true;
+        app.prepare_after_setup = Some(true);
         app.prepare_dlc = Some(root.join("optional.nsp"));
         app.finish_optional_dlc("candidate");
         assert!(app.prepare_dlc.is_some());
-        app.prepare_after_setup = false;
+        app.prepare_after_setup = None;
         // Missing keys fail visibly after build completion and consume the request once.
         app.finish_optional_dlc("candidate");
         assert!(app.prepare_dlc.is_none());

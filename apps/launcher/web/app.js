@@ -846,7 +846,7 @@ function renderInstall(status) {
       status.candidate_version === status.version ? "Atualize a build do jogo para usar os recursos desta edição do launcher." :
       "O jogo deste computador foi preparado por " + (status.candidate_version ? "a versão " + status.candidate_version : "uma versão anterior") +
       " do launcher. Atualize a build para aplicar as correções da versão " + status.version +
-      ": o que já foi feito é reaproveitado e leva poucos minutos.");
+      ". A biblioteca do jogo será reaproveitada se for compatível.");
   $("build-idle").hidden = setupRunning || buildRunning || dlcRunning || done;
   $("build-live").hidden = setupRunning || (!buildRunning && !(build.state === "failed" && build.started_ms));
   $("build-done").hidden = !done || buildRunning;

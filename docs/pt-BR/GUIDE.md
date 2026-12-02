@@ -50,7 +50,7 @@ Em **Instalar → Preparar jogo → Ferramentas**, é possível acompanhar o pro
 
 ## Atualização, modo portátil e desinstalação
 
-**Atualizar:** use **Suporte → Atualizar agora**. A pasta de dados e os saves são mantidos. Se **Preparar jogo** oferecer **Atualizar a build**, escolha essa opção para instalar as ferramentas que faltam e recompilar o jogo com o runtime novo.
+**Atualizar:** use **Suporte → Atualizar agora**. A pasta de dados e os saves são mantidos. Se **Preparar jogo** oferecer **Atualizar a build**, escolha essa opção para instalar as ferramentas que faltam e atualizar o runtime. Uma biblioteca de jogo compatível é reaproveitada. O launcher faz a preparação completa se a biblioteca ou o recibo de compilação estiver ausente ou incompatível. A preparação completa registra a compatibilidade para atualizações futuras.
 
 **Inicialização direta:** `Launcher.exe --play` abre o jogo solo já preparado sem a janela do launcher. Acrescente `--data-dir "D:\MK8\data"` para selecionar dados existentes. As validações de arquivos, Vulkan e bloqueios continuam; não instala ferramentas nem recompila. Erros retornam código de saída diferente de zero. Salas Steam continuam pelo launcher.
 

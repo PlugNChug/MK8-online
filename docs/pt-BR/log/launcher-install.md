@@ -10,6 +10,10 @@ Ao terminar a preparação, **Jogar agora** abre a aba Jogar. Quando uma instala
 
 Um teste limpo com uma pasta de jogo extraída mostrou que a verificação dos arquivos exigia uma pasta de fontes personalizada. As fontes do sistema agora satisfazem essa verificação. Quando o jogador seleciona uma pasta de fontes, o launcher verifica se ela existe.
 
+## Atualizações só do runtime pelo launcher
+
+**Atualizar a build** verifica o recibo da compilação do guest, os arquivos atuais do jogo, a plataforma, as ferramentas de compilação, os cabeçalhos compartilhados e os arquivos da biblioteca. O launcher prepara o runtime a partir das fontes atuais em uma pasta separada, cria hard links para a biblioteca verificada e executa o carregador da biblioteca antes de publicar o novo manifesto. Recibo ausente ou incompatível, arquivos do jogo alterados ou biblioteca rejeitada levam à preparação completa. A primeira atualização de uma build sem recibo de compatibilidade usa a preparação completa. A opção de recompilar também usa esse fluxo.
+
 ## Controles do instalador em janelas baixas
 
 O instalador permite rolar quando o conteúdo excede a altura disponível. A janela nativa pode ser redimensionada ou maximizada, e cada etapa abre no topo. Um teste no navegador a 640 × 440 verifica que a rolagem alcança os botões Começar e Instalar (#253).
