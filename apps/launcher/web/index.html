@@ -53,7 +53,6 @@
           <div class="panel-head">
             <div>
               <h1>Instalação</h1>
-              <p class="muted">Três passos e o jogo fica pronto neste computador.</p>
             </div>
             <span id="build-state" class="pill">Aguardando</span>
           </div>
@@ -65,6 +64,8 @@
           </ol>
 
           <!-- 1. Ferramentas -->
+          <details id="prepare-tools" class="alt">
+          <summary>Ferramentas</summary>
           <article id="step-tools" class="step card" data-state="pending">
             <button type="button" class="step-head" aria-expanded="false">
               <span class="step-num">1</span>
@@ -86,6 +87,7 @@
               <pre id="setup-log" class="log" aria-label="Log das ferramentas" hidden>Nenhuma instalação de ferramentas iniciada.</pre>
             </div>
           </article>
+          </details>
 
           <!-- 2. Arquivos do jogo -->
           <article id="step-files" class="step card" data-state="pending">
@@ -168,7 +170,7 @@
                 <div><strong>Jogo pronto para jogar</strong><small id="build-took"></small></div>
               </div>
               <div id="build-actions" class="cta">
-                <button type="button" id="build" class="primary big">Iniciar build</button>
+                <button type="button" id="build" class="primary big" disabled>Preparar jogo</button>
                 <button type="button" id="go-play" class="primary big" hidden>Jogar agora</button>
               </div>
               <p id="build-detail" class="hint" role="status"></p>
@@ -529,8 +531,14 @@
               <div class="row">
                 <button id="update-check" class="ghost">Verificar atualizações</button>
                 <button id="update-install" class="primary" disabled>Atualizar agora</button>
+                <button id="update-portable" class="primary" hidden disabled>Baixar ZIP portátil</button>
               </div>
-              <p class="fine">O instalador é baixado dos Releases do projeto, conferido por SHA-256 e executado. Seus arquivos, builds e saves ficam.</p>
+              <p id="update-help" class="fine">As atualizações vêm dos Releases do projeto e passam por verificação SHA-256. Seus arquivos, builds e saves ficam.</p>
+              <div id="portable-update-help" hidden>
+                <p class="fine">Depois de baixar, feche o jogo e o launcher. Extraia só o Launcher.exe do ZIP e substitua o executável na pasta portátil. Mantenha portable.txt e a pasta portable.</p>
+                <p id="portable-update-saved" hidden><code class="storage-path" id="portable-update-path" data-user-content></code></p>
+                <button id="open-updates" class="ghost" hidden>Abrir pasta de atualizações</button>
+              </div>
             </div>
             <div class="card">
               <h2>Relatório de problemas</h2>
@@ -543,8 +551,39 @@
             </div>
           </div>
           <div class="card statusbar">
-            <p class="muted">Pasta de dados: <code id="data-dir">—</code></p>
+            <p class="muted">Pasta de dados: <code id="data-dir" class="storage-path" data-user-content>—</code></p>
             <button id="open-data" class="ghost" hidden>Abrir pasta de dados</button>
+          </div>
+          <form id="save-import-form" class="card" aria-labelledby="save-import-title">
+            <h2 id="save-import-title">Importar save</h2>
+            <p class="muted">Escolha a pasta extraída do seu save 4.0.1 que contém userdata.dat.</p>
+            <fieldset id="save-import-fields" disabled>
+              <div class="file-field">
+                <label for="save-import-source">Pasta do save</label>
+                <div class="row">
+                  <input id="save-import-source" type="text" required spellcheck="false">
+                  <button type="button" class="ghost" data-browse="save-import-source" data-kind="folder" aria-label="Selecionar pasta do save" hidden>Escolher</button>
+                </div>
+              </div>
+              <div class="row">
+                <label for="save-import-target">Destino</label>
+                <select id="save-import-target" required>
+                  <option value="">Escolha o destino</option>
+                  <option value="regular">Jogo normal</option>
+                  <option value="ctgp">CTGP Deluxe</option>
+                </select>
+                <button type="submit" class="primary">Importar save</button>
+              </div>
+            </fieldset>
+            <p id="save-import-backed-up" class="hint" role="status" hidden>Backup anterior em <code id="save-import-backup" class="storage-path" data-user-content></code></p>
+          </form>
+          <div id="portable-storage" class="card" hidden>
+            <h2>Modo portátil</h2>
+            <p><code id="portable-dir" class="storage-path" data-user-content></code></p>
+            <p class="muted">Para mover, feche o jogo e o launcher. Mova esta pasta inteira, incluindo Launcher.exe, portable.txt e a pasta portable. O launcher ajusta os caminhos internos na próxima abertura.</p>
+            <p class="fine">Arquivos de origem selecionados fora da pasta portable continuam no local original.</p>
+            <p id="portable-external-data" class="hint" hidden>A pasta de dados exibida acima fica fora da pasta portable. Ela inclui seus saves e não acompanha a mudança.</p>
+            <button id="open-portable" class="ghost" hidden>Abrir pasta portátil</button>
           </div>
         </section>
       </main>

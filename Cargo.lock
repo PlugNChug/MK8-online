@@ -1939,6 +1939,7 @@ dependencies = [
 name = "mk8-installer"
 version = "0.6.4"
 dependencies = [
+ "crc32fast",
  "mk8-manifest",
  "rand",
  "serde",

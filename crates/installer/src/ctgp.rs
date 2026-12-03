@@ -219,9 +219,9 @@ pub fn launch_identity(local: &Path, install: &Installation) -> Result<Option<St
 /// The save folder for a session with the pack on: `save-ctgp`, created once as a copy of `save` (the player's
 /// progress carries over; what is earned on CTGP courses stays there).
 pub fn save_folder(saves: &Path) -> Result<PathBuf> {
-    let target = saves.join("save-ctgp");
+    let target = crate::save_import::Target::Ctgp.folder(saves);
     if !target.try_exists().map_err(|e| e.to_string())? {
-        let source = saves.join("save");
+        let source = crate::save_import::Target::Regular.folder(saves);
         let pending = saves.join("save-ctgp.pending");
         if pending.try_exists().map_err(|e| e.to_string())? {
             fs::remove_dir_all(&pending).map_err(|e| e.to_string())?;

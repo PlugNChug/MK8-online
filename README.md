@@ -59,17 +59,21 @@ To start Solo from a Steam Deck shortcut, see the [Distrobox launch command](doc
 ## Quick start
 
 1. Run the installer and choose the application and data folders. No administrator rights are needed.
-2. In **Install**, complete **Tools**, then select your base game and update in **Game files**. On Windows, Tools tries a second download source if the pinned Zig compiler download fails.
-3. Run **Build the game**. The first build takes around 30 minutes. On `fix-chore`, a new package import also serves as the game's playable asset folder.
+2. In **Install → Game files**, select your base game and 4.0.1 update, plus your console keys if the launcher doesn't find them. You can also choose an already extracted 4.0.1 folder.
+3. Choose **Prepare game**. It downloads any missing tools and builds the game in one operation. The first build takes around 30 minutes. A new package import also serves as the game's playable asset folder.
 4. Create a Mii or import a saved `.charinfo` in **Mii profile**, then choose **Play solo**, **Play on Nextendo** or **Multiplayer**. Opening a saved profile with the parts library installed prepares missing game models automatically. If the 3D preview is unavailable, you can still edit and save using the numbered options.
 
 If you select an already extracted game folder, use one with the 4.0.1 update applied. The launcher checks its `control.nacp` before preparing the build.
 
 Adjust the analog stick dead zone under **Settings → Controls**.
 
+Bring existing 4.0.1 progress over with **Support → Import save**. Choose the regular game or CTGP Deluxe. [Save import guide](docs/en/GUIDE.md#importing-save-data)
+
 On `fix-chore`, **Settings → Audio → Movie audio** enables the soundtrack embedded in the base-game credits.
 
-**Upgrading?** Use **Support → Update now**, keep your data folder, then run **Update the build** if the launcher asks. If the wrench entry is missing with a custom CTGP menu, run **Install → Tools**. The [user guide](docs/en/GUIDE.md) covers graphics, controllers, online play, DLC, CTGP, portable mode and troubleshooting.
+**Using the Windows Portable ZIP?** Extract it into a writable folder and open `Launcher.exe`. Under **Support → Portable mode**, you can find the folder to move and see where your saves live. [Portable mode guide](docs/en/GUIDE.md#updating-portable-mode-and-uninstalling)
+
+**Upgrading?** Use **Support → Update now** for an installed copy or **Download portable ZIP** for a Windows portable copy. Keep your data folder, then run **Update the build** if the launcher asks. It reuses a compatible game library or runs a full build automatically. If the wrench entry is missing with a custom CTGP menu, open **Install → Prepare game → Tools**. The [user guide](docs/en/GUIDE.md) covers graphics, controllers, online play, DLC, CTGP, portable mode and troubleshooting.
 
 ## Project status
 

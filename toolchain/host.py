@@ -547,12 +547,12 @@ def prepare_host_sources(source, output):
     if (fstat(STDERR_FILENO, &log) == 0 &&
         (S_ISREG(log.st_mode) || S_ISFIFO(log.st_mode) || S_ISSOCK(log.st_mode))) return;'''),
                             encoding='utf-8')
-        main = runtime/'main.c'
-        text = main.read_text(encoding='utf-8')
-        boundary = 'int main(int argc, char **argv) {'
-        if text.count(boundary) != 1:
-            raise ValueError('Runtime entry boundary changed')
-        main.write_text(text.replace(boundary, boundary + '''
+    main = runtime/'main.c'
+    text = main.read_text(encoding='utf-8')
+    boundary = 'int main(int argc, char **argv) {'
+    if text.count(boundary) != 1:
+        raise ValueError('Runtime entry boundary changed')
+    main.write_text(text.replace(boundary, boundary + '''
     if (argc == 3 && !strcmp(argv[1], "--check-game-library")) {
         char why[256];
         if (setenv("LARECOMP_GAME_LIB", argv[2], 1) != 0) return 1;

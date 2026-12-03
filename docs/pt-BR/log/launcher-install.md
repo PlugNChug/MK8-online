@@ -2,6 +2,30 @@
 
 [Índice](README.md) · [English](../../en/log/launcher-install.md)
 
+## Arquivos do jogo primeiro no launcher
+
+A instalação abre com os seletores de arquivos do jogo mesmo quando faltam ferramentas. **Preparar jogo** chama o endpoint existente `/api/prepare`. A mesma tela mostra os downloads e a compilação, com opção de cancelar e consultar os logs. Uma nova tentativa usa os caminhos salvos e as verificações de reaproveitamento do pipeline. A instalação manual de ferramentas fica em **Instalar → Preparar jogo → Ferramentas**.
+
+Ao terminar a preparação, **Jogar agora** abre a aba Jogar. Quando uma instalação atualizada já está pronta, o launcher reabre diretamente nessa aba. Os controles da DLC e do CTGP ficam em **Conteúdo adicional**.
+
+Um teste limpo com uma pasta de jogo extraída mostrou que a verificação dos arquivos exigia uma pasta de fontes personalizada. As fontes do sistema agora satisfazem essa verificação. Quando o jogador seleciona uma pasta de fontes, o launcher verifica se ela existe.
+
+## Atualizações só do runtime pelo launcher
+
+**Atualizar a build** verifica o recibo da compilação do guest, os arquivos atuais do jogo, a plataforma, as ferramentas de compilação, os cabeçalhos compartilhados e os arquivos da biblioteca. O launcher prepara o runtime a partir das fontes atuais em uma pasta separada, cria hard links para a biblioteca verificada e executa o carregador da biblioteca antes de publicar o novo manifesto. Recibo ausente ou incompatível, arquivos do jogo alterados ou biblioteca rejeitada levam à preparação completa. A primeira atualização de uma build sem recibo de compatibilidade usa a preparação completa. A opção de recompilar também usa esse fluxo.
+
+## Modo portátil do Windows no Suporte
+
+O Suporte indica a pasta portátil que pode ser copiada ou movida e mostra a pasta de dados em uso. Quando a pasta de dados fica fora da árvore portátil, o Suporte avisa que os saves permanecem no local original. A verificação de atualizações do portátil no Windows seleciona um ZIP para Windows x64. O launcher baixa e confere o SHA-256 antes de salvar o arquivo em `updates`, dentro da pasta de dados. O jogador substitui o `Launcher.exe` depois de fechar o jogo e o launcher. O RecompLauncher continua gerenciando as cópias abertas por ele.
+
+No Windows, um launcher empacotado de teste com uma lista local de releases selecionou o ZIP correto, recusou um download corrompido e baixou o pacote 0.6.5 verificado. Depois de renomear a pasta portátil para um caminho com espaços e acentos, o launcher corrigiu um caminho de entrada interno e preservou o caminho da entrada externa, o save e o idioma. A substituição do executável pelo do ZIP 0.6.5 reabriu a mesma pasta de dados. O teste também conferiu uma pasta de dados externa e a seleção do instalador para uma instalação comum. Um teste de navegador exercita o Suporte em português, inglês e espanhol.
+
+## Importação de saves extraídos da versão 4.0.1 (#239)
+
+O launcher confere tamanho, assinatura SUTC e CRC de `userdata.dat`. Ele prepara a pasta de conta com fantasmas e replays MKTV compatíveis, confere os cabeçalhos e move o save anterior para `save-backups` antes de publicar a importação. O jogo normal e o CTGP usam destinos separados. O launcher usa os bloqueios de jogo e de preparação já existentes. Se for interrompido depois de mover o save anterior e antes de publicar a importação, a próxima abertura do jogo ou importação restaura o save anterior.
+
+Ensaios independentes no Windows identificaram o mesmo save de conta de 80.736 bytes no Ryubing Canary 1.3.354, no Eden 0.2.1 e no recomp com MK8 Deluxe 4.0.1. O Eden com código de jogo anterior gravou um arquivo menor. O layout do checksum foi comparado com um editor público e conferido nos dois saves de emulador. [Código do MK8DX Save Editor](https://github.com/Nolar-Hack/MK8DX-Save-Editor/tree/main/MK8D-Editors/js) · [Observações sobre arquivos de fantasmas](https://github.com/Dinostraw/MK8Leaderboards/wiki/Ghost-Data-%28Deluxe%29)
+
 ## Controles do instalador em janelas baixas
 
 O instalador permite rolar quando o conteúdo excede a altura disponível. A janela nativa pode ser redimensionada ou maximizada, e cada etapa abre no topo. Um teste no navegador a 640 × 440 verifica que a rolagem alcança os botões Começar e Instalar (#253).

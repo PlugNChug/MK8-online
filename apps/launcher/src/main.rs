@@ -434,7 +434,7 @@ fn run_at(root: PathBuf, args: &[String], headless: bool) -> Result<(), Error> {
     startup::validate_args(args)?;
     // The packaged launcher unpacks each version beside the others; its data stays in one folder for all
     // versions, so an update keeps the import, tools, builds and saves.
-    let portable_home = startup::portable_home(&std::env::current_exe()?)?;
+    let mut portable_home = startup::portable_home(&std::env::current_exe()?)?;
     #[cfg(target_os = "linux")]
     let default_data = if let Some(home) = &portable_home {
         home.join("data")
@@ -462,8 +462,9 @@ fn run_at(root: PathBuf, args: &[String], headless: bool) -> Result<(), Error> {
         .unwrap_or(default_data);
     fs::create_dir_all(&local)?;
     let local = canonical(&local)?;
-    if let Some(home) = portable_home {
-        portable::relocate(&home, &root, &local)?;
+    if let Some(home) = &mut portable_home {
+        portable::relocate(home, &root, &local)?;
+        *home = canonical(home)?;
     }
     if args.iter().any(|arg| arg == "--prepare") {
         // (#207) RecompLauncher's setup step: no window, progress lines on stdout.
@@ -485,6 +486,7 @@ fn run_at(root: PathBuf, args: &[String], headless: bool) -> Result<(), Error> {
         && mk8_installer::mii::read(&local)?.is_none();
     let parent = (!headless || needs_editor).then(|| Arc::new(OnceLock::new()));
     let mut app = launcher_app(root, &local, parent.clone())?;
+    app.portable_home = portable_home;
     if direct && !needs_editor {
         return app.play_direct().map_err(Into::into);
     }

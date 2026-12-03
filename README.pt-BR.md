@@ -59,17 +59,21 @@ Para iniciar o modo Solo por um atalho no Steam Deck, consulte o [comando para D
 ## Início rápido
 
 1. Execute o instalador e escolha as pastas do aplicativo e dos dados. Não é preciso ser administrador.
-2. Em **Instalar**, conclua **Ferramentas** e selecione o jogo base e a atualização em **Arquivos do jogo**. No Windows, a etapa tenta outra fonte se o download da versão fixada do Zig falhar.
-3. Rode **Build do jogo**. A primeira build leva cerca de 30 minutos. Na `fix-chore`, o jogo lê os recursos diretamente da pasta de uma nova importação de pacotes.
+2. Em **Instalar → Arquivos do jogo**, selecione o jogo base e a atualização 4.0.1. Se o launcher não encontrar as chaves, selecione as do seu console. Também é possível escolher uma pasta 4.0.1 já extraída.
+3. Escolha **Preparar jogo**. O launcher baixa as ferramentas que faltam e compila o jogo na mesma operação. A primeira build leva cerca de 30 minutos. O jogo lê os recursos diretamente da pasta de uma nova importação de pacotes.
 4. Crie um Mii ou importe um arquivo `.charinfo` em **Perfil Mii** e escolha **Jogar solo**, **Jogar no Nextendo** ou **Multijogador**. Ao abrir um perfil salvo com a biblioteca de peças instalada, o launcher prepara os modelos que faltam para o jogo. Se a prévia 3D estiver indisponível, você ainda pode editar e salvar usando as opções numeradas.
 
 Ao selecionar uma pasta já extraída, use uma com a atualização 4.0.1 aplicada. O launcher confere o `control.nacp` antes de preparar a build.
 
 Ajuste a zona morta dos analógicos em **Configurações → Controles**.
 
+Traga seu progresso da versão 4.0.1 por **Suporte → Importar save**. Escolha o jogo normal ou o CTGP Deluxe. [Guia de importação](docs/pt-BR/GUIDE.md#importar-saves)
+
 Na `fix-chore`, **Configurações → Áudio → Áudio dos vídeos** habilita a trilha sonora embutida nos créditos do jogo base.
 
-**Atualizando?** Use **Suporte → Atualizar agora**, mantenha a pasta de dados e rode **Atualizar a build** se o launcher pedir. Se faltar a chave inglesa com um menu personalizado do CTGP, execute **Instalar → Ferramentas**. O [guia do usuário](docs/pt-BR/GUIDE.md) cobre gráficos, controles, jogo online, DLC, CTGP, modo portátil e solução de problemas.
+**Usando o ZIP portátil no Windows?** Extraia o ZIP numa pasta gravável e abra `Launcher.exe`. Em **Suporte → Modo portátil**, você encontra a pasta que pode mover e o local dos seus saves. [Guia do modo portátil](docs/pt-BR/GUIDE.md#atualização-modo-portátil-e-desinstalação)
+
+**Atualizando?** Use **Suporte → Atualizar agora** numa instalação comum ou **Baixar ZIP portátil** numa cópia portátil no Windows. Mantenha a pasta de dados e rode **Atualizar a build** se o launcher pedir. O launcher reaproveita uma biblioteca de jogo compatível ou faz a compilação completa automaticamente. Se faltar a chave inglesa com um menu personalizado do CTGP, abra **Instalar → Preparar jogo → Ferramentas**. O [guia do usuário](docs/pt-BR/GUIDE.md) cobre gráficos, controles, jogo online, DLC, CTGP, modo portátil e solução de problemas.
 
 ## Estado do projeto
 

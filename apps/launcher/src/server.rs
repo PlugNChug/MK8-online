@@ -63,6 +63,7 @@ impl PendingPlay {
 pub struct App {
     root: PathBuf,
     local: PathBuf,
+    pub(crate) portable_home: Option<PathBuf>,
     config: Config,
     build: Manager,
     setup: setup::Setup,
@@ -80,7 +81,8 @@ pub struct App {
     nextendo_refusal: Option<String>,
     username: String,
     browser_language: String,
-    prepare_after_setup: bool,
+    // The pending preparation's preference for a runtime update.
+    prepare_after_setup: Option<bool>,
     prepare_dlc: Option<PathBuf>,
     prepare_dlc_running: bool,
     room_menu: u64,
@@ -203,6 +205,7 @@ impl App {
         Self {
             root,
             local,
+            portable_home: None,
             config,
             build: Manager::default(),
             setup: setup::Setup::default(),
@@ -220,7 +223,7 @@ impl App {
             nextendo_refusal: None,
             username,
             browser_language: String::new(),
-            prepare_after_setup: false,
+            prepare_after_setup: None,
             prepare_dlc: None,
             prepare_dlc_running: false,
             room_menu: 0,
@@ -526,8 +529,9 @@ impl App {
                     ));
                 }
             }
-            let working =
-                self.prepare_after_setup || self.prepare_dlc.is_some() || self.prepare_dlc_running;
+            let working = self.prepare_after_setup.is_some()
+                || self.prepare_dlc.is_some()
+                || self.prepare_dlc_running;
             if build["state"] == "candidate" && !working && !self.setup.running() {
                 if dlc.is_some() && status["dlc"]["installed"] != true {
                     return Err(
@@ -779,7 +783,7 @@ impl App {
     }
 
     fn store_config(&mut self, config: Config) -> Result<()> {
-        if self.prepare_after_setup
+        if self.prepare_after_setup.is_some()
             || self.build.poll().state == "running"
             || self.imports_running()
         {
@@ -794,7 +798,7 @@ impl App {
     /// The upstream DLC importer verifies and updates a completed candidate.
     /// Keep optional import in this preparation flow, after a successful build.
     fn finish_optional_dlc(&mut self, state: &str) {
-        if self.prepare_after_setup || self.setup.running() {
+        if self.prepare_after_setup.is_some() || self.setup.running() {
             return;
         }
         if self.prepare_dlc_running && !self.dlc_import.running() {
@@ -831,7 +835,7 @@ impl App {
         }
     }
 
-    fn start_build(&mut self) -> Result<()> {
+    fn start_build(&mut self, prefer_runtime_update: bool) -> Result<()> {
         self.tools = setup::tool_checks(&self.root);
         if !self.tools.iter().all(|check| check["ok"] == true) {
             return Err("Instale as ferramentas antes de iniciar a build.".into());
@@ -843,8 +847,12 @@ impl App {
             let _guards = mk8_build_manager::acquire_operation(&self.root, &self.local)?;
             save(&self.local.join("config.json"), &self.config)?;
         }
-        self.build
-            .start(&self.root, &self.local.join("config.json"), &self.local)
+        self.build.start(
+            &self.root,
+            &self.local.join("config.json"),
+            &self.local,
+            prefer_runtime_update,
+        )
     }
 
     fn log_tail(&self, name: &str) -> Result<String> {
@@ -1006,10 +1014,12 @@ impl App {
         }
         if self.setup.poll() {
             self.tools = setup::tool_checks(&self.root);
-            if std::mem::take(&mut self.prepare_after_setup)
-                && self.setup.status()["state"] == "done"
+            if let Some(prefer_runtime_update) = self
+                .prepare_after_setup
+                .take()
+                .filter(|_| self.setup.status()["state"] == "done")
             {
-                let started = self.start_build();
+                let started = self.start_build(prefer_runtime_update);
                 self.build.record_start(started);
             }
             if self.setup.status()["state"] != "done" {
@@ -1106,7 +1116,12 @@ impl App {
             .map(|room| room.code.clone())
             .or_else(|| self.steam_room.as_ref().map(|room| room.code.clone()))
             .or(p2p_code);
-        let mut status = json!({"dlc":dlc,"dlc_import":self.dlc_import.status(),"ctgp":ctgp,"ctgp_import":self.ctgp_import.status(),"mii_preparation":mii_preparation,"package_import":package_import,"import_ready":package_import && imported.is_dir(),"room_menu":self.room_menu,"setup":self.setup.status(),"tools":self.tools,"tools_ready":self.tools.iter().all(|c|c["ok"]==true),"native_dialogs":self.window.is_some(),"build":build,"candidate":candidate_exists,"candidate_stale":candidate_stale,"candidate_version":candidate_version,"game_exit":self.game_exit,"installed":install.is_some(),"profile":install.as_ref().map(|i|&i.profile),"gameplay_verified":install.as_ref().is_some_and(|i|i.gameplay_verified),"game_pid":self.game.as_ref().map(|c|c.id()),"session":{"hosting":self.host.is_some(),"internet_available":relay::url().is_some(),"room_code":room_code,"stun_endpoint":self.host.as_ref().and_then(|h|h.stun_endpoint.map(|e|e.to_string())),"steam_available":steam_status.dll_found,"steam_active":self.steam_room.is_some(),"steam_lobby_id":self.steam_room.as_ref().map(|r|r.lobby_id.to_string()),"steam_persona":steam_status.persona,"steam_ready":steam_status.ready,"steam_invites":self.steam_invites.len(),"steam_error":self.steam_error,"pending_play":self.pending_play.map(|play| play.role),"steam_auto_join":self.steam_auto_join,"relay":self.host.as_ref().map(|h|h.address.to_string()),"participants":self.host.as_ref().map(|h|h.connected()).unwrap_or(0),"connected":self.gateway.as_ref().is_some_and(|g|g.connected()),"slot":self.gateway.as_ref().map(|g|g.slot),"bridge_port":self.gateway.as_ref().map(|g|g.local_addr.port()),"diagnostic_only":install.is_none() && self.candidate().is_none()},"checks":mk8_installer::inspect(&paths),"files":game_files(&self.config, package_import && imported.is_dir()),"upstream":"Runtime local","root":self.root,"version":update::CURRENT,"updates":{"configured":update::repository().is_some(),"installable":update::installable()},"last_report":self.last_report,"data_dir":self.local,"windowed":self.window.is_some(),"platform":std::env::consts::OS});
+        let mut status = json!({"dlc":dlc,"dlc_import":self.dlc_import.status(),"ctgp":ctgp,"ctgp_import":self.ctgp_import.status(),"mii_preparation":mii_preparation,"package_import":package_import,"import_ready":package_import && imported.is_dir(),"room_menu":self.room_menu,"setup":self.setup.status(),"tools":self.tools,"tools_ready":self.tools.iter().all(|c|c["ok"]==true),"native_dialogs":self.window.is_some(),"build":build,"candidate":candidate_exists,"candidate_stale":candidate_stale,"candidate_version":candidate_version,"game_exit":self.game_exit,"installed":install.is_some(),"profile":install.as_ref().map(|i|&i.profile),"gameplay_verified":install.as_ref().is_some_and(|i|i.gameplay_verified),"game_pid":self.game.as_ref().map(|c|c.id()),"session":{"hosting":self.host.is_some(),"internet_available":relay::url().is_some(),"room_code":room_code,"stun_endpoint":self.host.as_ref().and_then(|h|h.stun_endpoint.map(|e|e.to_string())),"steam_available":steam_status.dll_found,"steam_active":self.steam_room.is_some(),"steam_lobby_id":self.steam_room.as_ref().map(|r|r.lobby_id.to_string()),"steam_persona":steam_status.persona,"steam_ready":steam_status.ready,"steam_invites":self.steam_invites.len(),"steam_error":self.steam_error,"pending_play":self.pending_play.map(|play| play.role),"steam_auto_join":self.steam_auto_join,"relay":self.host.as_ref().map(|h|h.address.to_string()),"participants":self.host.as_ref().map(|h|h.connected()).unwrap_or(0),"connected":self.gateway.as_ref().is_some_and(|g|g.connected()),"slot":self.gateway.as_ref().map(|g|g.slot),"bridge_port":self.gateway.as_ref().map(|g|g.local_addr.port()),"diagnostic_only":install.is_none() && self.candidate().is_none()},"checks":mk8_installer::inspect(&paths),"files":game_files(&self.config, package_import && imported.is_dir()),"upstream":"Runtime local","root":self.root,"version":update::CURRENT,"updates":{"configured":update::repository().is_some(),"installable":update::installable(self.portable_home.is_some())},"last_report":self.last_report,"data_dir":self.local,"windowed":self.window.is_some(),"platform":std::env::consts::OS});
+        status["portable"] = json!(self.portable_home.as_ref().map(|home| json!({
+            "folder": home.parent(),
+            "external_data": !self.local.starts_with(home),
+            "zip_updates": update::portable_zip(true) && !update::managed_externally(),
+        })));
         status["session"]["direct_lan_guest_supported"] = json!(install
             .as_ref()
             .or(candidate.as_ref())
@@ -1167,6 +1182,7 @@ impl App {
             | ("POST", "/api/debug-options")
             | ("POST", "/api/fonts")
             | ("POST", "/api/fsr/settings")
+            | ("POST", "/api/save/import")
             | ("POST", "/api/dlc/toggle")
             | ("POST", "/api/dlc/import")
             | ("POST", "/api/ctgp/toggle")
@@ -1190,6 +1206,21 @@ impl App {
                 pipeline
                     .try_lock()
                     .map_err(|_| "Já existe uma preparação usando esta pasta de dados.")?;
+                if path == "/api/save/import" {
+                    #[derive(serde::Deserialize)]
+                    struct SaveImport {
+                        source: PathBuf,
+                        target: mk8_installer::save_import::Target,
+                    }
+                    let request: SaveImport = serde_json::from_str(body)
+                        .map_err(|_| "Selecione uma pasta de save e um destino válidos.")?;
+                    let backup = mk8_installer::save_import::import(
+                        &self.local,
+                        &request.source,
+                        request.target,
+                    )?;
+                    return Ok(json!({"backup":backup,"message":"Save importado."}));
+                }
                 if path == "/api/debug-options" {
                     let mut options: crate::debug_options::Options =
                         serde_json::from_str(body).map_err(|e| e.to_string())?;
@@ -1625,7 +1656,7 @@ impl App {
                 Ok(json!({"message":"Caminhos salvos."}))
             }
             ("POST", "/api/prepare") => {
-                self.status();
+                let prefer_runtime_update = self.status()["candidate_stale"] == true;
                 if self.session_busy()
                     || self.setup.running()
                     || self.imports_running()
@@ -1680,13 +1711,13 @@ impl App {
                 };
                 self.tools = setup::tool_checks(&self.root);
                 if self.tools.iter().all(|tool| tool["ok"] == true) {
-                    self.start_build()?;
+                    self.start_build(prefer_runtime_update)?;
                     self.prepare_dlc = dlc;
                     Ok(json!({"message":"Preparando o jogo."}))
                 } else {
                     self.setup.start_guarded(&self.root, &self.local)?;
                     self.prepare_dlc = dlc;
-                    self.prepare_after_setup = true;
+                    self.prepare_after_setup = Some(prefer_runtime_update);
                     Ok(json!({"message":"Instalando ferramentas. A preparação começa em seguida."}))
                 }
             }
@@ -1705,7 +1736,7 @@ impl App {
             }
             ("POST", "/api/setup/cancel") => {
                 self.setup.cancel()?;
-                self.prepare_after_setup = false;
+                self.prepare_after_setup = None;
                 self.prepare_dlc = None;
                 self.tools = setup::tool_checks(&self.root);
                 Ok(json!({"message":"Instalação de ferramentas cancelada."}))
@@ -1730,7 +1761,7 @@ impl App {
                 if self.setup.running() || self.imports_running() {
                     return Err("Aguarde a operação atual terminar.".into());
                 }
-                self.start_build()?;
+                self.start_build(false)?;
                 Ok(json!({"message":"Preparação iniciada. Acompanhe o diagnóstico."}))
             }
             ("POST", "/api/build/cancel") => {
@@ -2019,6 +2050,15 @@ impl App {
                     Some("reports") => report::folder(&self.local),
                     Some("logs") => self.local.join("logs"),
                     Some("data") => self.local.clone(),
+                    Some("portable") => self
+                        .portable_home
+                        .as_deref()
+                        .and_then(Path::parent)
+                        .ok_or("Esta instalação não está em modo portátil.")?
+                        .to_path_buf(),
+                    Some("updates") if update::portable_zip(self.portable_home.is_some()) => {
+                        self.local.join("updates")
+                    }
                     _ => return Err("Pasta desconhecida.".into()),
                 };
                 if self.window.is_none() {
@@ -2092,8 +2132,8 @@ impl App {
                 }
                 Ok(json!({"message":"Abrindo o GitHub no navegador. Revise antes de publicar."}))
             }
-            ("POST", "/api/update/check") => update::check(),
-            ("POST", "/api/update/install") => {
+            ("POST", "/api/update/check") => update::check(self.portable_home.is_some()),
+            ("POST", "/api/update/install" | "/api/update/portable") => {
                 self.status();
                 if self.session_busy()
                     || self.setup.running()
@@ -2106,7 +2146,14 @@ impl App {
                     return Err("Encerre a sessão multijogador antes de atualizar.".into());
                 }
                 let _guards = mk8_build_manager::acquire_operation(&self.root, &self.local)?;
-                let setup = update::download_and_start(&self.local)?;
+                let portable = self.portable_home.is_some();
+                if path == "/api/update/portable" {
+                    let archive = update::download_portable(&self.local, portable)?;
+                    return Ok(
+                        json!({"path":archive,"message":"ZIP portátil baixado e verificado."}),
+                    );
+                }
+                let setup = update::download_and_start(&self.local, portable)?;
                 self.exit_requested = true;
                 Ok(
                     json!({"path":setup,"message":"Instalando a atualização. O Launcher vai reabrir sozinho."}),
@@ -2986,11 +3033,11 @@ mod tests {
         assert!(!Path::new(&config.prod_keys).exists());
         let mut app = App::new(root.clone(), root.clone(), config, None);
         // A previous candidate must not start the new import while tools install.
-        app.prepare_after_setup = true;
+        app.prepare_after_setup = Some(true);
         app.prepare_dlc = Some(root.join("optional.nsp"));
         app.finish_optional_dlc("candidate");
         assert!(app.prepare_dlc.is_some());
-        app.prepare_after_setup = false;
+        app.prepare_after_setup = None;
         // Missing keys fail visibly after build completion and consume the request once.
         app.finish_optional_dlc("candidate");
         assert!(app.prepare_dlc.is_none());

@@ -2,6 +2,30 @@
 
 [Index](README.md) · [Português](../../pt-BR/log/launcher-install.md)
 
+## Game files first in the launcher
+
+The installation view opens with the game file selectors even when tools are missing. **Prepare game** calls the existing `/api/prepare` endpoint. The same screen shows tool download and build progress, cancellation, and logs. Retry uses the saved game paths and the pipeline's existing reuse checks. Manual tool installation is under **Install → Prepare game → Tools**.
+
+When preparation finishes, **Play now** opens the Play tab. The launcher opens a current prepared install directly in that tab on restart. DLC and CTGP can still be managed in **Additional content**.
+
+A clean test with an extracted game folder found that the file readiness check required a custom font path. The fallback to system fonts now satisfies that check. An explicitly selected font directory is still checked for existence.
+
+## Runtime-only launcher updates
+
+**Update the build** checks the guest build receipt, the current game inputs, the target, the toolchain and shared headers, and the linked game files. It prepares the destination runtime from the current launcher sources in a separate directory, links the verified guest files there, and runs the runtime's game-library loader before publishing the new manifest. A missing or incompatible receipt, changed game files, or a rejected library triggers full preparation. The first upgrade from a build without a compatibility receipt uses the full path. Deliberate rebuilds also use that path.
+
+## Windows portable mode in Support
+
+Support identifies the portable folder to copy or move and shows the actual data folder. If a data override points outside the portable tree, Support calls out that the saves stay there. The Windows portable update check selects a Windows x64 ZIP. It downloads and checks the SHA-256 before saving the ZIP under the data folder's `updates` directory. The player replaces `Launcher.exe` after closing the game and launcher. RecompLauncher still manages copies launched through it.
+
+On Windows, a packaged test launcher with a local release feed selected the correct ZIP, rejected a damaged download and downloaded the verified 0.6.5 archive. After renaming the portable folder to a path with spaces and accents, the launcher repaired an internal input path and retained the external input path, save and language. Replacing the executable with the one from the 0.6.5 ZIP reopened the same data folder. The test also checked an external data override and the installer asset selection for a regular installation. A browser regression exercises Support in Portuguese, English and Spanish.
+
+## Importing extracted 4.0.1 saves (#239)
+
+The launcher checks the length, SUTC signature and CRC of `userdata.dat`. It stages the account folder with supported ghosts and MKTV replays, checks their headers, then moves the previous account folder to `save-backups` before publishing the import. Regular and CTGP use separate destinations. The launcher uses its existing game and preparation locks. If it is interrupted after moving the previous save and before publishing the import, the next launch or import restores the previous save.
+
+Independent Windows tests identified the same 80,736-byte account save in Ryubing Canary 1.3.354, Eden 0.2.1 and the recomp with MK8 Deluxe 4.0.1. Eden with older game code wrote a smaller file. The checksum layout was checked against a published editor and confirmed against the two emulator saves. [MK8DX Save Editor source](https://github.com/Nolar-Hack/MK8DX-Save-Editor/tree/main/MK8D-Editors/js) · [Ghost file observations](https://github.com/Dinostraw/MK8Leaderboards/wiki/Ghost-Data-%28Deluxe%29)
+
 ## Installer controls in short windows
 
 Setup scrolls when its contents exceed the available height. The native window can be resized or maximized, and each wizard step opens at the top. A browser regression at 640 × 440 verifies that scrolling reaches both Get Started and Install (#253).

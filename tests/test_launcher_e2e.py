@@ -10,6 +10,7 @@ import struct
 import tempfile
 import time
 import unittest
+import zlib
 from playwright.sync_api import sync_playwright, expect
 
 ROOT=Path(__file__).resolve().parents[1]
@@ -164,17 +165,18 @@ class LauncherTests(unittest.TestCase):
                 requests.append(route.request.post_data_json)
                 route.fulfill(json={'ok':True, 'data':{'message':'Preparando o jogo.'}})
             page.route('**/api/prepare', prepare)
-            page.locator('#flow-step-2').click()
+            page.locator('#flow-step-1').click()
             page.locator('#build').click()
             expect(page.locator('#notice')).to_have_text('Preparando o jogo.')
             page.wait_for_function('() => !busy')
             self.assertEqual(requests, [{'dlc_package':'optional-owned-dlc.nsp'}])
-            page.locator('#flow-step-1').click()
+            page.locator('#flow-step-0').click()
             page.locator('#prepare-dlc-package').fill('')
-            page.locator('#flow-step-2').click()
+            page.locator('#flow-step-1').click()
             page.locator('#build').click()
             page.wait_for_function('() => !busy')
             self.assertEqual(requests[-1], {'dlc_package':''})
+            page.route('**/api/mii/active', lambda route: route.fulfill(json={'ok':True,'data':'Piloto'}))
             page.locator('[data-tab="session"]').click()
             hosts = []
             def host(route):
@@ -399,7 +401,7 @@ class LauncherTests(unittest.TestCase):
             route.fulfill(response=response,json=body)
         page.route('**/api/status',status)
         page.evaluate('() => refresh()')
-        page.locator('#flow-step-1').click()
+        page.locator('#flow-step-0').click()
 
     def prepare_error(self,page,index=0):
         token=page.locator('meta[name="mk8-token"]').get_attribute('content')
@@ -956,6 +958,8 @@ class LauncherTests(unittest.TestCase):
             expect(page.locator('#setup-start')).to_be_hidden()
         else:
             expect(page.locator('#tools-state')).to_have_text('Pendente')
+            page.locator('#flow-step-1').click()
+            page.locator('#prepare-tools summary').click()
             expect(page.get_by_role('button',name='Baixar ferramentas',exact=True)).to_be_visible()
         # Empty data dir: no files, no build -> nothing is reported as ready.
         expect(page.locator('#files-state')).not_to_have_text(re.compile('Prontos|Extraídos'))
@@ -963,8 +967,8 @@ class LauncherTests(unittest.TestCase):
         expect(page.locator('#prepare-state')).to_have_text('Pendente')
         expect(page.locator('#play-state')).to_have_text('Bloqueado')
         self.assertEqual(status['files']['ready'],False)
-        # Incomplete prerequisites keep the build locked; file selection follows tools.
-        expect(page.locator('#flow-step-2')).to_be_disabled()
+        # Incomplete files keep Prepare disabled without blocking file selection.
+        expect(page.locator('#build')).to_be_disabled()
         self.show_files(page)
         for label in ('Jogo base','Atualização 4.0.1','Arquivo prod.keys'):
             expect(page.get_by_label(label, exact=True)).to_be_visible()
@@ -1037,21 +1041,16 @@ class LauncherTests(unittest.TestCase):
             route.fulfill(json={'ok':True,'data':data})
         page.route('**/api/status',status)
         page.reload()
-        expect(page.locator('#flow-step-0')).to_have_attribute('aria-current', 'step')
-        expect(page.locator('#flow-step-2')).to_be_disabled()
-        tools_installed = True
-        expect(page.locator('#flow-step-2')).to_have_attribute('aria-current', 'step')
+        expect(page.locator('#flow-step-1')).to_have_attribute('aria-current', 'step')
         expect(page.locator('#build-stale')).to_be_visible()
         expect(page.locator('#build-stale')).to_contain_text('versão 0.1.2')
-        expect(page.get_by_role('button',name='Atualizar a build',exact=True)).to_be_visible()
+        expect(page.get_by_role('button',name='Atualizar a build',exact=True)).to_be_enabled()
         expect(page.locator('#prepare-state')).to_have_text('Atualizar')
         expect(page.locator('#build-done')).to_be_hidden()
         tools_installed = files_ready = False
         page.reload()
-        expect(page.locator('#flow-step-0')).to_have_attribute('aria-current', 'step')
-        tools_installed = True
         expect(page.locator('#flow-step-1')).to_have_attribute('aria-current', 'step')
-        expect(page.locator('#flow-step-2')).to_be_disabled()
+        expect(page.locator('#build')).to_be_disabled()
         self.assertFalse(errors);page.close()
 
     def test_mii_resource_stream_finishes_before_wasm_request(self):
@@ -1151,6 +1150,103 @@ class LauncherTests(unittest.TestCase):
             expect(page.get_by_role('button',name='Atualizar agora',exact=True)).to_be_disabled()
         page.screenshot(path=str(ROOT/"local/screenshots/launcher-support.png"),full_page=True)
         self.assertFalse(errors);page.close()
+
+    def test_save_import_validates_then_backs_up_the_selected_target(self):
+        page = self.page(1, viewport={"width": 420, "height": 680})
+        local = Path(self.temporary.name) / "1"
+        source = Path(self.temporary.name) / "extracted save"
+        source.mkdir()
+        userdata = bytearray(80_736)
+        userdata[:4] = b"SUTC"
+        userdata[0x195c] = 37
+        struct.pack_into("<I", userdata, 0x38, zlib.crc32(userdata) ^ 0xb33778cd)
+        (source / "userdata.dat").write_bytes(userdata)
+        users = local / "user-no-mii"
+        regular = users / "save/save_0"
+        ctgp = users / "save-ctgp/save_0"
+        for folder, previous in ((regular, b"regular progress"), (ctgp, b"CTGP progress")):
+            folder.mkdir(parents=True, exist_ok=True)
+            (folder / "userdata.dat").write_bytes(previous)
+
+        page.locator('[data-tab="support"]').click()
+        page.locator("#language").select_option("en")
+        form = page.locator("#save-import-form")
+        submit = form.get_by_role("button", name="Import save")
+        form.get_by_role("textbox", name="Save folder", exact=True).fill(str(source))
+        form.get_by_label("Destination").select_option("ctgp")
+
+        page.once("dialog", lambda dialog: dialog.dismiss())
+        submit.click()
+        self.assertEqual((ctgp / "userdata.dat").read_bytes(), b"CTGP progress")
+
+        def confirm_ctgp(dialog):
+            self.assertIn("CTGP Deluxe", dialog.message)
+            dialog.accept()
+
+        page.once("dialog", confirm_ctgp)
+        with page.expect_response("**/api/save/import"):
+            submit.click()
+        expect(page.locator("#notice")).to_have_text("Save imported.")
+        backup = Path(page.locator("#save-import-backup").text_content())
+        self.assertEqual(backup.parent, local / "save-backups")
+        self.assertEqual((backup / "userdata.dat").read_bytes(), b"CTGP progress")
+        self.assertEqual((ctgp / "userdata.dat").read_bytes(), userdata)
+        self.assertEqual((regular / "userdata.dat").read_bytes(), b"regular progress")
+
+        userdata[0x38] ^= 1
+        (source / "userdata.dat").write_bytes(userdata)
+        form.get_by_label("Destination").select_option("regular")
+        page.once("dialog", lambda dialog: dialog.accept())
+        with page.expect_response("**/api/save/import"):
+            submit.click()
+        expect(page.locator("#notice")).to_have_text("The userdata.dat checksum is invalid.")
+        self.assertEqual((regular / "userdata.dat").read_bytes(), b"regular progress")
+        self.assertEqual(list((local / "save-backups").iterdir()), [backup])
+
+    def test_portable_storage_and_update_controls(self):
+        page = self.page(viewport={"width": 420, "height": 680})
+        page.locator('[data-tab="support"]').click()
+        expect(page.locator("#portable-storage")).to_be_hidden()
+        expect(page.locator("#update-install")).to_be_visible()
+
+        folder = r"C:\Games\MK8 Portable"
+        archive = folder + r"\portable\data\updates\MK8-online-0.7.0-windows-x64-portable.zip"
+        status = {"folder": folder, "external_data": False, "zip_updates": True}
+
+        def portable_status(route):
+            response = route.fetch()
+            body = response.json()
+            body["data"]["portable"] = status
+            route.fulfill(response=response, json=body)
+
+        page.route("**/api/status", portable_status)
+        page.route("**/api/update/check", lambda route: route.fulfill(json={"ok": True, "data": {
+            "available": True, "installable": False, "portable_zip": True, "managed": False,
+            "message": "Versão v0.7.0 disponível.",
+        }}))
+        page.route("**/api/update/portable", lambda route: route.fulfill(json={"ok": True, "data": {
+            "path": archive, "message": "ZIP portátil baixado e verificado.",
+        }}))
+
+        expect(page.locator("#portable-dir")).to_have_text(folder)
+        expect(page.locator("#portable-storage")).to_be_visible()
+        expect(page.locator("#portable-external-data")).to_be_hidden()
+        expect(page.locator("#open-portable")).to_be_hidden()
+        expect(page.locator("#update-install")).to_be_hidden()
+        expect(page.locator("#update-portable")).to_be_disabled()
+        page.locator("#update-check").click()
+        page.locator("#language").select_option("en")
+        expect(page.locator("#update-portable")).to_have_text("Download portable ZIP")
+        expect(page.locator("#update-state")).to_have_text("Version v0.7.0 is available.")
+        page.locator("#update-portable").click()
+        expect(page.locator("#portable-update-path")).to_have_text(archive)
+        expect(page.locator("#notice")).to_have_text("Portable ZIP downloaded and verified.")
+
+        status["external_data"] = True
+        expect(page.locator("#portable-external-data")).to_contain_text("contains your saves")
+        page.locator("#language").select_option("es")
+        expect(page.locator("#update-portable")).to_have_text("Descargar ZIP portátil")
+        expect(page.locator("#portable-update-path")).to_have_text(archive)
 
     @unittest.skipUnless(os.name=="nt","WebView2 window is Windows-only")
     def test_11_native_window_opens_install_screen(self):

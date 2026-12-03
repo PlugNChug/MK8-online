@@ -9,6 +9,7 @@ Este guia explica como instalar, configurar e jogar o MK8-online. No Linux, come
 - [Requisitos](#requisitos)
 - [Instalar e jogar](#instalar-e-jogar)
 - [Atualização, modo portátil e desinstalação](#atualização-modo-portátil-e-desinstalação)
+- [Importar saves](#importar-saves)
 - [Mii](#mii)
 - [Gráficos](#gráficos)
 - [Controles](#controles)
@@ -36,36 +37,45 @@ Este guia explica como instalar, configurar e jogar o MK8-online. No Linux, come
 ## Instalar e jogar
 
 1. Baixe `MK8-online-<versão>-setup.exe` em [Releases](https://github.com/Vnnc1/MK8-online/releases) e escolha as pastas do aplicativo e dos dados. A instalação é por usuário, sem administrador. O instalador pode abrir o launcher na mesma janela ao terminar.
-2. Abra **Instalar** e conclua **Ferramentas**.
-3. Em **Arquivos do jogo**, selecione o jogo base e a atualização 4.0.1. O launcher encontra as chaves junto do jogo, ou selecione as suas. Também é possível incluir aqui um NSP/NSZ opcional do Booster Course Pass.
-4. Rode **Build do jogo**. Uma build limpa leva cerca de 30 minutos; as seguintes reaproveitam o que já foi feito.
-5. Escolha **Jogar solo**.
+2. Em **Instalar → Arquivos do jogo**, selecione o jogo base e a atualização 4.0.1. O launcher encontra as chaves junto do jogo, ou selecione as suas. Também é possível incluir aqui um NSP/NSZ opcional do Booster Course Pass.
+3. Escolha **Preparar jogo**. O launcher baixa as ferramentas que faltam, compila o jogo e importa a DLC selecionada. Uma build limpa leva cerca de 30 minutos. Se a preparação for interrompida, **Tentar de novo** reaproveita o que já foi feito.
+4. Escolha **Jogar agora** e depois **Jogar solo**. Nas próximas aberturas, o launcher vai direto para **Jogar** se a build estiver atualizada.
 
-**Pasta extraída:** precisa conter `exefs`, `romfs` e `control.nacp` (ou `control/control.nacp`). Use **Já tenho o jogo extraído numa pasta**. A importação direta de NSP/NSZ aceita duas variantes verificadas do programa base. O perfil ativo é o 4.0.1 AArch64; outras versões do jogo e importação de XCI/XCZ não foram validadas.
+**Pasta extraída:** precisa conter `exefs`, `romfs` e `control.nacp` (ou `control/control.nacp`). Use **Já tenho o jogo extraído numa pasta**. O launcher usa as fontes do sistema quando nenhuma pasta de fontes do console foi configurada. A importação direta de NSP/NSZ aceita duas variantes verificadas do programa base. O perfil ativo é o 4.0.1 AArch64; outras versões do jogo e importação de XCI/XCZ não foram validadas.
 
 **Pasta de dados:** por padrão `%LOCALAPPDATA%\MK8-online`; sobrevive a atualizações e à desinstalação.
 
 **Idioma:** o launcher e o instalador oferecem English, Português (Brasil) e Español (**Language / Idioma**). O idioma do jogo é escolhido à parte, acima de **Jogar** ou em **Configurações**.
 
-A etapa **Ferramentas** prepara o Python privado diretamente, sem PowerShell nem carregamento de ZIP pelo .NET. O CPython vem do pacote oficial NuGet fixado, e o arquivo e as dependências são conferidos por hash. Mantenha o antivírus ativo.
+Em **Instalar → Preparar jogo → Ferramentas**, é possível acompanhar o progresso, consultar os logs e instalar as ferramentas separadamente. O CPython vem do pacote oficial NuGet fixado. O launcher verifica os hashes do pacote e das dependências e tenta outra fonte no Windows se o download da versão fixada do Zig falhar. Mantenha o antivírus ativo.
 
 ## Atualização, modo portátil e desinstalação
 
-**Atualizar:** use **Suporte → Atualizar agora**. A pasta de dados e os saves são mantidos. Se **Instalar** oferecer **Atualizar a build** ou abrir **Ferramentas**, conclua essas etapas: o jogo é recompilado com o runtime novo.
+**Atualizar:** use **Suporte → Atualizar agora** numa instalação comum. A pasta de dados e os saves são mantidos. Se **Preparar jogo** oferecer **Atualizar a build**, escolha essa opção para instalar as ferramentas que faltam e atualizar o runtime. Uma biblioteca de jogo compatível é reaproveitada. O launcher faz a preparação completa se a biblioteca ou o recibo de compilação estiver ausente ou incompatível. A preparação completa registra a compatibilidade para atualizações futuras.
 
 **Inicialização direta:** `Launcher.exe --play` abre o jogo solo já preparado sem a janela do launcher. Acrescente `--data-dir "D:\MK8\data"` para selecionar dados existentes. As validações de arquivos, Vulkan e bloqueios continuam; não instala ferramentas nem recompila. Erros retornam código de saída diferente de zero. Salas Steam continuam pelo launcher.
 
-**Pacote portátil:** extraia `MK8-online-<versão>-windows-x64-portable.zip` (`MK8-online-<versão>-portable.zip` até a 0.6.4) numa pasta gravável e mantenha `portable.txt` ao lado de `Launcher.exe`. Fontes, ferramentas e dados ficam na pasta `portable` ao lado. `--data-dir` muda só o local dos dados do jogo. Instalações existentes não são migradas automaticamente. Para atualizar, substitua o executável e mantenha `portable/`; o atualizador por instalador fica desativado nesse modo.
+**Começar com o ZIP portátil do Windows.** Extraia `MK8-online-<versão>-windows-x64-portable.zip` (`MK8-online-<versão>-portable.zip` até a 0.6.4) numa pasta gravável antes de abrir `Launcher.exe`. O arquivo `portable.txt` incluído ativa o modo portátil. Na primeira abertura, o launcher cria `portable/` ao lado do executável para os arquivos do launcher, ferramentas e dados do jogo. Por padrão, saves e ajustes ficam em `portable/data/`. Abra sempre o launcher na mesma pasta extraída. Uma instalação comum separada mantém seus próprios dados.
 
-**Mover uma cópia portátil:** abra a nova versão uma vez, feche o jogo e o launcher e copie ou mova a **pasta inteira**, incluindo `portable/`. Na próxima abertura, os caminhos internos e o ambiente Python são ajustados automaticamente; os metadados anteriores ficam em `portable/.relocation-backups/`. Saves e arquivos binários do jogo não são reescritos. Arquivos selecionados fora da pasta portátil continuam externos.
+**Atualizar uma cópia portátil.** Em **Suporte**, verifique se há atualizações e escolha **Baixar ZIP portátil**. O launcher confere o download com o SHA-256 da versão e mostra onde salvou o ZIP. Abra essa pasta, feche o jogo e o launcher e substitua apenas o `Launcher.exe` pelo arquivo do novo ZIP. Mantenha `portable.txt` e `portable/`. Reabra o launcher e escolha **Atualizar a build** se solicitado. Em versões antigas do launcher, baixe o ZIP portátil nos Releases do GitHub e siga os mesmos passos de substituição.
+
+**Mover ou fazer backup de uma cópia portátil.** Abra o launcher uma vez antes de movê-lo. Em **Suporte → Modo portátil**, escolha **Abrir pasta portátil**. Feche o jogo e o launcher e copie ou mova a pasta inteira, incluindo `Launcher.exe`, `portable.txt` e `portable/`. Abra a cópia no novo local para corrigir os caminhos internos e o ambiente Python. O launcher guarda os metadados anteriores em `portable/.relocation-backups/`. Aponte os atalhos da área de trabalho ou da Steam para o novo executável. Arquivos selecionados fora de `portable/` continuam nos caminhos originais. Se usar `--data-dir` fora da pasta portátil, faça backup dessa pasta separadamente e mantenha o atalho apontando para ela.
 
 **Espaço em disco no Windows.** Na `fix-chore`, uma nova importação do jogo base e da atualização 4.0.1 guarda os recursos usados pelo jogo em uma única pasta. No modo portátil com a pasta de dados padrão, ela fica em `portable/data/imports/mk8-4.0.1/extracted/romfs`. Uma instalação em NTFS ocupou **12,83 GiB em disco** após a preparação. A soma dos tamanhos dos arquivos por caminho foi **12,93 GiB**. A medição inclui o launcher, as ferramentas e os caches de compilação. Os pacotes de origem estavam em outra pasta e não havia DLC instalada. Reserve os 28 GiB livres indicados acima para a extração e a preparação.
 
 **Instalações existentes.** Você pode continuar jogando sem reimportar. Instalações antigas podem mostrar um RomFS em `imports` e outro em `game-data`. Na medição anterior, os dois caminhos compartilhavam 11,31 GiB de recursos do jogo por meio de links físicos do NTFS. Mantenha as duas pastas. Ao copiar uma instalação antiga para outra unidade, use uma ferramenta que preserve os links físicos para evitar a duplicação dos arquivos.
 
-Após uma atualização, conclua a etapa **Instalar → Ferramentas**. O launcher verifica as ferramentas ativas e remove as versões antigas que reconhece. Mantenha as ferramentas ativas para reparos e recompilações.
+Após uma atualização, conclua a etapa **Instalar → Preparar jogo → Ferramentas**. O launcher verifica as ferramentas ativas e remove as versões antigas que reconhece. Mantenha as ferramentas ativas para reparos e recompilações.
 
 **Desinstalar:** abra **Uninstall.exe** ao lado de **Launcher.exe**. Por padrão, saves, Miis, configurações e o jogo preparado são mantidos; escolha a mesma pasta de dados ao reinstalar para reutilizá-los. A remoção completa mostra a pasta de dados e pede confirmação.
+
+## Importar saves
+
+Feche o jogo e abra **Suporte → Importar save**. Escolha a pasta extraída do save de conta do Mario Kart 8 Deluxe 4.0.1 que contém `userdata.dat`. Se o backup estiver em ZIP, extraia antes. Escolha **Jogo normal** ou **CTGP Deluxe** e confirme. O launcher copia o arquivo de progresso validado e os arquivos compatíveis de índice de fantasmas, fantasmas e replays do MKTV presentes na pasta. O save anterior do modo escolhido é substituído por inteiro.
+
+Se o modo já tiver um save, o launcher mostra o caminho do backup em `save-backups`, dentro da pasta de dados. Para restaurar um backup compatível, importe essa pasta no mesmo modo. Para recuperar manualmente, feche o jogo e o launcher, mova a pasta `save_0` atual para um local seguro e copie o backup com o nome `save_0`. Use `user-no-mii/save` no jogo normal ou `user-no-mii/save-ctgp` no CTGP.
+
+A importação aceita o formato de save da versão 4.0.1. Um emulador pode gravar outro formato quando executa uma versão anterior do jogo. Antes de exportar de um jogo na versão 4.0.1, confira se ele mostra o progresso que você quer importar.
 
 ## Mii
 
@@ -221,9 +231,9 @@ Se o jogo travar, deixe a janela aberta e volte ao launcher com **Alt+Tab**. Use
 
 | Sintoma | O que fazer |
 | --- | --- |
-| A build parou com a mensagem `MAX_PATH` do RomFS | Instale a 0.5.0 ou mais nova, mantenha a mesma pasta de dados e tente de novo em **Instalar → Build do jogo**. O trabalho concluído é reaproveitado. |
+| A build parou com a mensagem `MAX_PATH` do RomFS | Instale a 0.5.0 ou mais nova, mantenha a mesma pasta de dados e tente de novo em **Instalar → Preparar jogo**. O trabalho concluído é reaproveitado. |
 | O jogo fecha inesperadamente | O launcher mostra a última mensagem fatal do runtime e guarda um ZIP de diagnóstico em **Suporte**. Anexe-o a uma issue. |
-| Uma correção da versão nova não aparece | Recompile: **Instalar → Atualizar a build** (ou **Ferramentas → Build do jogo**). A maioria das correções do runtime exige recompilação. |
+| Uma correção da versão nova não aparece | Escolha **Atualizar a build** em **Instalar → Preparar jogo**. A maioria das correções do runtime exige recompilação. |
 | Engasgo na primeira vez que um efeito aparece | Esperado com cache de shaders frio; o cache em disco ajuda nas corridas seguintes. |
 | Lista de amigos Steam vazia ou falta `SteamAPI_SteamFriends_v017` | Veja [DLL Steam](#salas-steam-com-amigos). |
 | `discord_unlinked` no Nextendo | Vincule o Discord à mesma conta Nextendo e tente de novo. |
