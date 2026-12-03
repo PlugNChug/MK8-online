@@ -176,6 +176,7 @@ mod tests {
             temporal_upscaling_supported: false,
             romfs_long_paths_supported: false,
             nextendo_session_supported: false,
+            nextendo_launcher_supported: false,
             live_settings_supported: false,
             menu_themes_supported: false,
             menu_light_themes_supported: false,

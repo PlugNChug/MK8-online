@@ -111,6 +111,52 @@ static Json *nextendo_account_get(const char *path, unsigned session, int *statu
     return root;
 }
 
+static void print_json_text(const char *text) {
+    putchar('"');
+    for (const unsigned char *p = (const unsigned char *)text; *p; ++p) {
+        if (*p < 32) printf("\\u%04x", (unsigned)*p);
+        else {
+            if (*p == '"' || *p == '\\') putchar('\\');
+            putchar(*p);
+        }
+    }
+    putchar('"');
+}
+
+void mk8_nextendo_launcher_snapshot(void) {
+    pthread_mutex_lock(&lock);
+    unsigned session = S.session;
+    pthread_mutex_unlock(&lock);
+    int status;
+    pthread_mutex_lock(&net_lock);
+    Json *profile = nextendo_account_get("/api/me", session, &status);
+    Mk8Social *rooms = calloc(1, sizeof *rooms);
+    Json *listings = rooms && profile ? nextendo_account_get("/api/status/live", session, &status) : NULL;
+    bool available = rooms && social_listings(listings, rooms);
+    pthread_mutex_unlock(&net_lock);
+
+    printf("MK8 Nextendo snapshot {\"signed_in\":%s,\"username\":", nextendo_signed_in() ? "true" : "false");
+    const char *name = json_str(json_get(json_get(profile, "account"), "username"),
+                                json_str(json_get(profile, "username"), ""));
+    print_json_text(strlen(name) < 128 ? name : "");
+    printf(",\"profile_available\":%s,\"players\":", profile ? "true" : "false");
+    if (available) printf("%d", rooms->online_players);
+    else fputs("null", stdout);
+    fputs(",\"rooms\":[", stdout);
+    for (int i = 0; available && i < rooms->lobby_count; ++i) {
+        const Mk8Lobby *room = &rooms->lobbies[i];
+        printf("%s{\"players\":%d,\"capacity\":%d,\"mode\":", i ? "," : "", room->count, room->capacity);
+        print_json_text(room->mode);
+        fputs(",\"state\":", stdout);
+        print_json_text(room->state);
+        putchar('}');
+    }
+    puts("]}");
+    json_free(profile);
+    json_free(listings);
+    free(rooms);
+}
+
 // Bound to the same sign-in as the game token. Country is optional and never persisted.
 static char account_country[4];
 static unsigned country_session;

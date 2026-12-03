@@ -587,6 +587,9 @@ impl App {
         if nextendo && (!mk8_installer::nextendo_trusted(&self.local) || online || play.is_some()) {
             return Err("Nextendo indisponível nesta sessão.".into());
         }
+        if nextendo && self.nextendo_session.busy() {
+            return Err("Aguarde a consulta ao Nextendo.".into());
+        }
         self.dlc_import.poll();
         self.ctgp_import.poll();
         if self.imports_running() {
@@ -1475,6 +1478,36 @@ impl App {
                 "text": crate::fsr::install::log_tail(&crate::fsr::data_dir(), 200),
             })),
             ("GET", "/api/status") => Ok(self.status()),
+            ("GET", "/api/nextendo/state") => {
+                self.poll_game();
+                let install = self.installation().or_else(|| self.candidate());
+                let idle = self.game.is_none()
+                    && !self.setup.running()
+                    && !self.imports_running()
+                    && self.build.poll().state != "running";
+                Ok(self
+                    .nextendo_session
+                    .snapshot(install.as_ref(), &self.local, idle))
+            }
+            ("POST", "/api/nextendo/login" | "/api/nextendo/logout") => {
+                self.poll_game();
+                if self.game.is_some() {
+                    return Err("Feche o jogo para trocar a conta Nextendo.".into());
+                }
+                if path == "/api/nextendo/logout" {
+                    self.nextendo_session.sign_out();
+                    return Ok(json!({}));
+                }
+                if self.setup.running() || self.build.poll().state == "running" {
+                    return Err("Aguarde a preparação.".into());
+                }
+                let install = self
+                    .installation()
+                    .or_else(|| self.candidate())
+                    .ok_or("Prepare o jogo para entrar no Nextendo.")?;
+                self.nextendo_session.start(&install, &self.local, true)?;
+                Ok(json!({}))
+            }
             ("GET", "/api/config") => Ok(serde_json::to_value(&self.config).unwrap()),
             ("GET", "/api/username") => Ok(json!(self.username)),
             ("GET", "/api/mii/active") => Ok(json!(
@@ -3261,6 +3294,7 @@ mod tests {
             temporal_upscaling_supported: false,
             romfs_long_paths_supported: false,
             nextendo_session_supported: false,
+            nextendo_launcher_supported: false,
             live_settings_supported: false,
             menu_themes_supported: false,
             menu_light_themes_supported: false,

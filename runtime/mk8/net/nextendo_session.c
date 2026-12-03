@@ -7,6 +7,9 @@
 #include "net/secure_store.h"
 #ifdef _WIN32
 #include <windows.h>
+#elif defined(__linux__)
+#include <fcntl.h>
+#include <unistd.h>
 #endif
 
 static pthread_mutex_t session_lock = PTHREAD_MUTEX_INITIALIZER;
@@ -28,6 +31,20 @@ static void launcher_refresh(bool write_value) {
         UnmapViewOfFile(shared);
     }
     CloseHandle(handle);
+#elif defined(__linux__)
+    const char *path = getenv("MK8_NEXTENDO_SESSION");
+    if (!path || strncmp(path, "/proc/", 6)) return;
+    int fd = open(path, (write_value ? O_WRONLY : O_RDONLY) | O_CLOEXEC);
+    if (fd < 0) return;
+    if (write_value) {
+        const ssize_t written = pwrite(fd, refresh, sizeof refresh, 0);
+        (void)written;
+    } else {
+        char shared[sizeof refresh];
+        if (pread(fd, shared, sizeof shared, 0) == sizeof shared && memchr(shared, 0, sizeof shared))
+            memcpy(refresh, shared, sizeof refresh);
+    }
+    close(fd);
 #else
     (void)write_value;
 #endif

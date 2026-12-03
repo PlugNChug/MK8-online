@@ -97,6 +97,11 @@ def prepare(runtime):
         extern int mk8_nextendo_probe(bool);
         return mk8_nextendo_probe(false);
     }
+    if (argc == 2 && (!strcmp(argv[1], "--nextendo-launcher-login") ||
+                       !strcmp(argv[1], "--nextendo-launcher-status"))) {
+        extern int mk8_nextendo_launcher_probe(bool);
+        return mk8_nextendo_launcher_probe(!strcmp(argv[1], "--nextendo-launcher-login"));
+    }
     for (int i = 1; i < argc; ++i) {
         if (!strcmp(argv[i], "--nextendo-login-play")) {
             extern int mk8_nextendo_probe(bool);
