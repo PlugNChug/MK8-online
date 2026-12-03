@@ -285,6 +285,10 @@ Validação: teste PowerShell real com download substituído pelo pacote oficial
 
 Empacotamento concluído: `target/portable/Launcher.exe`, SHA-256 `597fea0f079c0c17d985f8bb20eda672ce131cdc605fe78f8263431500ee19f8`, com `MK8_UPDATE_REPO=Vnnc1/MK8-online`. Bootstrap no payload conferido byte a byte com as fontes. Teste de bootstrap e quatro testes de ferramentas passaram; `git diff --check` sem erros. Sem publicação, novo setup ou teste no PC do relato.
 
+## Gravação dos caminhos do jogo durante outra operação
+
+Edições rápidas nos caminhos do jogo base, da atualização e das chaves agora agendam outra gravação se o launcher estiver ocupado. O teste de navegador retém a gravação da atualização enquanto altera o caminho das chaves, confirma que o último caminho chegou ao servidor e verifica o aviso de chaves ausentes.
+
 ## Launcher nativo
 
 `target/release/Launcher.exe` (pacote `mk8-online`, binário `Launcher`) inicia o mesmo servidor `tiny_http` numa thread e abre uma janela Tauri 2 apontando para ele. A API `/api/*`, o token, a verificação de Host/Origin e a CSP continuam no servidor; a página remota não tem IPC do Tauri (nenhuma `capability`). A janela só navega na origem local e recusa popups. `--headless` (alias antigo `--no-browser`) dispensa a janela. Novas rotas: `/api/setup`, `/api/setup/cancel`, `/api/setup/check`, `/api/setup/log` e `/api/browse` (seletor nativo numa thread própria; recusado sem janela). O subsistema GUI não tem console: antes de abrir o jogo (executável de console) ou cancelar a build, o launcher aloca um console oculto, herdado pelos filhos. Pendências: no modo de desenvolvimento o caminho do projeto é fixado na compilação; não há instância única (duas janelas competiriam pela mesma pasta de dados); fechar a janela não interrompe uma build ou jogo em andamento.

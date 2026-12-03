@@ -58,6 +58,8 @@ Para iniciar o modo Solo por um atalho no Steam Deck, consulte o [comando para D
 
 ## Início rápido
 
+O launcher salva automaticamente os caminhos dos pacotes e das chaves em **Arquivos do jogo**.
+
 1. Execute o instalador e escolha as pastas do aplicativo e dos dados. Não é preciso ser administrador.
 2. Em **Instalar**, conclua **Ferramentas** e selecione o jogo base e a atualização em **Arquivos do jogo**. No Windows, a etapa tenta outra fonte se o download da versão fixada do Zig falhar.
 3. Rode **Build do jogo**. A primeira build leva cerca de 30 minutos. Na `fix-chore`, o jogo lê os recursos diretamente da pasta de uma nova importação de pacotes.

@@ -5,6 +5,7 @@ const token = document.querySelector('meta[name="mk8-token"]').content;
 const fieldNames = ["base_package", "update_package", "prod_keys"];
 let savedConfig = {};
 let installationFilesDirty = false;
+let pendingGameFileSave = false;
 let busy = false;
 async function api(path, body) {
   const response = await fetch("/api/" + path, {
@@ -44,6 +45,7 @@ async function action(fn) {
     notice(error.message, true);
   } finally {
     busy = false;
+    if (pendingGameFileSave) saveChangedGameFiles();
   }
 }
 
@@ -518,15 +520,15 @@ function minutes(seconds) {
 
 $("setup-start").onclick = () => action(() => api("setup", {}));
 $("setup-cancel").onclick = () => action(() => api("setup/cancel", {}));
-fieldNames.forEach((key) => {
-  $(key).addEventListener("change", () =>
-    action(async () => {
-  await i18n.ready;
-      await saveGameFileConfig();
-      return { message: "Arquivos salvos." };
-    }),
-  );
-});
+function saveChangedGameFiles() {
+  pendingGameFileSave = busy;
+  return action(async () => {
+    await i18n.ready;
+    await saveGameFileConfig();
+    return { message: "Arquivos salvos." };
+  });
+}
+fieldNames.forEach((key) => $(key).addEventListener("change", saveChangedGameFiles));
 [...fieldNames, "game-folder"].forEach(key => $(key).addEventListener("input", () => {
   installationFilesDirty = true;
   window.dispatchEvent(new Event("installationfileschange"));

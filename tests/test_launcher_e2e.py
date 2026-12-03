@@ -885,20 +885,47 @@ class LauncherTests(unittest.TestCase):
         base.touch()
         patch.touch()
         self.show_files(page, 1)
-        page.get_by_label("Jogo base", exact=True).fill(str(base))
-        page.get_by_label("Jogo base", exact=True).blur()
+        with page.expect_response(
+            lambda response: response.url.endswith("/api/config") and response.request.method == "POST"
+        ) as base_save:
+            page.get_by_label("Jogo base", exact=True).fill(str(base))
+            page.get_by_label("Jogo base", exact=True).blur()
+        self.assertTrue(base_save.value.json()["ok"])
         page.wait_for_function('() => !busy')
         self.assertIn('Selecione dois arquivos',self.prepare_error(page,1))
+
+        # Hold the update save until the keys field has fired its change event.
+        update_saves = []
+        page.route("**/api/config", lambda route: update_saves.append(route), times=1)
         page.get_by_label("Atualização 4.0.1", exact=True).fill(str(patch))
-        page.get_by_label("Arquivo prod.keys", exact=True).fill(str(source / "missing.keys"))
-        page.get_by_label("Arquivo prod.keys", exact=True).blur()
+        keys = page.get_by_label("Arquivo prod.keys", exact=True)
+        missing = source / "missing.keys"
+        keys.fill(str(missing))
+        keys.blur()
+        self.assertEqual(len(update_saves), 1)
+        update_save = update_saves[0]
+        self.assertEqual(update_save.request.post_data_json["update_package"], str(patch))
+        self.assertNotEqual(update_save.request.post_data_json["prod_keys"], str(missing))
+        update_save.continue_()
         page.wait_for_function('() => !busy')
+        token = page.locator('meta[name="mk8-token"]').get_attribute("content")
+        saved = page.request.get(
+            self.urls[1] + "/api/config", headers={"X-MK8-Token": token}
+        ).json()["data"]
+        self.assertEqual(saved["prod_keys"], str(missing))
         self.assertIn('prod.keys não encontrado',self.prepare_error(page,1))
-        expect(page.locator('#flow-step-2')).to_be_disabled()
+        expect(page.locator("#build")).to_be_disabled()
         # Two of the three files exist: the step counts them and is not ready.
         expect(page.locator("#files-state")).to_have_text("2 de 3")
         expect(page.locator("#tile-base")).to_have_attribute("data-ok", "true")
         expect(page.locator("#tile-keys")).to_have_attribute("data-ok", "false")
+
+        available = source / "available.keys"
+        available.touch()
+        keys.fill(str(available))
+        keys.blur()
+        page.wait_for_function('() => !busy')
+        expect(page.locator("#build")).to_be_enabled()
         page.close()
 
     def test_10_guided_install_steps_without_false_success(self):

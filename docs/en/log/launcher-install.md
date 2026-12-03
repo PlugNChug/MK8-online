@@ -275,6 +275,10 @@ Validation: real PowerShell test with the download replaced by the local officia
 
 Packaging completed: `target/portable/Launcher.exe`, SHA-256 `597fea0f079c0c17d985f8bb20eda672ce131cdc605fe78f8263431500ee19f8`, with `MK8_UPDATE_REPO=Vnnc1/MK8-online`. Bootstrap in the payload checked byte by byte against the sources. The bootstrap test and four tools tests passed; `git diff --check` without errors. No publication, new setup or test on the reporter's PC.
 
+## Saving game file paths during another save
+
+Rapid edits to the base game, update and key paths now schedule a follow-up save if the launcher is busy. The browser regression holds the update save while changing the key path, checks that the latest path reaches the server and verifies the missing-key warning.
+
 ## Native launcher
 
 `target/release/Launcher.exe` (package `mk8-online`, binary `Launcher`) starts the same `tiny_http` server in a thread and opens a Tauri 2 window pointing to it. The `/api/*` API, the token, the Host/Origin verification and the CSP remain in the server; the remote page has no Tauri IPC (no `capability`). The window only navigates on the local origin and refuses popups. `--headless` (old alias `--no-browser`) dispenses with the window. New routes: `/api/setup`, `/api/setup/cancel`, `/api/setup/check`, `/api/setup/log` and `/api/browse` (native picker in its own thread; refused without a window). The GUI subsystem has no console: before opening the game (a console executable) or canceling the build, the launcher allocates a hidden console, inherited by the children. Pending: in development mode the project path is fixed at compile time; there is no single instance (two windows would compete for the same data folder); closing the window does not interrupt a build or game in progress.
