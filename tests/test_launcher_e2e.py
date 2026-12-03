@@ -876,6 +876,48 @@ class LauncherTests(unittest.TestCase):
         expect(page.locator('#files-state')).to_have_text('Pasta incompleta')
         page.close()
 
+    def test_06_extracted_game_version_before_generation(self):
+        folder = Path(self.temporary.name) / "aarch64"
+        (folder / "exefs").mkdir(parents=True)
+        (folder / "romfs/Course").mkdir(parents=True)
+        raw = bytearray(0xc0)
+        raw[:4] = b"META"
+        raw[0xc] = 1
+        struct.pack_into("<II", raw, 0x70, 0x80, 0x40)
+        raw[0x80:0x84] = b"ACI0"
+        struct.pack_into("<Q", raw, 0x90, 0x0100152000022000)
+        (folder / "exefs/main.npdm").write_bytes(raw)
+        metadata = bytearray(0x4000)
+        metadata[0x3060:0x3065] = b"1.0.0"
+        nacp = folder / "control.nacp"
+        nacp.write_bytes(metadata)
+
+        page = self.page()
+        self.show_files(page)
+        if page.locator("#folder-mode").get_attribute("open") is None:
+            page.get_by_text("Já tenho o jogo extraído numa pasta", exact=True).click()
+        field = page.get_by_label("Pasta do jogo extraído", exact=True)
+        field.fill(str(folder))
+        field.blur()
+        hint = page.locator("#architecture-state")
+        expect(hint).to_contain_text("atualização aplicada")
+        expect(page.locator("#flow-step-2")).to_be_disabled()
+        self.assertIn("atualização aplicada", self.prepare_error(page))
+        page.locator("#language").select_option("en")
+        expect(hint).to_contain_text("with the update applied")
+        page.locator("#language").select_option("es")
+        expect(hint).to_contain_text("con la actualización aplicada")
+
+        metadata[0x3060:0x3065] = b"4.0.1"
+        nacp.write_bytes(metadata[:0x3065])
+        page.evaluate("() => refresh()")
+        expect(hint).to_contain_text("con la actualización aplicada")
+        nacp.write_bytes(metadata)
+        page.evaluate("() => refresh()")
+        expect(hint).to_contain_text("Se encontraron los metadatos de MK8 Deluxe 4.0.1.")
+        page.locator("#language").select_option("pt-BR")
+        page.close()
+
 
     def test_nsz_requires_both_packages_and_missing_keys_are_reported(self):
         page = self.page(1)

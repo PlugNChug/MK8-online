@@ -337,3 +337,7 @@ Earlier measurements:
 The host can be updated without recompiling the game modules, using the README command. Changes to ABI, generator or guest patches require the corresponding consumers. Dependency and generated sources are verified; own adaptations are applied to the private copies.
 
 Reuse `native-optimized` and `host-optimized`. The pipeline verifies a minimum reserve of 4 GiB. The user already cleaned the old cache; do not repeat the previously blocked deletion. There is no automatic build collector. Keeping only the test build and one replacement during a validated update is the intended policy; do not delete saves, inputs or junction targets. At the current review there were approximately 32 GiB free on C:.
+
+## Checking extracted game folders (#269)
+
+The 0.6.5 portable launcher accepted a synthetic folder with an AArch64 NPDM and base-game 1.0.0 metadata. The launcher now checks the NACP display version before preparing an extracted folder. The 4.0.1 check covers the metadata; the build still verifies the executable modules against its supported profile.
