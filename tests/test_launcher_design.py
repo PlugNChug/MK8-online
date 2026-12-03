@@ -60,9 +60,21 @@ class DesignTests(unittest.TestCase):
                         'items => items.map(item => item.dataset.tab)'),
                         ['play', 'session', 'miis', 'settings', 'install', 'support'])
                     expect(page.locator('#play .play-actions .primary')).to_have_count(1)
+                    expect(page.locator('.play-shortcuts')).to_have_css('gap', 'normal')
+                    expect(page.locator('#play-content')).to_have_css('border-radius', '0px')
+                    self.assertGreater(page.locator('#play-main').bounding_box()['width'],
+                                       page.locator('#play-content').bounding_box()['width'])
                     page.locator('#play-content').click()
                     page.locator('[data-install-addon="ctgp"]').click()
                     expect(page.locator('#play #ctgp-title')).to_be_in_viewport()
+                    expect(page.locator('[data-install-addon="ctgp"]')).to_have_css('background-image', 'none')
+                    details = page.locator('#ctgp-card details')
+                    expect(details).not_to_have_attribute('open', '')
+                    details.locator('summary').click()
+                    expect(details).to_have_attribute('open', '')
+                    for width in [390, 1440]:
+                        page.set_viewport_size({'width': width, 'height': 1000})
+                        self.assertTrue(page.evaluate('document.documentElement.scrollWidth <= innerWidth'))
                     page.locator('[data-tab="settings"]').click()
                     page.locator('#config-tab-content').click()
                     page.locator('#config-content-ctgp').click()

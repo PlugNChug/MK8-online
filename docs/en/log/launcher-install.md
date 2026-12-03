@@ -12,6 +12,10 @@ A clean test with an extracted game folder found that the file readiness check r
 
 Game files offers packages and an already extracted folder as separate choices. The extracted folder shows checks for the executable modules, `romfs/Course` and the version in `control.nacp`. Preparation uses those same checks before starting. The build pipeline still verifies the executable profile.
 
+## Play controls and additional content
+
+The Play action and its offline arrow share one clipped outline. The offline option has its own shadow. Flat selectors open Saves, Language and Additional Content without leaving Play. The additional-content forms share their inputs with Install and Settings. Cancel closes the DLC reinstall fields while preserving the entered paths, and CTGP puts its layout and download details behind a disclosure.
+
 ## Runtime-only launcher updates
 
 **Update the build** checks the guest build receipt, the current game inputs, the target, the toolchain and shared headers, and the linked game files. It prepares the destination runtime from the current launcher sources in a separate directory, links the verified guest files there, and runs the runtime's game-library loader before publishing the new manifest. A missing or incompatible receipt, changed game files, or a rejected library triggers full preparation. The first upgrade from a build without a compatibility receipt uses the full path. Deliberate rebuilds also use that path.

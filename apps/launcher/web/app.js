@@ -685,7 +685,10 @@ for (const id of ["dlc-package", "dlc-keys"]) {
   });
 }
 $("dlc-change").onclick = () => action(async () => {
-  dlcReplace = true;
+  dlcReplace = !dlcReplace;
+  await refresh();
+  $(dlcReplace ? "dlc-package" : "dlc-change").focus();
+  return viewOnly;
 });
 $("dlc-import").onclick = () => action(async () => {
   const result = await api("dlc/import", {
@@ -805,8 +808,10 @@ function renderInstall(status) {
   updateSettingsLock();
   $("dlc-import").disabled = busyNow || !(status.candidate || status.installed) || dlc.state === "unsupported";
   $("dlc-import").hidden = dlc.state === "ready" && !dlcReplace;
-  $("dlc-change").hidden = dlc.state !== "ready" || dlcReplace;
+  $("dlc-change").hidden = dlc.state !== "ready";
   $("dlc-change").disabled = busyNow;
+  $("dlc-change").setAttribute("aria-expanded", String(dlcReplace && dlc.state === "ready"));
+  i18n.text($("dlc-change"), dlcReplace ? "Cancelar" : "Reinstalar ou selecionar outro NSP/NSZ");
   i18n.text($("dlc-import"), dlc.state === "ready" ? "Reinstalar DLC…"
     : dlc.state === "invalid" ? "Reparar importação…" : "Importar DLC NSP/NSZ…");
   $("dlc-files").hidden = dlc.state === "ready" && !dlcReplace;

@@ -980,6 +980,7 @@
   "Sala cheia (limite de 12 jogadores).": "Room is full (12 player limit).",
   "Por padrão, as 64 pistas do CTGP Deluxe ficam em 16 copas novas. Você pode escolher outra disposição antes de importar.": "By default, the 64 CTGP Deluxe courses are added in 16 new cups. You can choose a different layout before importing.",
   "Ativar CTGP Deluxe": "Enable CTGP Deluxe",
+  "Detalhes do CTGP": "CTGP details",
   "Importe a pasta extraída do ZIP oficial do CTGP Deluxe.": "Import the folder extracted from the official CTGP Deluxe ZIP.",
   "Pasta do CTGP Deluxe": "CTGP Deluxe folder",
   "A pasta extraída do ZIP, com atmosphere/": "The folder extracted from the ZIP, with atmosphere/",

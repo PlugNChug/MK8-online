@@ -11,7 +11,7 @@ No modo portátil, o **Suporte** mostra qual pasta mover e avisa quando os dados
 **Jogar → Saves → Importar save** valida o save de conta extraído da versão 4.0.1, guarda um backup do destino escolhido e substitui o save do jogo normal ou do CTGP. [Guia de importação](GUIDE.md#importar-saves)
 
 A etapa Arquivos do jogo oferece pacotes e pasta já extraída como escolhas separadas. Para uma pasta, ela mostra o executável, os recursos e a versão detectada nos metadados antes da preparação.
-Jogar tenta usar o Nextendo e conecta à Steam se o cliente estiver aberto. A seta oferece Jogar offline. Saves, Idioma e Conteúdo adicional se expandem sob demanda. O banner da tela de título da N64 Rainbow Road vem dos arquivos 4.0.1 da build e fica no cache local. Multijogador reúne salas Steam e Nextendo.
+Jogar tenta usar o Nextendo e conecta à Steam se o cliente estiver aberto. A seta oferece Jogar offline. Saves, Idioma e Conteúdo adicional se expandem sob demanda. Conteúdo adicional reúne DLC, CTGP e mods RomFS e permite cancelar o formulário de reinstalação do DLC instalado. O banner da tela de título da N64 Rainbow Road vem dos arquivos 4.0.1 da build e fica no cache local. Multijogador reúne salas Steam e Nextendo.
 
 ## Qualificação
 

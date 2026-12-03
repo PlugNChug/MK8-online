@@ -17,7 +17,7 @@
   const addons = get('flow-panel-2');
   const nav = document.createElement('nav'); nav.className = 'flow-addon-tabs';
   nav.setAttribute('aria-label', 'Conteúdo adicional');
-  i18n.html(nav, '<button type="button" data-install-addon="dlc">Booster Course Pass</button><button type="button" data-install-addon="ctgp">CTGP Deluxe</button><button type="button" data-install-addon="mods" hidden>Mods RomFS</button>');
+  i18n.html(nav, '<button type="button" data-install-addon="dlc" aria-controls="dlc-card">Booster Course Pass</button><button type="button" data-install-addon="ctgp" aria-controls="ctgp-card">CTGP Deluxe</button><button type="button" data-install-addon="mods" aria-controls="play-mods" hidden>Mods RomFS</button>');
   const dlc = get('dlc-card'), dlcToggle = get('dlc-enabled').closest('label');
   const dlcToggleHome = document.createComment('DLC settings location');
   dlcToggle.before(dlcToggleHome);

@@ -202,7 +202,7 @@
               <h2 id="dlc-title">Booster Course Pass</h2>
               <span id="dlc-state" class="pill">Não instalado</span>
             </div>
-            <p class="hint">Opcional. Importe o NSP/NSZ do DLC do seu console após preparar o jogo.</p>
+            <p class="hint dlc-intro">Opcional. Importe o NSP/NSZ do DLC do seu console após preparar o jogo.</p>
             <div id="dlc-files" class="files">
               <div class="file-tile" id="tile-dlc-package">
                 <span class="ft-icon" aria-hidden="true">D</span>
@@ -219,8 +219,8 @@
             </div>
             <div class="row">
               <button type="button" class="ghost" data-goto="settings">Configurar conteúdo adicional</button>
-              <button type="button" id="dlc-change" class="ghost" hidden>Reinstalar ou selecionar outro NSP/NSZ</button>
               <button type="button" id="dlc-import" class="ghost" disabled>Importar DLC NSP/NSZ…</button>
+              <button type="button" id="dlc-change" class="ghost" aria-controls="dlc-files" aria-expanded="false" hidden>Reinstalar ou selecionar outro NSP/NSZ</button>
               <button type="button" class="ghost" data-log="dlc-log">Ver log</button>
             </div>
             <p id="dlc-hint" class="hint">Prepare o jogo antes de importar DLC.</p>
@@ -300,7 +300,7 @@
           </article>
           <article id="ctgp-card" class="card settings-dlc" aria-labelledby="ctgp-title">
             <div class="row"><h2 id="ctgp-title">CTGP Deluxe</h2><span id="ctgp-state" class="pill">Não instalado</span></div>
-            <p class="hint">Por padrão, as 64 pistas do CTGP Deluxe ficam em 16 copas novas. Você pode escolher outra disposição antes de importar.</p>
+            <p class="hint ctgp-intro">Por padrão, as 64 pistas do CTGP Deluxe ficam em 16 copas novas. Você pode escolher outra disposição antes de importar.</p>
             <label class="dlc-toggle"><input type="checkbox" id="ctgp-enabled" disabled />Ativar CTGP Deluxe</label>
             <p id="ctgp-hint" class="hint">Importe a pasta extraída do ZIP oficial do CTGP Deluxe.</p>
             <div id="ctgp-files" class="files">
@@ -325,9 +325,12 @@
             </div>
             <p id="ctgp-detail" class="hint" role="status"></p>
             <pre id="ctgp-log" class="log" aria-label="Log do CTGP" hidden></pre>
-            <p class="fine">Em copas novas: as 64 pistas do CTGP ficam em 16 copas próprias, nas páginas depois das do jogo (L/R na tela de copas), com nomes, imagens, músicas e ícones delas; nenhuma pista original sai do lugar. Os recordes de cada pista do CTGP ficam nos saves próprios do CTGP, junto com os da pista original da mesma vaga.</p>
-            <p class="fine">No lugar das copas do jogo base: 48 pistas nas 12 copas do jogo e, com o Booster Course Pass ativado, mais 16 nas 4 primeiras copas do DLC. No lugar das copas do DLC: 48 pistas nas 12 copas do Booster Course Pass e o jogo base continua original (requer o DLC importado e ativado). Trocar a disposição importa o pacote de novo, em segundos. Com o CTGP ativado o jogo usa saves próprios, criados como cópia dos seus. Nas salas da Steam, todos precisam do mesmo pacote: o mesmo CTGP ativado ou todos sem ele.</p>
-            <p class="fine">Baixe o CTGP Deluxe em <a href="https://www.ctgpdx.com/download" target="_blank" rel="noopener">ctgpdx.com</a>, para uso pessoal. O MK8-online não distribui o pacote: ele é lido da sua cópia e fica só neste computador.</p>
+            <details class="fine">
+              <summary>Detalhes do CTGP</summary>
+              <p class="fine">Em copas novas: as 64 pistas do CTGP ficam em 16 copas próprias, nas páginas depois das do jogo (L/R na tela de copas), com nomes, imagens, músicas e ícones delas; nenhuma pista original sai do lugar. Os recordes de cada pista do CTGP ficam nos saves próprios do CTGP, junto com os da pista original da mesma vaga.</p>
+              <p class="fine">No lugar das copas do jogo base: 48 pistas nas 12 copas do jogo e, com o Booster Course Pass ativado, mais 16 nas 4 primeiras copas do DLC. No lugar das copas do DLC: 48 pistas nas 12 copas do Booster Course Pass e o jogo base continua original (requer o DLC importado e ativado). Trocar a disposição importa o pacote de novo, em segundos. Com o CTGP ativado o jogo usa saves próprios, criados como cópia dos seus. Nas salas da Steam, todos precisam do mesmo pacote: o mesmo CTGP ativado ou todos sem ele.</p>
+              <p class="fine">Baixe o CTGP Deluxe em <a href="https://www.ctgpdx.com/download" target="_blank" rel="noopener">ctgpdx.com</a>, para uso pessoal. O MK8-online não distribui o pacote: ele é lido da sua cópia e fica só neste computador.</p>
+            </details>
           </article>
           <p class="hint">F1 ou Esc abre o menu durante o jogo. F11 ou Alt+Enter alterna a tela cheia. Salas continuam na aba Multijogador.</p>
         </section>
