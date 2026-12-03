@@ -255,7 +255,7 @@ pre { margin: 0; background: var(--bg); border: 1px solid var(--line); border-ra
 }
 #play button.primary { background: var(--accent); }
 #play button:focus-visible { outline: 2px solid var(--text); outline-offset: -3px; }
-.play-split { position: relative; width: min(100%, 17.5rem); }
+.play-split { width: min(100%, 17.5rem); }
 .play-launch {
   position: relative;
   isolation: isolate;
@@ -302,9 +302,8 @@ pre { margin: 0; background: var(--bg); border: 1px solid var(--line); border-ra
   place-items: center;
 }
 #play-options-panel {
-  position: absolute;
-  inset: calc(100% + .35rem) 0 auto;
-  z-index: 3;
+  width: min(100%, 13.5rem);
+  margin: .35rem auto 0;
 }
 #play-offline { width: 100%; box-shadow: 0 5px 12px #08091370; }
 .play-shortcuts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-bottom: 1px solid var(--line-2); }
@@ -349,6 +348,7 @@ pre { margin: 0; background: var(--bg); border: 1px solid var(--line); border-ra
 #play-content-panel .ft-icon, #play-content-panel .dlc-intro, #play-content-panel .ctgp-intro { display: none; }
 #play-content-panel .ft-text { grid-column: 1 / -1; }
 #play-content-panel .file-tile input { grid-column: 1; }
+#play-content-panel .file-tile:has(button[hidden]) input { grid-column: 1 / -1; }
 #play-content-panel #play-mods .hint { margin-block: .4rem .75rem; }
 #play-content-panel details { margin-top: .8rem; color: var(--muted); }
 #play-content-panel details summary { cursor: pointer; }
