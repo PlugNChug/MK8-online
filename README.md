@@ -58,6 +58,8 @@ To start Solo from a Steam Deck shortcut, see the [Distrobox launch command](doc
 
 ## Quick start
 
+The launcher saves your package and key paths automatically in **Game files**.
+
 1. Run the installer and choose the application and data folders. No administrator rights are needed.
 2. In **Install → Game files**, select your base game and 4.0.1 update, plus your console keys if the launcher doesn't find them. You can also choose an already extracted 4.0.1 folder.
 3. Choose **Prepare game**. It downloads any missing tools and builds the game in one operation. The first build takes around 30 minutes. A new package import also serves as the game's playable asset folder.
