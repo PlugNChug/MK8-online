@@ -28,7 +28,8 @@ static bool open_login(bool open_browser) {
 // Before game initialization. The launcher owns the private refresh-token slot.
 int mk8_nextendo_launcher_probe(bool login) {
     if (!mk8_nextendo_enabled()) return 1;
-    if (login && !nextendo_signed_in()) {
+    bool signed_in = nextendo_signed_in();
+    if (login && !signed_in) {
         if (!open_login(!getenv("RECOMP_NEXTENDO_API"))) return 1;
         for (int i = 0; i < 3100; ++i) {
             NxStatus status;
