@@ -828,7 +828,9 @@ function renderInstall(status) {
   [...fieldNames, "prepare-dlc-package", "game-folder"].forEach((key) => ($(key).disabled = busyNow));
   document.querySelectorAll('#step-files [data-browse]').forEach(button => { button.disabled = busyNow; });
   const architecture = status.checks.find((c) => c.name === "Arquitetura do executável");
-  i18n.text($("architecture-state"), files.folder ? architecture?.detail || "" : "");
+  const extractedVersion = status.checks.find((c) => c.name === "Versão do jogo extraído");
+  const folderCheck = architecture?.ok ? extractedVersion ?? architecture : architecture;
+  i18n.text($("architecture-state"), files.folder ? folderCheck?.detail || "" : "");
 
   // 3. Build
   // (a game built by an earlier launcher version: its runtime lacks this version's fixes until it is rebuilt)

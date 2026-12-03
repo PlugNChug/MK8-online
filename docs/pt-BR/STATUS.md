@@ -48,6 +48,7 @@ O instalador na `fix-chore` reúne as mudanças desde a versão pública 0.6.3. 
 
 ## Última validação local
 
+- O launcher verifica a versão dos metadados ao selecionar uma pasta extraída. Se faltarem os metadados da 4.0.1, a preparação orienta a selecionar uma pasta atualizada ou os pacotes de jogo base e atualização. [Verificação de pasta extraída](log/launcher-install.md#verificação-da-pasta-extraída-269)
 - O launcher e o menu Controles do F1 compartilham uma zona morta de 0 a 50% para os dois analógicos. O padrão preserva a resposta anterior. [Registro de controles](log/controllers.md#zona-morta-ajustável-nos-analógicos)
 - Build limpa com jogo, atualização, DLC e chaves de uma vez: 26,7 min, DLC importada em cerca de 20 s, corrida aberta pelo launcher a 60 FPS.
 - RX 580 2048SP: Mario Kart Stadium a 60 FPS com o cache vazio; Twisted Mansion em 2× (4K interno) sem esgotar a VRAM em 3 de 3 corridas (antes, 3 de 4 esgotavam); ultrawide 32:9 com 120 de 120 quadros gerados.

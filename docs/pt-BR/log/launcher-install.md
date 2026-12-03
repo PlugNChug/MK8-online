@@ -349,3 +349,7 @@ O host pode ser atualizado sem recompilar os módulos de jogo, usando o comando 
 
 Reutilizar `native-optimized` e `host-optimized`. O pipeline verifica reserva mínima de 4 GiB. O usuário já limpou o cache antigo; não repetir a exclusão anteriormente bloqueada. Não há coletor automático de builds. Guardar apenas a build de teste e uma substituta durante atualização validada é a política pretendida; não apagar saves, entradas ou destinos de junctions. Na revisão atual havia aproximadamente 32 GiB livres em C:.
 
+## Verificação da pasta extraída (#269)
+
+O launcher portátil 0.6.5 aceitou uma pasta sintética com NPDM AArch64 e metadados 1.0.0 do jogo base. O launcher agora verifica a versão no NACP antes de preparar uma pasta extraída. A checagem de 4.0.1 cobre os metadados. A build continua verificando os módulos executáveis de acordo com o perfil suportado.
+

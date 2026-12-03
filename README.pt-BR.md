@@ -63,6 +63,8 @@ Para iniciar o modo Solo por um atalho no Steam Deck, consulte o [comando para D
 3. Rode **Build do jogo**. A primeira build leva cerca de 30 minutos. Na `fix-chore`, o jogo lê os recursos diretamente da pasta de uma nova importação de pacotes.
 4. Crie um Mii ou importe um arquivo `.charinfo` em **Perfil Mii** e escolha **Jogar solo**, **Jogar no Nextendo** ou **Multijogador**. Ao abrir um perfil salvo com a biblioteca de peças instalada, o launcher prepara os modelos que faltam para o jogo. Se a prévia 3D estiver indisponível, você ainda pode editar e salvar usando as opções numeradas.
 
+Ao selecionar uma pasta já extraída, use uma com a atualização 4.0.1 aplicada. O launcher confere o `control.nacp` antes de preparar a build.
+
 Ajuste a zona morta dos analógicos em **Configurações → Controles**.
 
 Na `fix-chore`, **Configurações → Áudio → Áudio dos vídeos** habilita a trilha sonora embutida nos créditos do jogo base.

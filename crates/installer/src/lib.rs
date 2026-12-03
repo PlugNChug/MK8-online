@@ -10,7 +10,8 @@ pub mod mii_data;
 pub mod mii_native;
 pub mod mii_resources;
 use std::{
-    fs,
+    fs::{self, File},
+    io::{Read, Seek, SeekFrom},
     path::Path,
     process::{Child, Command, Stdio},
 };
@@ -66,8 +67,32 @@ pub fn architecture_check(config: &Config) -> Check {
     }
 }
 
+pub fn extracted_version_check(nacp: &Path) -> Check {
+    // The NACP display version occupies 16 bytes at 0x3060.
+    let mut version = [0; 16];
+    let readable = File::open(nacp)
+        .and_then(|mut file| {
+            file.seek(SeekFrom::Start(0x3060))?;
+            file.read_exact(&mut version)
+        })
+        .is_ok();
+    let ok = readable && version.split(|byte| *byte == 0).next() == Some(b"4.0.1".as_slice());
+    Check {
+        name: "Versão do jogo extraído".into(),
+        ok,
+        detail: if ok {
+            "Metadados do MK8 Deluxe 4.0.1 encontrados.".into()
+        } else {
+            "A pasta extraída precisa do control.nacp do MK8 Deluxe 4.0.1. Selecione uma pasta extraída com a atualização aplicada ou importe os pacotes do jogo base e da atualização 4.0.1.".into()
+        },
+    }
+}
+
 pub fn inspect(config: &Config) -> Vec<Check> {
-    let mut checks = vec![architecture_check(config)];
+    let mut checks = vec![
+        architecture_check(config),
+        extracted_version_check(Path::new(&config.nacp)),
+    ];
     for (name, raw, directory) in [
         ("Fontes do runtime", &config.upstream, true),
         ("ExeFS", &config.exefs, true),
@@ -513,5 +538,25 @@ mod tests {
         assert!(npdm_architecture(&raw).is_err());
         raw[0x70..0x74].copy_from_slice(&u32::MAX.to_le_bytes());
         assert!(npdm_architecture(&raw).is_err());
+    }
+
+    #[test]
+    fn extracted_version_requires_complete_401_metadata() {
+        let root =
+            std::env::temp_dir().join(format!("mk8-extracted-version-{}", std::process::id()));
+        fs::create_dir_all(&root).unwrap();
+        let nacp = root.join("control.nacp");
+        let mut raw = vec![0; 0x3070];
+        raw[0x3060..0x3065].copy_from_slice(b"1.0.0");
+        fs::write(&nacp, &raw).unwrap();
+        assert!(!extracted_version_check(&nacp).ok);
+        raw[0x3060..0x3065].copy_from_slice(b"4.0.1");
+        fs::write(&nacp, &raw[..0x3065]).unwrap();
+        assert!(!extracted_version_check(&nacp).ok);
+        fs::write(&nacp, &raw).unwrap();
+        assert!(extracted_version_check(&nacp).ok);
+        fs::remove_file(&nacp).unwrap();
+        assert!(!extracted_version_check(&nacp).ok);
+        fs::remove_dir(root).unwrap();
     }
 }

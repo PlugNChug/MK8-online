@@ -1640,6 +1640,11 @@ impl App {
                     if !check.ok {
                         return Err(check.detail);
                     }
+                    let check =
+                        mk8_installer::extracted_version_check(Path::new(&self.config.nacp));
+                    if !check.ok {
+                        return Err(check.detail);
+                    }
                 } else if !self.local.join("imports/mk8-4.0.1").is_dir() {
                     let base = Path::new(&self.config.base_package);
                     let patch = Path::new(&self.config.update_package);

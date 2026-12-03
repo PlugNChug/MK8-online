@@ -63,6 +63,8 @@ To start Solo from a Steam Deck shortcut, see the [Distrobox launch command](doc
 3. Run **Build the game**. The first build takes around 30 minutes. On `fix-chore`, a new package import also serves as the game's playable asset folder.
 4. Create a Mii or import a saved `.charinfo` in **Mii profile**, then choose **Play solo**, **Play on Nextendo** or **Multiplayer**. Opening a saved profile with the parts library installed prepares missing game models automatically. If the 3D preview is unavailable, you can still edit and save using the numbered options.
 
+If you select an already extracted game folder, use one with the 4.0.1 update applied. The launcher checks its `control.nacp` before preparing the build.
+
 Adjust the analog stick dead zone under **Settings → Controls**.
 
 On `fix-chore`, **Settings → Audio → Movie audio** enables the soundtrack embedded in the base-game credits.
