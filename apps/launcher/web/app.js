@@ -1,6 +1,50 @@
 "use strict";
 const $ = (id) => document.getElementById(id);
 const token = document.querySelector('meta[name="mk8-token"]').content;
+
+const main = $("launcher-main");
+const scrollTrack = $("main-scrollbar");
+const scrollThumb = $("main-scroll-thumb");
+let scrollGrabOffset = 0;
+function drawMainScrollbar() {
+  const range = main.scrollHeight - main.clientHeight;
+  scrollTrack.hidden = range <= 0;
+  if (scrollTrack.hidden) return;
+  const trackHeight = scrollTrack.clientHeight;
+  const thumbHeight = Math.min(trackHeight, Math.max(28, trackHeight * main.clientHeight / main.scrollHeight));
+  scrollThumb.style.height = `${thumbHeight}px`;
+  scrollThumb.style.transform = `translateY(${(trackHeight - thumbHeight) * main.scrollTop / range}px)`;
+}
+function dragMainScrollbar(event) {
+  const travel = scrollTrack.clientHeight - scrollThumb.offsetHeight;
+  if (travel <= 0) return;
+  const position = event.clientY - scrollTrack.getBoundingClientRect().top - scrollGrabOffset;
+  main.scrollTop = position / travel * (main.scrollHeight - main.clientHeight);
+}
+scrollTrack.addEventListener("pointerdown", event => {
+  if (event.button !== 0) return;
+  event.preventDefault();
+  scrollGrabOffset = event.target === scrollThumb
+    ? event.clientY - scrollThumb.getBoundingClientRect().top
+    : scrollThumb.offsetHeight / 2;
+  scrollTrack.setPointerCapture(event.pointerId);
+  dragMainScrollbar(event);
+});
+scrollTrack.addEventListener("pointermove", event => {
+  if (scrollTrack.hasPointerCapture(event.pointerId)) dragMainScrollbar(event);
+});
+scrollTrack.addEventListener("wheel", event => {
+  if (event.ctrlKey) return;
+  const unit = event.deltaMode === WheelEvent.DOM_DELTA_PAGE ? main.clientHeight
+    : event.deltaMode === WheelEvent.DOM_DELTA_LINE ? 16 : 1;
+  main.scrollTop += event.deltaY * unit;
+  event.preventDefault();
+}, { passive: false });
+main.addEventListener("scroll", drawMainScrollbar, { passive: true });
+const scrollObserver = new ResizeObserver(drawMainScrollbar);
+scrollObserver.observe(main);
+for (const section of main.children) scrollObserver.observe(section);
+
 // Only package and key paths are edited here; the other paths (ExeFS, RomFS, fonts…) are found by the launcher.
 const fieldNames = ["base_package", "update_package", "prod_keys"];
 let savedConfig = {};
@@ -91,7 +135,7 @@ async function saveGameFileConfig() {
   return result;
 }
 function showTab(name) {
-  if ($(name).hidden) document.querySelector("main").scrollTop = 0;
+  if ($(name).hidden) main.scrollTop = 0;
   document.querySelectorAll("[data-tab]").forEach((item) => {
     const selected = item.dataset.tab === name;
     item.classList.toggle("active", selected);
@@ -1087,6 +1131,7 @@ const playAuto = () => api("play", { startup: "auto" });
 const playOffline = () => api("play", { startup: "offline" });
 const optionsPanel = $("play-options-panel");
 const optionsToggle = $("play-options");
+const playSplit = optionsPanel.parentElement;
 function showPlayOptions(open) {
   optionsPanel.hidden = !open;
   optionsToggle.setAttribute("aria-expanded", String(open));
@@ -1098,7 +1143,10 @@ optionsToggle.onclick = () => {
 document.addEventListener("click", event => {
   if (!event.target.closest(".play-split")) showPlayOptions(false);
 });
-document.querySelector(".play-split").addEventListener("keydown", event => {
+playSplit.addEventListener("focusout", event => {
+  if (event.relatedTarget && !playSplit.contains(event.relatedTarget)) showPlayOptions(false);
+});
+playSplit.addEventListener("keydown", event => {
   if (event.key === "Escape" && !optionsPanel.hidden) {
     showPlayOptions(false);
     optionsToggle.focus();

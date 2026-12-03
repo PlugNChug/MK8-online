@@ -14,9 +14,9 @@ Arquivos do jogo oferece pacotes e pasta já extraída como escolhas separadas. 
 
 ## Controles de Jogar e conteúdo adicional
 
-A ação Jogar e a seta da opção offline compartilham o mesmo contorno recortado. A opção offline tem sombra própria. Seletores planos abrem Saves, Idioma e Conteúdo adicional na aba Jogar. Os formulários de conteúdo adicional compartilham os campos com Instalar e Configurações. Cancelar fecha os campos de reinstalação do DLC e preserva os caminhos digitados. O CTGP concentra os detalhes de disposição e download em uma seção expansível.
+**Iniciar jogo** e a seta compartilham o mesmo contorno recortado. **Iniciar offline** desliza sobre a página com sombra e fica alinhado à parte principal. Com a opção de reduzir movimento, abre imediatamente. Seletores planos abrem Saves, Idioma e Conteúdo adicional na aba Jogar. Os formulários de conteúdo adicional compartilham os campos com Instalar e Configurações. Cancelar fecha os campos de reinstalação do DLC e preserva os caminhos digitados. O CTGP concentra os detalhes de disposição e download em uma seção expansível.
 
-O painel principal rola independentemente da navegação. Os seletores Ativado/Desativado de DLC e CTGP dependem do conteúdo verificado. O DLC confere os registros da instalação e os hashes. O CTGP confere o manifesto, o tamanho dos arquivos e o inventário da sobreposição. As primeiras importações começam desativadas e as reimportações preservam a preferência existente.
+O painel principal rola independentemente da navegação. Sua barra de rolagem fica sobre o conteúdo e mantém a largura estável. Os seletores Ativado/Desativado de DLC e CTGP dependem do conteúdo verificado. O DLC confere os registros da instalação e os hashes. O CTGP confere o manifesto, o tamanho dos arquivos e o inventário da sobreposição. As primeiras importações começam desativadas e as reimportações preservam a preferência existente.
 
 ## Atualizações só do runtime pelo launcher
 

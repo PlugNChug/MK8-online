@@ -14,9 +14,9 @@ Game files offers packages and an already extracted folder as separate choices. 
 
 ## Play controls and additional content
 
-The Play action and its offline arrow share one clipped outline. The offline option has its own shadow. Flat selectors open Saves, Language and Additional Content without leaving Play. The additional-content forms share their inputs with Install and Settings. Cancel closes the DLC reinstall fields while preserving the entered paths, and CTGP puts its layout and download details behind a disclosure.
+**Start game** and its arrow share one clipped outline. **Start offline** slides down over the page with a shadow and aligns with the main segment. Reduced-motion mode opens it immediately. Flat selectors open Saves, Language and Additional Content without leaving Play. The additional-content forms share their inputs with Install and Settings. Cancel closes the DLC reinstall fields while preserving the entered paths, and CTGP puts its layout and download details behind a disclosure.
 
-The main panel scrolls separately from navigation. The DLC and CTGP Enabled/Disabled selectors depend on verified content. The DLC check verifies installation records and hashes. CTGP checks the manifest, file sizes and the overlay inventory. First imports default to disabled, and reimports preserve the existing preference.
+The main panel scrolls separately from navigation. Its themed scrollbar overlays the content and keeps the panel width stable. The DLC and CTGP Enabled/Disabled selectors depend on verified content. The DLC check verifies installation records and hashes. CTGP checks the manifest, file sizes and the overlay inventory. First imports default to disabled, and reimports preserve the existing preference.
 
 ## Runtime-only launcher updates
 
