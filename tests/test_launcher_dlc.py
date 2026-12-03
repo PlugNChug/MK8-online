@@ -141,7 +141,7 @@ class LauncherDlcTests(unittest.TestCase):
         self.assertTrue(page.evaluate("document.documentElement.scrollWidth <= innerWidth"))
         page.locator('[data-tab="settings"]').click()
         page.locator('#config-tab-content').click()
-        expect(page.locator("#dlc-enabled")).not_to_be_checked()
+        expect(page.locator("#dlc-enabled")).to_have_value("disabled")
 
     def test_controls_translate_toggle_report_errors_and_lock_during_operations(self):
         page = self.page()
@@ -166,16 +166,17 @@ class LauncherDlcTests(unittest.TestCase):
         page.reload()
         page.locator('[data-tab="settings"]').click()
         page.locator('#config-tab-content').click()
-        expect(page.locator("#dlc-enabled")).to_be_checked()
-        page.locator("#dlc-enabled").uncheck()
-        expect(page.locator("#dlc-state")).to_have_text("Desativado")
+        preference = page.locator("#dlc-enabled")
+        expect(preference).to_have_value("enabled")
+        preference.select_option("disabled")
+        expect(preference).to_be_enabled()
         self.assertEqual(calls, [{"enabled": False}])
         page.locator("#language").select_option("en")
         expect(page.locator("#settings-dlc-title")).to_have_text("Additional content")
         page.locator('[data-tab="play"]').click()
         page.locator('#play-content').click()
         expect(page.locator("#play-content-panel #dlc-enabled")).to_be_visible()
-        expect(page.locator("#dlc-state")).to_have_text("Disabled")
+        expect(preference.locator("option:checked")).to_have_text("Disabled")
         screenshots = ROOT / "local/screenshots"
         screenshots.mkdir(parents=True, exist_ok=True)
         page.screenshot(path=str(screenshots / "dlc-launcher-desktop.png"), full_page=True)
@@ -191,7 +192,8 @@ class LauncherDlcTests(unittest.TestCase):
         state["dlc_import"]["detail"] = "DLC: pacote incompatível."
         expect(page.locator("#dlc-detail")).to_contain_text("DLC: pacote incompatível.", timeout=5000)
         state["dlc"]["state"] = "invalid"
-        state["dlc"]["installed"] = False
+        expect(preference).to_be_disabled()
+        expect(preference).to_have_value("disabled")
         page.locator('[data-tab="install"]').click()
         page.locator('#flow-step-2').click()
         expect(page.locator("#dlc-import")).to_have_text("Repair import…", timeout=5000)

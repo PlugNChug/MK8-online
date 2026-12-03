@@ -18,9 +18,8 @@
   const nav = document.createElement('nav'); nav.className = 'flow-addon-tabs';
   nav.setAttribute('aria-label', 'Conteúdo adicional');
   i18n.html(nav, '<button type="button" data-install-addon="dlc" aria-controls="dlc-card">Booster Course Pass</button><button type="button" data-install-addon="ctgp" aria-controls="ctgp-card">CTGP Deluxe</button><button type="button" data-install-addon="mods" aria-controls="play-mods" hidden>Mods RomFS</button>');
-  const dlc = get('dlc-card'), dlcToggle = get('dlc-enabled').closest('label');
-  const dlcToggleHome = document.createComment('DLC settings location');
-  dlcToggle.before(dlcToggleHome);
+  const dlc = get('dlc-card'), dlcSelect = get('dlc-enabled');
+  const dlcSettingsHeader = dlcSelect.parentElement;
   addons.append(nav, dlc);
   const ctgp = get('ctgp-card');
   const ctgpHome = document.createComment('CTGP settings location'); ctgp.before(ctgpHome);
@@ -35,8 +34,11 @@
     const home = onPlay ? playAddons : addons;
     const selected = onPlay ? playAddon : addon;
     if (nav.parentElement !== home) home.prepend(nav, dlc);
-    if (onPlay && !dlc.contains(dlcToggle)) get('dlc-title').parentElement.after(dlcToggle);
-    else if (!onPlay && dlc.contains(dlcToggle)) dlcToggleHome.after(dlcToggle);
+    const dlcHeader = onPlay ? get('dlc-title').parentElement : dlcSettingsHeader;
+    if (dlcSelect.parentElement !== dlcHeader) {
+      dlcHeader.append(dlcSelect);
+      dlcSelect.setAttribute('aria-describedby', onPlay ? 'dlc-hint' : 'settings-dlc-hint');
+    }
     if (onPlay || onInstall) {
       if (ctgp.parentElement !== home) home.append(ctgp);
       ctgp.hidden = selected !== 'ctgp';

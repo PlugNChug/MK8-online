@@ -47,7 +47,7 @@ fn enabled(local: &Path) -> Result<bool> {
 }
 
 /// The manifest, or None without a pack. `full` also checks every recorded file (size) and that nothing extra
-/// was added: done before each launch, while status only reads the manifest.
+/// was added. Status, enabling and launch check the overlay itself.
 fn manifest(local: &Path, full: bool) -> Result<Option<Value>> {
     let root = pack(local);
     let path = root.join("manifest.json");
@@ -130,7 +130,7 @@ pub fn status(local: &Path, install: Option<&Installation>) -> Status {
         value.detail = "Atualize a build para usar o CTGP.".into();
         return value;
     }
-    match manifest(local, false).and_then(|m| Ok((m, enabled(local)?))) {
+    match manifest(local, true).and_then(|m| Ok((m, enabled(local)?))) {
         Ok((Some(m), preference)) => {
             value.installed = true;
             value.enabled = preference;
@@ -153,7 +153,7 @@ pub fn set_enabled(local: &Path, install: &Installation, value: bool) -> Result<
     if !install.pack_supported {
         return Err("Atualize a build para usar o CTGP.".into());
     }
-    if manifest(local, false)?.is_none() {
+    if manifest(local, value)?.is_none() {
         return Err("Importe o CTGP antes de ativar ou desativar.".into());
     }
     save(&local.join("ctgp.json"), &Preference { enabled: value })
@@ -350,6 +350,12 @@ mod tests {
         set_enabled(&local, &install, true).unwrap();
         let model = pack(&local).join("romfs/Course/Gu_FirstCircuit/course_model.szs");
         fs::write(&model, b"outro tamanho").unwrap();
+        let changed = status(&local, Some(&install));
+        assert_eq!(
+            (changed.state, changed.installed, changed.enabled),
+            ("invalid", false, false)
+        );
+        assert!(set_enabled(&local, &install, true).is_err());
         assert!(launch_overlay(&local, &install).is_err());
         fs::write(&model, b"modelo").unwrap();
         fs::write(pack(&local).join("romfs/extra.bin"), b"x").unwrap();

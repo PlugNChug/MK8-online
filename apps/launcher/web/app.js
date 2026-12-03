@@ -91,6 +91,7 @@ async function saveGameFileConfig() {
   return result;
 }
 function showTab(name) {
+  if ($(name).hidden) document.querySelector("main").scrollTop = 0;
   document.querySelectorAll("[data-tab]").forEach((item) => {
     const selected = item.dataset.tab === name;
     item.classList.toggle("active", selected);
@@ -705,23 +706,32 @@ $("ctgp-import").onclick = () => action(async () => {
   lastCtgpImport = "running";
   return result;
 });
-$("ctgp-enabled").onchange = () => action(async () => {
-  try {
-    return await api("ctgp/toggle", { enabled: $("ctgp-enabled").checked });
-  } finally {
-    await refresh();
-  }
-});
 let lastCtgp = null;
 $("ctgp-layout").addEventListener("change", () => { $("ctgp-layout").dataset.touched = "1"; });
 let lastCtgpImport = "idle";
-$("dlc-enabled").onchange = () => action(async () => {
-  try {
-    return await api("dlc/toggle", { enabled: $("dlc-enabled").checked });
-  } finally {
-    await refresh();
-  }
-});
+for (const pack of ["dlc", "ctgp"]) {
+  const select = $(`${pack}-enabled`);
+  select.onchange = async () => {
+    if (busy) { select.value = select.dataset.savedValue; return; }
+    select.disabled = true;
+    select.dataset.saving = "";
+    await action(async () => {
+      const result = await api(`${pack}/toggle`, { enabled: select.value === "enabled" });
+      notice(result.message);
+      return viewOnly;
+    });
+    delete select.dataset.saving;
+    await refresh().catch(error => notice(error.message, true));
+  };
+}
+
+function renderContentPreference(id, content, busyNow) {
+  const select = $(id);
+  if ("saving" in select.dataset) return;
+  const ready = content.state === "ready" && content.installed;
+  select.value = select.dataset.savedValue = ready && content.enabled ? "enabled" : "disabled";
+  select.disabled = busyNow || !ready;
+}
 
 // CTGP Deluxe: an optional course pack, imported from the player's own copy and switched on or off here.
 function renderCtgp(status, busyNow, running) {
@@ -729,8 +739,7 @@ function renderCtgp(status, busyNow, running) {
   lastCtgp = ctgp;
   if (lastCtgpImport === "running" && status.ctgp_import?.state === "done") $("ctgp-source").value = "";
   lastCtgpImport = status.ctgp_import?.state || "idle";
-  $("ctgp-enabled").checked = ctgp.enabled;
-  $("ctgp-enabled").disabled = busyNow || !ctgp.installed;
+  renderContentPreference("ctgp-enabled", ctgp, busyNow);
   $("ctgp-source").disabled = busyNow;
   $("ctgp-layout").disabled = busyNow || ctgp.state === "unprepared" || ctgp.state === "unsupported";
   if (ctgp.installed && ctgp.layout && document.activeElement !== $("ctgp-layout") && !$("ctgp-layout").dataset.touched)
@@ -739,9 +748,6 @@ function renderCtgp(status, busyNow, running) {
   $("ctgp-import").disabled = busyNow || ctgp.state === "unprepared" || ctgp.state === "unsupported";
   i18n.text($("ctgp-import"), ctgp.state === "ready" ? "Importar novamente…"
     : ctgp.state === "invalid" ? "Reparar importação…" : "Importar CTGP…");
-  i18n.text($("ctgp-state"), running ? "Importando…"
-    : ctgp.state === "invalid" || ctgp.state === "unsupported" ? "Requer atenção"
-    : ctgp.installed ? ctgp.enabled ? "Ativado" : "Desativado" : "Não instalado");
   i18n.text($("ctgp-hint"), status.game_pid ? "Feche o jogo para alterar o CTGP."
     : running ? "Montando o pacote de pistas. Aguarde."
     : ctgp.state === "unsupported" ? "Atualize a build para usar o CTGP."
@@ -803,8 +809,7 @@ function renderInstall(status) {
   const dlc = status.dlc || { state: "unprepared", installed: false, enabled: false };
   if (lastDlcImport === "running" && status.dlc_import?.state === "done") dlcReplace = false;
   lastDlcImport = status.dlc_import?.state || "idle";
-  $("dlc-enabled").checked = dlc.enabled;
-  $("dlc-enabled").disabled = busyNow || !dlc.installed;
+  renderContentPreference("dlc-enabled", dlc, busyNow);
   updateSettingsLock();
   $("dlc-import").disabled = busyNow || !(status.candidate || status.installed) || dlc.state === "unsupported";
   $("dlc-import").hidden = dlc.state === "ready" && !dlcReplace;
@@ -817,15 +822,10 @@ function renderInstall(status) {
   $("dlc-files").hidden = dlc.state === "ready" && !dlcReplace;
   for (const id of ["dlc-package", "dlc-keys"]) $(id).disabled = busyNow;
   document.querySelectorAll("[data-browse]").forEach((button) => (button.disabled = busyNow));
-  i18n.text($("dlc-state"), dlcRunning ? "Importando…"
-    : dlc.state === "invalid" ? "Requer atenção"
-    : dlc.installed ? dlc.enabled ? "Ativado" : "Desativado" : "Não instalado");
-  i18n.text($("settings-dlc-state"), dlcRunning ? "Importando…"
-    : dlc.state === "invalid" || dlc.state === "unsupported" ? "Requer atenção"
-    : dlc.installed ? dlc.enabled ? "Ativado" : "Desativado" : "Não instalado");
   i18n.text($("settings-dlc-hint"), status.game_pid ? "Feche o jogo para alterar o conteúdo adicional."
     : dlc.state === "unsupported" ? "Atualize a build para usar DLC."
-    : dlc.detail || "A preferência vale ao iniciar o jogo. Desativar mantém os arquivos e os saves.");
+    : dlc.detail || (!dlc.installed ? "Importe o DLC antes de ativar ou desativar."
+      : "A preferência vale ao iniciar o jogo. Desativar mantém os arquivos e os saves."));
   i18n.text($("dlc-hint"), status.game_pid ? "Feche o jogo para alterar o conteúdo adicional."
     : dlcRunning ? "Verificando e importando o DLC. Aguarde."
     : setupRunning || buildRunning ? "Aguarde a operação atual terminar."

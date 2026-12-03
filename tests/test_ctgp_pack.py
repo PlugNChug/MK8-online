@@ -467,7 +467,7 @@ class CtgpPackTests(unittest.TestCase):
             local = root/'data'
             manifest = import_ctgp.import_pack(sd, romfs, local)
             pack = local/'ctgp/pack'
-            self.assertEqual(json.loads((local/'ctgp.json').read_text()), {'enabled': True})
+            self.assertFalse((local/'ctgp.json').exists())
             self.assertEqual((manifest['courses'], manifest['base_courses']), (64, 48))
             self.assertFalse(manifest['gameplay_verified'])
             self.assertEqual(len(manifest['identity']), 64)
@@ -479,7 +479,9 @@ class CtgpPackTests(unittest.TestCase):
             (pack/'romfs/extra.bin').write_bytes(b'x')
             with self.assertRaises(P.PackError):
                 P.verify(pack)
+            (local/'ctgp.json').write_text('{"enabled": true}')
             again = import_ctgp.import_pack(sd, romfs, local)  # a broken pack is rebuilt
+            self.assertEqual(json.loads((local/'ctgp.json').read_text()), {'enabled': True})
             self.assertEqual(again['identity'], manifest['identity'])
             self.assertFalse((pack/'romfs/extra.bin').exists())
             (local/'ctgp.json').write_text('{"enabled": false}')
@@ -487,6 +489,7 @@ class CtgpPackTests(unittest.TestCase):
             self.assertEqual(json.loads((local/'ctgp.json').read_text()), {'enabled': False})
             self.assertEqual(sorted(p.name for p in (local/'ctgp').iterdir()), ['pack'])
             other = import_ctgp.import_pack(sd, romfs, local, layout='dlc')  # another layout: built again
+            self.assertEqual(json.loads((local/'ctgp.json').read_text()), {'enabled': False})
             self.assertEqual((other['layout'], other['courses'], other['base_courses']), ('dlc', 48, 0))
             self.assertNotEqual(other['identity'], manifest['identity'])
             self.assertFalse((pack/'romfs/Course/Gu_FirstCircuit').exists())

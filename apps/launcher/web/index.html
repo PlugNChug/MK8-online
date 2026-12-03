@@ -198,9 +198,8 @@
             </div>
           </article>
           <article id="dlc-card" class="card dlc-card" aria-labelledby="dlc-title">
-            <div class="row">
+            <div class="row addon-header">
               <h2 id="dlc-title">Booster Course Pass</h2>
-              <span id="dlc-state" class="pill">Não instalado</span>
             </div>
             <p class="hint dlc-intro">Opcional. Importe o NSP/NSZ do DLC do seu console após preparar o jogo.</p>
             <div id="dlc-files" class="files">
@@ -292,16 +291,26 @@
             <p class="hint">Use fontes extraídas do seu console. A importação guarda uma cópia privada. Padrão do sistema mantém as fontes importadas para usar depois. As alterações valem ao iniciar o jogo.</p>
           </article>
           <article class="card settings-dlc" aria-labelledby="settings-dlc-title">
-            <div class="row"><h2 id="settings-dlc-title">Conteúdo adicional</h2><span id="settings-dlc-state" class="pill">Não instalado</span></div>
-            <label class="dlc-toggle"><input type="checkbox" id="dlc-enabled" disabled />Ativar Booster Course Pass</label>
+            <div class="row addon-header">
+              <h2 id="settings-dlc-title">Conteúdo adicional</h2>
+              <select id="dlc-enabled" aria-label="Booster Course Pass" aria-describedby="settings-dlc-hint" disabled>
+                <option value="disabled">Desativado</option>
+                <option value="enabled">Ativado</option>
+              </select>
+            </div>
             <p id="settings-dlc-hint" class="hint">Desativar mantém os arquivos e os saves.</p>
             <p class="fine">Nas salas da Steam, todos precisam do mesmo estado: com o DLC ativado ou todos sem ele.</p>
             <button type="button" class="ghost" data-goto="install">Importar ou reparar DLC</button>
           </article>
           <article id="ctgp-card" class="card settings-dlc" aria-labelledby="ctgp-title">
-            <div class="row"><h2 id="ctgp-title">CTGP Deluxe</h2><span id="ctgp-state" class="pill">Não instalado</span></div>
+            <div class="row addon-header">
+              <h2 id="ctgp-title">CTGP Deluxe</h2>
+              <select id="ctgp-enabled" aria-label="CTGP Deluxe" aria-describedby="ctgp-hint" disabled>
+                <option value="disabled">Desativado</option>
+                <option value="enabled">Ativado</option>
+              </select>
+            </div>
             <p class="hint ctgp-intro">Por padrão, as 64 pistas do CTGP Deluxe ficam em 16 copas novas. Você pode escolher outra disposição antes de importar.</p>
-            <label class="dlc-toggle"><input type="checkbox" id="ctgp-enabled" disabled />Ativar CTGP Deluxe</label>
             <p id="ctgp-hint" class="hint">Importe a pasta extraída do ZIP oficial do CTGP Deluxe.</p>
             <div id="ctgp-files" class="files">
               <div class="file-tile" id="tile-ctgp-source">
@@ -611,10 +620,10 @@
             <button id="open-portable" class="ghost" hidden>Abrir pasta portátil</button>
           </div>
         </section>
+        <footer>MK8-online · projeto experimental sem vínculo com a Nintendo · use somente arquivos do seu próprio console</footer>
       </main>
     </div>
 
-    <footer>MK8-online · projeto experimental sem vínculo com a Nintendo · use somente arquivos do seu próprio console</footer>
   <script src="/vendor/ffl/ffl-emscripten.cjs"></script>
 <script type="module" src="/mii-composer.js"></script>
 </body>

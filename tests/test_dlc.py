@@ -198,6 +198,7 @@ class DlcImportTests(unittest.TestCase):
                 self.assertFalse((data / "extracted/dlc").exists())
                 import_dlc.install(package_path, root / "fixture.keys", local)
                 installed = json.loads((local / "candidate.json").read_text())
+                self.assertEqual(json.loads((local / "dlc.json").read_text()), {"enabled": False})
                 self.assertEqual(len(calls), 2)
                 self.assertEqual((local / "config.json").read_text(), '{"fixture":true}')
                 for key in ("dlc-manifest", "dlc-contents", "dlc-version"):

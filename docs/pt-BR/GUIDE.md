@@ -192,7 +192,7 @@ Se a entrada automática parar, continue à mão: no menu principal, segure **L 
 
 Importe na preparação (**Arquivos do jogo**) ou depois em **Instalar → Conteúdo adicional**: selecione o NSP ou NSZ do Booster Course Pass v65536 (título `0100152000023001`) e, se necessário, suas chaves, e use **Importar DLC NSP/NSZ…**. O importador confere os hashes dos NCAs, o CNMT e os arquivos extraídos. Uma reinstalação com falha preserva a instalação anterior.
 
-Ative ou desative em **Configurações → Conteúdo adicional → Ativar Booster Course Pass**. Desativar mantém os arquivos importados e os saves. **Reinstalar ou selecionar outro NSP/NSZ** permite escolher outro pacote; os arquivos só são substituídos após a validação.
+Em **Jogar → Conteúdo adicional → Booster Course Pass**, escolha **Ativado** ou **Desativado** depois que o launcher verificar a instalação. Uma nova importação começa desativada. Desativar mantém os arquivos importados e os saves. **Reinstalar ou selecionar outro NSP/NSZ** permite escolher outro pacote. O launcher substitui os arquivos depois de validá-los.
 
 ## Pacote de pistas CTGP Deluxe
 
@@ -203,7 +203,7 @@ O CTGP Deluxe 1.1.1 foi feito para o MK8 3.0.3. O MK8-online adapta seus recurso
    - **Em 16 copas novas (padrão)** — as 64 pistas em mais duas páginas de copas (L/R), com nomes, imagens, músicas e ícones próprios.
    - **No lugar das copas do jogo base** — 48 pistas, +16 com o DLC.
    - **No lugar das copas do DLC** — 48 pistas ao lado das 48 originais; requer o Booster Course Pass.
-3. **Ativar CTGP Deluxe** liga o pacote; desligue para jogar o jogo original. Com o CTGP ligado, o jogo usa saves próprios, criados uma vez como cópia dos seus.
+3. Em **Jogar → Conteúdo adicional → CTGP Deluxe**, escolha **Ativado** depois que o launcher verificar a importação. Uma nova importação começa desativada. Escolha **Desativado** para jogar o jogo original. Com o CTGP ligado, o jogo usa saves próprios, criados uma vez como cópia dos seus.
 
 Nas salas Steam, todos precisam do mesmo estado de CTGP. Os menus próprios e o botão aleatório do CTGP não estão disponíveis; os fantasmas de staff são os da pista original; as sessões online usam as copas do jogo. O MK8-online não distribui o CTGP.
 

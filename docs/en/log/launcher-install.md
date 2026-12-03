@@ -16,6 +16,8 @@ Game files offers packages and an already extracted folder as separate choices. 
 
 The Play action and its offline arrow share one clipped outline. The offline option has its own shadow. Flat selectors open Saves, Language and Additional Content without leaving Play. The additional-content forms share their inputs with Install and Settings. Cancel closes the DLC reinstall fields while preserving the entered paths, and CTGP puts its layout and download details behind a disclosure.
 
+The main panel scrolls separately from navigation. The DLC and CTGP Enabled/Disabled selectors depend on verified content. The DLC check verifies installation records and hashes. CTGP checks the manifest, file sizes and the overlay inventory. First imports default to disabled, and reimports preserve the existing preference.
+
 ## Runtime-only launcher updates
 
 **Update the build** checks the guest build receipt, the current game inputs, the target, the toolchain and shared headers, and the linked game files. It prepares the destination runtime from the current launcher sources in a separate directory, links the verified guest files there, and runs the runtime's game-library loader before publishing the new manifest. A missing or incompatible receipt, changed game files, or a rejected library triggers full preparation. The first upgrade from a build without a compatibility receipt uses the full path. Deliberate rebuilds also use that path.

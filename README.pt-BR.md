@@ -71,7 +71,7 @@ Ajuste a zona morta dos analógicos em **Configurações → Controles**.
 
 Traga seu progresso da versão 4.0.1 por **Jogar → Saves → Importar save**. Escolha o jogo normal ou o CTGP Deluxe. [Guia de importação](docs/pt-BR/GUIDE.md#importar-saves)
 
-Use **Jogar → Conteúdo adicional** para ativar ou gerenciar o Booster Course Pass e o CTGP Deluxe ou abrir a pasta de mods RomFS.
+Use **Jogar → Conteúdo adicional** para ativar o Booster Course Pass ou o CTGP Deluxe depois da importação e verificação ou para abrir a pasta de mods RomFS.
 
 Na `fix-chore`, **Configurações → Áudio → Áudio dos vídeos** habilita a trilha sonora embutida nos créditos do jogo base.
 

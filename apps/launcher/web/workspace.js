@@ -117,7 +117,7 @@
   const contentWorkspace = document.createElement('div'); contentWorkspace.className = 'config-workspace';
   const packageForms = document.createElement('div'); packageForms.className = 'config-package-forms'; packageForms.append(dlcArticle, ctgpArticle);
   const contentPreview = document.createElement('aside'); contentPreview.className = 'config-preview';
-  i18n.html(contentPreview, `<header><span class="config-preview-label">Organização das copas</span><h2 id="config-content-title">Mais pistas para correr</h2><p id="config-content-status"></p></header>
+  i18n.html(contentPreview, `<header><span class="config-preview-label">Organização das copas</span><h2 id="config-content-title">Mais pistas para correr</h2></header>
     <div id="config-cups" class="config-cups"></div><label id="config-layout-explorer">Explorar disposição na prévia<select id="config-layout-preview"></select></label>
     <p id="config-content-description" class="config-preview-description"></p><p class="config-preview-note">O diagrama é ilustrativo. A opção à esquerda controla a importação; explorar este exemplo não altera o pacote.</p>`);
   contentWorkspace.append(packageForms, contentPreview); modules.content.append(contentNav, contentWorkspace);
@@ -285,7 +285,6 @@
     const ctgp = content === 'ctgp', layout = exploredLayout || byId('ctgp-layout').value;
     byId('config-layout-explorer').hidden = !ctgp; byId('config-layout-preview').value = layout;
     text('config-content-title', ctgp ? 'As pistas encontram seu lugar' : 'Booster Course Pass');
-    text('config-content-status', byId(ctgp ? 'ctgp-state' : 'settings-dlc-state').textContent);
     const bands = ctgp && layout === 'added' ? [['Jogo base', 12, 'base'], ['DLC, se ativada', 12, 'dlc'], ['CTGP · copas novas', 16, 'ctgp']]
       : ctgp && layout.startsWith('dlc') ? [['Jogo base preservado', 12, 'base'], ['CTGP nas copas do DLC', 12, 'ctgp']]
       : ctgp ? [['CTGP nas copas do jogo base', 12, 'ctgp'], ['Mais 4 copas, com DLC', 4, 'dlc']]
@@ -328,7 +327,9 @@
   new MutationObserver(updatePreview).observe(byId('settings-pending'), { childList: true, subtree: true });
   new MutationObserver(updatePreview).observe(fields, { attributes: true, attributeFilter: ['disabled'] });
   new MutationObserver(updateFonts).observe(byId('font-status'), { childList: true, subtree: true });
-  for (const id of ['ctgp-state', 'settings-dlc-state']) new MutationObserver(updateContent).observe(byId(id), { childList: true, subtree: true });
+  window.addEventListener('installationstatus', () => {
+    if (content === 'ctgp' && !exploredLayout && byId('config-layout-preview').value !== byId('ctgp-layout').value) updateContent();
+  });
   enhanceFields(); selectModule('video');
 })();
 

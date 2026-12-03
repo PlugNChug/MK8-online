@@ -192,7 +192,7 @@ If automatic entry stops, continue by hand: at the main menu hold **L + R** and 
 
 Import it during preparation (**Game files**) or later in **Install → Additional content**: select the Booster Course Pass v65536 NSP or NSZ (title `0100152000023001`) and, if needed, your keys, then **Import DLC NSP/NSZ…**. The importer verifies NCA hashes, the CNMT and the extracted files. A failed reinstall keeps the previous installation.
 
-Enable or disable it in **Settings → Additional content → Enable Booster Course Pass**. Disabling keeps the imported files and saves. **Reinstall or select another NSP/NSZ** lets you pick a new package; files are only replaced after validation.
+In **Play → Additional Content → Booster Course Pass**, choose **Enabled** or **Disabled** after the launcher verifies the installation. A new import starts disabled. Disabling keeps the imported files and saves. **Reinstall or select another NSP/NSZ** lets you pick a new package. The launcher replaces files after validation.
 
 ## CTGP Deluxe course pack
 
@@ -203,7 +203,7 @@ CTGP Deluxe 1.1.1 targets MK8 3.0.3. MK8-online adapts its course resources to 4
    - **16 new cups (default)** — all 64 courses on two more cup pages (L/R), with their own names, images, music and icons.
    - **Replace the base game's cups** — 48 courses, +16 with the DLC.
    - **Replace the DLC's cups** — 48 courses next to the 48 originals; needs the Booster Course Pass.
-3. **Enable CTGP Deluxe** to switch it on; turn it off to play the original game. With CTGP on, the game uses its own saves, created once as a copy of yours.
+3. In **Play → Additional Content → CTGP Deluxe**, choose **Enabled** after the launcher verifies the import. A new import starts disabled. Choose **Disabled** to play the original game. With CTGP on, the game uses its own saves, created once as a copy of yours.
 
 In Steam rooms everyone needs the same CTGP state. CTGP's own menus and random button are unavailable; Time Trial staff ghosts are the original course's; online sessions use the game's cups. MK8-online does not distribute CTGP.
 
