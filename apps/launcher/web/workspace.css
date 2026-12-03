@@ -77,21 +77,11 @@
 .config-controller-preview .config-pad-light { fill: var(--accent); }
 .config-controller-preview p { font-size: .8rem; color: var(--muted); text-align: center; }
 
-.game-language-bar { display: flex; align-items: center; gap: 1rem; padding: 1rem 1.2rem; margin: 0 0 1.5rem; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
-.game-language-bar > svg { width: 26px; height: 26px; flex: 0 0 auto; color: var(--accent); }
-.game-language-copy { flex: 1 1 180px; min-width: 0; }
-.game-language-copy label { display: block; font-size: .95rem; font-weight: 600; margin: 0 0 .25rem; }
-.game-language-copy p { font-size: .78rem; line-height: 1.5; color: var(--muted); margin: 0; }
-.game-language-control { flex: 0 1 320px; min-width: 210px; }
-.game-language-control select { width: 100%; }
-.game-language-control small { display: block; font-size: .72rem; line-height: 1.45; color: var(--muted); margin-top: .45rem; }
-.game-language-bar.has-error small { color: #ff9e88; }
-#play .game-language-bar { max-width: 660px; flex-wrap: wrap; margin: 1.25rem 0; background: rgb(20 20 22 / .85); }
-#play .game-language-control { flex: 1 1 220px; }
-@media (max-width: 820px) {
-  .game-language-bar { flex-wrap: wrap; }
-  .game-language-control, #play .game-language-control { flex: 1 0 100%; min-width: 0; }
-}
+.game-language-bar { display: grid; gap: .55rem; justify-items: start; }
+.game-language-bar select { width: min(100%, 18rem); }
+.game-language-bar small { color: var(--muted); }
+.game-language-bar.has-error small { color: var(--bad); }
+.game-language-bar small:empty { display: none; }
 .config-binding-example { background: var(--bg); border-radius: 9px; padding: .8rem; font-size: .85rem; text-align: center; margin-top: .75rem; overflow-wrap: anywhere; }
 .config-keyboard-example { text-align: center; margin-top: 1rem; }
 .config-keyboard-example > div { display: flex; gap: .4rem; justify-content: center; margin: .4rem; }

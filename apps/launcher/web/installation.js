@@ -17,19 +17,39 @@
   const addons = get('flow-panel-2');
   const nav = document.createElement('nav'); nav.className = 'flow-addon-tabs';
   nav.setAttribute('aria-label', 'Conteúdo adicional');
-  i18n.html(nav, '<button type="button" data-install-addon="dlc">Booster Course Pass</button><button type="button" data-install-addon="ctgp">CTGP Deluxe</button>');
-  addons.append(nav, get('dlc-card'));
+  i18n.html(nav, '<button type="button" data-install-addon="dlc">Booster Course Pass</button><button type="button" data-install-addon="ctgp">CTGP Deluxe</button><button type="button" data-install-addon="mods" hidden>Mods RomFS</button>');
+  const dlc = get('dlc-card'), dlcToggle = get('dlc-enabled').closest('label');
+  const dlcToggleHome = document.createComment('DLC settings location');
+  dlcToggle.before(dlcToggleHome);
+  addons.append(nav, dlc);
   const ctgp = get('ctgp-card');
   const ctgpHome = document.createComment('CTGP settings location'); ctgp.before(ctgpHome);
-  let step = 0, addon = 'dlc', status = null, initial = true;
+  const playAddons = get('play-content-panel'), mods = get('play-mods');
+  let step = 0, addon = 'dlc', playAddon = 'dlc', status = null, initial = true;
   let files = false, done = false;
   const access = [true, true, false];
+  const playContentOpen = () => !get('play').hidden && !playAddons.hidden;
   function mountAddon() {
+    const onPlay = playContentOpen();
     const onInstall = !install.hidden;
-    if (onInstall) { addons.append(ctgp); ctgp.hidden = addon !== 'ctgp'; }
-    else if (ctgp.parentElement === addons) { ctgpHome.after(ctgp); window.dispatchEvent(new Event('contentmounted')); }
-    get('dlc-card').hidden = addon !== 'dlc';
-    nav.querySelectorAll('button').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.installAddon === addon)));
+    const home = onPlay ? playAddons : addons;
+    const selected = onPlay ? playAddon : addon;
+    if (nav.parentElement !== home) home.prepend(nav, dlc);
+    if (onPlay && !dlc.contains(dlcToggle)) get('dlc-title').parentElement.after(dlcToggle);
+    else if (!onPlay && dlc.contains(dlcToggle)) dlcToggleHome.after(dlcToggle);
+    if (onPlay || onInstall) {
+      if (ctgp.parentElement !== home) home.append(ctgp);
+      ctgp.hidden = selected !== 'ctgp';
+    } else if (ctgp.parentElement === addons || ctgp.parentElement === playAddons) {
+      ctgpHome.after(ctgp);
+      window.dispatchEvent(new Event('contentmounted'));
+    }
+    dlc.hidden = selected !== 'dlc';
+    mods.hidden = selected !== 'mods';
+    for (const button of nav.querySelectorAll('button')) {
+      button.hidden = button.dataset.installAddon === 'mods' && !onPlay;
+      button.setAttribute('aria-pressed', String(button.dataset.installAddon === selected));
+    }
   }
   function draw() {
     root.querySelector('.flow-track').style.transform = `translateX(-${step * 100}%)`;
@@ -84,7 +104,13 @@
     event.preventDefault();
     if (Date.now() - lastWheel > 500) { lastWheel = Date.now(); go(step + (event.deltaX > 0 ? 1 : -1)); }
   }, {passive: false});
-  nav.onclick = event => { const button = event.target.closest('[data-install-addon]'); if (button) { addon = button.dataset.installAddon; mountAddon(); } };
+  nav.onclick = event => {
+    const button = event.target.closest('[data-install-addon]');
+    if (!button) return;
+    if (playContentOpen()) playAddon = button.dataset.installAddon;
+    else addon = button.dataset.installAddon;
+    mountAddon();
+  };
   function updateStatus() {
     if (!status) return;
     files = gameFilesReady(status);
@@ -112,10 +138,11 @@
   window.addEventListener('installationfileschange', updateStatus);
   window.addEventListener('installationpreparing', () => go(1));
   window.addEventListener('launchertabchange', () => mountAddon());
+  window.addEventListener('playsectionchange', mountAddon);
   window.addEventListener('languagechange', draw);
   // Preserve existing shortcuts while opening the relevant horizontal page.
   document.addEventListener('click', event => {
-    if (event.target.closest('#play-dlc-manage, [data-goto="install"]')) go(2, false);
+    if (event.target.closest('[data-goto="install"]:not(#play-prepare)')) go(2, false);
   });
   draw();
 })();

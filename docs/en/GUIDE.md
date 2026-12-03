@@ -39,7 +39,7 @@ This guide covers installing, configuring and playing MK8-online. On Linux, star
 1. Download `MK8-online-<version>-setup.exe` from [Releases](https://github.com/Vnnc1/MK8-online/releases) and choose the application and data folders. Installation is per user and needs no administrator rights. The installer can open the launcher in the same window when it finishes.
 2. In **Install → Game files**, select the base game and the 4.0.1 update. The launcher finds keys next to the game, or you can select your own. You can also add an optional Booster Course Pass NSP/NSZ here.
 3. Choose **Prepare game**. The launcher downloads missing tools, builds the game and imports any selected DLC. A clean build takes around 30 minutes. If preparation stops, **Try again** reuses finished work.
-4. Choose **Play now**, then **Play solo**. The launcher opens in **Play** on later starts when the build is current.
+4. Choose **Play now**, then **Play**. The launcher opens in **Play** on later starts when the build is current.
 
 **Already extracted folder.** Select the parent folder containing `exefs`, `romfs` and `control.nacp` (or `control/control.nacp`). The launcher displays what it finds for the executable, `romfs/Course` and the version read from `control.nacp` before you build. Extract the game with the 4.0.1 update applied. The launcher uses system fonts when no console font folder is configured.
 
@@ -47,7 +47,7 @@ This guide covers installing, configuring and playing MK8-online. On Linux, star
 
 **Data folder:** defaults to `%LOCALAPPDATA%\MK8-online` and survives updates and uninstalling.
 
-**Language:** the launcher and installer offer English, Português (Brasil) and Español (**Language / Idioma**). The game's language is set separately, above **Play** or in **Settings**.
+**Language:** the launcher and installer offer English, Português (Brasil) and Español (**Language / Idioma**). The game's language is set separately, in **Play → Language**.
 
 **Install → Prepare game → Tools** shows tool progress and logs and lets you install tools separately. CPython comes from the pinned official NuGet package. The launcher verifies the archive and dependency hashes and tries a second source if the pinned Zig download fails on Windows. Keep your antivirus enabled.
 
@@ -73,7 +73,7 @@ After an update, completing **Install → Prepare game → Tools** removes recog
 
 ## Importing save data
 
-Close the game and open **Support → Import save**. Choose the extracted Mario Kart 8 Deluxe 4.0.1 account save folder that directly contains `userdata.dat`. For a ZIP backup, extract it first. Choose **Regular game** or **CTGP Deluxe**, then confirm. The launcher copies the validated progress file and any supported ghost index, ghost files and MKTV replays in that folder. The existing save for the selected mode is replaced as a set.
+Close the game and open **Play → Saves → Import save**. Choose the extracted Mario Kart 8 Deluxe 4.0.1 account save folder that directly contains `userdata.dat`. For a ZIP backup, extract it first. Choose **Regular game** or **CTGP Deluxe**, then confirm. The launcher copies the validated progress file and any supported ghost index, ghost files and MKTV replays in that folder. The existing save for the selected mode is replaced as a set.
 
 If that mode already has a save, the launcher shows the backup location under `save-backups` in the data folder. To restore a compatible backup, import that folder into the same mode. For manual recovery, close the game and launcher, move the current `save_0` aside and copy the backup in as `save_0`. Use `user-no-mii/save` for Regular or `user-no-mii/save-ctgp` for CTGP.
 
@@ -158,7 +158,7 @@ Press **F1** or **Back + Start** to open the in-game menu. **Play** resumes or o
 
 The main menu's **Info** button opens a local **How to Play** window covering controls, drifting, items, assists and modes. Close it with **Back to game** or Esc.
 
-In the launcher, **Settings** covers video, audio, game language, button icons, controller order and keyboard/controller mapping. It shares `user-no-mii/mk8d.ini` with the F1 menu. **Game language** offers separate choices for Spanish (Spain), Spanish (Latin America), and Portuguese (Portugal). **Save settings** applies changes on the next start. **Reload from game** reads values saved by the F1 menu. Settings cannot be saved while the game or a preparation is using the data.
+In the launcher, **Settings** covers video, audio, button icons, controller order and keyboard/controller mapping. It shares `user-no-mii/mk8d.ini` with the F1 menu. **Play → Language** offers separate choices for Spanish (Spain), Spanish (Latin America), and Portuguese (Portugal). **Save settings** applies changes on the next start. **Reload from game** reads values saved by the F1 menu. Settings cannot be saved while the game or a preparation is using the data.
 
 **Video → Auto-hide cursor** is on by default. In fullscreen, the pointer hides after two seconds of inactivity. Mouse activity, opening the F1 menu, or leaving fullscreen restores it.
 

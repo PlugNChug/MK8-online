@@ -63,13 +63,13 @@ The launcher saves your package and key paths automatically in **Game files**.
 1. Run the installer and choose the application and data folders. No administrator rights are needed.
 2. In **Install → Game files**, choose **Game packages** to extract your base game and 4.0.1 update with your console keys, or **Already extracted folder** to use a folder the launcher checks for the executable, assets and 4.0.1 metadata.
 3. Choose **Prepare game**. It downloads any missing tools and builds the game in one operation. The first build takes around 30 minutes. A new package import also serves as the game's playable asset folder.
-4. Create a Mii or import a saved `.charinfo` in **Mii profile**, then choose **Play solo**, **Play on Nextendo** or **Multiplayer**. Opening a saved profile with the parts library installed prepares missing game models automatically. If the 3D preview is unavailable, you can still edit and save using the numbered options.
+4. Create a Mii or import a saved `.charinfo` in **Mii profile**, then choose **Play** for solo or **Multiplayer** for Steam rooms and Nextendo. Opening a saved profile with the parts library installed prepares missing game models automatically. If the 3D preview is unavailable, you can still edit and save using the numbered options.
 
 If you select an already extracted game folder, use one with the 4.0.1 update applied. The launcher checks its `control.nacp` before preparing the build.
 
 Adjust the analog stick dead zone under **Settings → Controls**.
 
-Bring existing 4.0.1 progress over with **Support → Import save**. Choose the regular game or CTGP Deluxe. [Save import guide](docs/en/GUIDE.md#importing-save-data)
+Bring existing 4.0.1 progress over with **Play → Saves → Import save**. Choose the regular game or CTGP Deluxe. [Save import guide](docs/en/GUIDE.md#importing-save-data)
 
 On `fix-chore`, **Settings → Audio → Movie audio** enables the soundtrack embedded in the base-game credits.
 

@@ -1531,5 +1531,17 @@
   "Escolha o jogo base, a atualização 4.0.1 e o prod.keys do seu console.": "Choose the base game, the 4.0.1 update and your console's prod.keys.",
   "--prepare só prepara o jogo; não combine com jogo, sala ou servidor": "--prepare only prepares the game; do not combine it with play, rooms or server mode",
   "Falha na etapa de ferramentas.": "The tools step failed.",
-  "Falha na preparação do jogo.": "Preparing the game failed."
+  "Falha na preparação do jogo.": "Preparing the game failed.",
+  "Saves": "Saves",
+  "Veja e gerencie os dados salvos": "View and manage save data",
+  "Altere o idioma do jogo": "Change the game's language",
+  "Gerencie DLC e mods": "Manage DLC and mods",
+  "Opções do jogo": "Game options",
+  "Pasta que contém userdata.dat": "Folder containing userdata.dat",
+  "Abrir pasta dos saves": "Open saves folder",
+  "Abrir pasta de backups": "Open backup folder",
+  "Mods RomFS": "RomFS mods",
+  "Adicione cada mod em uma pasta com romfs/ e ative-o no menu F1 do jogo.": "Put each mod in its own folder with romfs/ inside, then enable it in the in-game F1 menu.",
+  "Abrir pasta de mods": "Open mods folder",
+  "Jogo em execução": "Game running"
 }

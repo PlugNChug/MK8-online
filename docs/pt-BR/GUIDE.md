@@ -39,7 +39,7 @@ Este guia explica como instalar, configurar e jogar o MK8-online. No Linux, come
 1. Baixe `MK8-online-<versão>-setup.exe` em [Releases](https://github.com/Vnnc1/MK8-online/releases) e escolha as pastas do aplicativo e dos dados. A instalação é por usuário, sem administrador. O instalador pode abrir o launcher na mesma janela ao terminar.
 2. Em **Instalar → Arquivos do jogo**, selecione o jogo base e a atualização 4.0.1. O launcher encontra as chaves junto do jogo, ou selecione as suas. Também é possível incluir aqui um NSP/NSZ opcional do Booster Course Pass.
 3. Escolha **Preparar jogo**. O launcher baixa as ferramentas que faltam, compila o jogo e importa a DLC selecionada. Uma build limpa leva cerca de 30 minutos. Se a preparação for interrompida, **Tentar de novo** reaproveita o que já foi feito.
-4. Escolha **Jogar agora** e depois **Jogar solo**. Nas próximas aberturas, o launcher vai direto para **Jogar** se a build estiver atualizada.
+4. Escolha **Jogar agora** e depois **Jogar**. Nas próximas aberturas, o launcher vai direto para **Jogar** se a build estiver atualizada.
 
 **Pasta já extraída.** Selecione a pasta que contém `exefs`, `romfs` e `control.nacp` (ou `control/control.nacp`). Antes da build, o launcher mostra o que encontrou para o executável, `romfs/Course` e a versão lida em `control.nacp`. Extraia o jogo com a atualização 4.0.1 aplicada. O launcher usa as fontes do sistema quando nenhuma pasta de fontes do console foi configurada.
 
@@ -47,7 +47,7 @@ Este guia explica como instalar, configurar e jogar o MK8-online. No Linux, come
 
 **Pasta de dados:** por padrão `%LOCALAPPDATA%\MK8-online`; sobrevive a atualizações e à desinstalação.
 
-**Idioma:** o launcher e o instalador oferecem English, Português (Brasil) e Español (**Language / Idioma**). O idioma do jogo é escolhido à parte, acima de **Jogar** ou em **Configurações**.
+**Idioma:** o launcher e o instalador oferecem English, Português (Brasil) e Español (**Language / Idioma**). O idioma do jogo é escolhido à parte, em **Jogar → Idioma**.
 
 Em **Instalar → Preparar jogo → Ferramentas**, é possível acompanhar o progresso, consultar os logs e instalar as ferramentas separadamente. O CPython vem do pacote oficial NuGet fixado. O launcher verifica os hashes do pacote e das dependências e tenta outra fonte no Windows se o download da versão fixada do Zig falhar. Mantenha o antivírus ativo.
 
@@ -73,7 +73,7 @@ Após uma atualização, conclua a etapa **Instalar → Preparar jogo → Ferram
 
 ## Importar saves
 
-Feche o jogo e abra **Suporte → Importar save**. Escolha a pasta extraída do save de conta do Mario Kart 8 Deluxe 4.0.1 que contém `userdata.dat`. Se o backup estiver em ZIP, extraia antes. Escolha **Jogo normal** ou **CTGP Deluxe** e confirme. O launcher copia o arquivo de progresso validado e os arquivos compatíveis de índice de fantasmas, fantasmas e replays do MKTV presentes na pasta. O save anterior do modo escolhido é substituído por inteiro.
+Feche o jogo e abra **Jogar → Saves → Importar save**. Escolha a pasta extraída do save de conta do Mario Kart 8 Deluxe 4.0.1 que contém `userdata.dat`. Se o backup estiver em ZIP, extraia antes. Escolha **Jogo normal** ou **CTGP Deluxe** e confirme. O launcher copia o arquivo de progresso validado e os arquivos compatíveis de índice de fantasmas, fantasmas e replays do MKTV presentes na pasta. O save anterior do modo escolhido é substituído por inteiro.
 
 Se o modo já tiver um save, o launcher mostra o caminho do backup em `save-backups`, dentro da pasta de dados. Para restaurar um backup compatível, importe essa pasta no mesmo modo. Para recuperar manualmente, feche o jogo e o launcher, mova a pasta `save_0` atual para um local seguro e copie o backup com o nome `save_0`. Use `user-no-mii/save` no jogo normal ou `user-no-mii/save-ctgp` no CTGP.
 
@@ -158,7 +158,7 @@ Pressione **F1** ou **Menos + Mais** para abrir o menu do jogo. **Jogar** volta 
 
 O botão **Info** do menu principal abre a janela local **How to Play**, com controles, drift, itens, assistências e modos. Feche com **Back to game** ou Esc.
 
-No launcher, **Configurações** reúne vídeo, áudio, idioma do jogo, ícones dos botões, ordem dos controles e mapeamento de teclado e controle. O arquivo `user-no-mii/mk8d.ini` é o mesmo do menu F1. **Idioma do jogo** oferece as opções Espanhol (Espanha), Espanhol (América Latina) e Português (Portugal). **Salvar configurações** aplica as alterações no próximo início. **Recarregar do jogo** lê os valores gravados pelo menu F1. Não é possível salvar enquanto o jogo ou uma preparação usa os dados.
+No launcher, **Configurações** reúne vídeo, áudio, ícones dos botões, ordem dos controles e mapeamento de teclado e controle. O arquivo `user-no-mii/mk8d.ini` é o mesmo do menu F1. **Jogar → Idioma** oferece as opções Espanhol (Espanha), Espanhol (América Latina) e Português (Portugal). **Salvar configurações** aplica as alterações no próximo início. **Recarregar do jogo** lê os valores gravados pelo menu F1. Não é possível salvar enquanto o jogo ou uma preparação usa os dados.
 
 **Vídeo → Ocultar cursor automaticamente** vem ativado. Em tela cheia, o ponteiro some após dois segundos de inatividade. Usar o mouse, abrir o menu F1 ou sair da tela cheia faz o ponteiro voltar.
 

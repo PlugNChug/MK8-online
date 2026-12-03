@@ -8,9 +8,10 @@ A candidata de instalação pelo launcher para a 0.7.0 começa pelos arquivos do
 
 No modo portátil, o **Suporte** mostra qual pasta mover e avisa quando os dados ficam fora dela. No Windows, **Baixar ZIP portátil** verifica o arquivo e mostra onde ele foi salvo para substituir o `Launcher.exe` manualmente. [Registro do launcher](log/launcher-install.md#modo-portátil-do-windows-no-suporte)
 
-**Suporte → Importar save** valida o save de conta extraído da versão 4.0.1, guarda um backup do destino escolhido e substitui o save do jogo normal ou do CTGP. [Guia de importação](GUIDE.md#importar-saves)
+**Jogar → Saves → Importar save** valida o save de conta extraído da versão 4.0.1, guarda um backup do destino escolhido e substitui o save do jogo normal ou do CTGP. [Guia de importação](GUIDE.md#importar-saves)
 
 A etapa Arquivos do jogo oferece pacotes e pasta já extraída como escolhas separadas. Para uma pasta, ela mostra o executável, os recursos e a versão detectada nos metadados antes da preparação.
+Jogar abre o jogo solo e expande Saves, Idioma e Conteúdo adicional sob demanda. O banner da tela de título da N64 Rainbow Road vem dos arquivos 4.0.1 da build e fica no cache local. Multijogador reúne salas Steam e Nextendo.
 
 ## Qualificação
 

@@ -1531,5 +1531,17 @@
   "Escolha o jogo base, a atualização 4.0.1 e o prod.keys do seu console.": "Elige el juego base, la actualización 4.0.1 y el prod.keys de tu consola.",
   "--prepare só prepara o jogo; não combine com jogo, sala ou servidor": "--prepare solo prepara el juego; no lo combines con juego, sala o servidor",
   "Falha na etapa de ferramentas.": "Falló el paso de herramientas.",
-  "Falha na preparação do jogo.": "Falló la preparación del juego."
+  "Falha na preparação do jogo.": "Falló la preparación del juego.",
+  "Saves": "Partidas guardadas",
+  "Veja e gerencie os dados salvos": "Consulta y administra las partidas guardadas",
+  "Altere o idioma do jogo": "Cambia el idioma del juego",
+  "Gerencie DLC e mods": "Administra DLC y mods",
+  "Opções do jogo": "Opciones del juego",
+  "Pasta que contém userdata.dat": "Carpeta que contiene userdata.dat",
+  "Abrir pasta dos saves": "Abrir carpeta de partidas guardadas",
+  "Abrir pasta de backups": "Abrir carpeta de copias de seguridad",
+  "Mods RomFS": "Mods RomFS",
+  "Adicione cada mod em uma pasta com romfs/ e ative-o no menu F1 do jogo.": "Coloca cada mod en su propia carpeta con romfs/ dentro y actívalo en el menú F1 del juego.",
+  "Abrir pasta de mods": "Abrir carpeta de mods",
+  "Jogo em execução": "Juego en ejecución"
 }

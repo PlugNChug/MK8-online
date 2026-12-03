@@ -371,3 +371,7 @@ Reuse `native-optimized` and `host-optimized`. The pipeline verifies a minimum r
 ## Checking extracted game folders (#269)
 
 The 0.6.5 portable launcher accepted a synthetic folder with an AArch64 NPDM and base-game 1.0.0 metadata. The launcher now checks the NACP display version before preparing an extracted folder. The 4.0.1 check covers the metadata; the build still verifies the executable modules against its supported profile.
+
+## Play layout for 0.7.0
+
+Play starts the solo game. Saves, game language, and add-on controls open below the option bar. Nextendo and room actions are on Multiplayer, and the game log is on Support. The launcher decodes the N64 Rainbow Road title texture from verified 4.0.1 RomFS after preparation and caches the resulting PNG in its private data folder.

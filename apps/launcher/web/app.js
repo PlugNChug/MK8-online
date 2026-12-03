@@ -101,6 +101,18 @@ function showTab(name) {
   if (name === "settings") return Promise.all([loadGameSettings(), loadFontSettings(), loadGraphics()])
     .catch((error) => notice(error.message, true));
 }
+document.querySelectorAll("#play .play-shortcuts button").forEach(button => {
+  button.onclick = () => {
+    const section = button.getAttribute("aria-controls");
+    const expand = $(section).hidden;
+    for (const option of document.querySelectorAll("#play .play-shortcuts button")) {
+      const visible = expand && option === button;
+      option.setAttribute("aria-expanded", String(visible));
+      $(option.getAttribute("aria-controls")).hidden = !visible;
+    }
+    window.dispatchEvent(new Event("playsectionchange"));
+  };
+});
 document
   .querySelectorAll("[data-tab]")
   .forEach((button) =>
@@ -973,9 +985,6 @@ function renderInstall(status) {
   if (toolsState !== "done" && !filesReady) open.add("step-files"); // (files can be chosen while tools download)
   steps.forEach((id) => openStep(id, open.has(id)));
 
-  if (status.installed) setStep(null, "play-state", "done", "Disponível");
-  else if (status.candidate) setStep(null, "play-state", "partial", "Build experimental");
-  else setStep(null, "play-state", "pending", "Bloqueado");
   window.dispatchEvent(new CustomEvent("installationstatus", {detail: status}));
 }
 
@@ -1070,9 +1079,9 @@ setInterval(() => loadSteam(), 5000);
 /* ---------- Jogar e suporte ---------- */
 const playSolo = () => api("play", { online: false });
 $("play-solo").onclick = () => action(() => withPilot("play", playSolo));
-$("play-online").onclick = () => action(() => withPilot("play", () => api("play", { online: true })));
+$("play-online").onclick = () => action(() => withPilot("session", () => api("play", { online: true })));
 const playNextendo = () => api("play", { online: false, nextendo: true });
-$("play-nextendo").onclick = () => action(() => withPilot("play", () => {
+$("play-nextendo").onclick = () => action(() => withPilot("session", () => {
   if ($("play-nextendo").dataset.trusted === "true") return playNextendo();
   $("nextendo-consent").showModal();
   return viewOnly;
@@ -1137,7 +1146,9 @@ $("report").onclick = () =>
     return result;
   });
 $("open-reports").onclick = () => action(() => api("open", { what: "reports" }));
-$("open-data").onclick = () => action(() => api("open", { what: "data" }));
+for (const folder of ["data", "saves", "save-backups", "mods"]) {
+  $("open-" + folder).onclick = () => action(() => api("open", { what: folder }));
+}
 $("open-portable").onclick = () => action(() => api("open", { what: "portable" }));
 $("open-updates").onclick = () => action(() => api("open", { what: "updates" }));
 $("save-import-form").onsubmit = event => {
@@ -1154,6 +1165,36 @@ $("save-import-form").onsubmit = event => {
     return result;
   });
 };
+
+let bannerPending = false;
+let bannerUnavailable = false;
+let bannerReady = false;
+async function updatePlayBanner(ready) {
+  const banner = $("play-banner");
+  bannerReady = ready;
+  if (!ready) {
+    banner.hidden = true;
+    bannerUnavailable = false;
+    return;
+  }
+  if ($("play").hidden || !banner.hidden || bannerPending || bannerUnavailable) return;
+  bannerPending = true;
+  try {
+    const response = await fetch("/api/play/art", { headers: { "X-MK8-Token": token } });
+    if (response.status === 202) return;
+    if (!response.ok) { bannerUnavailable = true; return; }
+    const img = $("play-banner-image");
+    const previous = img.src;
+    img.src = URL.createObjectURL(await response.blob());
+    if (previous) URL.revokeObjectURL(previous);
+    await img.decode();
+    banner.hidden = !bannerReady;
+  } catch {
+    bannerUnavailable = true;
+  } finally {
+    bannerPending = false;
+  }
+}
 
 async function refresh() {
   const status = await api("status");
@@ -1176,7 +1217,9 @@ async function refresh() {
     || !!status.game_pid || status.session.hosting || status.session.connected || status.session.steam_active;
   i18n.text($("version"), "v" + status.version);
   $("open-reports").hidden = !status.windowed;
-  $("open-data").hidden = !status.windowed;
+  for (const folder of ["data", "saves", "save-backups", "mods"]) {
+    $("open-" + folder).hidden = !status.windowed;
+  }
   $("data-dir").textContent = status.data_dir;
   const portable = status.portable;
   $("portable-storage").hidden = !portable;
@@ -1206,16 +1249,14 @@ async function refresh() {
   renderInstall(status);
   if (!$("dlc-files").hidden) await refreshDlcFiles();
   if ((!$("settings").hidden || !$("play").hidden) && !settingsDirty) await loadGameSettings();
-  i18n.text($("installation-state"), status.installed
-    ? "Instalação local disponível; compatibilidade de gameplay em validação."
-    : "Nenhuma instalação de jogo ativada.");
-  i18n.text($("game-state"), status.game_pid
-    ? "Processo do jogo em execução."
-    : status.game_exit
-      ? refusal || "Processo encerrado: " + status.game_exit
-      : status.candidate
-        ? "Build experimental disponível para teste."
-        : "Prepare o jogo para habilitar a execução.");
+  const playReady = Boolean(status.installed || status.candidate);
+  const gameText = status.game_pid ? "Jogo em execução"
+    : status.game_exit && status.game_exit !== "exit code: 0" && status.game_exit !== "exit status: 0"
+      ? refusal || "Processo encerrado: " + status.game_exit : "";
+  $("game-state").hidden = !gameText;
+  i18n.text($("game-state"), gameText);
+  $("play-prepare").hidden = playReady || running || status.setup.state === "running";
+  updatePlayBanner(playReady);
   const miiJobs = Object.values(status.mii_preparation || {});
   const miiBusy = miiJobs.some(job => job.state === "running");
   const miiFailure = miiJobs.find(job => job.state === "failed");
@@ -1228,7 +1269,8 @@ async function refresh() {
     notice(miiText, !!miiFailure);
   }
   $("play-solo").disabled =
-    !(status.installed || status.candidate) || !!status.game_pid || running || status.setup.state === "running" || miiBusy || status.dlc_import?.state === "running";
+    !playReady || !!status.game_pid || running || status.setup.state === "running" || miiBusy || dlcBusy;
+  $("play-online").hidden = !status.session.connected;
   $("play-online").disabled = $("play-solo").disabled || !status.session.connected;
   $("play-nextendo").dataset.trusted = String(status.nextendo_trusted);
   $("community-links").dataset.native = String(status.windowed);
@@ -1328,8 +1370,3 @@ async function refresh() {
 })();
 
 window.addEventListener("languagechange", () => refresh().catch((error) => notice(error.message, true)));
-
-$("play-dlc-manage").onclick = () => {
-  showTab("install");
-  $("dlc-card").scrollIntoView({ block: "center" });
-};

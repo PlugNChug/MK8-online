@@ -34,12 +34,11 @@
     <div class="shell">
       <nav class="nav" aria-label="Seções">
         <button class="tab" data-tab="play" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8 5 11 7-11 7Z"/></svg><span>Jogar</span></button>
-        <button class="tab" data-tab="miis" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/></svg><span>Perfil Mii</span></button>
         <button class="tab" data-tab="session" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="8" r="3"/><path d="M2 21v-3a6 6 0 0 1 12 0v3m2-16a3 3 0 0 1 0 6m1 3a5 5 0 0 1 5 5v2"/></svg><span>Multijogador</span></button>
+        <button class="tab" data-tab="miis" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/></svg><span>Perfil Mii</span></button>
+        <button class="tab" data-tab="settings" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v16m8-16v16m8-16v16M1 8h6m2 8h6m2-7h6"/></svg><span>Configurações</span></button>
         <hr class="nav-divider" />
         <button class="tab active" data-tab="install" aria-selected="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg><span>Instalar</span></button>
-        <button class="tab" data-tab="settings" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v16m8-16v16m8-16v16M1 8h6m2 8h6m2-7h6"/></svg><span>Configurações</span></button>
-        <button class="tab" data-tab="fsr" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 16 9 7l4 7 3-5 4 9"/><path d="M3 20h18"/></svg><span>FSR</span></button>
         <button class="tab" data-tab="support" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 1 1 4 3c-1 .5-1 1-1 2m0 3h.01"/></svg><span>Suporte</span></button>
         <div id="community-links" class="community-links">
           <a href="https://github.com/Vnnc1/MK8-online" target="_blank" rel="noopener noreferrer" title="Projeto MK8-online no GitHub" aria-label="Projeto MK8-online no GitHub"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8"/></svg></a>
@@ -193,10 +192,9 @@
           </article>
           <article id="dlc-card" class="card dlc-card" aria-labelledby="dlc-title">
             <div class="row">
-              <h2 id="dlc-title">Conteúdo adicional</h2>
+              <h2 id="dlc-title">Booster Course Pass</h2>
               <span id="dlc-state" class="pill">Não instalado</span>
             </div>
-            <p>Booster Course Pass</p>
             <p class="hint">Opcional. Importe o NSP/NSZ do DLC do seu console após preparar o jogo.</p>
             <div id="dlc-files" class="files">
               <div class="file-tile" id="tile-dlc-package">
@@ -263,7 +261,8 @@
 
         <section id="settings" class="panel" hidden>
           <div class="panel-head">
-            <div><h1>Configurações</h1><p class="muted">As mesmas opções do menu F1, compartilhadas com o jogo.</p></div>
+            <div><h1>Configurações</h1></div>
+            <button type="button" class="tab ghost" data-tab="fsr" aria-selected="false" hidden>FSR</button>
           </div>
           <p id="settings-hint" class="hint">As alterações valem ao iniciar o jogo. Feche o jogo para salvar.</p>
           <nav class="settings-index" aria-label="Seções de configurações"><a href="#settings-groups">Vídeo e controles</a><a href="#font-title">Fontes do jogo</a><a href="#settings-dlc-title">Conteúdo adicional</a><a href="#ctgp-title">CTGP Deluxe</a></nav>
@@ -415,30 +414,72 @@
         </section>
         <!-- Jogar -->
         <section id="play" class="panel" hidden>
+          <h1>Jogar</h1>
+          <div id="play-banner" class="play-banner" hidden>
+            <img id="play-banner-image" alt="Mario Kart 8 Deluxe" />
+          </div>
+          <div class="play-actions">
+            <button id="play-solo" type="button" class="primary play-primary" disabled>Jogar</button>
+            <button id="play-prepare" type="button" class="ghost" data-goto="install" hidden>Preparar jogo</button>
+            <p id="game-state" class="hint" role="status" hidden></p>
+            <p id="mii-preparation-state" class="hint" role="status" aria-live="polite" hidden></p>
+          </div>
+          <div class="play-shortcuts" role="group" aria-label="Opções do jogo">
+            <button type="button" id="play-saves" aria-expanded="false" aria-controls="play-saves-panel"><span>Saves</span><small>Veja e gerencie os dados salvos</small></button>
+            <button type="button" id="play-language" aria-expanded="false" aria-controls="play-language-panel"><span>Idioma</span><small>Altere o idioma do jogo</small></button>
+            <button type="button" id="play-content" aria-expanded="false" aria-controls="play-content-panel"><span>Conteúdo adicional</span><small>Gerencie DLC e mods</small></button>
+          </div>
+          <section id="play-saves-panel" aria-labelledby="play-saves" hidden>
+            <form id="save-import-form" class="card" aria-labelledby="save-import-title">
+              <h2 id="save-import-title">Importar save</h2>
+              <fieldset id="save-import-fields" disabled>
+                <div class="file-field">
+                  <label for="save-import-source">Pasta que contém userdata.dat</label>
+                  <div class="row">
+                    <input id="save-import-source" type="text" required spellcheck="false">
+                    <button type="button" class="ghost" data-browse="save-import-source" data-kind="folder" aria-label="Selecionar pasta do save" hidden>Escolher</button>
+                  </div>
+                </div>
+                <div class="row">
+                  <label for="save-import-target">Destino</label>
+                  <select id="save-import-target" required>
+                    <option value="">Escolha o destino</option>
+                    <option value="regular">Jogo normal</option>
+                    <option value="ctgp">CTGP Deluxe</option>
+                  </select>
+                  <button type="submit" class="primary">Importar save</button>
+                </div>
+              </fieldset>
+              <p id="save-import-backed-up" class="hint" role="status" hidden>Backup anterior em <code id="save-import-backup" class="storage-path" data-user-content></code></p>
+            </form>
+            <div class="row">
+              <button type="button" class="ghost" id="open-saves" hidden>Abrir pasta dos saves</button>
+              <button type="button" class="ghost" id="open-save-backups" hidden>Abrir pasta de backups</button>
+            </div>
+          </section>
+          <section id="play-language-panel" aria-labelledby="play-language" hidden></section>
+          <section id="play-content-panel" aria-labelledby="play-content" hidden>
+            <article id="play-mods" class="card" hidden>
+              <h2>Mods RomFS</h2>
+              <p class="hint">Adicione cada mod em uma pasta com romfs/ e ative-o no menu F1 do jogo.</p>
+              <button type="button" class="ghost" id="open-mods" hidden>Abrir pasta de mods</button>
+            </article>
+          </section>
+        </section>
+
+        <!-- Multijogador -->
+        <section id="session" class="panel" hidden>
           <div class="panel-head">
             <div>
-              <h1>Jogar</h1>
-              <p id="installation-state" class="muted">Nenhuma instalação validada.</p>
+              <h1>Multijogador</h1>
             </div>
-            <span id="play-state" class="pill">Bloqueado</span>
+            <span id="network-state" class="pill">Desconectado</span>
           </div>
-          <div class="card hero">
-            <svg class="race-circuit" viewBox="0 0 420 320" aria-hidden="true">
-              <path class="circuit-edge" d="M210 160C160 100 130 55 95 55C15 55 15 265 95 265C130 265 160 220 210 160C260 100 290 55 325 55C405 55 405 265 325 265C290 265 260 220 210 160Z"/>
-              <path class="circuit-lane" d="M210 160C160 100 130 55 95 55C15 55 15 265 95 265C130 265 160 220 210 160C260 100 290 55 325 55C405 55 405 265 325 265C290 265 260 220 210 160Z"/>
-              <circle class="circuit-marker" cx="95" cy="55" r="9"/><circle class="circuit-marker secondary" cx="325" cy="265" r="6"/>
-            </svg>
-            <div class="hero-body">
-              <h2 class="game-title">Mario Kart 8<br /><span>Deluxe</span></h2>
-              <p id="game-state">Prepare o jogo para habilitar a execução.</p>
-              <p id="mii-preparation-state" role="status" aria-live="polite" hidden></p>
-              <div class="cta">
-                <button id="play-solo" class="primary big" disabled>Jogar solo</button>
-                <button id="play-online" class="ghost big" disabled>Jogar na sala</button>
-                <button id="play-nextendo" class="ghost big" disabled>Jogar no Nextendo</button>
-              </div>
-              <p class="fine" id="nextendo-rebuild" hidden>Atualize a build do jogo para usar o Nextendo.</p>
-              <p class="fine">Para jogar no Nextendo, crie uma conta em nextendo.network, confirme seu e-mail e vincule o Discord à conta.</p>
+
+          <article class="card">
+            <h2>Nextendo</h2>
+            <button id="play-nextendo" type="button" class="primary" disabled>Jogar no Nextendo</button>
+            <p class="hint" id="nextendo-rebuild" hidden>Atualize a build do jogo para usar o Nextendo.</p>
               <p class="fine" id="nextendo-account-links"><a href="https://nextendo.network/register" target="_blank" rel="noopener noreferrer">Criar conta Nextendo</a> · <a href="https://nextendo.network/account" target="_blank" rel="noopener noreferrer">Gerenciar conta e Discord</a></p>
               <dialog id="nextendo-consent" aria-labelledby="nextendo-heading">
                 <h2 id="nextendo-heading">Conectar ao Nextendo</h2>
@@ -447,27 +488,7 @@
                 <p>Autorize o acesso no navegador. Enquanto o launcher estiver aberto, você poderá reabrir o jogo com a mesma conta. No jogo, selecione Online Play.</p>
                 <div class="cta"><button class="ghost" id="nextendo-cancel" autofocus>Cancelar</button><button class="primary" id="nextendo-accept">Confiar e entrar</button></div>
               </dialog>
-              <p class="fine">Build experimental: espere falhas. Se algo der errado, gere um relatório em Suporte.</p>
-            </div>
-          </div>
-          <div class="play-shortcuts"><button type="button" id="play-graphics" data-goto="settings" data-anchor="config-field-upscaler"><span>Gráficos</span><small>Resolução, FSR e DLSS</small></button><button type="button" data-goto="miis"><span>Perfil Mii</span><small>Crie e personalize seu piloto</small></button><button type="button" data-goto="session"><span>Multijogador</span><small>Encontre sua próxima sala</small></button><button type="button" data-goto="settings" data-anchor="ctgp-title"><span>CTGP Deluxe</span><small>Configure suas pistas e copas</small></button></div>
-          <article class="card"><h2>Booster Course Pass</h2><p class="hint">Você pode importar ou reparar o Booster Course Pass sem repetir a build.</p><button type="button" class="ghost" id="play-dlc-manage">Abrir importação de DLC</button></article>
-          <details class="drawer">
-            <summary>Log do jogo</summary>
-            <pre id="game-log" aria-label="Log do jogo">Nenhum teste iniciado.</pre>
-          </details>
-        </section>
-
-        <!-- Multijogador -->
-        <section id="session" class="panel" hidden>
-          <div class="panel-head">
-            <div>
-              <h1>Multijogador</h1>
-              <p class="muted">Salas com amigos pela Steam: sem VPN e sem abrir portas.</p>
-            </div>
-            <span id="network-state" class="pill">Desconectado</span>
-          </div>
-
+          </article>
           <div class="card mp-player">
             <canvas id="mp-mii" width="84" height="84" aria-hidden="true"></canvas>
             <div>
@@ -489,6 +510,7 @@
               <div id="steam-room" hidden>
                 <p id="peers">Sem participantes conectados.</p>
                 <div class="row">
+                  <button id="play-online" type="button" class="ghost" disabled>Jogar na sala</button>
                   <button id="steam-overlay" type="button" class="ghost">Convidar pela Steam</button>
                   <button id="leave" type="button" class="ghost">Encerrar sala</button>
                 </div>
@@ -502,7 +524,6 @@
                   <option value="manual">Navegar manualmente no jogo</option>
                 </select>
               </label>
-              <p class="hint">Na entrada automática, convites aceitos no chat da Steam abrem a lista LAN de 1 jogador.</p>
               <p id="steam-direct-upgrade" class="hint" hidden>Atualize o jogo preparado para abrir a lista LAN diretamente. Até lá, navegue até LAN Play no jogo.</p>
               <ul id="steam-invites" class="mp-list"></ul>
               <ul id="steam-rooms" class="mp-list"></ul>
@@ -512,7 +533,6 @@
 
           <div class="card">
             <div class="row mp-friends-head"><h2>Amigos da Steam</h2><input id="friend-filter" aria-label="Procurar amigo" placeholder="Procurar amigo" /></div>
-            <p class="hint">A busca inclui todos os amigos. Quem está invisível aparece como offline.</p>
             <ul id="steam-friends" class="mp-list mp-friends"></ul>
           </div>
 
@@ -535,7 +555,6 @@
           <div class="panel-head">
             <div>
               <h1>Suporte</h1>
-              <p class="muted">Atualizações e relatórios para corrigir problemas.</p>
             </div>
           </div>
           <div class="grid2">
@@ -568,29 +587,10 @@
             <p class="muted">Pasta de dados: <code id="data-dir" class="storage-path" data-user-content>—</code></p>
             <button id="open-data" class="ghost" hidden>Abrir pasta de dados</button>
           </div>
-          <form id="save-import-form" class="card" aria-labelledby="save-import-title">
-            <h2 id="save-import-title">Importar save</h2>
-            <p class="muted">Escolha a pasta extraída do seu save 4.0.1 que contém userdata.dat.</p>
-            <fieldset id="save-import-fields" disabled>
-              <div class="file-field">
-                <label for="save-import-source">Pasta do save</label>
-                <div class="row">
-                  <input id="save-import-source" type="text" required spellcheck="false">
-                  <button type="button" class="ghost" data-browse="save-import-source" data-kind="folder" aria-label="Selecionar pasta do save" hidden>Escolher</button>
-                </div>
-              </div>
-              <div class="row">
-                <label for="save-import-target">Destino</label>
-                <select id="save-import-target" required>
-                  <option value="">Escolha o destino</option>
-                  <option value="regular">Jogo normal</option>
-                  <option value="ctgp">CTGP Deluxe</option>
-                </select>
-                <button type="submit" class="primary">Importar save</button>
-              </div>
-            </fieldset>
-            <p id="save-import-backed-up" class="hint" role="status" hidden>Backup anterior em <code id="save-import-backup" class="storage-path" data-user-content></code></p>
-          </form>
+          <details class="drawer">
+            <summary>Log do jogo</summary>
+            <pre id="game-log" aria-label="Log do jogo">Nenhum teste iniciado.</pre>
+          </details>
           <div id="portable-storage" class="card" hidden>
             <h2>Modo portátil</h2>
             <p><code id="portable-dir" class="storage-path" data-user-content></code></p>

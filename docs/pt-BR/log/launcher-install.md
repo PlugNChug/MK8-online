@@ -383,3 +383,6 @@ Reutilizar `native-optimized` e `host-optimized`. O pipeline verifica reserva m�
 
 O launcher portátil 0.6.5 aceitou uma pasta sintética com NPDM AArch64 e metadados 1.0.0 do jogo base. O launcher agora verifica a versão no NACP antes de preparar uma pasta extraída. A checagem de 4.0.1 cobre os metadados. A build continua verificando os módulos executáveis de acordo com o perfil suportado.
 
+## Tela Jogar para 0.7.0
+
+Jogar inicia o jogo solo. Saves, idioma do jogo e controles de conteúdo adicional abrem abaixo da barra de opções. Nextendo e salas ficam em Multijogador e o log do jogo fica em Suporte. Após a preparação, o launcher decodifica a textura da tela de título da N64 Rainbow Road do RomFS 4.0.1 verificado e guarda o PNG na pasta privada de dados.

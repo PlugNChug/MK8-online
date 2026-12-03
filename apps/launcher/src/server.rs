@@ -67,6 +67,7 @@ pub struct App {
     config: Config,
     build: Manager,
     setup: setup::Setup,
+    title_art: crate::title_art::TitleArt,
     dlc_import: setup::Setup,
     ctgp_import: setup::Setup,
     tools: Vec<Value>,
@@ -209,6 +210,7 @@ impl App {
             config,
             build: Manager::default(),
             setup: setup::Setup::default(),
+            title_art: crate::title_art::TitleArt::default(),
             dlc_import: setup::Setup::default(),
             ctgp_import: setup::Setup::default(),
             tools,
@@ -2054,6 +2056,9 @@ impl App {
                     Some("reports") => report::folder(&self.local),
                     Some("logs") => self.local.join("logs"),
                     Some("data") => self.local.clone(),
+                    Some("saves") => self.local.join("user-no-mii"),
+                    Some("save-backups") => self.local.join("save-backups"),
+                    Some("mods") => self.local.join("user-no-mii/mods"),
                     Some("portable") => self
                         .portable_home
                         .as_deref()
@@ -2600,6 +2605,27 @@ pub fn serve(mut app: App, server: Server, authority: String, url: String, token
                     "application/json",
                 ),
             }
+            continue;
+        }
+        if method == Method::Get && path == "/api/play/art" {
+            use crate::title_art::Image;
+            let game = app.installation().or_else(|| app.candidate());
+            let image = game.filter(|game| game.executable.path.is_file()).map_or(
+                Image::Unavailable,
+                |game| {
+                    app.title_art.image(
+                        &app.root,
+                        &app.local,
+                        &game.data_root.join("extracted/romfs"),
+                    )
+                },
+            );
+            let (code, bytes) = match image {
+                Image::Pending => (202, Vec::new()),
+                Image::Ready(bytes) => (200, bytes),
+                Image::Unavailable => (404, Vec::new()),
+            };
+            binary_response(req, code, bytes, "image/png");
             continue;
         }
         if method == Method::Get

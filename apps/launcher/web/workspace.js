@@ -207,7 +207,8 @@
     setTabs(nav, 'data-config-module', module); setTabs(subnav, 'data-config-sub', sub); setTabs(contentNav, 'data-config-content', content);
     fields.setAttribute('aria-labelledby', `config-sub-${sub}`);
     for (const group of byId('settings-groups').querySelectorAll('.settings-group')) group.hidden = group.dataset.configSection !== sub;
-    dlcArticle.hidden = content !== 'dlc'; ctgpArticle.hidden = content !== 'ctgp';
+    dlcArticle.hidden = content !== 'dlc';
+    if (panel.contains(ctgpArticle)) ctgpArticle.hidden = content !== 'ctgp';
   }
   window.addEventListener('contentmounted', applySections);
   window.addEventListener('languagechange', () => { updatePreview(); updateFonts(); updateContent(); });
@@ -316,9 +317,7 @@
   byId('ctgp-layout').addEventListener('change', () => { exploredLayout = null; updateContent(); });
   document.addEventListener('click', event => {
     const shortcut = event.target.closest('[data-goto="settings"]');
-    if (shortcut?.id === 'play-graphics') {
-      selectModule('video'); selectSub('image');
-    } else if (shortcut) {
+    if (shortcut) {
       selectModule('content', shortcut.dataset.anchor === 'ctgp-title' ? 'ctgp' : 'dlc');
     }
     const legacy = event.target.closest('.settings-index a');
@@ -658,74 +657,55 @@
   render();
 })();
 
-/* A single-key save keeps the quick language choice independent of settings drafts. */
+/* A single-key save keeps the Play language choice independent of settings drafts. */
 (() => {
-  const cards = [];
-  let saving = false, message = '', failed = false;
+  const card = document.getElementById('play-language-panel');
+  card.classList.add('game-language-bar', 'card');
+  i18n.html(card, '<label for="play-game-language">Idioma do jogo</label><select id="play-game-language" aria-describedby="play-game-language-status" disabled><option>Carregando…</option></select><small id="play-game-language-status" role="status"></small>');
+  const select = card.querySelector('select'), status = card.querySelector('small');
   const source = () => document.querySelector('#settings-groups [data-key="language"]');
-  for (const location of ['play', 'settings']) {
-    const card = document.createElement('div');
-    card.className = 'game-language-bar';
-    i18n.html(card, `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18M5 6.5h14M5 17.5h14"/></svg><div class="game-language-copy"><label for="${location}-game-language">Idioma do jogo</label><p>Escolha antes de jogar. O idioma do launcher é independente.</p></div><div class="game-language-control"><select id="${location}-game-language" aria-describedby="${location}-game-language-status" disabled><option>Carregando…</option></select><small id="${location}-game-language-status" role="status">Carregando idiomas…</small></div>`);
-    if (location === 'play') document.querySelector('#play .hero-body .cta').before(card);
-    else document.querySelector('#settings .panel-head').after(card);
-    const select = card.querySelector('select'), status = card.querySelector('small');
-    cards.push({ card, select, status, signature: '' });
-    select.onchange = async () => {
-      const input = source(), language = select.value;
-      if (!input || !settingsLoaded || settingsBlocked || settingsSaving || busy) { sync(); return; }
-      if (language === settingsBaseline.language) return;
-      busy = true; saving = true; settingsSaving = true; message = ''; failed = false;
-      cards.forEach(item => { item.select.value = language; });
+  let saving = false, message = '', failed = false, signature = '';
+  select.onchange = async () => {
+    const input = source(), language = select.value;
+    if (!input || !settingsLoaded || settingsBlocked || settingsSaving || busy) { sync(); return; }
+    if (language === settingsBaseline.language) return;
+    busy = true; saving = true; settingsSaving = true; message = ''; failed = false;
+    updateSettingsLock(); sync();
+    try {
+      await api('settings', { language });
+      input.value = language;
+      input.dataset.previous = language;
+      settingsBaseline.language = language;
+      message = 'Salvo · vale na próxima abertura do jogo.';
+    } catch (error) {
+      message = 'Não foi possível salvar: ' + error.message; failed = true;
+    } finally {
+      busy = false; saving = false; settingsSaving = false;
       updateSettingsLock(); sync();
-      try {
-        await api('settings', { language });
-        input.value = language; input.dataset.previous = language;
-        settingsBaseline.language = language;
-        message = 'Salvo · vale na próxima abertura do jogo.';
-      } catch (error) {
-        message = `Não foi possível salvar: ${error.message}`; failed = true;
-      } finally {
-        busy = false; saving = false; settingsSaving = false;
-        updateSettingsLock(); sync();
-      }
-    };
-  }
+    }
+  };
   function sync() {
     const input = source();
-    for (const item of cards) {
-      if (input) {
-        const signature = input.innerHTML;
-        if (item.signature !== signature) {
-          item.select.replaceChildren(...Array.from(input.options, option => option.cloneNode(true)));
-          item.signature = signature;
-        }
-        if (!saving) item.select.value = input.value;
+    if (input) {
+      if (signature !== input.innerHTML) {
+        signature = input.innerHTML;
+        select.replaceChildren(...[...input.options].map(option => option.cloneNode(true)));
       }
-      item.select.disabled = !settingsLoaded || settingsBlocked || settingsSaving;
-      const status = saving ? 'Salvando idioma…' : settingsBlocked ? 'Encerre o jogo ou a operação em andamento para alterar.'
-        : message || (settingsLoaded ? 'Salva automaticamente para a próxima abertura.' : 'Carregando idiomas…');
-      if (item.status.textContent !== status) i18n.text(item.status, status);
-      item.card.classList.toggle('has-error', failed);
-      item.card.setAttribute('aria-busy', String(saving));
+      if (!saving) select.value = input.value;
     }
-  }
-  async function load() {
-    try { await loadGameSettings(); }
-    catch (error) { message = `Não foi possível carregar: ${error.message}. Abra Configurações para tentar novamente.`; failed = true; }
-    sync();
+    select.disabled = !settingsLoaded || settingsBlocked || settingsSaving;
+    const text = saving ? 'Salvando idioma…' : settingsBlocked ? 'Encerre o jogo ou a operação em andamento para alterar.' : message;
+    if (status.textContent !== text) i18n.text(status, text);
+    card.classList.toggle('has-error', failed);
+    card.setAttribute('aria-busy', String(saving));
   }
   new MutationObserver(sync).observe(document.getElementById('settings-fields'), { attributes: true, attributeFilter: ['disabled'] });
   window.addEventListener('gamesettingsloaded', sync);
-  new MutationObserver(sync).observe(document.getElementById('settings-pending'), { childList: true, subtree: true });
-  window.addEventListener('launchertabchange', event => {
-    if (event.detail === 'play') load();
-  });
+  window.addEventListener('languagechange', sync);
   document.addEventListener('click', event => {
-    if (saving && event.target.closest('#play-solo, #play-online')) {
+    if (saving && event.target.closest('#play-solo, #play-online, #play-nextendo')) {
       event.stopImmediatePropagation(); event.preventDefault(); notice('Aguarde o idioma terminar de salvar.');
     }
   }, true);
-  load();
-  window.addEventListener('languagechange', sync);
+  sync();
 })();
