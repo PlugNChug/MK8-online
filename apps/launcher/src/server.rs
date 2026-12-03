@@ -76,6 +76,7 @@ pub struct App {
     steam_room: Option<SteamRoom>,
     gateway: Option<Gateway>,
     game: Option<Child>,
+    offline_play: bool,
     nextendo_session: crate::nextendo_session::Session,
     game_exit: Option<String>,
     nextendo_log: Option<fs::File>,
@@ -219,6 +220,7 @@ impl App {
             steam_room: None,
             gateway: None,
             game: None,
+            offline_play: false,
             nextendo_session: Default::default(),
             game_exit: None,
             nextendo_log: None,
@@ -411,6 +413,10 @@ impl App {
 
     /// Accepted invites, friends' join requests and received invites, from the Steam client.
     fn poll_steam(&mut self) {
+        if self.offline_play {
+            steam::take_events();
+            return;
+        }
         if self.local.join("steam-enabled").is_file()
             && !steam::probe_status(&self.local).ready
             && self
@@ -418,7 +424,7 @@ impl App {
                 .is_none_or(|at| at.elapsed() > Duration::from_secs(30))
         {
             self.steam_retry = Some(Instant::now());
-            let _ = steam::friends(&self.local);
+            steam::connect_existing(&self.local);
         }
         for event in steam::take_events() {
             match event {
@@ -651,6 +657,9 @@ impl App {
     }
 
     pub fn auto_join_steam_lobby(&mut self, lobby_id: &str) {
+        if self.offline_play {
+            return;
+        }
         if matches!(mk8_installer::mii::read(&self.local), Ok(None)) {
             self.steam_join_after_mii = Some(lobby_id.to_owned());
             return;
@@ -947,6 +956,9 @@ impl App {
     }
 
     fn finish_game(&mut self, exit: std::process::ExitStatus) -> String {
+        if std::mem::take(&mut self.offline_play) {
+            steam::take_events();
+        }
         if self.steam_room.is_some() {
             self.clear_steam_session();
         }
@@ -1128,11 +1140,13 @@ impl App {
             .as_ref()
             .or(candidate.as_ref())
             .is_some_and(|game| game.direct_lan_guest_supported));
+        status["offline_play"] = json!(self.offline_play);
         status["nextendo_trusted"] = json!(mk8_installer::nextendo_trusted(&self.local));
         status["nextendo_refusal_message"] = json!(self.nextendo_refusal.as_deref().map(|code| {
             crate::game_session::nextendo_message(code, &crate::language::effective(&self.local))
         }));
-        status["steam_join_after_mii"] = json!(self.steam_join_after_mii.is_some());
+        status["steam_join_after_mii"] =
+            json!(!self.offline_play && self.steam_join_after_mii.is_some());
         status["nextendo_supported"] =
             json!(nextendo_supported || mk8_installer::nextendo_test_configured());
         status["nextendo_game_key"] = json!(mk8_installer::NEXTENDO_GAME_KEY);
@@ -1874,6 +1888,9 @@ impl App {
                 )
             }
             ("GET", "/api/steam/friends") => {
+                if self.offline_play {
+                    return Err("A Steam está desativada durante esta partida offline.".into());
+                }
                 let friends = steam::friends(&self.local)?;
                 let _ = fs::write(self.local.join("steam-enabled"), b"1");
                 let name = |id: u64| {
@@ -1908,7 +1925,12 @@ impl App {
                 steam::invite(&self.local, room.lobby_id, friend)?;
                 Ok(json!({"message":"Convite enviado pela Steam."}))
             }
-            ("POST", "/api/steam/claim-join") => Ok(json!(self.steam_join_after_mii.take())),
+            ("POST", "/api/steam/claim-join") => {
+                if self.offline_play {
+                    return Ok(Value::Null);
+                }
+                Ok(json!(self.steam_join_after_mii.take()))
+            }
             ("POST", "/api/steam/join") => {
                 let value: Value = serde_json::from_str(body).map_err(|e| e.to_string())?;
                 let lobby = value["lobby"].as_str().ok_or("Sala inválida.")?.to_owned();
@@ -2023,11 +2045,39 @@ impl App {
                 Ok(json!({}))
             }
             ("POST", "/api/play") => {
-                self.status();
                 let value: Value = serde_json::from_str(body).map_err(|e| e.to_string())?;
-                let nextendo = value["nextendo"].as_bool().unwrap_or(false);
-                let pid =
-                    self.start_game(value["online"].as_bool().unwrap_or(false), None, nextendo)?;
+                self.poll_game();
+                let startup = value["startup"].as_str();
+                let (online, nextendo) = match startup {
+                    Some("auto") => {
+                        let supports_nextendo = self
+                            .installation()
+                            .or_else(|| self.candidate())
+                            .is_some_and(|game| game.nextendo_supported);
+                        (
+                            false,
+                            (supports_nextendo || mk8_installer::nextendo_test_configured())
+                                && mk8_installer::nextendo_trusted(&self.local),
+                        )
+                    }
+                    Some("offline") if self.session_busy() => {
+                        return Err("Feche o jogo e encerre a sala antes de jogar offline.".into());
+                    }
+                    Some("offline") => (false, false),
+                    None => (
+                        value["online"].as_bool().unwrap_or(false),
+                        value["nextendo"].as_bool().unwrap_or(false),
+                    ),
+                    Some(_) => return Err("Modo de início inválido.".into()),
+                };
+                let pid = self.start_game(online, None, nextendo)?;
+                self.offline_play = startup == Some("offline");
+                if startup == Some("auto") {
+                    self.steam_retry = Some(Instant::now());
+                    if steam::connect_existing(&self.local) {
+                        let _ = fs::write(self.local.join("steam-enabled"), b"1");
+                    }
+                }
                 if nextendo {
                     return Ok(
                         json!({"message":"Abrindo o Nextendo. No jogo, selecione Online Play."}),

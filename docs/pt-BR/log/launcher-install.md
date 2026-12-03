@@ -386,3 +386,5 @@ O launcher portátil 0.6.5 aceitou uma pasta sintética com NPDM AArch64 e metad
 ## Tela Jogar para 0.7.0
 
 Jogar inicia o jogo solo. Saves, idioma do jogo e controles de conteúdo adicional abrem abaixo da barra de opções. Nextendo e salas ficam em Multijogador e o log do jogo fica em Suporte. Após a preparação, o launcher decodifica a textura da tela de título da N64 Rainbow Road do RomFS 4.0.1 verificado e guarda o PNG na pasta privada de dados.
+
+O botão dividido Jogar tenta o Nextendo após a confirmação de confiança existente e inicializa a Steam somente com o cliente aberto. Jogar offline abre o jogo local sem integração online. Os controles em Jogar usam formas angulares originais em CSS e o formulário de saves fica direto na página.

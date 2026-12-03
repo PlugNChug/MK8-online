@@ -168,7 +168,7 @@ class LauncherDlcTests(unittest.TestCase):
         expect(page.locator("#dlc-import")).to_be_disabled()
         state["game_pid"] = None
         state["dlc_import"]["state"] = "running"
-        expect(page.locator("#play-solo")).to_be_disabled()
+        expect(page.locator("#play-main")).to_be_disabled()
         expect(page.locator("#dlc-enabled")).to_be_disabled()
         state["dlc_import"]["state"] = "failed"
         state["dlc_import"]["detail"] = "DLC: pacote incompatível."

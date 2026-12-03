@@ -197,7 +197,7 @@ class InstallationWizardTests(unittest.TestCase):
         self.tools = False
         page.goto(self.url + '/')
         expect(page.locator('#play')).to_be_visible()
-        expect(page.locator('#play-solo')).to_be_enabled()
+        expect(page.locator('#play-main')).to_be_enabled()
         self.assertEqual(len(self.actions), 3)
 
     def test_tools_can_still_be_run_manually(self):

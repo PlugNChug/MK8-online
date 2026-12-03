@@ -17,6 +17,50 @@ ROOT=Path(__file__).resolve().parents[1]
 
 
 class LauncherTests(unittest.TestCase):
+    def test_play_default_and_offline_dropdown(self):
+        page = self.page()
+        token = page.locator('meta[name="mk8-token"]').get_attribute("content")
+        headers = {"X-MK8-Token": token}
+        status = page.request.get(self.urls[0] + "/api/status", headers=headers).json()["data"]
+        status.update(candidate=True, nextendo_supported=True, nextendo_trusted=False)
+        page.route("**/api/status", lambda route: route.fulfill(json={"ok": True, "data": status}))
+        page.route("**/api/mii/active", lambda route: route.fulfill(json={"ok": True, "data": "Piloto"}))
+        launches = []
+
+        def play(route):
+            launches.append(route.request.post_data_json)
+            route.fulfill(json={"ok": True, "data": {}})
+
+        def trust(route):
+            self.assertEqual(route.request.post_data_json, {"key": status["nextendo_game_key"]})
+            status["nextendo_trusted"] = True
+            route.fulfill(json={"ok": True, "data": {}})
+
+        page.route("**/api/play", play)
+        page.route("**/api/nextendo/trust", trust)
+        page.locator('[data-tab="play"]').click()
+        page.evaluate("refresh()")
+        page.locator("#play-main").click()
+        expect(page.locator("#nextendo-consent")).to_be_visible()
+        page.locator("#nextendo-cancel").click()
+        self.assertEqual(launches, [])
+        page.locator("#play-options").click()
+        expect(page.locator("#play-offline")).to_be_focused()
+        page.keyboard.press("Escape")
+        expect(page.locator("#play-options")).to_be_focused()
+        expect(page.locator("#play-offline")).to_be_hidden()
+        page.locator("#play-options").click()
+        with page.expect_response("**/api/play"):
+            page.locator("#play-offline").click()
+        page.wait_for_function("() => !busy")
+        self.assertEqual(launches, [{"startup": "offline"}])
+        expect(page.locator("#nextendo-consent")).to_be_hidden()
+        page.locator("#play-main").click()
+        with page.expect_response("**/api/play"):
+            page.locator("#nextendo-accept").click()
+        self.assertEqual(launches[-1], {"startup": "auto"})
+        page.close()
+
     def test_nextendo_opt_in_button_and_backend_guard(self):
         page = self.page()
         try:
@@ -716,7 +760,7 @@ class LauncherTests(unittest.TestCase):
         expect(page.locator('#flow-step-2')).to_be_disabled()
         self.assertIn('Selecione os pacotes do jogo', self.prepare_error(page))
         page.locator('[data-tab="play"]').click()
-        expect(page.locator("#play-solo")).to_be_disabled()
+        expect(page.locator("#play-main")).to_be_disabled()
         expect(page.locator("#play-banner")).to_be_hidden()
         expect(page.locator("#play-prepare")).to_be_visible()
         expect(page.locator("#play #game-log")).to_have_count(0)
@@ -1025,7 +1069,7 @@ class LauncherTests(unittest.TestCase):
         expect(page.locator('#files-state')).not_to_have_text(re.compile('Prontos|Extraídos'))
         expect(page.locator('#stage-files')).to_have_attribute('data-state','pending')
         expect(page.locator('#prepare-state')).to_have_text('Pendente')
-        expect(page.locator('#play-solo')).to_be_disabled()
+        expect(page.locator('#play-main')).to_be_disabled()
         self.assertEqual(status['files']['ready'],False)
         # Incomplete files keep Prepare disabled without blocking file selection.
         expect(page.locator('#build')).to_be_disabled()
@@ -1160,11 +1204,11 @@ class LauncherTests(unittest.TestCase):
         page.route('**/api/status',status)
         page.reload();page.locator('[data-tab="play"]').click()
         expect(page.locator('#mii-preparation-state')).to_contain_text('Preparando os modelos Mii')
-        expect(page.locator('#play-solo')).to_be_disabled()
+        expect(page.locator('#play-main')).to_be_disabled()
         expect(page.locator('#play-online')).to_be_disabled()
         page.evaluate("notice('Aguarde a conversão Mii terminar.', true)")
         state.update(state='done',detail='Pronto')
-        expect(page.locator('#play-solo')).to_be_enabled(timeout=5000)
+        expect(page.locator('#play-main')).to_be_enabled(timeout=5000)
         expect(page.locator('#play-online')).to_be_enabled()
         expect(page.locator('#notice')).to_have_text('Modelos Mii prontos. Você já pode jogar.')
         expect(page.locator('#notice')).not_to_have_class(re.compile(r'error'))
@@ -1173,7 +1217,7 @@ class LauncherTests(unittest.TestCase):
         expect(page.locator('#notice')).to_have_text('Outro erro importante')
         state.update(state='running')
         page.evaluate('refresh()')
-        expect(page.locator('#play-solo')).to_be_disabled()
+        expect(page.locator('#play-main')).to_be_disabled()
         page.evaluate("notice('Aguarde a conversão Mii terminar.', true)")
         state.update(state='failed',detail='Falha de teste na conversão')
         page.evaluate('refresh()')

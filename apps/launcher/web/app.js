@@ -1078,14 +1078,51 @@ setInterval(() => loadSteam(), 5000);
 
 /* ---------- Jogar e suporte ---------- */
 const playSolo = () => api("play", { online: false });
-$("play-solo").onclick = () => action(() => withPilot("play", playSolo));
+const playAuto = () => api("play", { startup: "auto" });
+const playOffline = () => api("play", { startup: "offline" });
+const optionsPanel = $("play-options-panel");
+const optionsToggle = $("play-options");
+function showPlayOptions(open) {
+  optionsPanel.hidden = !open;
+  optionsToggle.setAttribute("aria-expanded", String(open));
+}
+optionsToggle.onclick = () => {
+  showPlayOptions(optionsPanel.hidden);
+  if (!optionsPanel.hidden) $("play-offline").focus();
+};
+document.addEventListener("click", event => {
+  if (!event.target.closest(".play-split")) showPlayOptions(false);
+});
+document.querySelector(".play-split").addEventListener("keydown", event => {
+  if (event.key === "Escape" && !optionsPanel.hidden) {
+    showPlayOptions(false);
+    optionsToggle.focus();
+  }
+});
+window.addEventListener("launchertabchange", () => showPlayOptions(false));
+$("play-main").onclick = () => {
+  showPlayOptions(false);
+  action(() => withPilot("play", () => {
+    if (nextendoSupported && !nextendoTrusted) return confirmNextendo(playAuto);
+    return playAuto();
+  }));
+};
+$("play-offline").onclick = () => {
+  showPlayOptions(false);
+  action(() => withPilot("play", playOffline));
+};
 $("play-online").onclick = () => action(() => withPilot("session", () => api("play", { online: true })));
 const playNextendo = () => api("play", { online: false, nextendo: true });
-$("play-nextendo").onclick = () => action(() => withPilot("session", () => {
-  if ($("play-nextendo").dataset.trusted === "true") return playNextendo();
+let nextendoSupported = false;
+let nextendoTrusted = false;
+let nextendoAfterConsent;
+function confirmNextendo(start) {
+  nextendoAfterConsent = start;
   $("nextendo-consent").showModal();
   return viewOnly;
-}));
+}
+$("play-nextendo").onclick = () => action(() => withPilot("session", () =>
+  nextendoTrusted ? playNextendo() : confirmNextendo(playNextendo)));
 $("nextendo-cancel").onclick = () => $("nextendo-consent").close();
 $("community-links").onclick = event => {
   const link = event.target.closest("a");
@@ -1103,7 +1140,8 @@ $("nextendo-accept").onclick = () => action(async () => {
   const key = $("nextendo-key").textContent;
   $("nextendo-consent").close();
   await api("nextendo/trust", { key });
-  return playNextendo();
+  nextendoTrusted = true;
+  return nextendoAfterConsent();
 });
 let lastReport = null, lastRefusal = null;
 let update = null;
@@ -1268,16 +1306,20 @@ async function refresh() {
   if (!miiBusy && $("notice").dataset.message === "Aguarde a conversão Mii terminar.") {
     notice(miiText, !!miiFailure);
   }
-  $("play-solo").disabled =
-    !playReady || !!status.game_pid || running || status.setup.state === "running" || miiBusy || dlcBusy;
+  const playDisabled = !playReady || !!status.game_pid || running || status.setup.state === "running" || miiBusy || dlcBusy;
+  $("play-main").disabled = playDisabled;
+  $("play-options").disabled = playDisabled;
+  $("play-offline").disabled = playDisabled;
+  if (playDisabled) showPlayOptions(false);
   $("play-online").hidden = !status.session.connected;
-  $("play-online").disabled = $("play-solo").disabled || !status.session.connected;
-  $("play-nextendo").dataset.trusted = String(status.nextendo_trusted);
+  $("play-online").disabled = playDisabled || !status.session.connected;
+  nextendoSupported = Boolean(status.nextendo_supported);
+  nextendoTrusted = Boolean(status.nextendo_trusted);
   $("community-links").dataset.native = String(status.windowed);
   $("nextendo-account-links").dataset.native = String(status.windowed);
   $("nextendo-key").textContent = status.nextendo_game_key;
   $("nextendo-rebuild").hidden = !(status.candidate || status.installed) || status.nextendo_supported;
-  $("play-nextendo").disabled = $("play-solo").disabled || !status.nextendo_supported;
+  $("play-nextendo").disabled = playDisabled || !nextendoSupported;
   const session = status.session;
   const active = session.hosting || session.slot !== null;
   for (const id of ["steam-host", "steam-host-manual"]) {

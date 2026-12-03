@@ -63,7 +63,7 @@ O launcher salva automaticamente os caminhos dos pacotes e das chaves em **Arqui
 1. Execute o instalador e escolha as pastas do aplicativo e dos dados. Não é preciso ser administrador.
 2. Em **Instalar → Arquivos do jogo**, escolha **Pacotes do jogo** para extrair o jogo base e a atualização 4.0.1 com as chaves do console, ou **Pasta já extraída** para o launcher conferir o executável, os recursos e os metadados da 4.0.1.
 3. Escolha **Preparar jogo**. O launcher baixa as ferramentas que faltam e compila o jogo na mesma operação. A primeira build leva cerca de 30 minutos. O jogo lê os recursos diretamente da pasta de uma nova importação de pacotes.
-4. Crie um Mii ou importe um arquivo `.charinfo` em **Perfil Mii** e escolha **Jogar** para corrida solo ou **Multijogador** para salas Steam e Nextendo. Ao abrir um perfil salvo com a biblioteca de peças instalada, o launcher prepara os modelos que faltam para o jogo. Se a prévia 3D estiver indisponível, você ainda pode editar e salvar usando as opções numeradas.
+4. Crie um Mii ou importe um arquivo `.charinfo` em **Perfil Mii** e escolha **Jogar** para usar o Nextendo e a integração Steam quando o cliente estiver aberto. Use a seta para **Jogar offline** ou abra **Multijogador** para gerenciar salas e convites. Ao abrir um perfil salvo com a biblioteca de peças instalada, o launcher prepara os modelos que faltam para o jogo. Se a prévia 3D estiver indisponível, você ainda pode editar e salvar usando as opções numeradas.
 
 Ao selecionar uma pasta já extraída, use uma com a atualização 4.0.1 aplicada. O launcher confere o `control.nacp` antes de preparar a build.
 

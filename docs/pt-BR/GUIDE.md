@@ -39,7 +39,7 @@ Este guia explica como instalar, configurar e jogar o MK8-online. No Linux, come
 1. Baixe `MK8-online-<versão>-setup.exe` em [Releases](https://github.com/Vnnc1/MK8-online/releases) e escolha as pastas do aplicativo e dos dados. A instalação é por usuário, sem administrador. O instalador pode abrir o launcher na mesma janela ao terminar.
 2. Em **Instalar → Arquivos do jogo**, selecione o jogo base e a atualização 4.0.1. O launcher encontra as chaves junto do jogo, ou selecione as suas. Também é possível incluir aqui um NSP/NSZ opcional do Booster Course Pass.
 3. Escolha **Preparar jogo**. O launcher baixa as ferramentas que faltam, compila o jogo e importa a DLC selecionada. Uma build limpa leva cerca de 30 minutos. Se a preparação for interrompida, **Tentar de novo** reaproveita o que já foi feito.
-4. Escolha **Jogar agora** e depois **Jogar**. Nas próximas aberturas, o launcher vai direto para **Jogar** se a build estiver atualizada.
+4. Escolha **Jogar agora** e depois **Jogar**. O launcher tenta usar o Nextendo e conecta à Steam quando o cliente já está aberto. No primeiro uso do Nextendo, confirme a chave do servidor. Escolha **Jogar offline** pela seta para iniciar sem integração online. Nas próximas aberturas, o launcher vai direto para **Jogar** se a build estiver atualizada.
 
 **Pasta já extraída.** Selecione a pasta que contém `exefs`, `romfs` e `control.nacp` (ou `control/control.nacp`). Antes da build, o launcher mostra o que encontrou para o executável, `romfs/Course` e a versão lida em `control.nacp`. Extraia o jogo com a atualização 4.0.1 aplicada. O launcher usa as fontes do sistema quando nenhuma pasta de fontes do console foi configurada.
 
@@ -74,6 +74,8 @@ Após uma atualização, conclua a etapa **Instalar → Preparar jogo → Ferram
 ## Importar saves
 
 Feche o jogo e abra **Jogar → Saves → Importar save**. Escolha a pasta extraída do save de conta do Mario Kart 8 Deluxe 4.0.1 que contém `userdata.dat`. Se o backup estiver em ZIP, extraia antes. Escolha **Jogo normal** ou **CTGP Deluxe** e confirme. O launcher copia o arquivo de progresso validado e os arquivos compatíveis de índice de fantasmas, fantasmas e replays do MKTV presentes na pasta. O save anterior do modo escolhido é substituído por inteiro.
+
+Em **Jogar → Saves**, **Abrir saves ativos** abre os dados usados pelo jogo. **Abrir backups de importação** abre as cópias do save anterior quando uma importação substitui um save existente no modo escolhido.
 
 Se o modo já tiver um save, o launcher mostra o caminho do backup em `save-backups`, dentro da pasta de dados. Para restaurar um backup compatível, importe essa pasta no mesmo modo. Para recuperar manualmente, feche o jogo e o launcher, mova a pasta `save_0` atual para um local seguro e copie o backup com o nome `save_0`. Use `user-no-mii/save` no jogo normal ou `user-no-mii/save-ctgp` no CTGP.
 

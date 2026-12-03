@@ -18,8 +18,8 @@
   --text: #f2f4ff;
   --muted: #aab4ca;
   --accent: #75bcff;
-  --accent-pink: #f488cd;
-  --play-gradient: linear-gradient(110deg, var(--accent), var(--accent-pink));
+  --accent-red: #ef374c;
+  --play-gradient: linear-gradient(110deg, var(--accent), var(--accent-red));
   --accent-ink: #101223;
   --ok: #3ecf8e;
   --warn: #f5a524;
@@ -220,7 +220,12 @@ summary:hover { color: var(--text); }
 pre { margin: 0; background: var(--bg); border: 1px solid var(--line); border-radius: 9px; padding: 0.75rem; max-height: 260px; overflow: auto; font: 0.78rem/1.45 var(--mono); color: #c3c9d2; white-space: pre-wrap; word-break: break-all; }
 
 /* Play */
-#play { gap: 1.25rem; }
+#play {
+  --play-bevel: .9rem;
+  --play-hex: polygon(var(--play-bevel) 0, calc(100% - var(--play-bevel)) 0, 100% 50%,
+                      calc(100% - var(--play-bevel)) 100%, var(--play-bevel) 100%, 0 50%);
+  gap: 1.25rem;
+}
 .play-banner {
   display: grid;
   place-items: center;
@@ -242,20 +247,78 @@ pre { margin: 0; background: var(--bg); border: 1px solid var(--line); border-ra
 }
 .play-actions { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: .7rem; }
 .play-actions .hint { flex-basis: 100%; text-align: center; }
-.play-primary.primary {
-  min-width: min(100%, 12rem);
-  min-height: 48px;
-  background: var(--play-gradient);
-  color: var(--accent-ink);
+/* Keep the clipped frame behind the controls so their keyboard outlines stay visible. */
+#play button {
+  --play-button-surface: linear-gradient(145deg, #27334a, #191d2b);
+  position: relative;
+  isolation: isolate;
+  background: transparent;
   border: 0;
+  border-radius: 0;
+  min-height: 42px;
+  padding-inline: calc(var(--play-bevel) + .45rem);
+}
+#play button::before, .play-launch::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  clip-path: var(--play-hex);
+  z-index: -1;
+  pointer-events: none;
+}
+#play button::before { background: var(--play-button-surface); }
+#play button:hover:not(:disabled)::before { filter: brightness(1.22); }
+#play button.primary { --play-button-surface: var(--play-gradient); }
+#play button:focus-visible { outline-offset: -4px; }
+.play-split { position: relative; width: min(100%, 16.5rem); }
+.play-launch {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 3.5rem;
+}
+.play-launch::before {
+  background: var(--play-gradient);
+}
+.play-launch:has(#play-main:disabled)::before { opacity: .4; }
+#play .play-launch > button {
+  min-height: 52px;
+  color: var(--accent-ink);
+}
+#play .play-launch > button::before { display: none; }
+#play .play-launch > button:hover:not(:disabled), #play-options[aria-expanded="true"] {
+  background: #eef6ff1f;
+  clip-path: var(--play-hex);
+}
+#play .play-primary {
   font: 700 1.25rem var(--heading);
 }
+#play #play-options {
+  padding-inline: .5rem;
+  border-inline-start: 1px solid #10122360;
+  display: grid;
+  place-items: center;
+}
+#play-options-panel {
+  position: absolute;
+  inset: calc(100% + .35rem) 0 auto;
+  z-index: 3;
+  padding: .35rem;
+  border: 1px solid var(--line-2);
+  background: var(--bg);
+  box-shadow: 0 8px 22px #080913a8;
+}
+#play-offline { width: 100%; }
 .play-shortcuts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .7rem; }
-.play-shortcuts button { min-width: 0; text-align: left; border: 1px solid var(--line); background: var(--surface); padding: .85rem 1rem; }
-.play-shortcuts button:hover { background: var(--surface-2); }
-.play-shortcuts button[aria-expanded="true"] { border-color: var(--accent); color: var(--accent); }
+.play-shortcuts button { min-width: 0; text-align: left; padding-block: .85rem; }
+#play .play-shortcuts button[aria-expanded="true"] {
+  --play-button-surface: linear-gradient(140deg, #314260, #252239);
+  color: var(--accent);
+}
 .play-shortcuts span { display: block; font: 600 1.1rem var(--heading); }
 .play-shortcuts small { display: block; color: var(--muted); margin-top: .35rem; font-weight: 400; }
+#play .card { background: transparent; border-radius: 0; padding: 0; }
+#play .flow-addon-tabs button[aria-pressed="true"] { --play-button-surface: var(--play-gradient); }
 #play-content-panel .flow-addon-tabs { margin-bottom: .75rem; }
 #play-content-panel #dlc-card [data-goto="settings"] { display: none; }
 #play-content-panel #dlc-card .row:first-child { margin-top: 0; }

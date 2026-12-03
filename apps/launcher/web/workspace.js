@@ -703,7 +703,7 @@
   window.addEventListener('gamesettingsloaded', sync);
   window.addEventListener('languagechange', sync);
   document.addEventListener('click', event => {
-    if (saving && event.target.closest('#play-solo, #play-online, #play-nextendo')) {
+    if (saving && event.target.closest('#play-main, #play-offline, #play-online, #play-nextendo')) {
       event.stopImmediatePropagation(); event.preventDefault(); notice('Aguarde o idioma terminar de salvar.');
     }
   }, true);

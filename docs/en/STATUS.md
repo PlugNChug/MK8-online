@@ -11,7 +11,7 @@ In portable mode, **Support** shows the folder to move and flags data stored out
 **Play → Saves → Import save** validates an extracted 4.0.1 account save, backs up the selected destination, and replaces the Regular or CTGP save. [Save import guide](GUIDE.md#importing-save-data)
 
 The Game files step offers packages and an already extracted folder as separate choices. It shows the executable, game assets and detected metadata version for the selected folder before preparation.
-Play opens the solo game and expands Saves, Language, and Additional Content on demand. The N64 Rainbow Road title banner comes from the prepared game's 4.0.1 files and is cached locally. Multiplayer includes Steam rooms and Nextendo.
+Play attempts Nextendo and connects to Steam if its client is running. The arrow offers Play offline. Saves, Language, and Additional Content expand on demand. The N64 Rainbow Road title banner comes from the prepared game's 4.0.1 files and is cached locally. Multiplayer includes Steam rooms and Nextendo.
 
 ## Qualification
 

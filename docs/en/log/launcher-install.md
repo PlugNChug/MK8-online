@@ -375,3 +375,5 @@ The 0.6.5 portable launcher accepted a synthetic folder with an AArch64 NPDM and
 ## Play layout for 0.7.0
 
 Play starts the solo game. Saves, game language, and add-on controls open below the option bar. Nextendo and room actions are on Multiplayer, and the game log is on Support. The launcher decodes the N64 Rainbow Road title texture from verified 4.0.1 RomFS after preparation and caches the resulting PNG in its private data folder.
+
+The split Play button attempts Nextendo after the existing trust confirmation and initializes Steam only when its client is running. Play offline starts a local game with online integration disabled. The Play controls use original angled CSS shapes, and the Saves form sits directly on the page.

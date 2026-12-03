@@ -22,6 +22,13 @@
       <div id="notice" role="status" aria-live="polite" aria-atomic="true"></div>
       <button id="notice-close" type="button" class="ghost" aria-label="Fechar aviso"><span aria-hidden="true">×</span></button>
     </div>
+    <dialog id="nextendo-consent" aria-labelledby="nextendo-heading">
+      <h2 id="nextendo-heading">Conectar ao Nextendo</h2>
+      <p>O servidor de corrida usa um certificado próprio. Esta é a chave observada nos testes do projeto. A confirmação pelo Nextendo está pendente.</p>
+      <code id="nextendo-key" dir="ltr"></code>
+      <p>Autorize o acesso no navegador. Enquanto o launcher estiver aberto, você poderá reabrir o jogo com a mesma conta. No jogo, selecione Online Play.</p>
+      <div class="cta"><button class="ghost" id="nextendo-cancel" autofocus>Cancelar</button><button class="primary" id="nextendo-accept">Confiar e entrar</button></div>
+    </dialog>
     <header class="topbar">
       <div class="brand"><span class="logo" aria-hidden="true">8</span>MK8<b>online</b></div>
       <span class="tag">experimental</span>
@@ -419,7 +426,15 @@
             <img id="play-banner-image" alt="Mario Kart 8 Deluxe" />
           </div>
           <div class="play-actions">
-            <button id="play-solo" type="button" class="primary play-primary" disabled>Jogar</button>
+            <div class="play-split">
+              <div class="play-launch">
+                <button id="play-main" type="button" class="primary play-primary" disabled>Jogar</button>
+                <button id="play-options" type="button" aria-label="Opções de início" aria-expanded="false" aria-controls="play-options-panel" disabled><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path d="m5 8 5 5 5-5" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>
+              </div>
+              <div id="play-options-panel" hidden>
+                <button id="play-offline" type="button" disabled>Jogar offline</button>
+              </div>
+            </div>
             <button id="play-prepare" type="button" class="ghost" data-goto="install" hidden>Preparar jogo</button>
             <p id="game-state" class="hint" role="status" hidden></p>
             <p id="mii-preparation-state" class="hint" role="status" aria-live="polite" hidden></p>
@@ -453,8 +468,8 @@
               <p id="save-import-backed-up" class="hint" role="status" hidden>Backup anterior em <code id="save-import-backup" class="storage-path" data-user-content></code></p>
             </form>
             <div class="row">
-              <button type="button" class="ghost" id="open-saves" hidden>Abrir pasta dos saves</button>
-              <button type="button" class="ghost" id="open-save-backups" hidden>Abrir pasta de backups</button>
+              <button type="button" class="ghost" id="open-saves" hidden>Abrir saves ativos</button>
+              <button type="button" class="ghost" id="open-save-backups" hidden>Abrir backups de importação</button>
             </div>
           </section>
           <section id="play-language-panel" aria-labelledby="play-language" hidden></section>
@@ -481,13 +496,6 @@
             <button id="play-nextendo" type="button" class="primary" disabled>Jogar no Nextendo</button>
             <p class="hint" id="nextendo-rebuild" hidden>Atualize a build do jogo para usar o Nextendo.</p>
               <p class="fine" id="nextendo-account-links"><a href="https://nextendo.network/register" target="_blank" rel="noopener noreferrer">Criar conta Nextendo</a> · <a href="https://nextendo.network/account" target="_blank" rel="noopener noreferrer">Gerenciar conta e Discord</a></p>
-              <dialog id="nextendo-consent" aria-labelledby="nextendo-heading">
-                <h2 id="nextendo-heading">Conectar ao Nextendo</h2>
-                <p>O servidor de corrida usa um certificado próprio. Esta é a chave observada nos testes do projeto. A confirmação pelo Nextendo está pendente.</p>
-                <code id="nextendo-key" dir="ltr"></code>
-                <p>Autorize o acesso no navegador. Enquanto o launcher estiver aberto, você poderá reabrir o jogo com a mesma conta. No jogo, selecione Online Play.</p>
-                <div class="cta"><button class="ghost" id="nextendo-cancel" autofocus>Cancelar</button><button class="primary" id="nextendo-accept">Confiar e entrar</button></div>
-              </dialog>
           </article>
           <div class="card mp-player">
             <canvas id="mp-mii" width="84" height="84" aria-hidden="true"></canvas>

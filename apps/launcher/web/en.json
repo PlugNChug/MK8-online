@@ -1543,5 +1543,12 @@
   "Mods RomFS": "RomFS mods",
   "Adicione cada mod em uma pasta com romfs/ e ative-o no menu F1 do jogo.": "Put each mod in its own folder with romfs/ inside, then enable it in the in-game F1 menu.",
   "Abrir pasta de mods": "Open mods folder",
-  "Jogo em execução": "Game running"
+  "Jogo em execução": "Game running",
+  "Opções de início": "Launch options",
+  "Jogar offline": "Play offline",
+  "Abrir saves ativos": "Open active saves",
+  "Abrir backups de importação": "Open import backups",
+  "A Steam está desativada durante esta partida offline.": "Steam is disabled for this offline session.",
+  "Feche o jogo e encerre a sala antes de jogar offline.": "Close the game and leave the room before playing offline.",
+  "Modo de início inválido.": "Invalid launch mode."
 }

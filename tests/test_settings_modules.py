@@ -741,7 +741,7 @@ class SettingsModulesTests(unittest.TestCase):
         expect(page.locator('#play-game-language-status')).to_contain_text('Salvando')
         expect(page.locator('#play-game-language')).to_be_disabled()
         self.assertEqual(len(waiting), 1)
-        page.locator('#play-solo').dispatch_event('click')
+        page.locator('#play-main').dispatch_event('click')
         expect(page.locator('#notice')).to_contain_text('Aguarde o idioma')
         waiting[0].continue_()
         expect(page.locator('#play-game-language-status')).to_contain_text('Salvo')

@@ -71,7 +71,7 @@ class MiiDesignFlowTests(unittest.TestCase):
             route.fulfill(json={'ok':True,'data':{}})
         page.route('**/api/play', play)
         page.locator('[data-tab="play"]').click()
-        page.locator('#play-solo').click()
+        page.locator('#play-main').click()
         expect(page.locator('#mii-play-prompt')).to_be_visible()
         page.locator('#mii-play-cancel').click()
         expect(page.locator('#play')).to_be_visible()
@@ -94,9 +94,10 @@ class MiiDesignFlowTests(unittest.TestCase):
         page.wait_for_function('() => !busy')
         self.assertEqual(calls, [{'online':False, 'nextendo':True}])
         page.locator('[data-tab="play"]').click()
-        page.locator('#play-solo').click()
+        page.locator('#play-options').click()
+        page.locator('#play-offline').click()
         page.wait_for_function('() => !busy')
-        self.assertEqual(calls[-1], {'online':False})
+        self.assertEqual(calls[-1], {'startup':'offline'})
 
     def test_direct_play_editor_can_be_cancelled_without_starting_a_game(self):
         page = self.page
