@@ -97,8 +97,17 @@
               <span class="step-check" aria-hidden="true">✓</span>
             </button>
             <div class="step-body">
-              <p class="muted">Use os arquivos do seu próprio Switch. O launcher extrai e verifica tudo sozinho.</p>
-              <div class="files">
+              <fieldset class="game-source-options" aria-label="Origem dos arquivos do jogo">
+                <label class="game-source-option">
+                  <input type="radio" id="source-packages" name="game-source" checked />
+                  <span><strong>Pacotes do jogo</strong><small>Selecione o jogo base, a atualização 4.0.1 e as chaves. O launcher extrai os arquivos.</small></span>
+                </label>
+                <label class="game-source-option">
+                  <input type="radio" id="source-folder" name="game-source" />
+                  <span><strong>Pasta já extraída</strong><small>Use uma pasta do jogo extraída com a atualização 4.0.1 aplicada.</small></span>
+                </label>
+              </fieldset>
+              <div class="files" id="package-files">
                 <div class="file-tile" id="tile-base">
                   <span class="ft-icon" aria-hidden="true">B</span>
                   <span class="ft-text"><strong>Jogo base</strong><small>Arquivo .nsz ou .nsp da versão original</small></span>
@@ -111,29 +120,34 @@
                   <input id="update_package" aria-label="Atualização 4.0.1" spellcheck="false" placeholder="Caminho do arquivo" />
                   <button type="button" class="ghost" data-browse="update_package" data-kind="package" aria-label="Escolher Atualização 4.0.1" hidden>Escolher</button>
                 </div>
-                <div class="file-tile" id="tile-dlc">
-                  <span class="ft-icon" aria-hidden="true">D</span>
-                  <span class="ft-text"><strong>DLC (opcional)</strong><small>Booster Course Pass v65536 · arquivo .nsp/.nsz</small></span>
-                  <input id="prepare-dlc-package" aria-label="DLC opcional" spellcheck="false" placeholder="Deixe vazio para preparar sem importar DLC" />
-                  <button type="button" class="ghost" data-browse="prepare-dlc-package" data-kind="dlc" aria-label="Escolher DLC" hidden>Escolher</button>
+              </div>
+              <div id="folder-mode" hidden>
+                <div class="path-field">
+                  <label>Pasta do jogo extraído<input id="game-folder" spellcheck="false" placeholder="C:\Jogos\MK8" aria-describedby="folder-help" /></label>
+                  <button type="button" class="ghost" data-browse="game-folder" data-kind="folder" aria-label="Escolher a pasta do jogo" hidden>Escolher</button>
                 </div>
+                <p id="folder-help" class="hint">Escolha a pasta que contém exefs, romfs e control.nacp. O arquivo control.nacp também pode estar dentro de control/.</p>
+                <ul id="folder-checks" class="folder-checks" aria-live="polite" hidden>
+                  <li><strong>Executável do jogo</strong><small id="architecture-state"></small></li>
+                  <li><strong>Recursos do jogo</strong><small id="romfs-state"></small></li>
+                  <li><strong>Versão do jogo extraído</strong><small id="folder-version-state"></small></li>
+                </ul>
+              </div>
+              <div class="files">
                 <div class="file-tile" id="tile-keys">
                   <span class="ft-icon" aria-hidden="true">K</span>
                   <span class="ft-text"><strong>prod.keys</strong><small id="keys-hint">Encontrado sozinho ao lado do jogo ou em %USERPROFILE%\.switch</small></span>
                   <input id="prod_keys" aria-label="Arquivo prod.keys" spellcheck="false" placeholder="Automático" />
                   <button type="button" class="ghost" data-browse="prod_keys" data-kind="keys" aria-label="Escolher prod.keys" hidden>Escolher</button>
                 </div>
+                <div class="file-tile" id="tile-dlc">
+                  <span class="ft-icon" aria-hidden="true">D</span>
+                  <span class="ft-text"><strong>DLC (opcional)</strong><small>Booster Course Pass v65536 · arquivo .nsp/.nsz</small></span>
+                  <input id="prepare-dlc-package" aria-label="DLC opcional" spellcheck="false" placeholder="Deixe vazio para preparar sem importar DLC" />
+                  <button type="button" class="ghost" data-browse="prepare-dlc-package" data-kind="dlc" aria-label="Escolher DLC" hidden>Escolher</button>
+                </div>
               </div>
               <p class="hint">A DLC selecionada será importada após a build, na mesma preparação. Se já instalou uma DLC, deixar o campo vazio mantém a configuração atual. Você também pode importar depois em Instalar → Conteúdo adicional.</p>
-              <details id="folder-mode" class="alt">
-                <summary>Já tenho o jogo extraído numa pasta</summary>
-                <div class="path-field">
-                  <label>Pasta do jogo extraído<input id="game-folder" spellcheck="false" placeholder="C:\Jogos\MK8" /></label>
-                  <button type="button" class="ghost" data-browse="game-folder" data-kind="folder" aria-label="Escolher a pasta do jogo" hidden>Escolher</button>
-                </div>
-                <p class="hint">A pasta precisa ter <code>exefs</code>, <code>romfs</code> e <code>control.nacp</code> da versão 4.0.1.</p>
-                <p id="architecture-state" class="hint" role="status"></p>
-              </details>
             </div>
           </article>
 

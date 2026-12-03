@@ -161,8 +161,19 @@ pre.log { margin-top: 0.75rem; max-height: 300px; }
 .ft-text { display: flex; flex-direction: column; min-width: 0; }
 .ft-text small { color: var(--muted); font-size: 0.78rem; overflow-wrap: anywhere; }
 .file-tile input { background: var(--surface); font-size: 0.85rem; }
-details.alt { margin-top: 0.9rem; }
-details.alt summary { padding: 0.3rem 0; font-size: 0.88rem; }
+.game-source-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .65rem; border: 0; margin: 0 0 .7rem; padding: 0; min-width: 0; }
+.game-source-option { display: flex; align-items: flex-start; gap: .55rem; padding: .8rem; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); cursor: pointer; }
+.game-source-option:has(:checked) { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, var(--surface)); }
+.game-source-option input { flex: none; width: auto; margin: .2rem 0 0; accent-color: var(--accent); }
+.game-source-option strong, .game-source-option small { display: block; }
+.game-source-option strong { color: var(--text); }
+.game-source-option small, .folder-checks small { color: var(--muted); }
+.folder-checks { list-style: none; padding: 0; margin: .7rem 0 0; display: grid; gap: .35rem; }
+.folder-checks li { display: grid; grid-template-columns: minmax(0, 11rem) minmax(0, 1fr); align-items: baseline; gap: .35rem .85rem; border-left: 3px solid var(--warn); padding: .3rem .65rem; }
+.folder-checks li[data-ok="true"] { border-color: var(--ok); }
+@media (max-width: 600px) {
+  .game-source-options, .folder-checks li { grid-template-columns: 1fr; }
+}
 
 /* build */
 .live { margin-top: 0.2rem; background: var(--bg); border: 1px solid var(--line); border-radius: 12px; padding: 1rem 1.1rem; }

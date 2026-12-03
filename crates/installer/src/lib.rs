@@ -56,8 +56,14 @@ fn npdm_architecture(raw: &[u8]) -> Result<&'static str> {
 }
 
 pub fn architecture_check(config: &Config) -> Check {
-    let (ok, detail) = match executable_architecture(Path::new(&config.exefs)) {
-        Ok("aarch64") => (true, "ExeFS AArch64 (64 bits); arquitetura compatível com o tradutor. Gameplay ainda não qualificado.".into()),
+    let exefs = Path::new(&config.exefs);
+    let architecture = if exefs.join("main.npdm").is_file() {
+        executable_architecture(exefs)
+    } else {
+        Err("exefs/main.npdm não encontrado.".into())
+    };
+    let (ok, detail) = match architecture {
+        Ok("aarch64") => (true, "Executável AArch64 reconhecido.".into()),
         Ok(_) => (false, "Este ExeFS é AArch32 (32 bits). O tradutor exige AArch64. Importe o ExeFS de uma atualização de 64 bits do MK8.".into()),
         Err(e) => (false, e),
     };
@@ -77,27 +83,60 @@ pub fn extracted_version_check(nacp: &Path) -> Check {
             file.read_exact(&mut version)
         })
         .is_ok();
-    let ok = readable && version.split(|byte| *byte == 0).next() == Some(b"4.0.1".as_slice());
+    let version = readable
+        .then(|| version.split(|byte| *byte == 0).next().unwrap_or_default())
+        .and_then(|bytes| std::str::from_utf8(bytes).ok())
+        .filter(|version| {
+            !version.is_empty() && version.chars().all(|c| c.is_ascii_digit() || c == '.')
+        });
     Check {
         name: "Versão do jogo extraído".into(),
-        ok,
-        detail: if ok {
-            "Metadados do MK8 Deluxe 4.0.1 encontrados.".into()
-        } else {
-            "A pasta extraída precisa do control.nacp do MK8 Deluxe 4.0.1. Selecione uma pasta extraída com a atualização aplicada ou importe os pacotes do jogo base e da atualização 4.0.1.".into()
+        ok: version == Some("4.0.1"),
+        detail: match version {
+            Some("4.0.1") => "Metadados do MK8 Deluxe 4.0.1 encontrados.".into(),
+            Some(version) => format!("Versão {version} detectada. Aplique a atualização 4.0.1 e extraia o jogo novamente."),
+            None if !nacp.is_file() => "control.nacp não encontrado na pasta escolhida nem em control/.".into(),
+            None => "Não foi possível ler a versão em control.nacp. Extraia o jogo com a atualização 4.0.1 aplicada.".into(),
         },
     }
 }
 
-pub fn inspect(config: &Config) -> Vec<Check> {
+pub fn extracted_game_checks(config: &Config) -> Vec<Check> {
+    let romfs_ok = !config.romfs.is_empty() && Path::new(&config.romfs).join("Course").is_dir();
     let mut checks = vec![
         architecture_check(config),
+        Check {
+            name: "RomFS extraído".into(),
+            ok: romfs_ok,
+            detail: if romfs_ok {
+                "romfs/Course encontrada.".into()
+            } else {
+                "romfs/Course não encontrada.".into()
+            },
+        },
         extracted_version_check(Path::new(&config.nacp)),
     ];
+    for module in ["main", "sdk", "subsdk0", "main.npdm"] {
+        let p = Path::new(&config.exefs).join(module);
+        let ok = !config.exefs.is_empty() && p.is_file();
+        checks.push(Check {
+            name: format!("ExeFS / {module}"),
+            ok,
+            detail: if ok {
+                p.display().to_string()
+            } else {
+                format!("exefs/{module} não encontrado.")
+            },
+        });
+    }
+    checks
+}
+
+pub fn inspect(config: &Config) -> Vec<Check> {
+    let mut checks = extracted_game_checks(config);
     for (name, raw, directory) in [
         ("Fontes do runtime", &config.upstream, true),
         ("ExeFS", &config.exefs, true),
-        ("RomFS extraído", &config.romfs, true),
         ("Metadados NACP", &config.nacp, false),
     ] {
         let p = Path::new(raw);
@@ -126,14 +165,6 @@ pub fn inspect(config: &Config) -> Vec<Check> {
             "Informe um caminho existente.".into()
         },
     });
-    for module in ["main", "sdk", "subsdk0", "main.npdm"] {
-        let p = Path::new(&config.exefs).join(module);
-        checks.push(Check {
-            name: format!("ExeFS / {module}"),
-            ok: !config.exefs.is_empty() && p.is_file(),
-            detail: p.display().to_string(),
-        });
-    }
     checks
 }
 

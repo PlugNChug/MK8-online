@@ -87,7 +87,7 @@
   nav.onclick = event => { const button = event.target.closest('[data-install-addon]'); if (button) { addon = button.dataset.installAddon; mountAddon(); } };
   function updateStatus() {
     if (!status) return;
-    files = !installationFilesDirty && !!(status.files.ready || (status.files.folder && status.checks.every(check => check.ok)));
+    files = gameFilesReady(status);
     const existing = !!(status.candidate || status.installed);
     const setupState = status.setup.state;
     const preparingTools = setupState === 'running';

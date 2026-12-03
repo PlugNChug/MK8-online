@@ -1633,23 +1633,27 @@ impl App {
                     .filter(|p| !p.is_empty())
                     .ok_or("Escolha uma pasta")?;
                 let root = crate::canonical(Path::new(path)).map_err(|e| e.to_string())?;
-                let exefs = root.join("exefs");
-                let romfs = root.join("romfs");
-                let nacp = [root.join("control.nacp"), root.join("control/control.nacp")]
-                    .into_iter()
-                    .find(|p| p.is_file())
-                    .ok_or("control.nacp ausente na pasta selecionada.")?;
-                if !exefs.join("main.npdm").is_file() || !romfs.join("Course").is_dir() {
-                    return Err("A pasta deve conter exefs/main.npdm e romfs/Course.".into());
+                if !root.is_dir() {
+                    return Err("Escolha uma pasta".into());
                 }
+                let nacp = root.join("control.nacp");
+                let nested_nacp = root.join("control/control.nacp");
+                let nacp = if !nacp.is_file() && nested_nacp.is_file() {
+                    nested_nacp
+                } else {
+                    nacp
+                };
                 let mut config = self.config.clone();
-                config.exefs = exefs.to_string_lossy().into_owned();
-                config.romfs = romfs.to_string_lossy().into_owned();
+                config.exefs = root.join("exefs").to_string_lossy().into_owned();
+                config.romfs = root.join("romfs").to_string_lossy().into_owned();
                 config.nacp = nacp.to_string_lossy().into_owned();
                 config.base_package.clear();
                 config.update_package.clear();
+                if let Some(keys) = value["prod_keys"].as_str() {
+                    config.prod_keys = keys.into();
+                }
                 self.store_config(config)?;
-                Ok(json!({"config":self.config,"message":"Pasta do jogo salva."}))
+                Ok(json!({"config":self.config}))
             }
             ("POST", "/api/config") => {
                 self.store_config(serde_json::from_str(body).map_err(|e| e.to_string())?)?;
@@ -1667,13 +1671,13 @@ impl App {
                     return Err("Feche o jogo ou aguarde a operação atual.".into());
                 }
                 if self.config.base_package.is_empty() && self.config.update_package.is_empty() {
-                    let check = mk8_installer::architecture_check(&self.config);
-                    if !check.ok {
-                        return Err(check.detail);
+                    if self.config.exefs.is_empty() {
+                        return Err("Selecione os pacotes do jogo ou uma pasta já extraída.".into());
                     }
-                    let check =
-                        mk8_installer::extracted_version_check(Path::new(&self.config.nacp));
-                    if !check.ok {
+                    if let Some(check) = mk8_installer::extracted_game_checks(&self.config)
+                        .into_iter()
+                        .find(|check| !check.ok)
+                    {
                         return Err(check.detail);
                     }
                 } else if !self.local.join("imports/mk8-4.0.1").is_dir() {

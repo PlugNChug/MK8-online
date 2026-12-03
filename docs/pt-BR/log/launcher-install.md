@@ -10,6 +10,8 @@ Ao terminar a preparação, **Jogar agora** abre a aba Jogar. Quando uma instala
 
 Um teste limpo com uma pasta de jogo extraída mostrou que a verificação dos arquivos exigia uma pasta de fontes personalizada. As fontes do sistema agora satisfazem essa verificação. Quando o jogador seleciona uma pasta de fontes, o launcher verifica se ela existe.
 
+Arquivos do jogo oferece pacotes e pasta já extraída como escolhas separadas. A pasta extraída mostra verificações dos módulos do executável, de `romfs/Course` e da versão em `control.nacp`. A preparação usa as mesmas verificações antes de começar. O pipeline de compilação continua conferindo o perfil do executável.
+
 ## Atualizações só do runtime pelo launcher
 
 **Atualizar a build** verifica o recibo da compilação do guest, os arquivos atuais do jogo, a plataforma, as ferramentas de compilação, os cabeçalhos compartilhados e os arquivos da biblioteca. O launcher prepara o runtime a partir das fontes atuais em uma pasta separada, cria hard links para a biblioteca verificada e executa o carregador da biblioteca antes de publicar o novo manifesto. Recibo ausente ou incompatível, arquivos do jogo alterados ou biblioteca rejeitada levam à preparação completa. A primeira atualização de uma build sem recibo de compatibilidade usa a preparação completa. A opção de recompilar também usa esse fluxo.

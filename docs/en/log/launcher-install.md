@@ -10,6 +10,8 @@ When preparation finishes, **Play now** opens the Play tab. The launcher opens a
 
 A clean test with an extracted game folder found that the file readiness check required a custom font path. The fallback to system fonts now satisfies that check. An explicitly selected font directory is still checked for existence.
 
+Game files offers packages and an already extracted folder as separate choices. The extracted folder shows checks for the executable modules, `romfs/Course` and the version in `control.nacp`. Preparation uses those same checks before starting. The build pipeline still verifies the executable profile.
+
 ## Runtime-only launcher updates
 
 **Update the build** checks the guest build receipt, the current game inputs, the target, the toolchain and shared headers, and the linked game files. It prepares the destination runtime from the current launcher sources in a separate directory, links the verified guest files there, and runs the runtime's game-library loader before publishing the new manifest. A missing or incompatible receipt, changed game files, or a rejected library triggers full preparation. The first upgrade from a build without a compatibility receipt uses the full path. Deliberate rebuilds also use that path.

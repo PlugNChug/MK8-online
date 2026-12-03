@@ -524,16 +524,36 @@ function saveChangedGameFiles() {
   pendingGameFileSave = busy;
   return action(async () => {
     await i18n.ready;
+    if (usingFolder()) {
+      return $("game-folder").value.trim() ? selectGameFolder() : viewOnly;
+    }
     await saveGameFileConfig();
     return { message: "Arquivos salvos." };
   });
 }
-fieldNames.forEach((key) => $(key).addEventListener("change", saveChangedGameFiles));
-[...fieldNames, "game-folder"].forEach(key => $(key).addEventListener("input", () => {
+function gameFilesEdited() {
   installationFilesDirty = true;
+  $("folder-checks").hidden = true;
   window.dispatchEvent(new Event("installationfileschange"));
-}));
-$("game-folder").addEventListener("change", () => action(selectGameFolder));
+}
+function showGameSource() {
+  const folder = usingFolder();
+  $("package-files").hidden = folder;
+  $("folder-mode").hidden = !folder;
+  $("tile-keys").hidden = folder && !$("prepare-dlc-package").value.trim();
+}
+for (const key of [...fieldNames, "game-folder"]) {
+  $(key).addEventListener("change", saveChangedGameFiles);
+  $(key).addEventListener("input", gameFilesEdited);
+}
+for (const key of ["source-packages", "source-folder"]) {
+  $(key).addEventListener("change", () => {
+    showGameSource();
+    gameFilesEdited();
+    saveChangedGameFiles();
+  });
+}
+$("prepare-dlc-package").addEventListener("input", showGameSource);
 document.querySelectorAll("[data-browse]").forEach((button) => {
   button.onclick = () =>
     action(async () => {
@@ -554,23 +574,59 @@ document.querySelectorAll("[data-browse]").forEach((button) => {
         return { message: "Arquivo selecionado." };
       }
       if (input.id === "ctgp-source") return { message: "Pasta selecionada." };
-      if (input.id === "prepare-dlc-package") return { message: "Arquivo selecionado." };
+      if (input.id === "prepare-dlc-package") {
+        showGameSource();
+        return { message: "Arquivo selecionado." };
+      }
       if (input.id === "fsr-provider" || input.id === "fsr-dxc") {
         return await window.mk8Fsr.afterBrowse(input.id);
       }
-      await saveGameFileConfig();
+      if (usingFolder()) await selectGameFolder();
+      else await saveGameFileConfig();
       return { message: "Arquivo selecionado." };
     });
 });
 async function selectGameFolder() {
-  const result = await api("game-folder", { path: $("game-folder").value.trim() });
+  const path = $("game-folder").value.trim();
+  if (!path) return viewOnly;
+  const keys = $("prepare-dlc-package").value.trim() ? $("prod_keys").value.trim() : undefined;
+  const result = await api("game-folder", { path, prod_keys: keys });
   savedConfig = result.config;
-  installationFilesDirty = false;
-  fieldNames.forEach((key) => ($(key).value = savedConfig[key] || ""));
+  if (usingFolder() && $("game-folder").value.trim() === path &&
+      (keys === undefined || $("prod_keys").value.trim() === keys)) installationFilesDirty = false;
   return result;
 }
 function usingFolder() {
-  return $("folder-mode").open && $("game-folder").value.trim() !== "";
+  return $("source-folder").checked;
+}
+function gameFilesReady(status) {
+  if (installationFilesDirty) return false;
+  return usingFolder()
+    ? Boolean($("game-folder").value.trim() && status.files.folder && status.checks.every(check => check.ok))
+    : status.files.ready;
+}
+function renderFolderChecks(status) {
+  const panel = $("folder-checks");
+  panel.hidden = !usingFolder() || !status.files.folder || installationFilesDirty;
+  if (panel.hidden) return;
+
+  const byName = (name) => status.checks.find(check => check.name === name);
+  const architecture = byName("Arquitetura do executável");
+  const missingModules = status.checks
+    .filter(check => !check.ok && check.name.startsWith("ExeFS / "))
+    .map(check => check.name.slice("ExeFS / ".length));
+  const executable = architecture?.ok && missingModules.length
+    ? { ok: false, detail: "Arquivos ausentes em exefs: " + missingModules.join(", ") + "." }
+    : architecture;
+  for (const [name, check] of [
+    ["architecture-state", executable],
+    ["romfs-state", byName("RomFS extraído")],
+    ["folder-version-state", byName("Versão do jogo extraído")],
+  ]) {
+    const field = $(name);
+    field.parentElement.dataset.ok = String(Boolean(check?.ok));
+    i18n.text(field, check?.detail || "");
+  }
 }
 $("build").onclick = () =>
   action(async () => {
@@ -805,8 +861,8 @@ function renderInstall(status) {
   $("setup-cancel").hidden = !setupRunning;
 
   // 2. Arquivos do jogo
-  const folderReady = files.folder && status.checks.every((c) => c.ok);
-  const filesReady = files.ready || folderReady;
+  const folderMode = usingFolder();
+  const filesReady = gameFilesReady(status);
   $("tile-base").dataset.ok = String(files.base_ok);
   $("tile-update").dataset.ok = String(files.update_ok);
   $("tile-keys").dataset.ok = String(files.keys_ok);
@@ -815,27 +871,24 @@ function renderInstall(status) {
     : files.keys_ok
       ? "Chaves do seu console"
       : "Encontrado sozinho ao lado do jogo ou em %USERPROFILE%\\.switch");
-  if (files.imported)
+  if (!folderMode && files.imported)
     setStep("stage-files", "files-state", "done", "Extraídos e verificados");
   else if (filesReady) setStep("stage-files", "files-state", "done", "Prontos");
   else {
     const count = [files.base_ok, files.update_ok, files.keys_ok].filter(Boolean).length;
-    setStep("stage-files", "files-state", "pending", files.folder ? "Pasta incompleta" : count + " de 3");
+    const folderState = $("game-folder").value.trim() ? "Confira a pasta" : "Pendente";
+    setStep("stage-files", "files-state", "pending", folderMode ? folderState : count + " de 3");
   }
   $("step-files").dataset.state = filesReady ? "done" : "pending";
-  i18n.text($("files-summary"), files.imported
-    ? "Arquivos extraídos e verificados."
-    : filesReady
-      ? files.folder
-        ? "Pasta do jogo extraído."
-        : "Jogo base, atualização e chaves selecionados."
-      : "Jogo base, atualização 4.0.1 e chaves do seu console.");
+  const filesSummary = folderMode ? "Pasta do jogo extraído."
+    : files.imported ? "Arquivos extraídos e verificados."
+    : filesReady ? "Jogo base, atualização e chaves selecionados."
+    : "Jogo base, atualização 4.0.1 e chaves do seu console.";
+  i18n.text($("files-summary"), filesSummary);
   [...fieldNames, "prepare-dlc-package", "game-folder"].forEach((key) => ($(key).disabled = busyNow));
+  $("source-packages").disabled = $("source-folder").disabled = busyNow;
   document.querySelectorAll('#step-files [data-browse]').forEach(button => { button.disabled = busyNow; });
-  const architecture = status.checks.find((c) => c.name === "Arquitetura do executável");
-  const extractedVersion = status.checks.find((c) => c.name === "Versão do jogo extraído");
-  const folderCheck = architecture?.ok ? extractedVersion ?? architecture : architecture;
-  i18n.text($("architecture-state"), files.folder ? folderCheck?.detail || "" : "");
+  renderFolderChecks(status);
 
   // 3. Build
   // (a game built by an earlier launcher version: its runtime lacks this version's fixes until it is rebuilt)
@@ -1253,9 +1306,10 @@ async function refresh() {
     savedConfig = await api("config");
     fieldNames.forEach((key) => ($(key).value = savedConfig[key] || ""));
     if (!savedConfig.base_package && !savedConfig.update_package && savedConfig.exefs) {
-      $("folder-mode").open = true;
+      $("source-folder").checked = true;
       $("game-folder").value = savedConfig.exefs.replace(/[\\/]exefs[\\/]?$/i, "");
     }
+    showGameSource();
     const status = await refresh();
     const linkedTab = location.hash.slice(1);
     if (linkedTab === "create-mii-to-play") {

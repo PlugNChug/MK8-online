@@ -10,6 +10,8 @@ No modo portátil, o **Suporte** mostra qual pasta mover e avisa quando os dados
 
 **Suporte → Importar save** valida o save de conta extraído da versão 4.0.1, guarda um backup do destino escolhido e substitui o save do jogo normal ou do CTGP. [Guia de importação](GUIDE.md#importar-saves)
 
+A etapa Arquivos do jogo oferece pacotes e pasta já extraída como escolhas separadas. Para uma pasta, ela mostra o executável, os recursos e a versão detectada nos metadados antes da preparação.
+
 ## Qualificação
 
 `gameplay_verified` e `multiplayer_verified` continuam `false`. A qualificação exige, juntos: menu, corrida inteira, reinício/save, imagem, áudio, controle e velocidade do relógio. O multijogador exige validação separada em duas máquinas. Os marcos abaixo são observações, não um percentual de conclusão.

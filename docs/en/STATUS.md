@@ -10,6 +10,8 @@ In portable mode, **Support** shows the folder to move and flags data stored out
 
 **Support → Import save** validates an extracted 4.0.1 account save, backs up the selected destination, and replaces the Regular or CTGP save. [Save import guide](GUIDE.md#importing-save-data)
 
+The Game files step offers packages and an already extracted folder as separate choices. It shows the executable, game assets and detected metadata version for the selected folder before preparation.
+
 ## Qualification
 
 `gameplay_verified` and `multiplayer_verified` are both `false`. Qualification needs, together: menu, a full race, restart/save, image, audio, controller and clock speed. Multiplayer needs separate validation on two machines. The milestones below are observations, not a completion percentage.

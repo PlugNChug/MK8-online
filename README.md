@@ -61,7 +61,7 @@ To start Solo from a Steam Deck shortcut, see the [Distrobox launch command](doc
 The launcher saves your package and key paths automatically in **Game files**.
 
 1. Run the installer and choose the application and data folders. No administrator rights are needed.
-2. In **Install → Game files**, select your base game and 4.0.1 update, plus your console keys if the launcher doesn't find them. You can also choose an already extracted 4.0.1 folder.
+2. In **Install → Game files**, choose **Game packages** to extract your base game and 4.0.1 update with your console keys, or **Already extracted folder** to use a folder the launcher checks for the executable, assets and 4.0.1 metadata.
 3. Choose **Prepare game**. It downloads any missing tools and builds the game in one operation. The first build takes around 30 minutes. A new package import also serves as the game's playable asset folder.
 4. Create a Mii or import a saved `.charinfo` in **Mii profile**, then choose **Play solo**, **Play on Nextendo** or **Multiplayer**. Opening a saved profile with the parts library installed prepares missing game models automatically. If the 3D preview is unavailable, you can still edit and save using the numbered options.
 

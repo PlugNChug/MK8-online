@@ -711,7 +711,7 @@ class LauncherTests(unittest.TestCase):
         page=self.page();errors=[];page.on("pageerror",lambda e:errors.append(str(e)))
         expect(page.get_by_role("heading",name="Instalação",exact=True)).to_be_visible()
         expect(page.locator('#flow-step-2')).to_be_disabled()
-        self.assertIn('NPDM indisponível', self.prepare_error(page))
+        self.assertIn('Selecione os pacotes do jogo', self.prepare_error(page))
         page.get_by_role("button",name="Jogar",exact=True).click()
         expect(page.get_by_role("button",name="Jogar solo",exact=True)).to_be_disabled()
         expect(page.locator('#game-log')).to_contain_text('Nenhum teste iniciado')
@@ -744,9 +744,13 @@ class LauncherTests(unittest.TestCase):
         for gone in ('RomFS extraído', 'Pasta ExeFS do MK8', 'Metadados NACP'):
             expect(page.get_by_label(gone, exact=True)).to_have_count(0)
         self.show_files(page)
-        page.get_by_label('Jogo base', exact=True).fill('updated-base.nsz')
-        page.get_by_label('Jogo base', exact=True).press('Tab')
-        expect(page.locator('#notice')).to_contain_text('Arquivos salvos')
+        page.locator("#source-packages").check()
+        with page.expect_response(lambda response: response.url == endpoint
+                and response.request.method == 'POST'
+                and response.request.post_data_json.get('base_package') == 'updated-base.nsz') as saved:
+            page.get_by_label('Jogo base', exact=True).fill('updated-base.nsz')
+            page.get_by_label('Jogo base', exact=True).press('Tab')
+        self.assertTrue(saved.value.json()['ok'])
         stored = page.request.get(endpoint, headers=headers).json()['data']
         self.assertEqual(stored['base_package'], 'updated-base.nsz')
         self.assertEqual({key: stored[key] for key in legacy}, legacy)
@@ -866,7 +870,7 @@ class LauncherTests(unittest.TestCase):
         (folder/'exefs/main.npdm').write_bytes(raw)
         page=self.page()
         self.show_files(page)
-        page.get_by_text('Já tenho o jogo extraído numa pasta', exact=True).click()
+        page.locator("#source-folder").check()
         page.get_by_label('Pasta do jogo extraído', exact=True).fill(str(folder))
         page.locator('#game-folder').blur()
         page.wait_for_function('() => !busy')
@@ -875,13 +879,12 @@ class LauncherTests(unittest.TestCase):
         page.reload()
         # Reopened in folder mode, with the reason next to the folder.
         expect(page.locator('#architecture-state')).to_contain_text('AArch32')
-        expect(page.locator('#files-state')).to_have_text('Pasta incompleta')
+        expect(page.locator('#files-state')).to_have_text('Confira a pasta')
         page.close()
 
     def test_06_extracted_game_version_before_generation(self):
         folder = Path(self.temporary.name) / "aarch64"
         (folder / "exefs").mkdir(parents=True)
-        (folder / "romfs/Course").mkdir(parents=True)
         raw = bytearray(0xc0)
         raw[:4] = b"META"
         raw[0xc] = 1
@@ -889,6 +892,8 @@ class LauncherTests(unittest.TestCase):
         raw[0x80:0x84] = b"ACI0"
         struct.pack_into("<Q", raw, 0x90, 0x0100152000022000)
         (folder / "exefs/main.npdm").write_bytes(raw)
+        for name in ("main", "sdk", "subsdk0"):
+            (folder / "exefs" / name).touch()
         metadata = bytearray(0x4000)
         metadata[0x3060:0x3065] = b"1.0.0"
         nacp = folder / "control.nacp"
@@ -896,27 +901,46 @@ class LauncherTests(unittest.TestCase):
 
         page = self.page()
         self.show_files(page)
-        if page.locator("#folder-mode").get_attribute("open") is None:
-            page.get_by_text("Já tenho o jogo extraído numa pasta", exact=True).click()
+        packages = page.locator("#source-packages")
+        extracted = page.locator("#source-folder")
+        expect(packages).to_be_visible()
+        expect(extracted).to_be_visible()
+        packages.check()
+        expect(page.get_by_label("Jogo base", exact=True)).to_be_visible()
+        extracted.check()
+        expect(page.get_by_label("Jogo base", exact=True)).to_be_hidden()
+        expect(page.get_by_label("Arquivo prod.keys", exact=True)).to_be_hidden()
         field = page.get_by_label("Pasta do jogo extraído", exact=True)
         field.fill(str(folder))
         field.blur()
-        hint = page.locator("#architecture-state")
-        expect(hint).to_contain_text("atualização aplicada")
-        expect(page.locator("#flow-step-2")).to_be_disabled()
-        self.assertIn("atualização aplicada", self.prepare_error(page))
+        expect(page.locator("#architecture-state")).to_contain_text("AArch64")
+        expect(page.locator("#romfs-state")).to_have_text("romfs/Course não encontrada.")
+        expect(page.locator("#build")).to_be_disabled()
+        self.assertIn("romfs/Course", self.prepare_error(page))
+        (folder / "romfs/Course").mkdir(parents=True)
+        page.evaluate("() => refresh()")
+        expect(page.locator("#romfs-state")).to_have_text("romfs/Course encontrada.")
+        hint = page.locator("#folder-version-state")
+        expect(hint).to_contain_text("Versão 1.0.0 detectada")
+        expect(page.locator("#build")).to_be_disabled()
+        self.assertIn("Versão 1.0.0 detectada", self.prepare_error(page))
         page.locator("#language").select_option("en")
-        expect(hint).to_contain_text("with the update applied")
+        expect(hint).to_contain_text("Detected version 1.0.0")
         page.locator("#language").select_option("es")
-        expect(hint).to_contain_text("con la actualización aplicada")
+        expect(hint).to_contain_text("Se detectó la versión 1.0.0")
 
         metadata[0x3060:0x3065] = b"4.0.1"
         nacp.write_bytes(metadata[:0x3065])
         page.evaluate("() => refresh()")
-        expect(hint).to_contain_text("con la actualización aplicada")
+        expect(hint).to_contain_text("No se pudo leer la versión")
         nacp.write_bytes(metadata)
         page.evaluate("() => refresh()")
         expect(hint).to_contain_text("Se encontraron los metadatos de MK8 Deluxe 4.0.1.")
+        expect(page.locator("#folder-version-state").locator("..")).to_have_attribute("data-ok", "true")
+        page.locator("#prepare-dlc-package").fill(str(folder / "optional-dlc.nsp"))
+        expect(page.locator("#prod_keys")).to_be_visible()
+        page.locator("#prepare-dlc-package").fill("")
+        expect(page.locator("#prod_keys")).to_be_hidden()
         page.locator("#language").select_option("pt-BR")
         page.close()
 
@@ -997,6 +1021,7 @@ class LauncherTests(unittest.TestCase):
         # Incomplete files keep Prepare disabled without blocking file selection.
         expect(page.locator('#build')).to_be_disabled()
         self.show_files(page)
+        page.locator("#source-packages").check()
         for label in ('Jogo base','Atualização 4.0.1','Arquivo prod.keys'):
             expect(page.get_by_label(label, exact=True)).to_be_visible()
         expect(page.locator('#build-live')).to_be_hidden()

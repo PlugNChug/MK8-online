@@ -41,7 +41,9 @@ This guide covers installing, configuring and playing MK8-online. On Linux, star
 3. Choose **Prepare game**. The launcher downloads missing tools, builds the game and imports any selected DLC. A clean build takes around 30 minutes. If preparation stops, **Try again** reuses finished work.
 4. Choose **Play now**, then **Play solo**. The launcher opens in **Play** on later starts when the build is current.
 
-**Extracted game folder:** the folder must contain `exefs`, `romfs` and `control.nacp` (or `control/control.nacp`). Choose **I already have an extracted game folder**. The launcher uses system fonts when no console font folder is configured. Direct NSP/NSZ import accepts two verified variants of the base program. The active profile is 4.0.1 AArch64; other game versions and XCI/XCZ import are not validated.
+**Already extracted folder.** Select the parent folder containing `exefs`, `romfs` and `control.nacp` (or `control/control.nacp`). The launcher displays what it finds for the executable, `romfs/Course` and the version read from `control.nacp` before you build. Extract the game with the 4.0.1 update applied. The launcher uses system fonts when no console font folder is configured.
+
+**Game packages.** Select the base game and the 4.0.1 update, plus `prod.keys` if the launcher needs them. The launcher extracts the files during preparation. Direct NSP/NSZ import accepts two verified variants of the base program. The active profile is 4.0.1 AArch64; other game versions and XCI/XCZ import are not validated.
 
 **Data folder:** defaults to `%LOCALAPPDATA%\MK8-online` and survives updates and uninstalling.
 

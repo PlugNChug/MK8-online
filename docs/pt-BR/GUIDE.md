@@ -41,7 +41,9 @@ Este guia explica como instalar, configurar e jogar o MK8-online. No Linux, come
 3. Escolha **Preparar jogo**. O launcher baixa as ferramentas que faltam, compila o jogo e importa a DLC selecionada. Uma build limpa leva cerca de 30 minutos. Se a preparação for interrompida, **Tentar de novo** reaproveita o que já foi feito.
 4. Escolha **Jogar agora** e depois **Jogar solo**. Nas próximas aberturas, o launcher vai direto para **Jogar** se a build estiver atualizada.
 
-**Pasta extraída:** precisa conter `exefs`, `romfs` e `control.nacp` (ou `control/control.nacp`). Use **Já tenho o jogo extraído numa pasta**. O launcher usa as fontes do sistema quando nenhuma pasta de fontes do console foi configurada. A importação direta de NSP/NSZ aceita duas variantes verificadas do programa base. O perfil ativo é o 4.0.1 AArch64; outras versões do jogo e importação de XCI/XCZ não foram validadas.
+**Pasta já extraída.** Selecione a pasta que contém `exefs`, `romfs` e `control.nacp` (ou `control/control.nacp`). Antes da build, o launcher mostra o que encontrou para o executável, `romfs/Course` e a versão lida em `control.nacp`. Extraia o jogo com a atualização 4.0.1 aplicada. O launcher usa as fontes do sistema quando nenhuma pasta de fontes do console foi configurada.
+
+**Pacotes do jogo.** Selecione o jogo base e a atualização 4.0.1, além de `prod.keys` se o launcher precisar delas. O launcher extrai os arquivos durante a preparação. A importação direta de NSP/NSZ aceita duas variantes verificadas do programa base. O perfil ativo é o 4.0.1 AArch64; outras versões do jogo e importação de XCI/XCZ não foram validadas.
 
 **Pasta de dados:** por padrão `%LOCALAPPDATA%\MK8-online`; sobrevive a atualizações e à desinstalação.
 
