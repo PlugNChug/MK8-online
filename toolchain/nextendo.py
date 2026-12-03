@@ -43,6 +43,12 @@ def prepare(runtime):
          '#define SCOPE ((getenv("MK8_MENU_PROTOTYPE") && !strcmp(getenv("MK8_MENU_PROTOTYPE"), "0")) ? "identity%20game.matchmaking" : "identity%20game.matchmaking%20friends")')
     edit('net/nextendo.c', 'void nx_test_reset(void) {',
          '#include "mk8_social_impl.h"\n\nvoid nx_test_reset(void) {')
+    edit('net/nextendo.c', 'static const char *api_base(void) {',
+         'static bool mk8_launcher_account_only;\n'
+         'void mk8_nextendo_use_account_only(void) { mk8_launcher_account_only = true; }\n\n'
+         'static const char *api_base(void) {')
+    edit('net/nextendo.c', '        nextendo_prepare_game_login(5000);  // (learns the user name)',
+         '        if (!mk8_launcher_account_only) nextendo_prepare_game_login(5000);  // (learns the user name)')
     edit('net/nextendo.c', '#define CLIENT_ID "nxc_R-JWtJ6JrrgY"',
          '#define CLIENT_ID "nxc_5QmpWFAhTHSd"\nextern bool mk8_nextendo_enabled(void);')
     # Third-party integration contract: identify our registered public client on API requests.

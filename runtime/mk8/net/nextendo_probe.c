@@ -11,6 +11,7 @@
 extern void game_net_config_set(const char *, const char *);
 extern bool mk8_nextendo_enabled(void);
 extern void mk8_nextendo_launcher_snapshot(void);
+extern void mk8_nextendo_use_account_only(void);
 
 static bool open_login(bool open_browser) {
     char url[1024];
@@ -28,6 +29,7 @@ static bool open_login(bool open_browser) {
 // Before game initialization. The launcher owns the private refresh-token slot.
 int mk8_nextendo_launcher_probe(bool login) {
     if (!mk8_nextendo_enabled()) return 1;
+    mk8_nextendo_use_account_only();
     bool signed_in = nextendo_signed_in();
     if (login && !signed_in) {
         if (!open_login(!getenv("RECOMP_NEXTENDO_API"))) return 1;
