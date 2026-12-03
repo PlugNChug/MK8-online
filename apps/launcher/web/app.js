@@ -1094,6 +1094,7 @@ async function loadNextendo() {
     const info = await api("nextendo/state");
     const {supported, signed_in: signedIn, signing_in: signingIn, can_change: canChange} = info;
     $("nextendo-login").hidden = signedIn || signingIn;
+    $("nextendo-register").hidden = signedIn || signingIn;
     $("nextendo-login").disabled = !supported || !canChange;
     $("nextendo-logout").hidden = !signedIn && !signingIn;
     $("nextendo-logout").disabled = !canChange;

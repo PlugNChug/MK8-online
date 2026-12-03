@@ -812,6 +812,7 @@ class LauncherTests(unittest.TestCase):
         state.update(signed_in=True, signing_in=False, username="Ana", players=7,
                      rooms=[{"mode": "Worldwide", "state": "waiting", "players": 7, "capacity": 12}])
         expect(page.locator("#nextendo-profile")).to_have_text("Jogando como: Ana")
+        expect(page.locator("#nextendo-register")).to_be_hidden()
         expect(page.locator("#nextendo-count")).to_have_text("7 jogadores online")
         expect(page.locator("#nextendo-rooms")).to_contain_text("7/12")
         page.locator("#nextendo-logout").click()
