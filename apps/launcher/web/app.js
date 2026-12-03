@@ -61,7 +61,9 @@ async function api(path, body) {
   if (!value.ok) throw Error(value.error || "Falha na operação");
   return value.data;
 }
+let noticeTimer;
 function notice(text, error = false) {
+  clearTimeout(noticeTimer);
   $("notice").dataset.message = text;
   const popup = $("notice-popup");
   popup.getAnimations().forEach((animation) => animation.cancel());
@@ -69,6 +71,7 @@ function notice(text, error = false) {
   i18n.text($("notice"), text);
   $("notice").classList.toggle("error", error);
   popup.classList.toggle("error", error);
+  if (text) noticeTimer = setTimeout(() => notice(""), 10000);
   if (text && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
     popup.animate([
       { opacity: 0, transform: "translate(-50%, -24px)" },
@@ -77,6 +80,30 @@ function notice(text, error = false) {
   }
 }
 $("notice-close").onclick = () => notice("");
+let firstMissingField;
+document.addEventListener("invalid", event => {
+  const field = event.target;
+  if (!field.validity.valueMissing) return;
+  event.preventDefault();
+  field.classList.add("missing-field");
+  field.setAttribute("aria-invalid", "true");
+  if (firstMissingField) return;
+  firstMissingField = field;
+  setTimeout(() => {
+    const missing = firstMissingField;
+    firstMissingField = null;
+    notice("Preencha os campos obrigatórios.", true);
+    missing.focus();
+  }, 0);
+}, true);
+for (const event of ["input", "change"]) {
+  document.addEventListener(event, ({target}) => {
+    if (target.classList.contains("missing-field") && !target.validity.valueMissing) {
+      target.classList.remove("missing-field");
+      target.removeAttribute("aria-invalid");
+    }
+  });
+}
 const viewOnly = Symbol("viewOnly");
 async function action(fn) {
   if (busy) return;
@@ -1042,6 +1069,65 @@ let roomMenu = 0;
 let previousSession = null;
 let lastSteamError = null;
 let steamData = null;
+let onlineService = "nextendo";
+function chooseOnline(service) {
+  onlineService = service;
+  for (const name of ["nextendo", "steam"]) {
+    const selected = name === service;
+    $(`online-${name}`).setAttribute("aria-pressed", String(selected));
+    $(`online-${name}-panel`).hidden = !selected;
+  }
+  if (service === "steam") loadSteam();
+  else loadNextendo();
+}
+$("online-nextendo").onclick = () => chooseOnline("nextendo");
+$("online-steam").onclick = () => chooseOnline("steam");
+window.addEventListener("launchertabchange", ({detail}) => {
+  if (detail === "session") chooseOnline(onlineService);
+});
+
+let nextendoLoading = false;
+async function loadNextendo() {
+  if ($("session").hidden || onlineService !== "nextendo" || nextendoLoading) return;
+  nextendoLoading = true;
+  try {
+    const info = await api("nextendo/state");
+    const {supported, signed_in: signedIn, signing_in: signingIn, can_change: canChange} = info;
+    $("nextendo-login").hidden = signedIn || signingIn;
+    $("nextendo-login").disabled = !supported || !canChange;
+    $("nextendo-logout").hidden = !signedIn && !signingIn;
+    $("nextendo-logout").disabled = !canChange;
+    i18n.text($("nextendo-logout"), signingIn ? "Cancelar login" : "Sair do Nextendo");
+    const profile = $("nextendo-profile");
+    if (signingIn) i18n.text(profile, "Conclua o login no navegador.");
+    else if (signedIn && info.username) i18n.text(profile, `Jogando como: ${info.username}`);
+    else i18n.text(profile, signedIn ? "Conta conectada. Nome indisponível."
+      : info.login_failed ? "O login não foi concluído. Tente novamente."
+      : supported ? "Você não entrou no Nextendo." : "Prepare ou atualize a build para entrar no Nextendo.");
+    const count = $("nextendo-count");
+    if (signedIn && Number.isInteger(info.players)) {
+      i18n.text(count, info.stale ? `${info.players} jogadores na última atualização.` : `${info.players} jogadores online`);
+    } else i18n.text(count, signedIn ? "Dados das salas indisponíveis." : "Entre no Nextendo para ver jogadores e salas.");
+    if (signedIn && Array.isArray(info.rooms)) {
+      $("nextendo-rooms").replaceChildren(...info.rooms.map(room => {
+        const occupancy = document.createElement("span");
+        occupancy.textContent = `${room.players}/${room.capacity}`;
+        return listItem([room.mode, room.state].filter(Boolean).join(" · "), [occupancy]);
+      }));
+    } else $("nextendo-rooms").replaceChildren();
+  } catch (_) {
+    i18n.text($("nextendo-profile"), "Não foi possível consultar o Nextendo.");
+  } finally {
+    nextendoLoading = false;
+  }
+}
+for (const command of ["login", "logout"]) {
+  $(`nextendo-${command}`).onclick = () => action(async () => {
+    await api(`nextendo/${command}`, {});
+    await loadNextendo();
+    return viewOnly;
+  });
+}
 function listItem(text, buttons) {
   const row = document.createElement("li");
   const label = document.createElement("span");
@@ -1072,10 +1158,12 @@ function renderSteam() {
       ...steamJoinButtons(invite.lobby, "Aceitar"),
       steamButton("Recusar", () => api("steam/dismiss", { lobby: invite.lobby })),
     ])));
-  const rooms = (data?.friends ?? []).filter((friend) => friend.room && friend.room !== data.room);
+  const rooms = [...new Map((data?.friends ?? [])
+    .filter(friend => friend.room && friend.room !== data.room)
+    .map(friend => [friend.room, friend])).values()];
   $("steam-rooms").replaceChildren(...rooms.map((friend) =>
     listItem(i18n.t("Sala de {0}").replace("{0}", friend.name), steamJoinButtons(friend.room))));
-  $("steam-empty").hidden = !!(data?.invites?.length || rooms.length);
+  $("steam-empty").hidden = !data || !!(data.invites?.length || rooms.length);
   const filter = $("friend-filter").value.trim().toLowerCase();
   const friends = (data?.friends ?? []).filter((friend) => friend.name.toLowerCase().includes(filter));
   $("steam-friends").replaceChildren(...friends.map((friend) => {
@@ -1094,20 +1182,16 @@ function renderSteam() {
   }
 }
 async function loadSteam() {
-  if ($("session").hidden) return;
-  try {
-    const mii = await api("mii");
-    const name = mii.active?.appearance?.name;
-    i18n.text($("mp-mii-text"), name ? `Você entra nas salas como ${name}.` : "Crie seu Mii para abrir ou entrar em salas.");
-    i18n.text($("mp-mii-edit"), name ? "Trocar Mii" : "Criar Mii agora");
-    window.miiIcon?.($("mp-mii"));
-  } catch (_) {}
+  if ($("session").hidden || onlineService !== "steam") return;
   try {
     steamData = await api("steam/friends");
-    i18n.text($("steam-state"), steamData.persona ? `Conectado à Steam como ${steamData.persona}.` : "Conectado à Steam.");
+    i18n.text($("steam-state"), "Steam em execução.");
+    $("steam-detail").hidden = true;
   } catch (error) {
     steamData = null;
-    i18n.text($("steam-state"), error.message);
+    i18n.text($("steam-state"), "Steam desconectada.");
+    i18n.text($("steam-detail"), error.message);
+    $("steam-detail").hidden = false;
   }
   renderSteam();
 }
@@ -1122,8 +1206,8 @@ $("steam-navigation").onchange = () => action(() => api("steam/navigation", {
 $("steam-overlay").onclick = () => action(() => api("session/steam-overlay-invite", {}));
 $("friend-filter").oninput = renderSteam;
 $("leave").onclick = () => action(() => api("session/stop", {}));
-document.querySelector('[data-tab="session"]').addEventListener("click", () => loadSteam());
-setInterval(() => loadSteam(), 5000);
+setInterval(loadSteam, 5000);
+setInterval(loadNextendo, 2000);
 
 /* ---------- Jogar e suporte ---------- */
 const playSolo = () => api("play", { online: false });
@@ -1300,8 +1384,8 @@ async function refresh() {
   const dlcBusy = status.dlc_import?.state === "running" || status.ctgp_import?.state === "running";
   if (status.room_menu !== roomMenu) {
     roomMenu = status.room_menu;
+    onlineService = "steam";
     showTab("session");
-    loadSteam();
   }
   const running = status.build.state === "running";
   $("save-import-fields").disabled = running || status.setup?.state === "running" || dlcBusy
@@ -1384,7 +1468,6 @@ async function refresh() {
   }
   $("steam-room").hidden = !active;
   $("leave").disabled = !!status.game_pid;
-  i18n.text($("network-state"), session.connected ? "Na sala" : active ? "Conectando" : "Sem sala");
   const guests = Math.max(0, session.participants - (session.connected ? 1 : 0));
   i18n.text($("peers"), session.pending_play
     ? "Abrindo o jogo na sala…"
@@ -1461,7 +1544,16 @@ async function refresh() {
   } catch (error) {
     notice(error.message, true);
   }
-  setInterval(() => refresh().catch((error) => notice("Launcher indisponível: " + error.message, true)), 2000);
+  let lastRefreshFailure;
+  setInterval(async () => {
+    try {
+      await refresh();
+      lastRefreshFailure = undefined;
+    } catch (error) {
+      if (lastRefreshFailure !== error.message) notice("Launcher indisponível: " + error.message, true);
+      lastRefreshFailure = error.message;
+    }
+  }, 2000);
 })();
 
 window.addEventListener("languagechange", () => refresh().catch((error) => notice(error.message, true)));

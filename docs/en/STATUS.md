@@ -13,6 +13,8 @@ In portable mode, **Support** shows the folder to move and flags data stored out
 The Game files step offers packages and an already extracted folder as separate choices. It shows the executable, game assets and detected metadata version for the selected folder before preparation.
 **Start game** attempts Nextendo and connects to Steam if its client is running. The arrow opens **Start offline** over the Play page. Saves, Language, and Additional Content expand on demand. The scrollbar overlays the main panel, and the sidebar stays in place as you scroll. Additional Content groups DLC, CTGP and RomFS mods. The DLC and CTGP selectors unlock after verification and default to Disabled on a new import. The N64 Rainbow Road title banner comes from the prepared game's 4.0.1 files and is cached locally. Multiplayer includes Steam rooms and Nextendo.
 
+The **Online** page separates the Nextendo account and live MK8 Deluxe rooms from Steam status, invites and friends' rooms. Nextendo browser sign-in shares the launcher's private session with the prepared runtime. The launcher shows the last room sample while the game holds the session.
+
 ## Qualification
 
 `gameplay_verified` and `multiplayer_verified` are both `false`. Qualification needs, together: menu, a full race, restart/save, image, audio, controller and clock speed. Multiplayer needs separate validation on two machines. The milestones below are observations, not a completion percentage.

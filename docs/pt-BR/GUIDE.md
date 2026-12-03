@@ -167,18 +167,18 @@ No launcher, **Configurações** reúne vídeo, áudio, ícones dos botões, ord
 ## Online com o Nextendo
 
 1. Confirme o e-mail da sua conta Nextendo e vincule o Discord a ela. [Gerenciar conta Nextendo](https://nextendo.network/account)
-2. Atualize a build se for solicitado e selecione **Jogar → Jogar no Nextendo**.
-3. No primeiro acesso, o launcher mostra a impressão digital da chave pública autoassinada do servidor de corrida e pergunta se você confia nela neste PC. Os demais serviços verificam a CA do Nextendo e o nome do servidor.
-4. Entre pelo navegador. Mantenha o launcher aberto: a autorização fica na memória enquanto a janela estiver aberta.
+2. Atualize a build se for solicitado e escolha **Online → Nextendo → Entrar no Nextendo**. Conclua o login no navegador para ver a conta, a contagem de jogadores e as salas.
+3. Escolha **Jogar no Nextendo**. No primeiro acesso, o launcher mostra a impressão digital da chave pública autoassinada do servidor de corrida e pergunta se você confia nela neste PC. Os demais serviços verificam a CA do Nextendo e o nome do servidor.
+4. Mantenha o launcher aberto para reutilizar a autorização em memória. Para sair da conta em **Online → Nextendo**, feche o jogo primeiro.
 5. No Mario Kart, abra **Online Play → Mundial → Corrida**.
 
 As sessões Nextendo usam as pistas originais; o CTGP fica desativado na sessão. A reconexão é experimental. Se o Nextendo retornar `discord_unlinked`, vincule o Discord à mesma conta e selecione **Jogar no Nextendo** novamente.
 
 ## Salas Steam com amigos
 
-Cada jogador precisa do próprio jogo preparado (mesma versão 4.0.1, mesmo estado de DLC e CTGP), de um Mii e da Steam aberta. Deixe o launcher aberto em **Multijogador**: a Steam o mostra como **Spacewar** (AppID 480, o aplicativo de testes da Steam), e é assim que os convites chegam.
+Cada jogador precisa do próprio jogo preparado (mesma versão 4.0.1, mesmo estado de DLC e CTGP), de um Mii e da Steam aberta. Abra **Online → Steam** para ver convites e salas. A Steam mostra o launcher como **Spacewar** (AppID 480, o aplicativo de testes da Steam). O launcher lista as salas de MK8-online de amigos conforme a presença deles na Steam fica disponível.
 
-1. **Anfitrião:** **Multijogador → Criar sala**, depois **Convidar** ao lado do amigo (ou **Convidar pela Steam**). O jogo do anfitrião abre e cria a sala LAN.
+1. Como anfitrião, escolha **Online → Steam → Criar sala**, depois **Convidar** ao lado do amigo em **Amigos da Steam**, ou use **Convidar pela Steam**. O jogo do anfitrião abre e cria a sala LAN.
 2. **Amigo:** aceite o convite no launcher (**Aceitar**), no chat da Steam ou com **Entrar** na sala do amigo e escolha **um ou dois jogadores locais**. O jogo abre a lista de salas LAN e entra; com dois jogadores, o segundo se registra e escolhe o Mii antes.
 3. Todos escolhem personagem e kart; o anfitrião define as regras.
 

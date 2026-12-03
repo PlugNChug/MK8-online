@@ -167,18 +167,18 @@ In the launcher, **Settings** covers video, audio, button icons, controller orde
 ## Online play with Nextendo
 
 1. Verify your Nextendo account email and link Discord to it. [Manage your Nextendo account](https://nextendo.network/account)
-2. Update the game build if asked, then select **Play → Play on Nextendo**.
-3. On first launch, the launcher shows the racing server's self-signed public-key fingerprint and asks whether to trust it on this PC. Other service connections verify the Nextendo CA and hostname.
-4. Sign in through your browser. Keep the launcher open: the authorization lives in memory while its window is open.
+2. Update the game build if asked, then choose **Online → Nextendo → Sign in to Nextendo**. Complete sign-in in your browser to see your account, the player count and rooms.
+3. Choose **Play on Nextendo**. On first launch, the launcher shows the racing server's self-signed public-key fingerprint and asks whether to trust it on this PC. Other service connections verify the Nextendo CA and hostname.
+4. Keep the launcher open to reuse its in-memory authorization. You can sign out in **Online → Nextendo** after closing the game.
 5. In Mario Kart, open **Online Play → Worldwide → Race**.
 
 Nextendo sessions use the original courses; CTGP is disabled for the session. Reconnection is experimental. If Nextendo returns `discord_unlinked`, link Discord to the same account and select **Play on Nextendo** again.
 
 ## Steam rooms with friends
 
-Each player needs their own prepared game (same 4.0.1 version, same DLC and CTGP state), a Mii and Steam open. Keep the launcher open on **Multiplayer**: Steam shows it as **Spacewar** (AppID 480, Steam's test app), which is how invites reach it.
+Each player needs their own prepared game (same 4.0.1 version, same DLC and CTGP state), a Mii and Steam open. Open **Online → Steam** for invites and rooms. Steam shows the launcher as **Spacewar** (AppID 480, Steam's test app). The launcher lists marked MK8-online rooms from friends as their Steam presence becomes available.
 
-1. **Host:** **Multiplayer → Create room**, then **Invite** next to a friend (or **Invite through Steam**). The host's game opens and creates the LAN room.
+1. As host, choose **Online → Steam → Create room**, then **Invite** next to a friend under **Steam friends**, or use **Invite through Steam**. The host's game opens and creates the LAN room.
 2. **Friend:** accept the invite in the launcher (**Accept**), in Steam chat, or with **Join** under the friend's room, and choose **one or two local players**. The game opens the LAN room list and joins; with two players, the second one registers and picks a Mii first.
 3. Everyone picks a character and kart; the host sets the rules.
 

@@ -18,6 +18,10 @@ Game files offers packages and an already extracted folder as separate choices. 
 
 The main panel scrolls separately from navigation. Its themed scrollbar overlays the content and keeps the panel width stable. The DLC and CTGP Enabled/Disabled selectors depend on verified content. The DLC check verifies installation records and hashes. CTGP checks the manifest, file sizes and the overlay inventory. First imports default to disabled, and reimports preserve the existing preference.
 
+## Online page and launcher notices
+
+The Online page puts Nextendo account controls and live room summaries on one tab, with Steam status, invites, friends' rooms and hosting on the other. The launcher reads room advertisements from multiple Steam friends before joining any lobby. Notices expire after ten seconds and have a close button. Missing required fields use the same notification area and stay outlined until filled.
+
 ## Runtime-only launcher updates
 
 **Update the build** checks the guest build receipt, the current game inputs, the target, the toolchain and shared headers, and the linked game files. It prepares the destination runtime from the current launcher sources in a separate directory, links the verified guest files there, and runs the runtime's game-library loader before publishing the new manifest. A missing or incompatible receipt, changed game files, or a rejected library triggers full preparation. The first upgrade from a build without a compatibility receipt uses the full path. Deliberate rebuilds also use that path.

@@ -18,6 +18,10 @@ Arquivos do jogo oferece pacotes e pasta já extraída como escolhas separadas. 
 
 O painel principal rola independentemente da navegação. Sua barra de rolagem fica sobre o conteúdo e mantém a largura estável. Os seletores Ativado/Desativado de DLC e CTGP dependem do conteúdo verificado. O DLC confere os registros da instalação e os hashes. O CTGP confere o manifesto, o tamanho dos arquivos e o inventário da sobreposição. As primeiras importações começam desativadas e as reimportações preservam a preferência existente.
 
+## Página Online e avisos do launcher
+
+A página Online reúne controles de conta e salas ao vivo do Nextendo em uma aba e estado, convites, salas de amigos e hospedagem da Steam na outra. O launcher lê os anúncios de sala de vários amigos da Steam antes de entrar em qualquer sala. Os avisos expiram em dez segundos e têm botão para fechar. Campos obrigatórios vazios usam a mesma área de avisos e ficam contornados até serem preenchidos.
+
 ## Atualizações só do runtime pelo launcher
 
 **Atualizar a build** verifica o recibo da compilação do guest, os arquivos atuais do jogo, a plataforma, as ferramentas de compilação, os cabeçalhos compartilhados e os arquivos da biblioteca. O launcher prepara o runtime a partir das fontes atuais em uma pasta separada, cria hard links para a biblioteca verificada e executa o carregador da biblioteca antes de publicar o novo manifesto. Recibo ausente ou incompatível, arquivos do jogo alterados ou biblioteca rejeitada levam à preparação completa. A primeira atualização de uma build sem recibo de compatibilidade usa a preparação completa. A opção de recompilar também usa esse fluxo.

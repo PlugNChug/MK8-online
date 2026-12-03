@@ -60,8 +60,8 @@ class DesignTests(unittest.TestCase):
                         'items => items.map(item => item.dataset.tab)'),
                         ['play', 'session', 'miis', 'settings', 'install', 'support'])
                     expect(page.locator('#play .play-actions .primary')).to_have_count(1)
-                    expect(page.locator('.play-shortcuts')).to_have_css('gap', 'normal')
-                    expect(page.locator('.play-shortcuts')).to_have_css('border-bottom-width', '0px')
+                    expect(page.locator('#play .play-shortcuts')).to_have_css('gap', 'normal')
+                    expect(page.locator('#play .play-shortcuts')).to_have_css('border-bottom-width', '0px')
                     expect(page.locator('#play-content')).to_have_css('border-radius', '0px')
                     self.assertGreater(page.locator('#play-main').bounding_box()['width'],
                                        page.locator('#play-content').bounding_box()['width'])
