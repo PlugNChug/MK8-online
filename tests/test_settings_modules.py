@@ -132,6 +132,9 @@ class SettingsModulesTests(unittest.TestCase):
         for width in (1280, 390):
             page.set_viewport_size({'width': width, 'height': 620})
             page.locator('main').evaluate('main => main.scrollTop = main.scrollHeight')
+            expect(page.locator('main')).to_have_css('overflow-y', 'auto')
+            for selector in ('#settings-fields', '.config-workspace', '#config-preview'):
+                expect(page.locator(selector)).to_have_css('overflow-y', 'visible')
             positions = page.evaluate("""() => {
                 const main = document.querySelector('main').getBoundingClientRect();
                 const footer = document.querySelector('#settings-actions').getBoundingClientRect();

@@ -16,6 +16,10 @@ The launcher uses the supplied Steam and Nextendo service marks to identify the 
 
 Arian Kordi’s FFL.js draws the Mii head with the local AFL parts library. The body preview reads the model from the player’s prepared game. The parts download uses the Internet Archive copy of the Miitomo CDN described below. The launcher still serves the FFL.js AGPL-3.0 license at `/vendor/ffl/LICENSE`.
 
+## Launcher Settings
+
+Gohanlevi7 contributed the controller diagrams, single volume slider and single-scroll Settings layout adapted for 0.7.0. [Original contribution](https://github.com/Vnnc1/MK8-online/pull/277)
+
 ## Start game typeface
 
 The launcher's main Play button uses the Orbitron Project Authors' Orbitron font. [Google Fonts snapshot](https://github.com/google/fonts/tree/8b0a1d0f5983c89bc2b93f1b5fb55f9e252744b5/ofl/orbitron) · [SIL Open Font License 1.1](../licenses/Orbitron-OFL.txt)
