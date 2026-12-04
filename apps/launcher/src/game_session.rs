@@ -122,9 +122,9 @@ pub fn run() -> Result<i32> {
     let _guards = acquire_game(&request.root, &request.local)
         .map_err(|e| format!("acquire game locks: {e}"))?;
     if request.candidate {
-        mk8_installer::validate_candidate(&request.install)
+        mk8_installer::validate_candidate(&request.install, &request.local)
     } else {
-        mk8_installer::validate_installation(&request.install)
+        mk8_installer::validate_installation(&request.install, &request.local)
     }
     .map_err(|e| format!("validate game installation: {e}"))?;
     crate::vulkan::check(&request.install, &request.local)

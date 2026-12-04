@@ -197,9 +197,15 @@ class LauncherDlcTests(unittest.TestCase):
         state["dlc_import"]["state"] = "failed"
         state["dlc_import"]["detail"] = "DLC: pacote incompatível."
         expect(page.locator("#dlc-detail")).to_contain_text("DLC: pacote incompatível.", timeout=5000)
-        state["dlc"]["state"] = "invalid"
+        state["dlc"].update(state="invalid", installed=False, enabled=True)
+        expect(preference).to_be_enabled(timeout=5000)
+        expect(preference).to_be_checked()
+        expect(preference).to_have_attribute("data-saved-value", "true")
+        preference.uncheck()
+        expect(preference).to_have_attribute("data-saved-value", "false")
         expect(preference).to_be_disabled()
         expect(preference).not_to_be_checked()
+        self.assertEqual(calls, [{"enabled": False}, {"enabled": False}])
         page.locator('[data-tab="install"]').click()
         page.locator('[data-tab="play"]').click()
         if page.locator('#play-content-panel').is_hidden():

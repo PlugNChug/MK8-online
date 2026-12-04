@@ -76,6 +76,8 @@ Bring existing 4.0.1 progress over with **Play → Saves → Import save**. Choo
 
 Use **Play → Additional Content** to import and enable Booster Course Pass or CTGP Deluxe, import console fonts, or open the RomFS mods folder.
 
+If an installed Booster Course Pass fails verification, turn it off under **Play → Additional Content** to play the base game while you repair the import.
+
 On `fix-chore`, **Settings → Audio → Movie audio** enables the soundtrack embedded in the base-game credits.
 
 **Using the Windows Portable ZIP?** Extract it into a writable folder and open `Launcher.exe`. Under **Support → Portable mode**, you can find the folder to move and see where your saves live. [Portable mode guide](docs/en/GUIDE.md#updating-portable-mode-and-uninstalling)

@@ -137,6 +137,9 @@ class LauncherCtgpTests(unittest.TestCase):
         state["dlc"].update(state="ready", installed=True, enabled=True)
         expect(page.locator("#ctgp-hint")).to_have_text(
             "48 pistas do CTGP nas copas do DLC; o jogo base continua original. Vale ao iniciar o jogo.", timeout=5000)
+        state["dlc"].update(state="invalid", installed=False)
+        expect(page.locator("#ctgp-hint")).to_have_text(
+            "As copas do CTGP ficam no lugar das do DLC: importe e ative o Booster Course Pass para vê-las.", timeout=5000)
         # The added layout: 16 cups of their own; the game's courses stay in their cups, with or without the DLC.
         page.locator("#ctgp-source").fill("D:/Jogos/CTGPDX")
         page.locator("#ctgp-layout").select_option("added")

@@ -76,6 +76,8 @@ Traga seu progresso da versão 4.0.1 por **Jogar → Saves → Importar save**. 
 
 Use **Jogar → Conteúdo adicional** para importar e ativar o Booster Course Pass ou o CTGP Deluxe, importar fontes do console ou abrir a pasta de mods RomFS.
 
+Se uma instalação do Booster Course Pass falhar na verificação, desative-a em **Jogar → Conteúdo adicional** para jogar o jogo base enquanto você repara a importação.
+
 Na `fix-chore`, **Configurações → Áudio → Áudio dos vídeos** habilita a trilha sonora embutida nos créditos do jogo base.
 
 **Usando o ZIP portátil no Windows?** Extraia o ZIP numa pasta gravável e abra `Launcher.exe`. Em **Suporte → Modo portátil**, você encontra a pasta que pode mover e o local dos seus saves. [Guia do modo portátil](docs/pt-BR/GUIDE.md#atualização-modo-portátil-e-desinstalação)

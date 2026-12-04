@@ -2,6 +2,14 @@
 
 [Index](README.md) · [Português](../../pt-BR/log/ctgp-dlc.md)
 
+## Disabling damaged Booster Course Pass files
+
+On the Windows 0.7.0 base at `40defe28`, changing one byte in an isolated Booster Course Pass installation disabled its checkbox. The launcher refused to turn the DLC off and blocked the base game even with the preference set to off.
+
+The launcher now allows turning off damaged DLC. Launch validation still verifies the base-game files and requires the DLC hashes when the pack is enabled. Using the same damaged copy, the launcher refused to start with DLC active or re-enable it after disabling it. Both the base game with DLC off and the restored DLC installation reached the main menu and exited normally. The runtime mounted the DLC only after restoration, and source saves remained unchanged.
+
+The combined Windows 0.7.0-preview.1 launcher repeated this test through **Play → Additional Content** and **Start offline**, using the existing 4.0.1 preview runtime. The checkbox saved the off preference after the damage and allowed the repaired DLC to be enabled again. Both launches reached the main menu and exited normally. The active preview's launcher, runtime manifest, settings, DLC files and saves were preserved.
+
 ## Launching a custom CTGP menu before Tools setup (#259)
 
 A launcher update can select a new Tools directory while the prepared game and installed CTGP pack are still usable. If the layout helper's Python executable is missing, Solo and Steam rooms now launch with CTGP's own menu. Open settings with F1 in the meantime. Run **Install → Tools** in the new launcher to restore the merged wrench menu. An error from a layout helper that did run still stops launch.

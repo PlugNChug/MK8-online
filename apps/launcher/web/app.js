@@ -833,9 +833,11 @@ function renderContentPreference(id, content, busyNow) {
   const select = $(id);
   if ("saving" in select.dataset) return;
   const ready = content.state === "ready" && content.installed;
-  select.checked = ready && content.enabled;
+  const canDisableDamagedDlc = id === "dlc-enabled" && content.state === "invalid" && content.enabled;
+  const canToggle = ready || canDisableDamagedDlc;
+  select.checked = canToggle && content.enabled;
   select.dataset.savedValue = String(select.checked);
-  select.disabled = busyNow || !ready;
+  select.disabled = busyNow || !canToggle;
 }
 
 // CTGP Deluxe: an optional course pack, imported from the player's own copy and switched on or off here.
@@ -849,7 +851,7 @@ function renderCtgp(status, busyNow, running) {
   $("ctgp-layout").disabled = busyNow || ctgp.state === "unprepared" || ctgp.state === "unsupported";
   if (ctgp.installed && ctgp.layout && document.activeElement !== $("ctgp-layout") && !$("ctgp-layout").dataset.touched)
     $("ctgp-layout").value = ctgp.layout;
-  const dlcOn = !!status.dlc?.enabled;
+  const dlcOn = status.dlc?.installed && status.dlc.enabled;
   $("ctgp-import").disabled = busyNow || ctgp.state === "unprepared" || ctgp.state === "unsupported";
   i18n.text($("ctgp-import"), ctgp.state === "ready" ? "Importar novamente…"
     : ctgp.state === "invalid" ? "Reparar importação…" : "Importar CTGP…");

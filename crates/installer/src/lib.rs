@@ -168,32 +168,42 @@ pub fn inspect(config: &Config) -> Vec<Check> {
     checks
 }
 
-pub fn validate_installation(install: &Installation) -> Result<()> {
+pub fn validate_installation(install: &Installation, local: &Path) -> Result<()> {
     if install.schema != 2 || install.profile != "mk8d-smm2-qualified" || !install.gameplay_verified
     {
         return Err("Instalação ainda não qualificada para o runtime MK8.".into());
     }
-    validate_files(install)
+    validate_files(install, local)
 }
 
-pub fn validate_candidate(install: &Installation) -> Result<()> {
+pub fn validate_candidate(install: &Installation, local: &Path) -> Result<()> {
     if install.schema != 2
         || install.profile != "mk8d-smm2-experimental"
         || install.gameplay_verified
     {
         return Err("Manifesto experimental inválido.".into());
     }
-    validate_files(install)
+    validate_files(install, local)
 }
 
-fn validate_files(install: &Installation) -> Result<()> {
+fn validate_files(install: &Installation, local: &Path) -> Result<()> {
     verify(&install.executable)?;
     for key in ["npdm", "main", "sdk", "subsdk0", "gamelib"] {
         if !install.files.contains_key(key) {
             return Err(format!("Instalação sem {key}"));
         }
     }
-    for file in install.files.values() {
+    let dlc_disabled = install.dlc_supported && !dlc::enabled(local)?;
+    for (name, file) in &install.files {
+        // Disabled DLC is not mounted. Its hashes are still required when it is enabled.
+        if dlc_disabled
+            && matches!(
+                name.as_str(),
+                "dlc-manifest" | "dlc-contents" | "dlc-version"
+            )
+        {
+            continue;
+        }
         verify(file)?;
     }
     let romfs = install.data_root.join("extracted").join("romfs");
@@ -214,7 +224,7 @@ pub fn launch(
     network: Option<(String, u8)>,
     username: &str,
 ) -> Result<Child> {
-    validate_installation(install)?;
+    validate_installation(install, local)?;
     spawn_game(install, local, network, username, false)
 }
 
@@ -224,7 +234,7 @@ pub fn launch_candidate(
     network: Option<(String, u8)>,
     username: &str,
 ) -> Result<Child> {
-    validate_candidate(install)?;
+    validate_candidate(install, local)?;
     spawn_game(install, local, network, username, false)
 }
 
@@ -267,9 +277,9 @@ pub fn launch_nextendo(
         return Err("Atualize a build do jogo para usar o Nextendo.".into());
     }
     if candidate {
-        validate_candidate(install)?;
+        validate_candidate(install, local)?;
     } else {
-        validate_installation(install)?;
+        validate_installation(install, local)?;
     }
     spawn_game(install, local, None, username, true)
 }
@@ -584,13 +594,13 @@ mod tests {
             course_music_supported: false,
             direct_lan_guest_supported: false,
         };
-        assert!(validate_candidate(&install).is_ok());
-        assert!(validate_installation(&install).is_err());
+        assert!(validate_candidate(&install, &root).is_ok());
+        assert!(validate_installation(&install, &root).is_err());
         install.gameplay_verified = true;
-        assert!(validate_candidate(&install).is_err());
+        assert!(validate_candidate(&install, &root).is_err());
         install.gameplay_verified = false;
         fs::write(&path, b"corrupted").unwrap();
-        assert!(validate_candidate(&install).is_err());
+        assert!(validate_candidate(&install, &root).is_err());
         fs::remove_dir_all(root).unwrap();
     }
     #[test]
