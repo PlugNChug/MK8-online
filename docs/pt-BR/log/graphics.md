@@ -20,6 +20,12 @@ Com a correção e as configurações padrão de reflexo, o jogador repetiu N64 
 
 Em tela cheia a 2560×1440 no Windows, `fix-chore` (`fc6f3be`) criou o recurso DLSS em Qualidade para 1920×1080. Quando o jogo passou para 2304×1296, o NGX recusou Ultra Qualidade com `0xbad00010` e o runtime caiu. Com Qualidade nas duas resoluções, ambas as criações funcionaram na mesma GPU e o jogo chegou ao menu de cilindradas no quadro 3400. Na resolução nativa continua sendo usado DLAA.
 
+## Câmera de pilotagem no VS mundial do Nextendo
+
+Em uma corrida online do MK8 4.0.1 em Bone-Dry Dunes, o piloto local ocupava o índice 7 entre dez participantes. O runtime do Windows procurava a câmera no índice zero. O jogador viu a distância original, e a projeção medida foi de 16:9 em uma janela de 1680×720 com Ultrawide e distância de 150%.
+
+O runtime agora segue o piloto atribuído à única janela local e verifica a quem pertencem as câmeras frontal e traseira. Em outra corrida do VS mundial, o piloto local ocupou o índice 10 entre onze participantes. Após o close-up inicial, o jogador confirmou com o controle a câmera mais afastada a 150%, a imagem em toda a largura e o funcionamento da vista traseira. As vistas frontal e traseira atingiram 21:9. A abertura e o menu de pausa usaram 16:9, e a proporção voltou a 21:9 ao retomar a corrida. A regressão nativa verifica as duas vistas a 150%, o retorno às configurações originais e o enquadramento padrão para espectadores, tela dividida e registros de piloto inconsistentes.
+
 ## Bloom em Vancouver Velocity em resoluções ampliadas (issue #150) — 26/11/2026
 
 Na base 0.6.3 para Windows (`5603bfb`), as luzes das árvores antes de Vancouver Park mostram pontos alaranjados repetidos em 2×. Um trace Vulkan do MK8 4.0.1 registrou a máscara de bloom de Vancouver (`0e1fa9b3719cf15b`) seguida pelos mesmos shaders de redução e desfoque horizontal e vertical de Bowser's Castle. A correção original reconhecia apenas a máscara do castelo. A sequência agora reconhece a máscara de Vancouver quando a resolução interna fica acima da nativa, inclusive quando a resolução Dinâmica seleciona uma escala acima da nativa.
@@ -735,3 +741,13 @@ Retomar nesta ordem:
 Validação desta branch: **11 testes nativos/Python aprovados**, zero skips, cobrindo oclusão, compute flush e runtime stalls. Não foi refeita uma build do jogo nem uma corrida nesta separação de PR.
 
 Patch focado sobre fix-chore `15d1106`: resolve reports pendentes dos dois operandos antes de CMD_SET_RENDER_ENABLE. Espera somente a maior sequência necessária, libera cq_lock antes de submit/wait e não faz flush sem dependência. Queries indisponíveis após conclusão conhecida e timeout com reports pendentes falham explicitamente. Mantém zeros legítimos, modos equal/not-equal, q nulo e enable/disable. Teste nativo executa helper/case preparados, com dependências atuais/anteriores, ambos os operandos, produtores distintos, reset, lock e falhas. Evidência manual anterior veio da branch integrada com recorder: usuário não observou flicker em Electrodrome, DK Jungle e Rainbow Road após o fix; não é qualificação desta branch isolada. Não inclui recorder nem outros patches gráficos. `gameplay_verified=false`.
+
+### VS em equipes e Batalha de Balões com um piloto local
+
+No MK8 Deluxe 4.0.1 para Windows, o VS local em equipes e a Batalha de Balões sem equipes mantinham a projeção em 16:9 durante a pilotagem em uma janela 21:9. Agora as vistas frontal e traseira usam 21:9 ao assumir a câmera de pilotagem. O cronômetro da batalha permanece no canto superior direito. Na mesma arena, o kart ficou visivelmente mais distante em 150% do que em 100%. A pausa volta a 16:9 e a pilotagem retoma 21:9. Renegade Roundup manteve o enquadramento original. Tela dividida, outras regras de batalha e VS online em equipes ficam fora desta mudança.
+
+### Proporção da interface de batalha
+
+No MK8 Deluxe 4.0.1 com um piloto local, os contadores de pontos e moedas formam um grupo próprio no canto inferior esquerdo. O cronômetro, a pontuação das equipes, a lista de procurados e as mensagens da rodada pertencem à página comum de batalha. Durante a pilotagem em ultrawide, esses grupos mantêm as proporções originais em pixels e as posições relativas à esquerda, à direita ou ao centro. O indicador do sol em Shine Thief conserva a posição projetada e o desenho mantém sua proporção.
+
+As capturas no Windows em Battle Stadium cobriram Balloon Battle, Renegade Roundup, Bob-omb Blast, Coin Runners e Shine Thief com uma área de jogo de 720 pixels de altura. O centro claro do ícone de balão media 18 × 26 pixels em 16:9 e 24 × 26 em 21:9 antes da correção. Após a correção, mediu 19 × 26 em 21:9 e 18 × 26 em 32:9, com a mesma margem esquerda da referência. Os testes de câmera e interface também cobrem o enquadramento original em tela dividida e regras desconhecidas, além da restauração das transformações do jogo após cada desenho.

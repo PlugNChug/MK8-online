@@ -20,6 +20,12 @@ With the fix and default reflection settings, the player repeated N64 Rainbow Ro
 
 At fullscreen 2560×1440 on Windows, `fix-chore` (`fc6f3be`) created a DLSS Quality feature for 1920×1080. When the game switched to 2304×1296, NGX rejected Ultra Quality with `0xbad00010` and the runtime crashed. With Quality selected for both sizes, both creations succeeded on the same GPU and the game reached the engine-class menu at frame 3400. Native-size rendering still selects DLAA.
 
+## Driving camera in Nextendo Worldwide VS
+
+In a live MK8 4.0.1 race on Bone-Dry Dunes, the local driver occupied slot 7 of 10. The Windows runtime looked for the camera in slot 0. The player saw the original distance, and the projection measured 16:9 in a 1680×720 window with Ultrawide and 150% selected.
+
+The runtime now follows the racer assigned to the single local viewport and verifies ownership of both driving cameras. In a second Worldwide VS race, the local driver occupied slot 10 of 11. After the opening close-up, the player confirmed the farther 150% camera, full-width image and working rear view with a controller. The forward and rear views both measured 21:9. The opening and pause menu used 16:9, and resuming restored 21:9. A native regression checks the forward and rear views at 150%, the return to original settings, and fallback for spectators, split-screen and inconsistent racer records.
+
 ## Vancouver Velocity bloom at scaled resolutions (issue #150) — 2026-11-26
 
 In the Windows 0.6.3 baseline (`5603bfb`), the tree lights before Vancouver Park show repeated amber patches at 2×. A Vulkan trace from MK8 4.0.1 captured the Vancouver bloom mask (`0e1fa9b3719cf15b`) followed by the same reduction and horizontal/vertical blur shaders as Bowser's Castle. The correction originally recognized only the Castle mask. The sequence now recognizes the Vancouver mask when the internal resolution is above native, including when Dynamic selects such a scale.
@@ -612,3 +618,13 @@ Resume in this order:
 Validation of this branch: **11 native/Python tests approved**, zero skips, covering occlusion, compute flush and runtime stalls. A game build and a race were not redone in this PR separation.
 
 Patch focused on fix-chore `15d1106`: resolves pending reports of the two operands before CMD_SET_RENDER_ENABLE. It waits only for the largest sequence needed, releases cq_lock before submit/wait and does not flush without a dependency. Queries unavailable after known completion and timeout with pending reports fail explicitly. It keeps legitimate zeros, equal/not-equal modes, null q and enable/disable. Native test runs the prepared helper/case, with current/previous dependencies, both operands, distinct producers, reset, lock and failures. Earlier manual evidence came from the integrated branch with a recorder: the user did not observe flicker in Electrodrome, DK Jungle and Rainbow Road after the fix; it is not a qualification of this isolated branch. It does not include the recorder nor other graphics patches. `gameplay_verified=false`.
+
+### Single-driver Team VS and Balloon Battle
+
+MK8 Deluxe 4.0.1 on Windows kept the 16:9 projection when driving in local Team VS and teamless Balloon Battle with a 21:9 window. Both now use 21:9 for forward and rear view once the driving camera takes over. Balloon Battle also anchors its timer at the top right. In the same arena the kart was visibly farther away at 150% than at 100%. Pausing restores 16:9 and resuming restores 21:9. Renegade Roundup kept its original framing. Split-screen, other battle rules and online Team VS remain outside this change.
+
+### Battle HUD proportions
+
+The single-driver HUD in MK8 Deluxe 4.0.1 places its points and coin counters in a separate lower-left group. Its timer, team scores, wanted list and round messages belong to the shared battle page. During ultrawide driving these groups now keep their original pixel proportions and left, right or center anchors. The Shine Thief indicator keeps its projected position while its artwork stays proportional.
+
+Windows captures in Battle Stadium covered Balloon Battle, Renegade Roundup, Bob-omb Blast, Coin Runners and Shine Thief with a 720-pixel-high viewport. In Balloon Battle the light center of the balloon was 18 × 26 pixels at 16:9 and 24 × 26 before the correction at 21:9. It measured 19 × 26 at 21:9 and 18 × 26 at 32:9 after the correction, at the same left margin as the reference. Camera and HUD tests also cover split-screen fallback, unknown rule IDs and restoring guest transforms after each draw.

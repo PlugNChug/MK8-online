@@ -261,14 +261,14 @@ static void check_teams(void) {
             for (unsigned i=0;i<sizeof flags/sizeof *flags;i++) {
                 // Team VS shares the rules kind; its byte is independent of racer count.
                 arena[Q+0x27]=(unsigned char)flags[i];
-                if (kind==1) {
+                if (kind==1 && flags[i]!=1) {
                     only_aspect(16.f/9.f); assert(!wide_active());
                     unchanged();
                 } else {
                     arena[M+0x240]=0; unchanged(); assert(wide_active());
                 }
                 arena[Q+0x27]=0;
-                if (kind==1) only_aspect(21.f/9.f); else unchanged();
+                if (kind==1 && flags[i]!=1) only_aspect(21.f/9.f); else unchanged();
                 assert(wide_active());
                 arena[M+0x240]=0; unchanged();
             }
@@ -333,6 +333,58 @@ static void check_distance(void) {
             camera_percent=100; setup(); run(); assert(mk8_driver_camera_distance(owner,100.f)==100.f);
         }
     }
+}
+
+static void check_battle_driver(void) {
+    rear_setup(1);
+    w32(Q+8,3); w32(Q+0xc,1); link(T,O+8);
+    camera_percent=150; g_settings.aspect=ASPECT_ULTRAWIDE;
+    only_aspect(21.f/9.f); assert(wide_active());
+    for (int i=0;i<40;i++) { test_now+=16666667; run(); }
+    assert(mk8_driver_camera_distance(ARENA+O,100.f)==150.f);
+    link(T,O+0x40); run(); assert(wide_active());
+    assert(mk8_driver_camera_distance(ARENA+O,100.f)==150.f);
+    for (unsigned rule=0;rule<=4;rule++) {
+        w32(Q+0xc,rule);
+        for (unsigned teams=0;teams<=1;teams++) {
+            arena[Q+0x27]=(unsigned char)teams;
+            link(T,O+8); run(); assert(wide_active());
+            link(T,O+0x40); run(); assert(wide_active());
+        }
+    }
+    w32(Q+0xc,5); only_aspect(16.f/9.f); assert(!wide_active());
+    w32(Q+0xc,UINT32_MAX); run(); assert(!wide_active());
+    w32(Q+0xc,1); arena[Q+0x27]=2; run(); assert(!wide_active());
+    arena[Q+0x27]=0; w32(Q+0x188,2); run(); assert(!wide_active());
+    assert(mk8_driver_camera_distance(ARENA+O,100.f)==100.f);
+    camera_percent=100;
+}
+
+static void check_online_driver(void) {
+    // One human in a ten-racer Worldwide VS race, assigned slot 7 on Bone-Dry Dunes.
+    rear_setup(1);
+    unsigned slot=7, registration=K+0x3d0+0x28*slot;
+    memcpy(arena+registration,arena+K+0x3d0,0x28);
+    memset(arena+K+0x3d0,0,0x28);
+    w32(Q+0x180,10); w32(W+0x48,slot); w32(W+0x4c,slot); w32(A+0x40,slot);
+    camera_percent=150; g_settings.aspect=ASPECT_ULTRAWIDE;
+    link(T,O+8); only_aspect(21.f/9.f); assert(wide_active());
+    for (int i=0;i<40;i++) { test_now+=16666667; run(); }
+    assert(mk8_driver_camera_distance(ARENA+O,100.f)==150.f);
+    link(T,O+0x40); run(); assert(wide_active());
+    assert(mk8_driver_camera_distance(ARENA+O,100.f)==150.f);
+    const unsigned invalid[][2]={{W+0x48,0},{W+0x4c,UINT32_MAX},{Q+0x180,slot},
+        {Q+0x180,13},{A+0x40,0},{Q+0x188,0},{Q+0x188,2},{Q+8,2}};
+    for (unsigned i=0;i<sizeof invalid/sizeof *invalid;i++) {
+        unsigned offset=invalid[i][0], saved;
+        memcpy(&saved,arena+offset,4);
+        w32(offset,invalid[i][1]); run(); assert(!wide_active());
+        assert(mk8_driver_camera_distance(ARENA+O,100.f)==100.f);
+        w32(offset,saved); run(); assert(wide_active());
+    }
+    camera_percent=100; g_settings.aspect=ASPECT_ORIGINAL;
+    for (int i=0;i<40;i++) { test_now+=16666667; run(); }
+    assert(!wide_active() && mk8_driver_camera_distance(ARENA+O,100.f)==100.f);
 }
 static void check_intro_case(unsigned kind, unsigned mode) {
     unsigned registration=IO+(mode==2 ? 0x120 : 0x130);
@@ -559,7 +611,7 @@ int main(int argc, char **argv) {
     slot=module+0x8c70;
     setup();
     if (!strcmp(argv[1],"course-depth")) { check_course_depth(); return 0; }
-    if (!strcmp(argv[1],"distance")) { check_distance(); return 0; }
+    if (!strcmp(argv[1],"distance")) { check_distance(); check_battle_driver(); check_online_driver(); return 0; }
     if (!strcmp(argv[1],"off")) {
         assert(mk8_ultrawide_aspect()==0 && mk8_ultrawide_present_mode()==0);
         assert(mk8_ultrawide_take_present()==0);
@@ -610,7 +662,7 @@ int main(int argc, char **argv) {
     arena[M+0x240]=0; unchanged();
     arena[S+0x234]=1; only_aspect(16.f/9.f); assert(!wide_active());
     arena[S+0x234]=0; only_aspect(21.f/9.f);
-    w32(Q+8,3); only_aspect(16.f/9.f); assert(!wide_active());
+    w32(Q+8,4); only_aspect(16.f/9.f); assert(!wide_active());
     w32(Q+8,0); only_aspect(21.f/9.f);
     w32(Q+0x188,2); only_aspect(16.f/9.f); unchanged();
     setup();
@@ -636,7 +688,7 @@ int main(int argc, char **argv) {
     const struct { unsigned at; uint32_t value; } guards[] = {
         {M+0x120,0},{M+0x120,17},{M+0x9c0,1},{M+0x9bc,1},{M+0x9d4,0},
         {S+0x180,0},{S+0x184,7},{S+0x17c,4},{S+0x238,1},{S+0x240,1},
-        {Q+8,3},{Q+8,4},{Q+8,5},{Q+8,UINT32_MAX},
+        {Q+8,4},{Q+8,5},{Q+8,UINT32_MAX},
         {Q+0x188,0},{Q+0x188,2},{W+0xcc,1},{W+0xd8,4},
         {W+0xb0,1},{W+0xb4,0},{W+0xb8,0},{W+0xbc,0},{W+0x40,3},{W+0x4c,1},
         {W+0x58,1},{W+0x70,1},{W+0x88,1},{W+0xa0,1},

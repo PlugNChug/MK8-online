@@ -96,9 +96,9 @@ Os componentes opcionais são baixados do fabricante depois que você aceita os 
 
 No Linux, os ampliadores temporais e a geração de quadros FSR 3 são compilados no seu PC a partir do SDK do fabricante, na aba **FSR** do launcher, depois que você aceita a licença; os componentes opcionais do Windows não são usados.
 
-**Proporção:** Original 16:9, Esticar ou **Ultrawide (experimental)**. O ultrawide amplia as câmeras solo suportadas de Contra o Relógio, Grand Prix e VS sem equipes entre 16:9 e 32:9 e mantém o HUD proporcional. Cenas sem suporte, tela dividida, online, replays e geração de quadros ficam em 16:9. Clique em **Salvar configurações** antes de iniciar o jogo.
+**Proporção:** Original 16:9, Esticar ou **Ultrawide (experimental)**. No Windows, o ultrawide mostra mais da pista entre 16:9 e 32:9 e mantém o HUD proporcional. Funciona no Contra o Relógio, no Grand Prix, no VS local com ou sem equipes e nos cinco modos de batalha local com um jogador local, além do VS mundial do Nextendo. O modo espectador, a tela dividida e os replays mantêm o enquadramento em 16:9. Clique em **Salvar configurações** antes de iniciar o jogo.
 
-**Distância da câmera de pilotagem:** de 75% a 150% (100% é a original). Afasta ou aproxima as câmeras de pilotagem frontal e traseira no solo (Contra o Relógio, Grand Prix e VS sem equipes); o close-up inicial mantém o enquadramento.
+**Distância da câmera de pilotagem:** de 75% a 150% (100% é a original). Afasta ou aproxima as câmeras frontal e traseira nessas mesmas corridas. O close-up inicial mantém a distância original.
 
 **60 FPS em tela dividida:** com três ou quatro jogadores locais, tenta atualizar todas as vistas a cada quadro em vez de alterná-las. A taxa alcançada depende da GPU.
 

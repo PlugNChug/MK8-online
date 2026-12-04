@@ -131,7 +131,7 @@
   const explanations = {
     theme: 'Use Home ou Voltar + Iniciar no controle para abrir o menu. Troque o tema em Ajustes → Vídeo.',
     aspect: 'Esticar deforma a imagem; Original 16:9 mantém barras. Ultrawide experimental mostra mais cenário sem deformar. Esta prévia usa uma tela 21:9.',
-    camera_distance: 'Em corridas solo, aumente o valor para afastar a câmera atrás do piloto. 100% mantém a distância original. Se o jogo já estava compilado, faça uma compilação completa para aplicar este ajuste.',
+    camera_distance: 'Em corridas compatíveis com um jogador local, incluindo VS mundial do Nextendo, aumente o valor para afastar a câmera atrás do piloto. 100% mantém a distância original. Se o jogo já estava compilado, faça uma compilação completa para aplicar este ajuste.',
     split_screen_60fps: 'Com três ou quatro jogadores, tenta atualizar cada vista a 60 FPS. A taxa alcançada depende do computador.',
     bloom: 'Adiciona um halo de luz às partes mais brilhantes da cena.',
     auto_hide_cursor: 'Oculta o ponteiro do mouse após dois segundos sem uso em tela cheia.',
@@ -229,7 +229,7 @@
     text('config-preview-title', title);
     text('config-preview-value', input.type === 'checkbox' ? input.checked ? 'Ativado' : 'Desativado' : input.type === 'number' ? `${input.value}%` : selectedText(focusKey));
     text('config-preview-description', focusKey === 'aspect' && ultrawide
-      ? 'Ultrawide experimental: Contra o Relógio, GP e VS solo sem equipes, entre 16:9 e 32:9, também com geração de quadros. Menus, câmeras sem suporte e outras proporções usam 16:9. A forma da tinta ainda não foi validada. Salve para usar no próximo início.'
+      ? 'Ultrawide experimental: Contra o Relógio, GP, VS local com ou sem equipes, os cinco modos de batalha local e VS mundial do Nextendo com um jogador local, entre 16:9 e 32:9, também com geração de quadros. Menus, câmeras sem suporte e outras proporções usam 16:9. A forma da tinta ainda não foi validada. Salve para usar no próximo início.'
       : explanations[focusKey] || 'Associe o comando do jogo ao botão físico ou à tecla desejada. O mapeamento só é aplicado depois de salvar.');
     text('config-preview-kind', themePreview ? 'Captura do jogo' : 'Prévia ilustrativa');
     byId('config-illustration-note').hidden = themePreview;
