@@ -13,25 +13,42 @@ struct Slot {
     name: String,
     #[cfg(windows)]
     owner: std::os::windows::io::OwnedHandle,
-    #[cfg(windows)]
     _profile_lock: std::fs::File,
     #[cfg(target_os = "linux")]
     owner: std::fs::File,
 }
 
-#[cfg(windows)]
 pub fn credential_target(local: &Path) -> String {
     use sha2::{Digest, Sha256};
+    #[cfg(target_os = "linux")]
+    use std::os::unix::ffi::OsStrExt;
+    #[cfg(windows)]
     use std::os::windows::ffi::OsStrExt;
     let mut hash = Sha256::new();
+    #[cfg(windows)]
     for unit in local.as_os_str().encode_wide() {
         hash.update(unit.to_le_bytes());
     }
+    #[cfg(target_os = "linux")]
+    hash.update(local.as_os_str().as_bytes());
     format!("MK8-online/Nextendo/v1/{:x}", hash.finalize())
 }
 
+fn lock_profile(local: &Path) -> Result<std::fs::File> {
+    let lock = std::fs::OpenOptions::new()
+        .create(true)
+        .truncate(false)
+        .read(true)
+        .write(true)
+        .open(local.join(".nextendo-session.lock"))
+        .map_err(|error| error.to_string())?;
+    lock.try_lock()
+        .map_err(|error| format!("Outra instância está usando esta sessão Nextendo: {error}"))?;
+    Ok(lock)
+}
+
 #[cfg(windows)]
-fn forget_saved_account(local: &Path) -> Result<()> {
+fn forget_saved_account(_install: Option<&Installation>, local: &Path) -> Result<()> {
     use windows_sys::Win32::{
         Foundation::ERROR_NOT_FOUND,
         Security::Credentials::{CredDeleteA, CRED_TYPE_GENERIC},
@@ -51,6 +68,35 @@ fn forget_saved_account(local: &Path) -> Result<()> {
     Ok(())
 }
 
+#[cfg(target_os = "linux")]
+fn forget_saved_account(install: Option<&Installation>, local: &Path) -> Result<()> {
+    let Some(install) = install.filter(|game| game.nextendo_launcher_supported) else {
+        return Ok(());
+    };
+    if mk8_installer::nextendo_test_configured() {
+        return Ok(());
+    }
+    verify(&install.executable)?;
+    // The existing status command lets older runtimes keep their in-memory-only logout.
+    let status = Command::new(&install.executable.path)
+        .arg("--nextendo-launcher-status")
+        .current_dir(local)
+        .env("MK8_NEXTENDO_TEST", "1")
+        .env("MK8_NEXTENDO_CREDENTIAL", credential_target(local))
+        .env("MK8_NEXTENDO_FORGET_SAVED", "1")
+        .env_remove("MK8_NEXTENDO_SESSION")
+        .env_remove("RECOMP_NEXTENDO_API")
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .status()
+        .map_err(|error| error.to_string())?;
+    if !status.success() {
+        return Err("Não foi possível remover o login do Nextendo. Desbloqueie o chaveiro e tente novamente.".into());
+    }
+    Ok(())
+}
+
 impl Slot {
     #[cfg(windows)]
     fn create(local: &Path) -> Result<Self> {
@@ -59,16 +105,7 @@ impl Slot {
             Foundation::{GetLastError, ERROR_ALREADY_EXISTS, INVALID_HANDLE_VALUE},
             System::Memory::{CreateFileMappingW, PAGE_READWRITE},
         };
-        let profile_lock = std::fs::OpenOptions::new()
-            .create(true)
-            .truncate(false)
-            .read(true)
-            .write(true)
-            .open(local.join(".nextendo-session.lock"))
-            .map_err(|error| error.to_string())?;
-        profile_lock.try_lock().map_err(|error| {
-            format!("Outra instância está usando esta sessão Nextendo: {error}")
-        })?;
+        let profile_lock = lock_profile(local)?;
         let id = u128::from_le_bytes(mk8_transport::random());
         let name = format!(r"Local\MK8-Nextendo-{id:032x}");
         let wide: Vec<_> = name.encode_utf16().chain([0]).collect();
@@ -98,8 +135,9 @@ impl Slot {
     }
 
     #[cfg(target_os = "linux")]
-    fn create(_local: &Path) -> Result<Self> {
+    fn create(local: &Path) -> Result<Self> {
         use std::os::fd::FromRawFd;
+        let profile_lock = lock_profile(local)?;
         let fd = unsafe { libc::memfd_create(c"mk8-nextendo".as_ptr(), libc::MFD_CLOEXEC) };
         if fd < 0 {
             return Err(std::io::Error::last_os_error().to_string());
@@ -112,6 +150,7 @@ impl Slot {
         Ok(Self {
             name: format!("/proc/{}/fd/{fd}", std::process::id()),
             owner,
+            _profile_lock: profile_lock,
         })
     }
 
@@ -208,6 +247,7 @@ impl Session {
             .env("MK8_NEXTENDO_TEST", "1")
             .env("MK8_NEXTENDO_SESSION", name)
             .env_remove("MK8_NEXTENDO_CREDENTIAL")
+            .env_remove("MK8_NEXTENDO_FORGET_SAVED")
             .env_remove("RECOMP_NEXTENDO_API")
             .stdin(Stdio::null())
             .stdout(Stdio::piped())
@@ -216,9 +256,9 @@ impl Session {
         {
             use std::os::windows::process::CommandExt;
             command.creation_flags(0x08000000);
-            if !mk8_installer::nextendo_test_configured() {
-                command.env("MK8_NEXTENDO_CREDENTIAL", credential_target(local));
-            }
+        }
+        if !mk8_installer::nextendo_test_configured() {
+            command.env("MK8_NEXTENDO_CREDENTIAL", credential_target(local));
         }
         let mut child = command.spawn().map_err(|e| e.to_string())?;
         let pipe = child.stdout.take().expect("configured child pipe");
@@ -253,8 +293,7 @@ impl Session {
         self.poll();
         let supported = install.is_some_and(|game| game.nextendo_launcher_supported);
         let signed_in = self.slot.as_ref().is_some_and(Slot::has_account);
-        let restore =
-            cfg!(windows) && self.account.is_none() && mk8_installer::nextendo_trusted(local);
+        let restore = self.account.is_none() && mk8_installer::nextendo_trusted(local);
         let needs_refresh = self
             .checked
             .is_none_or(|when| when.elapsed() >= Duration::from_secs(30));
@@ -292,14 +331,16 @@ impl Session {
         }
     }
 
-    pub fn sign_out(&mut self, root: &Path, local: &Path) -> Result<()> {
+    pub fn sign_out(
+        &mut self,
+        install: Option<&Installation>,
+        root: &Path,
+        local: &Path,
+    ) -> Result<()> {
         self.stop_job();
         let _operation = mk8_build_manager::acquire_operation(root, local)?;
-        #[cfg(windows)]
-        {
-            self.name(local)?;
-            forget_saved_account(local)?;
-        }
+        self.name(local)?;
+        forget_saved_account(install, local)?;
         self.slot = None;
         self.account = None;
         self.checked = None;

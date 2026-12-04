@@ -137,3 +137,9 @@ In this round no accounts/applications were created, no messages were sent to th
 The 0.7.0 launcher addresses a per-data-folder entry in Windows Credential Manager. The updated runtime restores MK8-online's refresh token into the private launcher slot and updates the vault immediately when Nextendo rotates it. Explicit sign-out removes that entry. The launcher and game serialize account operations with their existing data-folder lock. Linux keeps its existing in-memory session.
 
 The Windows tests used separate launcher mappings to verify restore, rotation and removal with a synthetic credential. A live check restored the same account in a new launcher process after a full exit, through the non-interactive status path.
+
+## Linux launcher sign-in across restarts
+
+The native runtime loads libsecret when available and uses the desktop's default Secret Service collection. The keyring entry is scoped by the canonical data folder. The launcher and game serialize account operations through the same data-folder locks. Updated tokens also go into the private memory slot so the current launcher session works when the keyring is unavailable. Explicit sign-out checks that the entry was removed.
+
+On Ubuntu 24.04, the native test used a private D-Bus session and an actual GNOME Keyring with synthetic credentials. New processes with fresh memory slots restored the token and its replacement. A second data-folder identity stayed separate, sign-out removed the token, and a session without a keyring kept the token only in memory. The live Nextendo login on a Linux desktop remains a separate check.

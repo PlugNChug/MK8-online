@@ -29,6 +29,13 @@ static bool open_login(bool open_browser) {
 // Before game initialization. The launcher owns the private refresh-token slot.
 int mk8_nextendo_launcher_probe(bool login) {
     if (!mk8_nextendo_enabled()) return 1;
+#ifdef __linux__
+    const char *forget=getenv("MK8_NEXTENDO_FORGET_SAVED");
+    if (!login && forget && !strcmp(forget,"1")) {
+        extern bool mk8_nextendo_forget_saved(void);
+        return mk8_nextendo_forget_saved() ? 0 : 1;
+    }
+#endif
     mk8_nextendo_use_account_only();
     bool signed_in = nextendo_signed_in();
     if (login && !signed_in) {

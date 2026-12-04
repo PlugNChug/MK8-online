@@ -16,7 +16,7 @@
 static pthread_mutex_t session_lock = PTHREAD_MUTEX_INITIALIZER;
 static char refresh[600], username[64], backend[16] = "ours";
 
-#ifdef _WIN32
+#if defined(_WIN32) || defined(__linux__)
 static const char *credential_target(void) {
     static const char prefix[]="MK8-online/Nextendo/v1/";
     const char *target=getenv("MK8_NEXTENDO_CREDENTIAL");
@@ -24,7 +24,9 @@ static const char *credential_target(void) {
     const char *hash=target+sizeof prefix-1;
     return strlen(hash)==64 && strspn(hash,"0123456789abcdef")==64 ? target : NULL;
 }
+#endif
 
+#ifdef _WIN32
 static void restore_refresh(const char *target) {
     PCREDENTIALA credential=NULL;
     if (!target || !CredReadA(target,CRED_TYPE_GENERIC,0,&credential)) return;
@@ -51,10 +53,16 @@ static bool save_refresh(const char *target) {
     credential.Persist=CRED_PERSIST_LOCAL_MACHINE;
     return CredWriteA(&credential,0)!=0;
 }
+#elif defined(__linux__)
+bool mk8_keyring_restore(const char *profile,char *out,size_t cap);
+bool mk8_keyring_save(const char *profile,const char *token);
+
+bool mk8_nextendo_forget_saved(void) {
+    return mk8_keyring_save(credential_target(),"");
+}
 #endif
 
-// Share the current grant with this launcher. Windows keeps it in its user vault
-// as well, so synchronization does not depend on the window surviving a rotation.
+// Share the current grant with the launcher and keep rotations in the user's vault.
 static bool launcher_refresh(bool write_value) {
 #ifdef _WIN32
     const char *name = getenv("MK8_NEXTENDO_SESSION");
@@ -76,21 +84,29 @@ static bool launcher_refresh(bool write_value) {
 #elif defined(__linux__)
     const char *path = getenv("MK8_NEXTENDO_SESSION");
     if (!path || strncmp(path, "/proc/", 6)) return true;
-    int fd = open(path, (write_value ? O_WRONLY : O_RDONLY) | O_CLOEXEC);
-    if (fd < 0) return true;
-    if (write_value) {
-        const ssize_t written = pwrite(fd, refresh, sizeof refresh, 0);
-        (void)written;
-    } else {
+    int fd = open(path, O_RDWR | O_CLOEXEC);
+    const char *target = fd >= 0 || getenv("LARECOMP_GAME_LIB") ? credential_target() : NULL;
+    bool ok=true;
+    if (write_value) ok=!target || mk8_keyring_save(target,refresh);
+    else {
         char shared[sizeof refresh];
-        if (pread(fd, shared, sizeof shared, 0) == sizeof shared && memchr(shared, 0, sizeof shared))
-            memcpy(refresh, shared, sizeof refresh);
+        if (fd >= 0 && pread(fd,shared,sizeof shared,0)==sizeof shared && shared[0] && memchr(shared,0,sizeof shared))
+            memcpy(refresh,shared,sizeof refresh);
+        else if (!mk8_keyring_restore(target,refresh,sizeof refresh)) {
+            if (fd >= 0) close(fd);
+            return true;
+        }
     }
-    close(fd);
+    if (fd >= 0) {
+        const ssize_t written=pwrite(fd,refresh,sizeof refresh,0);
+        (void)written;
+        close(fd);
+    }
+    return ok;
 #else
     (void)write_value;
-#endif
     return true;
+#endif
 }
 
 bool mk8_nextendo_enabled(void) {

@@ -137,3 +137,9 @@ Nesta rodada não foram criadas contas/aplicativos, enviadas mensagens aos mante
 O launcher 0.7.0 usa uma entrada por pasta de dados no Gerenciador de Credenciais do Windows. O runtime atualizado restaura o refresh token do MK8-online na sessão privada do launcher e atualiza o cofre assim que o Nextendo renova o token. Sair da conta remove a entrada. O launcher e o jogo serializam as operações de conta com o bloqueio já usado na pasta de dados. No Linux, a sessão continua em memória.
 
 Os testes Windows usaram regiões de memória distintas para verificar restauração, renovação e remoção com uma credencial sintética. Em um ensaio ao vivo, o mesmo perfil apareceu em um novo processo do launcher depois de encerrar o anterior, pela consulta de estado sem interação.
+
+## Login do launcher após reinício no Linux
+
+O runtime nativo carrega a libsecret quando disponível e usa a coleção padrão do Secret Service do ambiente gráfico. A entrada fica vinculada à pasta de dados canônica. O launcher e o jogo serializam as operações de conta com os mesmos bloqueios na pasta de dados. O token atualizado também vai para a região privada em memória para que a sessão do launcher funcione com o chaveiro indisponível. Ao sair da conta, o runtime verifica a remoção da entrada.
+
+No Ubuntu 24.04, o teste nativo usou uma sessão D-Bus privada e um GNOME Keyring real com credenciais sintéticas. Processos novos com regiões de memória novas restauraram o token e o substituto. Outra identidade de pasta de dados permaneceu isolada, a saída removeu o login e a sessão sem chaveiro manteve o token apenas em memória. Falta o teste com login real no Nextendo em um ambiente gráfico Linux.

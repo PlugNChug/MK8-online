@@ -210,7 +210,6 @@ pub fn run() -> Result<i32> {
     let mut game = if request.nextendo {
         if let Some(name) = request.nextendo_session.as_ref() {
             std::env::set_var("MK8_NEXTENDO_SESSION", name);
-            #[cfg(windows)]
             if !mk8_installer::nextendo_test_configured() {
                 std::env::set_var(
                     "MK8_NEXTENDO_CREDENTIAL",

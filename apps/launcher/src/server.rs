@@ -1499,7 +1499,9 @@ impl App {
                     return Err("Feche o jogo para trocar a conta Nextendo.".into());
                 }
                 if path == "/api/nextendo/logout" {
-                    self.nextendo_session.sign_out(&self.root, &self.local)?;
+                    let install = self.installation().or_else(|| self.candidate());
+                    self.nextendo_session
+                        .sign_out(install.as_ref(), &self.root, &self.local)?;
                     return Ok(json!({}));
                 }
                 if self.setup.running() || self.build.poll().state == "running" {
