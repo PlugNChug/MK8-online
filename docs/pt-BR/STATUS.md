@@ -19,7 +19,7 @@ A página **Online** separa a conta e as salas do MK8 Deluxe no Nextendo do esta
 
 As configurações do jogo usam uma barra fixa para salvar, um controle de volume e diagramas para os ícones de botões e o mapeamento do controle. O launcher bloqueia essas opções durante a execução e lê os valores gravados quando o jogo fecha ou o processo muda.
 
-Duas instâncias Windows com contas Nextendo separadas confirmaram a [lista nativa de amigos e a entrada pelo ID da sala](log/nextendo.md#teste-de-amigos-com-duas-instâncias-windows). O convidado do recomp recebeu o campo de entrada vazio e o botão de entrar pelo amigo ficou desativado tanto com um anfitrião no MK8-online quanto com um no Nextendo Ryujinx 1.10.7 executando MK8 4.0.1.
+Duas instâncias Windows com contas Nextendo separadas confirmaram a [lista nativa de amigos e a entrada pelo ID da sala](log/nextendo.md#teste-de-amigos-com-duas-instâncias-windows). A entrada pelo nome do amigo ficou desativada no MK8-online. Duas instâncias do Nextendo Ryujinx 1.10.7 executando MK8 4.0.1 reproduziram o botão desativado e entraram na mesma sala pelo ID.
 
 ## Qualificação
 
