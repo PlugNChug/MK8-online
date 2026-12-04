@@ -16,6 +16,55 @@ from native import DEFAULT_COMPILER
 
 @unittest.skipUnless(DEFAULT_COMPILER.is_file(), 'Native compiler required')
 class LanVoteTests(unittest.TestCase):
+    def test_friend_card_transition_callbacks_skip_only_absent_models(self):
+        source = '''
+#include <assert.h>
+#include <stdint.h>
+typedef struct { uint64_t x[32]; } Cpu;
+static int no_mii, starts, stops;
+static uint64_t LD64(uint64_t p) { return *(uint64_t *)(uintptr_t)p; }
+static int mk8_no_mii_renderer(void) { return no_mii; }
+static void f_70003f5f08(Cpu *c) { assert(c->x[0]); ++starts; }
+static void f_70003f5f1c(Cpu *c) { assert(c->x[0]); ++stops; }
+static void start(Cpu *c) {
+L_7000429164:;
+    { uint64_t ea = c->x[0] + 0x30ull; uint64_t v = LD64(ea); c->x[0] = (uint64_t)(v); }
+    __attribute__((musttail)) return f_70003f5f08(c);
+}
+static void stop(Cpu *c) {
+L_700042916c:;
+    { uint64_t ea = c->x[0] + 0x30ull; uint64_t v = LD64(ea); c->x[0] = (uint64_t)(v); }
+    __attribute__((musttail)) return f_70003f5f1c(c);
+}
+int main(void) {
+    uint64_t transition[7] = {0};
+    Cpu c = {0};
+    no_mii = 1;
+    c.x[0] = (uintptr_t)transition;
+    start(&c);
+    c.x[0] = (uintptr_t)transition;
+    stop(&c);
+    assert(starts == 0 && stops == 0);
+    transition[6] = 1;
+    for (no_mii = 0; no_mii < 2; ++no_mii) {
+        c.x[0] = (uintptr_t)transition;
+        start(&c);
+        c.x[0] = (uintptr_t)transition;
+        stop(&c);
+    }
+    assert(starts == 2 && stops == 2);
+    return 0;
+}
+'''
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            prepared = root / 'friend-card-transition.c'
+            prepared.write_text(experimental.guard_mii_transition_callbacks(source), encoding='utf-8')
+            exe = root / 'friend-card-transition.exe'
+            subprocess.run([str(DEFAULT_COMPILER), 'cc', '-target', 'x86_64-windows-gnu',
+                            '-O2', '-UNDEBUG', str(prepared), '-o', str(exe)], check=True)
+            subprocess.run([str(exe)], check=True, timeout=20)
+
     def test_friend_card_advances_when_optional_model_is_absent(self):
         raw = br'''
 #include <assert.h>

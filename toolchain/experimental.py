@@ -86,6 +86,20 @@ def patch_friend_card(src, output, original):
     return target
 
 
+def guard_mii_transition_callbacks(text):
+    # The paired transition callbacks load a model from the same optional slot.
+    load_model = ('    { uint64_t ea = c->x[0] + 0x30ull; '
+                  'uint64_t v = LD64(ea); c->x[0] = (uint64_t)(v); }')
+    for address, setter in (('7000429164', '70003f5f08'), ('700042916c', '70003f5f1c')):
+        callback = '\n'.join((f'L_{address}:;', load_model,
+                              f'    __attribute__((musttail)) return f_{setter}(c);'))
+        if text.count(callback) != 1:
+            raise ValueError('Mii friend card transition callback changed')
+        guard = '    if (!c->x[0] && mk8_no_mii_renderer()) return;'
+        text = text.replace(callback, callback.replace(load_model, load_model + '\n' + guard, 1))
+    return text
+
+
 def patch_no_mii_unit(src, output):
     if src.parent.name == 'sdk' and src.name in SETJMP_SITES:
         return patch_setjmp_unit(src, output)
@@ -258,6 +272,7 @@ def patch_no_mii_unit(src, output):
         if text.count(entry) != 1:
             raise ValueError('Mii UI readiness boundary changed')
         text = text.replace(entry, entry+'\n    if (mk8_no_mii_renderer() && LD32(c->x[0] + 0x18) == 0 && LD32(c->x[0] + 0x28) == 0) { c->x[0] = 1; return; }')
+        text = guard_mii_transition_callbacks(text)
         # Both vote notifications write a flag in the primary model array, even
         # when only the secondary array is populated. There is no slot-zero
         # fallback until the primary array has storage and at least one model.
