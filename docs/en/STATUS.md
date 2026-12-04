@@ -19,6 +19,8 @@ The **Online** page separates the Nextendo account and live MK8 Deluxe rooms fro
 
 Game settings use a fixed save bar, a single volume slider and controller diagrams for button icons and gamepad binding. The launcher locks these settings while the game runs and reads the saved values when it closes or the game process changes.
 
+The [native Nextendo friends service](log/nextendo.md) has been exercised locally. Joining a room by name still requires two-machine verification.
+
 ## Qualification
 
 `gameplay_verified` and `multiplayer_verified` are both `false`. Qualification needs, together: menu, a full race, restart/save, image, audio, controller and clock speed. Multiplayer needs separate validation on two machines. The milestones below are observations, not a completion percentage.

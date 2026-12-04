@@ -147,3 +147,9 @@ On Ubuntu 24.04, the native test used a private D-Bus session and an actual GNOM
 The `0.7.0-preview.1` AppImage completed a live Nextendo authorization on Ubuntu 24.04 under WSL. The live test used the packaged launcher's account endpoints in headless mode and routed the OAuth browser launch through Windows to the Linux callback. A new launcher process restored the same account through GNOME Keyring without requesting a second browser window. Sign-out stayed in effect after a third launch. The AppImage and tarball also passed their startup and embedded importer checks. The test covered account sign-in, restart, and sign-out.
 
 The package build exposed that the Mii delete endpoint depended on a Windows-only module. Mii deletion and its path checks now compile on both platforms. Windows installer maintenance stays platform-specific.
+
+## Native Nextendo friend list (MK8 4.0.1)
+
+The native Online → Friends menu reads the signed-in account through the guest friends service. The game requests up to 300 records with an empty filter. The host serves the Nextendo PIDs, nicknames, favorite flags and current MK8 presence from the authorized friends endpoint. The first read works without opening the overlay. Invalid or unrecognized IDs are never advertised as joinable. Room discovery and admission remain with the game's own NEX client.
+
+Windows tests cover the record layout, list bounds, pagination, ordered ID lookup, denied access, session changes and malformed presence. Two accounts on separate machines still need to confirm that selecting a friend in the native menu joins a hosted room, including from Recent Players. The registered client currently accepts the friends permission and rejects the additional presence permission on the consent page. This change consumes presence returned by the server. Publishing a recomp host's game-specific activity would require the registered application's owner to enable that permission and users to consent.
