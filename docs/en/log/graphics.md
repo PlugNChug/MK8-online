@@ -652,3 +652,5 @@ The compact revision puts controls, mode and first-person pictogram on one line.
 The camera card follows the opacity of the driving-assist panes and eases into and out of view. On close, the card finishes fading in its last position and stops accepting input immediately. The sideways Joy-Con's down arrow is larger and slightly darker than its surrounding stick ring.
 
 The sideways Joy-Con now cycles the camera on a stick press. Holding the stick button advances just once. Tilting the stick stays available for navigation, and the panel shows the stick and down arrow in the player's color.
+
+The tester confirmed the stick press and panel appearance with physical sideways Joy-Cons in the Windows 0.7.0 preview at `a878c2a8` (candidate `167c7b1ad9e1`).

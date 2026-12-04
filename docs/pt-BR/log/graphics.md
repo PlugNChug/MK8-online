@@ -775,3 +775,5 @@ A revisão compacta põe controles, modo e pictograma de primeira pessoa na mesm
 O painel de câmera acompanha a opacidade das assistências e suaviza a entrada e a saída. Ao fechar, ele termina a transição na última posição e deixa de aceitar entradas imediatamente. A seta para baixo do Joy-Con na horizontal é maior e um pouco mais escura que o anel do analógico.
 
 No Joy-Con na horizontal, apertar o analógico avança a câmera uma única vez, mesmo mantendo o botão pressionado. A inclinação permanece disponível para navegar, e o painel mostra o analógico e a seta para baixo na cor do jogador.
+
+O testador confirmou o clique e a aparência do painel com Joy-Cons físicos na horizontal na prévia 0.7.0 para Windows em `a878c2a8` (candidata `167c7b1ad9e1`).
