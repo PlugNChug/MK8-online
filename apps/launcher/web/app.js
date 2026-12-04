@@ -261,6 +261,7 @@ let settingsRequest = 0;
 let settingsDirty = false;
 let settingsBlocked = false;
 let settingsSaving = false;
+let settingsSyncPending = false;
 let settingsBaseline = {};
 let fontsLoaded = false;
 let fontsSaving = false;
@@ -283,14 +284,22 @@ async function saveFonts(body) {
 }
 $("font-import").onclick = () => action(() => saveFonts({directory: $("font-folder").value.trim()}));
 $("font-mode").onchange = () => action(() => saveFonts({enabled: $("font-mode").checked}));
+function settingsLocked() {
+  return settingsBlocked || settingsSaving || settingsSyncPending || Boolean(gamePid || launchPending);
+}
 function updateSettingsLock() {
   $("font-fields").disabled = settingsBlocked || fontsSaving || !fontsLoaded;
-  const locked = settingsBlocked || settingsSaving;
-  $("settings-fields").disabled = locked || !settingsLoaded;
+  const locked = settingsLocked();
+  const fields = $("settings-fields");
+  const disabled = locked || !settingsLoaded;
+  if (fields.disabled !== disabled) fields.disabled = disabled;
   const mode = document.querySelector('[data-key="upscaler"]')?.value;
   const pendingProvider = mode && mode !== settingsBaseline.upscaler && !graphicsReady(mode);
   $("settings-save").disabled = locked || !settingsLoaded || !settingsDirty || pendingProvider;
-  $("settings-reload").disabled = locked;
+  const pending = gamePid ? "Encerre o jogo para alterar as configurações."
+    : settingsSyncPending ? "Sincronizando configurações…"
+    : settingsDirty ? "Alterações não salvas." : "";
+  if ($("settings-pending").textContent !== i18n.t(pending)) i18n.text($("settings-pending"), pending);
 }
 function updateRangeValue(input) {
   const percentage = input.value + "%";
@@ -301,14 +310,32 @@ function updateRangeValue(input) {
 function markSettingsDirty() {
   settingsDirty = true;
   updateSettingsLock();
-  i18n.text($("settings-pending"), "Alterações não salvas.");
+}
+function changedGameSettings() {
+  const patch = {};
+  for (const input of $("settings-groups").querySelectorAll("[data-key]")) {
+    const { key, kind } = input.dataset;
+    const previous = settingsBaseline[key];
+    if (kind === "volume") {
+      if (Number(input.value) !== Math.round(Number(previous) * 100))
+        patch[key] = String(Number(input.value) / 100);
+      continue;
+    }
+    const value = input.type === "checkbox" ? input.checked ? "1" : "0"
+      : input.type === "number" ? String(input.valueAsNumber) : input.value;
+    if (value !== previous) patch[key] = value;
+  }
+  return patch;
 }
 async function loadGameSettings(force = false) {
-  if ((settingsDirty || settingsSaving) && !force) return;
+  const syncing = settingsSyncPending && !force;
+  if (!force && (settingsSaving || (settingsLoaded && !syncing && (settingsDirty || gamePid)))) return;
   const request = ++settingsRequest;
+  const loadedForPid = gamePid;
   const data = await api("settings");
-  if (request !== settingsRequest) return;
-  if ((settingsDirty || settingsSaving) && !force) return;
+  if (request !== settingsRequest || loadedForPid !== gamePid) return;
+  if (!force && (settingsSaving || (!syncing && settingsDirty))) return;
+  const drafts = syncing && settingsDirty ? changedGameSettings() : {};
   if (!settingsLoaded) {
     for (const group of data.groups) {
       const card = document.createElement(group.binding ? "details" : "article");
@@ -381,9 +408,9 @@ async function loadGameSettings(force = false) {
         } else if (field.kind === "bool") {
           input.type = "checkbox";
           label.className = "settings-check";
-        } else if (field.kind === "percentage") {
+        } else if (field.kind === "percentage" || field.kind === "volume") {
           input.type = "range";
-          input.min = "0"; input.max = "100"; input.step = "1";
+          input.min = "0"; input.max = field.kind === "volume" ? "200" : "100"; input.step = "1";
         } else if (field.kind === "camera_distance") {
           input.type = "number";
           input.min = "75"; input.max = "150"; input.step = "1";
@@ -392,12 +419,6 @@ async function loadGameSettings(force = false) {
           input.type = "number";
           input.min = "0"; input.max = "50"; input.step = "1";
           input.required = true;
-        } else {
-          input.type = "number";
-          input.min = "0"; input.max = "200"; input.step = "5";
-          const hint = document.createElement("small");
-          i18n.text(hint, "Volume em porcentagem, de 0% a 200%.");
-          label.append(hint);
         }
         input.oninput = () => {
           if (input.type === "range") updateRangeValue(input);
@@ -486,6 +507,7 @@ async function loadGameSettings(force = false) {
     }
     settingsLoaded = true;
   }
+  const previousSettings = settingsBaseline;
   settingsBaseline = data.values;
   const splitUnsupported = data.split_screen_60fps_supported === false;
   $("video-runtime-upgrade").hidden = !splitUnsupported;
@@ -497,12 +519,17 @@ async function loadGameSettings(force = false) {
   const musicUnsupported = data.course_music_supported === false;
   const musicUpgrade = $("music-runtime-upgrade");
   if (musicUpgrade) musicUpgrade.hidden = !musicUnsupported;
+  let keptDraft = false;
   for (const input of $("settings-groups").querySelectorAll("[data-key]")) {
     if (input.dataset.key === "split_screen_60fps") input.disabled = splitUnsupported;
     else if (input.dataset.key === "bloom") input.disabled = bloomUnsupported;
     else if (input.dataset.key === "rumble_intensity") input.disabled = vibrationUnsupported;
     else if (input.dataset.key === "course_music") input.disabled = musicUnsupported;
     const value = data.values[input.dataset.key];
+    if (!input.disabled && input.dataset.key in drafts && value === previousSettings[input.dataset.key]) {
+      keptDraft = true;
+      continue;
+    }
     if (input.type === "checkbox") input.checked = value !== "0";
     else {
       if (input.tagName === "SELECT" && !Array.from(input.options).some((option) => option.value === value)) {
@@ -515,24 +542,17 @@ async function loadGameSettings(force = false) {
       if (input.type === "range") updateRangeValue(input);
     }
   }
-  settingsDirty = false;
+  settingsDirty = keptDraft;
+  if (syncing) settingsSyncPending = false;
   updateGraphics();
   updateSettingsLock();
-  i18n.text($("settings-pending"), "");
   window.dispatchEvent(new Event("gamesettingsloaded"));
 }
 $("game-settings").onsubmit = (event) => {
   event.preventDefault();
+  if (!settingsLoaded || settingsLocked()) return;
   action(async () => {
-    const patch = {};
-    for (const input of $("settings-groups").querySelectorAll("[data-key]")) {
-      const value = input.type === "checkbox" ? input.checked ? "1" : "0"
-        : input.dataset.kind === "volume" ? String(Number(input.value) / 100)
-        : input.type === "number" ? String(input.valueAsNumber) : input.value;
-      const previous = settingsBaseline[input.dataset.key];
-      if (input.dataset.kind === "volume" ? Number(value) !== Number(previous) : value !== previous)
-        patch[input.dataset.key] = value;
-    }
+    const patch = changedGameSettings();
     settingsSaving = true;
     updateSettingsLock();
     try {
@@ -545,10 +565,6 @@ $("game-settings").onsubmit = (event) => {
     }
   });
 };
-$("settings-reload").onclick = () => action(async () => {
-  if (settingsDirty && !confirm(i18n.t("Descartar alterações não salvas?"))) return;
-  await loadGameSettings(true);
-});
 const steps = ["step-tools", "step-files", "step-build"];
 const userOpened = new Set();
 function openStep(id, open) {
@@ -1262,6 +1278,7 @@ function renderStartButton() {
   optionsToggle.hidden = !!gamePid;
   optionsToggle.disabled = $("play-offline").disabled = optionsDisabled;
   if (optionsDisabled) showPlayOptions(false);
+  updateSettingsLock();
 }
 
 async function playAction(label, fn) {
@@ -1427,6 +1444,9 @@ async function updatePlayBanner(ready) {
 
 async function refresh() {
   const status = await api("status");
+  const nextGamePid = status.game_pid || null;
+  if (gamePid && gamePid !== nextGamePid) settingsSyncPending = true;
+  gamePid = nextGamePid;
   // Windows installs the verified AMD/NVIDIA components (Graphics); Linux builds them on the FSR page.
   window.mk8Platform = status.platform;
   const fsrTab = document.querySelector('[data-tab="fsr"]');
@@ -1469,7 +1489,7 @@ async function refresh() {
   } else if (lastReport === null) lastReport = "";
   renderInstall(status);
   if (!$("play").hidden && !$("play-content-panel").hidden && !$("dlc-card").hidden && !$("dlc-files").hidden) await refreshDlcFiles();
-  if ((!$("settings").hidden || !$("play").hidden) && !settingsDirty) await loadGameSettings();
+  if (settingsSyncPending || !$("settings").hidden || !$("play").hidden) await loadGameSettings();
   const playReady = Boolean(status.installed || status.candidate);
   const gameText = status.game_pid ? "Jogo em execução"
     : status.game_exit && status.game_exit !== "exit code: 0" && status.game_exit !== "exit status: 0"
@@ -1490,7 +1510,6 @@ async function refresh() {
     notice(miiText, !!miiFailure);
   }
   canStartGame = playReady && !running && status.setup.state !== "running" && !miiBusy && !dlcBusy;
-  gamePid = status.game_pid || null;
   if (stopRequested?.pid !== gamePid) stopRequested = null;
   renderStartButton();
   $("play-online").hidden = !status.session.connected;

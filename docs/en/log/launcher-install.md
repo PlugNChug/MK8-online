@@ -401,3 +401,5 @@ Play starts the solo game. Saves, game language, and add-on controls open below 
 The split Play button attempts Nextendo after the existing trust confirmation and initializes Steam only when its client is running. Play offline starts a local game with online integration disabled. The Play controls use original angled CSS shapes, and the Saves form sits directly on the page.
 
 The 16:9 Bloom previews use two 1280 × 720 Time Trial captures supplied by the player. Both show Toadette at the N64 Rainbow Road starting line with the same camera framing and no ghost label. The bright rails and arches show the change in glow. The separate aspect-ratio previews show Mario Kart Stadium in a 21:9 window.
+
+The launcher adapts Gohanlevi7’s controller diagrams, single volume slider and sticky desktop preview from [PR #277](https://github.com/Vnnc1/MK8-online/pull/277). The volume slider has 1% steps and keeps the exact saved volume when saving an unrelated setting. The save bar occupies its own space below the scrolling settings. On game exit or restart, the launcher reloads the saved values and retains drafts for settings the game did not change.

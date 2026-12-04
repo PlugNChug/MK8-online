@@ -87,6 +87,80 @@ class SettingsModulesTests(unittest.TestCase):
         ini.write_text(ini.read_text()+'\nlanguage = fr\n', encoding='utf-8')
         expect(page.locator('#play-game-language')).to_have_value('fr')
 
+    def test_game_restart_and_exit_lock_and_sync_settings(self):
+        page = self.page
+        ini = self.local / 'user-no-mii/mk8d.ini'
+        status = page.evaluate("api('status')")
+        page.route('**/api/status', lambda route: route.fulfill(json={'ok': True, 'data': status}))
+        theme = page.locator('#config-field-theme')
+        fps = page.locator('#config-field-show_fps')
+        fields = page.locator('#settings-fields')
+        theme.select_option('Neon')
+        page.locator('#config-field-aspect').select_option('ultrawide')
+        status['game_pid'] = 127
+        page.evaluate('refresh()')
+        expect(fields).to_have_css('opacity', '0.6')
+        expect(theme).to_be_disabled()
+        expect(page.locator('#settings-save')).to_be_disabled()
+        expect(page.locator('#settings-reload')).to_have_count(0)
+        page.locator('#config-tab-launcher').click()
+        expect(page.locator('#launcher-color')).to_be_enabled()
+        expect(page.locator('#settings-actions')).to_be_hidden()
+        page.locator('#config-tab-video').click()
+        ini.write_text('theme = Default\naspect = unlocked\nshow_fps = 1\n', encoding='utf-8')
+        expect(fps).not_to_be_checked()
+        status['game_pid'] = 128
+        page.evaluate('refresh()')
+        expect(fps).to_be_checked()
+        expect(page.locator('#config-field-aspect')).to_have_value('unlocked')
+        expect(theme).to_have_value('Neon')
+        expect(theme).to_be_disabled()
+        ini.write_text('theme = Default\naspect = unlocked\nshow_fps = 0\n', encoding='utf-8')
+        status['game_pid'] = None
+        page.evaluate('refresh()')
+        expect(fps).not_to_be_checked()
+        expect(theme).to_be_enabled()
+        expect(theme).to_have_value('Neon')
+        expect(page.locator('#settings-save')).to_be_enabled()
+        self.save_settings()
+        self.assertIn('theme = Neon', ini.read_text())
+
+    def test_settings_footer_reserves_space_and_desktop_preview_sticks(self):
+        page = self.page
+        page.set_viewport_size({'width': 1280, 'height': 620})
+        expect(page.locator('#config-preview')).to_have_css('position', 'sticky')
+        for width in (1280, 390):
+            page.set_viewport_size({'width': width, 'height': 620})
+            page.locator('main').evaluate('main => main.scrollTop = main.scrollHeight')
+            positions = page.evaluate("""() => {
+                const main = document.querySelector('main').getBoundingClientRect();
+                const footer = document.querySelector('#settings-actions').getBoundingClientRect();
+                return [main.bottom, footer.top, footer.bottom, innerHeight];
+            }""")
+            self.assertAlmostEqual(positions[0], positions[1], delta=1)
+            self.assertAlmostEqual(positions[2], positions[3], delta=1)
+        expect(page.locator('#config-preview')).to_have_css('position', 'static')
+        page.locator('[data-tab="play"]').click()
+        expect(page.locator('#settings-actions')).to_be_hidden()
+
+    def test_single_volume_slider_preserves_fractional_value_on_unrelated_save(self):
+        page = self.page
+        ini = self.local / 'user-no-mii/mk8d.ini'
+        ini.write_text('volume = 0.734\nreverb = 1\n', encoding='utf-8')
+        page.locator('#config-sub-audio').click()
+        volume = page.locator('#config-field-volume')
+        expect(page.locator('#settings-fields input[type=range]:visible')).to_have_count(1)
+        expect(volume).to_have_value('73')
+        expect(volume).to_have_attribute('aria-valuetext', '73%')
+        expect(volume).to_have_attribute('max', '200')
+        page.locator('#config-field-reverb').uncheck()
+        self.save_settings()
+        self.assertIn('volume = 0.734', ini.read_text())
+        volume.press('ArrowRight')
+        expect(volume).to_have_attribute('aria-valuetext', '74%')
+        self.save_settings()
+        self.assertIn('volume = 0.74', ini.read_text())
+
     def save_settings(self):
         # The button also disables while the POST is in flight; reloading then can cancel the save.
         with self.page.expect_response(lambda r: r.url.endswith('/api/settings') and r.request.method=='POST') as response:
@@ -589,10 +663,20 @@ class SettingsModulesTests(unittest.TestCase):
     def test_audio_controller_mappings_and_keyboard_modules(self):
         page = self.page
         page.locator('#config-sub-audio').click()
-        page.locator('#config-volume-range').fill('65')
+        page.locator('#config-field-volume').fill('65')
         expect(page.locator('#config-field-volume')).to_have_value('65')
         expect(page.locator('#config-preview')).to_be_hidden()
         page.locator('#config-sub-controls').click()
+        icons = page.locator('#config-field-prompts')
+        controller = page.locator('#config-controller-preview')
+        for style, bumper, touchpad in (
+            ('nintendo', 'L', False),
+            ('xbox', 'LB', False),
+            ('playstation', 'L1', True),
+        ):
+            icons.select_option(style)
+            expect(controller.locator('[data-pad-shoulder="left"]')).to_have_text(bumper)
+            expect(controller.locator('.config-pad-touchpad')).to_be_visible(visible=touchpad)
         page.get_by_text('Mapeamento do controle', exact=True).click()
         page.evaluate("""() => {
             window.qaButtons = Array.from({length:17}, () => ({pressed:false}));
@@ -600,6 +684,7 @@ class SettingsModulesTests(unittest.TestCase):
         }""")
         pad = page.locator('#config-field-bind_pad_a-binding')
         pad.click()
+        expect(page.locator('#binding-dialog #config-controller-preview')).to_be_visible()
         page.keyboard.press('KeyJ')
         expect(page.locator('#binding-dialog')).to_be_visible()
         page.evaluate('qaButtons[0].pressed = true')
@@ -608,6 +693,7 @@ class SettingsModulesTests(unittest.TestCase):
         expect(page.locator('#binding-dialog')).to_be_hidden()
         page.get_by_text('Mapeamento do teclado', exact=True).click()
         page.locator('#config-field-bind_key_a-binding').click()
+        expect(page.locator('#binding-dialog #config-controller-preview')).to_have_count(0)
         page.evaluate('qaButtons[1].pressed = true')
         expect(page.locator('#binding-dialog')).to_be_visible()
         page.keyboard.press('Space')

@@ -41,6 +41,7 @@
 .config-workspace { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.5rem; align-items: start; }
 .config-workspace.config-image { grid-template-columns: minmax(0, 1.2fr) minmax(275px, .85fr); }
 .config-modular .settings-group { background: transparent; margin: 0 0 1rem; padding: 0 0 1rem; }
+.config-modular #settings-fields:disabled { opacity: .6; }
 .config-modular .settings-grid { display: flex; flex-direction: column; gap: 0; }
 .config-modular .settings-grid .config-option { display: grid; grid-template-columns: minmax(0, 1fr) minmax(130px, .85fr); align-items: center; gap: .8rem; padding: .75rem .55rem; border-bottom: 1px solid var(--line); border-left: 2px solid transparent; border-radius: 0; transition: background 120ms; }
 .config-modular .config-option:hover, .config-modular .config-option:focus-within { background: var(--surface); }
@@ -64,11 +65,17 @@ input:is([role=switch],.settings-switch):focus-visible { outline: 2px solid var(
 .binding-button { min-width: 0; overflow-wrap: anywhere; background: var(--bg); text-align: start; }
 #binding-dialog { width: min(28rem, 90vw); padding: 1.25rem; border: 1px solid var(--line-2); background: var(--surface); color: var(--text); }
 #binding-dialog::backdrop { background: rgb(0 0 0 / 65%); }
-.config-modular .settings-actions { bottom: 0; margin: 1.2rem 0 0; padding: .65rem 0; border: 0; border-top: 1px solid var(--line); border-radius: 0; background: var(--bg); }
-.config-volume-range { padding: 1rem .75rem; }
-.config-volume-range input { width: 100%; padding: 0; accent-color: var(--accent); }
-.config-volume-range > div { display: flex; justify-content: space-between; color: var(--muted); font-size: .7rem; margin-top: .35rem; }
+.config-controller-preview { width: min(100%, 20rem); margin: .4rem auto .7rem; }
+.config-controller-preview svg { width: 100%; height: auto; display: block; }
+.config-controller-preview [data-pad] { fill: url(#config-pad-rubber); stroke: #777c85; stroke-width: 1.2; }
+.config-controller-preview [data-pad].highlight { fill: #375d81; stroke: #bde0ff; stroke-width: 2; }
+.config-controller-preview text { font: 600 15px "Segoe UI", sans-serif; text-anchor: middle; dominant-baseline: central; fill: #f3f0e9; }
+.config-controller-preview .config-pad-shoulder text { font-size: 12px; fill: #e2e5ec; }
+.config-controller-preview .config-pad-light { fill: var(--accent); }
 .config-preview { min-width: 0; border-inline-start: 1px solid var(--line); padding-inline-start: 1.2rem; }
+@media (min-width: 821px) and (min-height: 550px) {
+  .config-preview { position: sticky; top: 1rem; }
+}
 #config-theme-screenshot { display: block; width: 100%; height: auto; margin-top: 1rem; }
 .config-preview-label { color: var(--accent); font-size: .75rem; }
 .config-preview h2 { font: 600 1.5rem/1.15 var(--heading); letter-spacing: -.025em; margin: .6rem 0 .4rem; }
@@ -87,8 +94,8 @@ input:is([role=switch],.settings-switch):focus-visible { outline: 2px solid var(
   .config-preview { border-inline-start: 0; border-top: 1px solid var(--line); padding: 1rem 0 0; }
   .config-modules button { padding-inline: .35rem; font-size: .8rem; }
   .config-modular .settings-grid .config-option:not(.config-toggle-row) { grid-template-columns: minmax(0, 1fr) minmax(110px, .85fr); }
-  .config-modular .settings-actions { flex-wrap: wrap; }
-  .config-modular .settings-actions button { font-size: .8rem; padding: .65rem; }
+  .settings-actions { flex-wrap: wrap; }
+  .settings-actions button { font-size: .8rem; padding: .65rem; }
 }
 .support-guided { gap: 1.2rem; }
 .support-updates { display: flex; align-items: center; justify-content: space-between; gap: 1.5rem; padding: 1.3rem 1.5rem; }

@@ -595,7 +595,6 @@ class LauncherTests(unittest.TestCase):
             expect(volume).to_be_disabled()
             expect(fps).to_be_disabled()
             expect(page.locator("#settings-save")).to_be_disabled()
-            expect(page.locator("#settings-reload")).to_be_disabled()
             page.wait_for_timeout(2300)
             expect(volume).to_be_disabled()
             self.assertEqual(len(held_post), 1)
@@ -605,7 +604,6 @@ class LauncherTests(unittest.TestCase):
             self.assertEqual(len(held_get), 1)
             expect(volume).to_be_disabled()
             expect(fps).to_be_disabled()
-            expect(page.locator("#settings-reload")).to_be_disabled()
             phase[0] = "pass"
             held_get[0][0].fulfill(response=held_get[0][1])
             expect(volume).to_be_enabled()
@@ -736,7 +734,6 @@ class LauncherTests(unittest.TestCase):
             expect(volume).to_be_enabled()
             expect(volume).to_have_value("70")
             expect(page.locator("#settings-save")).to_be_enabled()
-            expect(page.locator("#settings-reload")).to_be_enabled()
             expect(page.locator("#settings-pending")).to_have_text("Alterações não salvas.")
             self.assertEqual(ini.read_text(), "volume = 1\n")
             page.unroute("**/api/settings", fail)

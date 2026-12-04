@@ -243,12 +243,55 @@
           <p id="settings-hint" class="hint">As alterações valem ao iniciar o jogo. Feche o jogo para salvar.</p>
           <form id="game-settings">
             <fieldset id="settings-fields" disabled><div id="settings-groups"></div></fieldset>
-            <div class="row settings-actions">
-              <button type="submit" id="settings-save" class="primary" disabled>Salvar configurações</button>
-              <button type="button" id="settings-reload" class="ghost">Recarregar do jogo</button>
-              <span id="settings-pending" class="hint" role="status"></span>
-            </div>
           </form>
+          <figure id="config-controller-preview" class="config-controller-preview" hidden>
+            <svg viewBox="0 0 440 270" aria-label="Esquema ilustrativo do controle" role="img">
+              <defs>
+                <linearGradient id="config-pad-shell" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#3c4048"/><stop offset=".55" stop-color="#292c33"/><stop offset="1" stop-color="#1c1e24"/></linearGradient>
+                <linearGradient id="config-pad-rubber" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#22252b"/><stop offset="1" stop-color="#121418"/></linearGradient>
+                <radialGradient id="config-pad-stick" cx=".4" cy=".35"><stop stop-color="#444852"/><stop offset=".75" stop-color="#2a2d34"/><stop offset="1" stop-color="#181a1f"/></radialGradient>
+              </defs>
+              <ellipse cx="220" cy="250" rx="150" ry="10" fill="#000" opacity=".3"/>
+              <!-- Bumpers -->
+              <g fill="url(#config-pad-rubber)" stroke="#585d66" stroke-width="1.3">
+                <path d="M90 66 C94 42 114 34 152 38 L164 58 L90 66 Z"/>
+                <path d="M350 66 C346 42 326 34 288 38 L276 58 L350 66 Z"/>
+              </g>
+              <!-- Main ergonomic shell -->
+              <path d="M126 52 C92 52 72 72 62 108 L40 194 C33 224 44 242 64 242 C82 242 96 224 114 196 L132 168 C142 154 158 152 178 156 C206 162 234 162 262 156 C282 152 298 154 308 168 L326 196 C344 224 358 242 376 242 C396 242 407 224 400 194 L378 108 C368 72 348 52 314 52 C276 52 256 58 220 58 C184 58 164 52 126 52 Z" fill="url(#config-pad-shell)" stroke="#626770" stroke-width="1.5"/>
+              <g class="config-pad-shoulder"><text data-pad-shoulder="left" x="128" y="46">LB</text><text data-pad-shoulder="right" x="312" y="46">RB</text></g>
+              <!-- Subtle top seam -->
+              <path d="M96 80 Q130 66 220 68 Q310 66 344 80" fill="none" stroke="#858a94" stroke-opacity=".28" stroke-width="1.2"/>
+              <!-- PlayStation touchpad -->
+              <rect class="config-pad-touchpad" x="168" y="64" width="104" height="44" rx="8" fill="#1b1e24" stroke="#5a5f68" stroke-width="1.2" hidden/>
+              <!-- Asymmetric sticks + D-pad (Xbox / Switch) -->
+              <g class="config-pad-asym">
+                <circle cx="120" cy="108" r="28" fill="url(#config-pad-rubber)" stroke="#4f545d" stroke-width="1.2"/>
+                <circle cx="120" cy="107" r="20" fill="url(#config-pad-stick)" stroke="#6c717a" stroke-width="1"/>
+                <circle cx="268" cy="148" r="26" fill="url(#config-pad-rubber)" stroke="#4f545d" stroke-width="1.2"/>
+                <circle cx="268" cy="147" r="18" fill="url(#config-pad-stick)" stroke="#6c717a" stroke-width="1"/>
+                <circle cx="172" cy="148" r="25" fill="#1e2026" stroke="#454952"/>
+                <path d="M164 128 h16 v12 h12 v16 h-12 v12 h-16 v-12 h-12 v-16 h12 Z" fill="url(#config-pad-rubber)" stroke="#70757f" stroke-width="1" stroke-linejoin="round"/>
+              </g>
+              <!-- Symmetric sticks + D-pad (PlayStation) -->
+              <g class="config-pad-sym" hidden>
+                <circle cx="120" cy="108" r="25" fill="#1e2026" stroke="#454952"/>
+                <path d="M112 88 h16 v12 h12 v16 h-12 v12 h-16 v-12 h-12 v-16 h12 Z" fill="url(#config-pad-rubber)" stroke="#70757f" stroke-width="1" stroke-linejoin="round"/>
+                <circle cx="172" cy="148" r="26" fill="url(#config-pad-rubber)" stroke="#4f545d" stroke-width="1.2"/>
+                <circle cx="172" cy="147" r="18" fill="url(#config-pad-stick)" stroke="#6c717a" stroke-width="1"/>
+                <circle cx="268" cy="148" r="26" fill="url(#config-pad-rubber)" stroke="#4f545d" stroke-width="1.2"/>
+                <circle cx="268" cy="147" r="18" fill="url(#config-pad-stick)" stroke="#6c717a" stroke-width="1"/>
+              </g>
+              <!-- Center guide + menu buttons -->
+              <circle class="config-pad-guide" cx="220" cy="88" r="11" fill="#1d2026" stroke="#6c717a"/>
+              <circle class="config-pad-light" cx="220" cy="88" r="4"/>
+              <g fill="#22252b" stroke="#5d626b"><circle cx="186" cy="112" r="7"/><circle cx="254" cy="112" r="7"/></g>
+              <!-- Face buttons -->
+              <circle cx="322" cy="108" r="42" fill="#1e2026" stroke="#454952"/>
+              <circle data-pad="north" cx="322" cy="82" r="13"/><circle data-pad="east" cx="348" cy="108" r="13"/><circle data-pad="south" cx="322" cy="134" r="13"/><circle data-pad="west" cx="296" cy="108" r="13"/>
+              <text data-pad-text="north" x="322" y="82"></text><text data-pad-text="east" x="348" y="108"></text><text data-pad-text="south" x="322" y="134"></text><text data-pad-text="west" x="296" y="108"></text>
+            </svg>
+          </figure>
           </section>
         <!-- FSR -->
         <section id="fsr" class="panel" hidden>
@@ -605,6 +648,10 @@
         </section>
       </main>
       <div id="main-scrollbar" aria-hidden="true" hidden><div id="main-scroll-thumb"></div></div>
+      <div id="settings-actions" class="row settings-actions" hidden>
+        <button type="submit" form="game-settings" id="settings-save" class="primary" disabled>Salvar configurações</button>
+        <span id="settings-pending" class="hint" role="status"></span>
+      </div>
     </div>
 
   <script src="/vendor/ffl/ffl-emscripten.cjs"></script>

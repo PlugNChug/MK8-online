@@ -69,6 +69,7 @@ Ao selecionar uma pasta já extraída, use uma com a atualização 4.0.1 aplicad
 
 Em **Configurações → Configurações do jogo → Controles**, ajuste a zona morta e a vibração ou selecione um comando e pressione o novo botão ou tecla.
 Em **Imagem**, compare o bloom na N64 Rainbow Road e ative, se desejar, os 60 FPS em tela dividida com três ou quatro jogadores.
+As configurações do jogo no launcher ficam bloqueadas durante a execução e são atualizadas quando o jogo fecha.
 
 Traga seu progresso da versão 4.0.1 por **Jogar → Saves → Importar save**. Escolha o jogo normal ou o CTGP Deluxe. [Guia de importação](docs/pt-BR/GUIDE.md#importar-saves)
 

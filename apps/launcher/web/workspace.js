@@ -2,6 +2,7 @@
 (() => {
   const get = id => document.getElementById(id);
   const panel = get('settings'), form = get('game-settings'), fields = get('settings-fields');
+  const actions = get('settings-actions'), controller = get('config-controller-preview');
   panel.classList.add('config-modular');
   panel.querySelector('.panel-head > div').append(get('settings-hint'));
   const nav = document.createElement('nav');
@@ -127,11 +128,9 @@
           label.append(wrapper);
         }
         if (['keyboard', 'controller'].includes(input.dataset.choices)) addBinding(input, caption);
-        if (input.dataset.key === 'volume') {
-          const range = document.createElement('div'); range.className = 'config-volume-range';
-          i18n.html(range, '<input type="range" id="config-volume-range" min="0" max="200" step="5" aria-label="Ajustar volume em porcentagem"><div><span>0%</span><span>100%</span><span>200%</span></div>');
-          label.after(range);
-          get('config-volume-range').oninput = event => { input.value = event.target.value; input.dispatchEvent(new Event('input', { bubbles: true })); };
+        if (input.dataset.key === 'prompts') {
+          label.after(controller);
+          controller.hidden = false;
         }
       }
     }
@@ -154,8 +153,21 @@
     Minus:'-', Equal:'=', BracketLeft:'[', BracketRight:']', Backslash:'\\', IntlBackslash:'\\',
     Semicolon:';', Quote:"'", Backquote:'\x60', Comma:',', Period:'.', Slash:'/',
   };
+  function syncControllerPreview() {
+    const layout = byKey('prompts')?.value;
+    const playStation = layout === 'playstation', nintendo = layout === 'nintendo';
+    const labels = playStation ? ['△', '○', '×', '□'] : nintendo ? ['X', 'A', 'B', 'Y'] : ['Y', 'B', 'A', 'X'];
+    controller.querySelector('[data-pad-shoulder="left"]').textContent = playStation ? 'L1' : nintendo ? 'L' : 'LB';
+    controller.querySelector('[data-pad-shoulder="right"]').textContent = playStation ? 'R1' : nintendo ? 'R' : 'RB';
+    for (const node of controller.querySelectorAll('.config-pad-touchpad, .config-pad-sym')) node.toggleAttribute('hidden', !playStation);
+    for (const node of controller.querySelectorAll('.config-pad-guide, .config-pad-light, .config-pad-asym')) node.toggleAttribute('hidden', playStation);
+    ['north', 'east', 'south', 'west'].forEach((position, index) => {
+      controller.querySelector('[data-pad-text="' + position + '"]').textContent = labels[index];
+      controller.querySelector('[data-pad="' + position + '"]').classList.toggle('highlight', binding?.value === position);
+    });
+  }
   function assignBinding(value) {
-    if (!binding || !Array.from(binding.options).some(option => option.value === value)) return false;
+    if (fields.disabled || !binding || !Array.from(binding.options).some(option => option.value === value)) return false;
     binding.value = value;
     binding.dispatchEvent(new Event('change', { bubbles: true }));
     dialog.close();
@@ -169,11 +181,17 @@
     input.hidden = true;
     input.after(button);
     button.onclick = () => {
+      if (fields.disabled) return;
       binding = input;
       get('binding-title').textContent = caption.textContent;
       const keyboard = input.dataset.choices === 'keyboard';
       get('binding-clear').hidden = !keyboard;
       i18n.text(get('binding-prompt'), keyboard ? 'Pressione uma tecla.' : 'Pressione um botão do controle.');
+      if (!keyboard) {
+        dialog.querySelector('.row').before(controller);
+        controller.hidden = false;
+        syncControllerPreview();
+      }
       dialog.showModal();
       if (keyboard) return;
       const readPads = () => Array.from(navigator.getGamepads?.() ?? []).filter(pad => pad?.mapping === 'standard');
@@ -193,7 +211,17 @@
   }
   get('binding-clear').onclick = () => assignBinding('none');
   get('binding-cancel').onclick = () => dialog.close();
-  dialog.addEventListener('close', () => { cancelAnimationFrame(frame); binding = null; });
+  dialog.addEventListener('close', () => {
+    cancelAnimationFrame(frame);
+    binding = null;
+    if (dialog.contains(controller)) {
+      byKey('prompts').labels[0].after(controller);
+      syncControllerPreview();
+    }
+  });
+  new MutationObserver(() => {
+    if (fields.disabled && dialog.open) dialog.close();
+  }).observe(fields, { attributes: true, attributeFilter: ['disabled'] });
   dialog.addEventListener('keydown', event => {
     if (!binding || event.repeat || event.key === 'Escape') return;
     if (binding.dataset.choices !== 'keyboard') {
@@ -210,8 +238,7 @@
       const input = button.previousElementSibling;
       button.textContent = input.selectedOptions[0]?.textContent || input.value;
     }
-    const volume = get('config-volume-range');
-    if (volume) volume.value = byKey('volume').value;
+    syncControllerPreview();
     updatePreview();
   }
 
@@ -233,6 +260,7 @@
   }
   function applySections() {
     game.hidden = module !== 'video'; launcher.hidden = module !== 'launcher';
+    actions.hidden = panel.hidden || game.hidden;
     get('settings-hint').hidden = game.hidden;
     workspace.classList.toggle('config-image', sub === 'image');
     for (const button of [...nav.children, ...subnav.children]) {
@@ -255,6 +283,9 @@
   });
   window.addEventListener('gamesettingsloaded', enhanceFields);
   window.addEventListener('languagechange', syncFields);
+  window.addEventListener('launchertabchange', () => {
+    actions.hidden = panel.hidden || game.hidden;
+  });
   applySections();
 })();
 
@@ -476,7 +507,7 @@
   let saving = false, message = '', failed = false, signature = '';
   select.onchange = async () => {
     const input = source(), language = select.value;
-    if (!input || !settingsLoaded || settingsBlocked || settingsSaving || busy) { sync(); return; }
+    if (!input || !settingsLoaded || settingsLocked() || busy) { sync(); return; }
     if (language === settingsBaseline.language) return;
     busy = true; saving = true; settingsSaving = true; message = ''; failed = false;
     updateSettingsLock(); sync();
@@ -502,8 +533,8 @@
       }
       if (!saving) select.value = input.value;
     }
-    select.disabled = !settingsLoaded || settingsBlocked || settingsSaving;
-    const text = saving ? 'Salvando idioma…' : settingsBlocked ? 'Encerre o jogo ou a operação em andamento para alterar.' : message;
+    select.disabled = !settingsLoaded || settingsLocked();
+    const text = saving ? 'Salvando idioma…' : settingsLocked() ? 'Encerre o jogo ou a operação em andamento para alterar.' : message;
     if (status.textContent !== text) i18n.text(status, text);
     card.classList.toggle('has-error', failed);
     card.setAttribute('aria-busy', String(saving));
