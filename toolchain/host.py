@@ -560,6 +560,11 @@ static void camera_input(unsigned seat, uint64_t *buttons, int32_t *rx, int32_t 
     if text.count(f2_hook) != 1:
         raise ValueError('MK8 menu key hook boundary changed')
     text = text.replace(f2_hook, f2_hook + '        if (!e->key.repeat && e->key.scancode == SDL_SCANCODE_F2 && mk8_nfp_is_searching() && !g_open.load()) { mk8_amiibo_open_popup(); input_reset(); return true; }\n')
+    idle_guard = '&& !touchpad_visible() && !notice_active()) {'
+    if text.count(idle_guard) != 1:
+        raise ValueError('MK8 amiibo idle render boundary changed')
+    text = text.replace(idle_guard, '&& !touchpad_visible() && !notice_active()\n'
+                        '        && !mk8_amiibo_popup_active() && !mk8_nfp_is_searching()) {')
     kbd_draw = '    if (kbd) keyboard_draw(io, scale);'
     if text.count(kbd_draw) != 1:
         raise ValueError('MK8 amiibo popup draw boundary changed')
