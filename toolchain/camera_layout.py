@@ -11,6 +11,7 @@ STICK = 'NXBtnIconStick_00^q'
 ARROWS = 'tc_BackArrow_Base_00^s'
 STICK_SLOT = 'HandleAssistPic_00^s'
 ARROW_SLOT = 'HandleAssistPic_01^s'
+PRIVATE_ARROW = 'CamArrow_00^s'
 BEGIN = b'pas1\x08\0\0\0'
 END = b'pae1\x08\0\0\0'
 
@@ -105,7 +106,7 @@ def _material_table(table, materials):
     return out
 
 
-def _replace_art(art, donor, name, slot, dimensions):
+def _replace_art(art, donor, name, slot, alias, dimensions):
     from settings_layout import rename_texture, texture
     source_at, source_pixels, source_size = texture(donor, name)
     target_at, target_pixels, slot_size = texture(art, slot)
@@ -113,8 +114,7 @@ def _replace_art(art, donor, name, slot, dimensions):
         raise ValueError(f'Camera artwork does not match its private slot: {name}')
     art[target_at+16:target_at+96] = donor[source_at+16:source_at+96]
     art[target_pixels:target_pixels+source_size] = donor[source_pixels:source_pixels+source_size]
-    if name == STICK:
-        rename_texture(art, target_at, name)
+    rename_texture(art, target_at, alias)
 
 
 def _camera_button(archive, control, back, name):
@@ -129,11 +129,12 @@ def _camera_button(archive, control, back, name):
     template = parts[_pane_index(parts, b'txt1', 'T_BtnText_00')]
     tables = [s for s in parts[:root] if s[:4] in (b'lyt1', b'txl1', b'fnl1', b'mat1')]
     txl = next(i for i, s in enumerate(tables) if s[:4] == b'txl1')
-    old = STICK_SLOT.encode()+b'\0'
-    replacement = (STICK.encode()+b'\0').ljust(len(old), b'\0')
-    if tables[txl].count(old) != 1:
-        raise ValueError('Camera selector stick texture slot changed')
-    tables[txl] = tables[txl].replace(old, replacement)
+    for slot, alias in ((STICK_SLOT, STICK), (ARROW_SLOT, PRIVATE_ARROW)):
+        old = slot.encode()+b'\0'
+        replacement = (alias.encode()+b'\0').ljust(len(old), b'\0')
+        if tables[txl].count(old) != 1 or len(replacement) != len(old):
+            raise ValueError(f'Camera selector texture slot changed: {slot}')
+        tables[txl] = tables[txl].replace(old, replacement)
     stick_parts, stick_texture = _art_resources(control)
     arrow_parts, arrow_texture = _art_resources(back)
     icon = _picture(stick_parts, 'P_Stick_00', 'P_CameraStick', 83, 33, 36)
@@ -168,8 +169,8 @@ def _camera_button(archive, control, back, name):
         raise ValueError('Camera button expected one native texture')
     key, art = files[0]
     art = bytearray(art)
-    _replace_art(art, stick_texture, STICK, STICK_SLOT, (40, 40))
-    _replace_art(art, arrow_texture, ARROWS, ARROW_SLOT, (44, 22))
+    _replace_art(art, stick_texture, STICK, STICK_SLOT, STICK, (40, 40))
+    _replace_art(art, arrow_texture, ARROWS, ARROW_SLOT, PRIVATE_ARROW, (44, 22))
     files[0] = key, bytes(art)
     files.append((name_hash('blyt/'+name+'.bflyt'), _layout(original, tables+panes)))
     return _pack_yaz0(files)
