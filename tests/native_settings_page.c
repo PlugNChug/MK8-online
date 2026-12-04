@@ -192,11 +192,11 @@ void guest_call(Cpu *c,uint64_t address) {
         else assert(0);
     } else if(address==0x70008ade74ull) {
         assert((c->x[0]>=HEAP_BASE+12000 && c->x[0]<HEAP_BASE+19100) ||
-               (c->x[0]>=HEAP_BASE+26000 && c->x[0]<HEAP_BASE+27000));
+               (c->x[0]>=HEAP_BASE+26000 && c->x[0]<HEAP_BASE+27600));
         ST8(c->x[0]+0x58,(LD8(c->x[0]+0x58)&~1)|c->x[1]);
     } else if(address==0x70008ade34ull) {
         assert(c->x[0]==HEAP_BASE+11700 || c->x[0]==HEAP_BASE+12064 || c->x[0]==HEAP_BASE+12200 || c->x[0]==HEAP_BASE+15100 || c->x[0]==HEAP_BASE+3500 || c->x[0]==HEAP_BASE+3700 ||
-               (c->x[0]>=HEAP_BASE+26000 && c->x[0]<HEAP_BASE+27000) || c->x[0]==HEAP_BASE+14680 ||
+               (c->x[0]>=HEAP_BASE+26000 && c->x[0]<HEAP_BASE+27600) || c->x[0]==HEAP_BASE+14680 ||
                (c->x[0]>=HEAP_BASE+1256 && c->x[0]<=HEAP_BASE+2280 && (c->x[0]-HEAP_BASE-1000)%256==0) ||
                (c->x[0]>=HEAP_BASE+2256 && c->x[0]<=HEAP_BASE+3280 && (c->x[0]-HEAP_BASE-2000)%256==0) ||
                (c->x[0]>=HEAP_BASE+16256 && c->x[0]<HEAP_BASE+19100) || (c->x[0]>=HEAP_BASE+14400 && c->x[0]<=HEAP_BASE+14600) ||
@@ -314,7 +314,8 @@ void mk8_camera_menu_publish(unsigned visible) { camera_rows=visible; }
 static unsigned camera_mode[4], camera_clicks[4];
 unsigned mk8_camera_menu_choice(unsigned seat) { return camera_mode[seat]; }
 void mk8_camera_menu_click(unsigned seat) { camera_clicks[seat]++; camera_mode[seat]=(camera_mode[seat]+1)%3; }
-bool mk8_camera_sideways(unsigned seat) { return false; }
+static bool camera_sideways;
+bool mk8_camera_sideways(unsigned seat) { return camera_sideways; }
 #include "settings_page.c"
 static float pane_float(uint64_t pane,unsigned offset) {
     float value; memcpy(&value,(void *)(uintptr_t)(pane+offset),sizeof value); return value;
@@ -328,19 +329,31 @@ static void link_camera_child(uint64_t parent,uint64_t child,uint64_t previous,u
 
 static void check_camera_feedback(void) {
     const uint64_t root=HEAP_BASE+26000, card=HEAP_BASE+26256;
-    const uint64_t mode=HEAP_BASE+26512, hint=HEAP_BASE+26768, title=HEAP_BASE+26976;
+    const uint64_t mode=HEAP_BASE+26512, frame=HEAP_BASE+26768, label=HEAP_BASE+27024;
+    const uint64_t click=HEAP_BASE+27280, blur=HEAP_BASE+27536;
     ST64(root+0x28,card+8);
     ST64(card+0x28,mode+8);
     link_camera_child(root,card,root+0x20,root+0x20,"L_CameraMode_00");
-    link_camera_child(card,mode,card+0x20,hint+8,"T_CameraMode");
-    link_camera_child(card,hint,mode+8,title+8,"T_CameraHint");
-    link_camera_child(card,title,hint+8,card+0x20,"T_CameraTitle");
+    link_camera_child(card,mode,card+0x20,frame+8,"T_CameraMode");
+    link_camera_child(card,frame,mode+8,label+8,"N_CameraFrame");
+    link_camera_child(card,label,frame+8,click+8,"T_CameraStick");
+    link_camera_child(card,click,label+8,card+0x20,"P_CameraClick");
+    ST64(frame+0x28,blur+8);
+    link_camera_child(frame,blur,frame+0x20,frame+0x20,"W_Blur_01");
     ST8(card+0x58,0);
     const CameraRect rows[4]={{320,250,320,48}};
     unsigned sounds=value_sounds;
     assert(camera_native_rows(root,rows,1,HEAP_BASE+HEAP_MAX)==1);
     assert(LD8(card+0x58)&1);
     assert(pane_float(card,0x48)==1 && value_sounds==sounds);
+    assert(pane_float(frame,0x48)==.5f && pane_float(frame,0x4c)==.5f);
+    assert(pane_float(blur,0x50)==640 && pane_float(blur,0x54)==96);
+    assert((LD8(label+0x58)&1) && !(LD8(click+0x58)&1));
+    camera_sideways=true;
+    assert(camera_native_rows(root,rows,1,HEAP_BASE+HEAP_MAX)==1);
+    assert(!(LD8(label+0x58)&1) && (LD8(click+0x58)&1));
+    assert(pane_float(click,0x30)==pane_float(label,0x30));
+    camera_sideways=false;
     // The coordinate mapper feeds these logical game pixels. A click targets the
     // visible seat, without requiring that player's controller to be active.
     atomic_store(&camera_hit_boxes[1], 750ull | (250ull<<11) | (1070ull<<21) | (298ull<<32));

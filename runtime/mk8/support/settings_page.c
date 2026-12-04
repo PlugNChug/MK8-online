@@ -114,6 +114,7 @@ void mk8_camera_menu_click(unsigned seat);
 bool mk8_camera_sideways(unsigned seat);
 
 typedef struct { float left, top, width, height; } CameraRect;
+enum { CAMERA_ROW_HEIGHT=38 };
 typedef struct {
     uint64_t pane, pulse;
     unsigned mode;
@@ -255,7 +256,7 @@ static bool camera_place_below(unsigned seat,uint64_t anchor,uint64_t end,float 
     if (!camera_pane_bounds(anchor,end,&left,&top,&width,&height) ||
         !(LD8(anchor+0x58)&1) || LD8(anchor+0x5a)<128) return false;
     float row=top+height+4;
-    if (row>670) row=top-52;
+    if (row>670) row=top-CAMERA_ROW_HEIGHT-4;
     if (row<0) return false;
     if (compact_parts) {
         // The parts name and stats shortcut fill the space directly below these assists.
@@ -276,7 +277,7 @@ static bool camera_place_below(unsigned seat,uint64_t anchor,uint64_t end,float 
     }
     unsigned edge=(unsigned)(left<12 ? 12 : left);
     unsigned right=(unsigned)(left+width>1268 ? 1268 : left+width);
-    *rect=(CameraRect){edge,row,right-edge,48};
+    *rect=(CameraRect){edge,row,right-edge,CAMERA_ROW_HEIGHT};
     return true;
 }
 
@@ -306,7 +307,7 @@ static unsigned camera_pause_rows(uint64_t root,unsigned players,uint64_t end,Ca
         uint64_t map=camera_pane(solo,"L_SwitchBtnT_03",end);
         if (!camera_pane_bounds(steer,end,&left,&top,&width,&height) ||
             !camera_pane_bounds(map,end,&map_left,&top,&map_width,&height) || top>644) return 0;
-        rows[0]=(CameraRect){left,top,width,height};
+        rows[0]=(CameraRect){left,top+(height-CAMERA_ROW_HEIGHT)*.5f,width,CAMERA_ROW_HEIGHT};
         return 1;
     }
     uint64_t multi=camera_pane(all,"N_Multi_00",end);
@@ -317,6 +318,11 @@ static unsigned camera_pause_rows(uint64_t root,unsigned players,uint64_t end,Ca
         // Other seats omit the Map button, leaving padding inside their group.
         if (camera_place_below(seat,camera_pane(multi,label,end),end,seat ? .1f : .012f,false,&rows[seat])) visible|=1u<<seat;
     }
+    if (visible&2) {
+        for (unsigned seat=0;seat<players;seat++)
+            if (visible&(1u<<seat)) rows[seat].width=rows[1].width;
+    }
+    if ((visible&5)==5) rows[0].left=rows[2].left;
     return visible;
 }
 
@@ -1161,6 +1167,23 @@ static void controller_place(Cpu *c, uint64_t pane, float x,float y) {
     call(c,0x70008ade34ull,pane,c->sp+320,0,0,0);
 }
 
+static void camera_frame_size(Cpu *c,uint64_t frame,const CameraRect *row,uint64_t end) {
+    // Size the native window panes themselves so their bevel keeps the same proportions.
+    const float scale[]={.5f,.5f}, size[]={2*row->width,2*row->height};
+    memcpy((void *)(uintptr_t)(frame+0x48),scale,sizeof scale);
+    ST8(frame+0x58,LD8(frame+0x58)|0x10);
+    uint64_t blur=camera_pane(frame,"W_Blur_01",end);
+    uint64_t base=camera_pane(blur,"W_GyroBtnBase_00",end);
+    uint64_t face=camera_pane(frame,"N_IconText_00",end);
+    const uint64_t windows[]={blur,base,camera_pane(base,"W_GyroBtnBaseEmb_00",end),
+        camera_pane(face,"W_CtrlBG_00",end),camera_pane(face,"W_CtrlBGSh_00",end),
+        camera_pane(face,"W_CtrlBGHl_01",end)};
+    memcpy((void *)(uintptr_t)(c->sp+320),size,sizeof size);
+    for (unsigned i=0;i<sizeof windows/sizeof *windows;i++)
+        if (windows[i] && (camera_float(windows[i]+0x50)!=size[0] || camera_float(windows[i]+0x54)!=size[1]))
+            call(c,0x70008ade58ull,windows[i],c->sp+320,0,0,0);
+}
+
 // Draw through the guest layout engine. The new part lives in its original menu's pane tree.
 static unsigned camera_native_rows(uint64_t content, const CameraRect *rows, unsigned visible, uint64_t end) {
     Cpu *c=kernel_current_cpu();
@@ -1182,14 +1205,12 @@ static unsigned camera_native_rows(uint64_t content, const CameraRect *rows, uns
             camera_hide_pointer(seat);
             continue;
         }
-        uint64_t mode=camera_pane(card,"T_CameraMode",end), hint=camera_pane(card,"T_CameraHint",end);
-        uint64_t title=camera_pane(card,"T_CameraTitle",end);
-        uint64_t title_icon=camera_pane(card,"P_CameraTitle",end);
+        uint64_t mode=camera_pane(card,"T_CameraMode",end), frame=camera_pane(card,"N_CameraFrame",end);
         uint64_t kart=camera_pane(card,"P_CameraKart",end), driver=camera_pane(card,"P_CameraDriver",end);
         uint64_t stick=camera_pane(card,"P_CameraStick",end), stick_label=camera_pane(card,"T_CameraStick",end);
         uint64_t left=camera_pane(card,"P_CameraArrowL",end), right=camera_pane(card,"P_CameraArrowR",end);
-        const uint64_t controls[]={stick,stick_label,left,right};
-        if (!mode || !hint || !title || !(visible&(1u<<seat))) {
+        uint64_t click=camera_pane(card,"P_CameraClick",end);
+        if (!mode || !frame || !(visible&(1u<<seat))) {
             if (LD8(card+0x58)&1) call(c,0x70008ade74ull,card,0,0,0,0);
             *presentation=(CameraPresentation){0};
             camera_hide_pointer(seat);
@@ -1211,14 +1232,11 @@ static unsigned camera_native_rows(uint64_t content, const CameraRect *rows, uns
             }
         }
         if (initial || presentation->sideways!=sideways) {
-            bool icon=stick && stick_label && left && right && !sideways;
-            text(c,hint,sideways ? "Click stick + tilt" : icon ? "" : "R Stick");
-            for (unsigned i=0;i<sizeof controls/sizeof *controls;i++)
-                if (controls[i]) call(c,0x70008ade74ull,controls[i],icon,0,0,0);
+            if (stick_label) call(c,0x70008ade74ull,stick_label,!sideways,0,0,0);
+            if (click) call(c,0x70008ade74ull,click,sideways,0,0,0);
         }
         if (initial) {
             camera_hide_pointer(seat);
-            if (title_icon) call(c,0x70008ade74ull,title,0,0,0,0);
             presentation->pane=card;
             presentation->pulse=0;
             call(c,0x70008ade74ull,card,1,0,0,0);
@@ -1228,28 +1246,20 @@ static unsigned camera_native_rows(uint64_t content, const CameraRect *rows, uns
         const CameraRect *row=&rows[seat];
         float elapsed=(now-presentation->pulse)/120000000.f;
         float pulse=elapsed<1 ? 1+.033f*(1-elapsed)*(1+2*elapsed) : 1;
-        float scale_x=row->width/320, scale_y=row->height/100;
-        float sx=pulse*scale_x, sy=pulse*scale_y;
         controller_place(c,card,row->left+row->width*.5f-640,360-row->top-row->height*.5f);
-        memcpy((void *)(uintptr_t)(card+0x48),&sx,sizeof sx);
-        memcpy((void *)(uintptr_t)(card+0x4c),&sy,sizeof sy);
+        const float scale[]={pulse,pulse};
+        memcpy((void *)(uintptr_t)(card+0x48),scale,sizeof scale);
         ST8(card+0x58,LD8(card+0x58)|0x10);
-        // The nine-sliced background follows the slot. Compensate for its aspect
-        // so the game's text keeps the same proportions on short and tall buttons.
-        float glyph_scale=row->width<235 ? .72f : .86f;
-        sx=glyph_scale / scale_x;
-        sy=glyph_scale / scale_y;
-        controller_place(c,mode,mode_icon ? -15*sx : 0,-20);
-        if (kart) controller_place(c,kart,61*sx,-20);
-        if (driver) controller_place(c,driver,61*sx,-20);
-        const uint64_t elements[]={title,title_icon,hint,mode,kart,driver,stick,stick_label,left,right};
-        for (unsigned i=0;i<sizeof elements/sizeof *elements;i++) {
-            uint64_t elem=elements[i];
-            if (!elem) continue;
-            memcpy((void *)(uintptr_t)(elem+0x48),&sx,sizeof sx);
-            memcpy((void *)(uintptr_t)(elem+0x4c),&sy,sizeof sy);
-            ST8(elem+0x58,LD8(elem+0x58)|0x10);
-        }
+        camera_frame_size(c,frame,row,end);
+        float controls_x=37-row->width*.5f;
+        if (stick) controller_place(c,stick,controls_x,0);
+        if (stick_label) controller_place(c,stick_label,controls_x,0);
+        if (click) controller_place(c,click,controls_x,0);
+        if (left) controller_place(c,left,controls_x-22,0);
+        if (right) controller_place(c,right,controls_x+22,0);
+        controller_place(c,mode,mode_icon ? 18 : 32,0);
+        if (kart) controller_place(c,kart,82,0);
+        if (driver) controller_place(c,driver,82,0);
         uint64_t box=(uint64_t)row->left | ((uint64_t)row->top<<11) |
             ((uint64_t)(row->left+row->width)<<21) | ((uint64_t)(row->top+row->height)<<32);
         atomic_store(&camera_hit_boxes[seat],box);
