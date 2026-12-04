@@ -2,6 +2,10 @@
 
 [Índice](README.md) · [English](../../en/log/graphics.md)
 
+## Controles de ampliação temporal no Linux (#273)
+
+O relatório da 0.6.5 no Bazzite mostrou a geração de quadros FSR em execução e o runtime ignorando a ampliação temporal. O seletor geral de Vídeo mantém os provedores temporais do Linux na aba FSR. As configurações de Vídeo agora oferecem um atalho direto para essa aba no Linux. Com uma resposta de status simulando Linux, o Chromium confirmou a ausência do atalho antes da mudança e abriu o seletor de versão existente após a mudança. A Radeon 8060S do relator não estava disponível para reteste.
+
 ## Música ausente nos vídeos de créditos (#242)
 
 Ao reproduzir o `StaffCredits.mp4` instalado pelo reprodutor do menu no Windows, a saída AudioOut recebeu mais de cinco segundos de silêncio digital na v0.6.3 e na `fix-chore`. O decodificador AAC produzia blocos de 4096 bytes de PCM estéreo com sinal. O jogo fornecia um destino de 32768 bytes e enviava o áudio desse destino. Devolver o ponteiro interno do decodificador deixava o destino vazio. Copiar o PCM para o buffer fornecido restaurou a música. As amostras enviadas ao dispositivo coincidiram com os trechos correspondentes da trilha original. O vídeo de créditos do Booster Course Pass não contém uma faixa de áudio embutida.

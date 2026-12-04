@@ -94,7 +94,7 @@ Open **Play → Graphics** or **Settings → Video and controls → Image**.
 
 Optional components are downloaded from the vendor after you accept their terms in the launcher. The panel shows the method and dimensions reported by the game; actual input dimensions can be rounded to fit the game's render targets. If a provider is rejected, the game falls back to built-in scaling. In game, **F1 → Settings → Video** lists the same methods; reopen the game through the launcher to load a different temporal provider.
 
-On Linux, the temporal upscalers and FSR 3 frame generation are built on your PC from the vendor SDK on the launcher's **FSR** page after you accept the license; the Windows optional components are not used there.
+On Linux, the temporal upscalers and FSR 3 frame generation are built on your PC from the vendor SDK on the launcher's **FSR** page after you accept the license. Open that page from the sidebar or the link below the upscaler in Video settings, then select **Upscaling → Version**. To test temporal upscaling by itself, turn **Frame generation** off and restart the game.
 
 **Aspect ratio:** Original 16:9, Stretch, or **Ultrawide (experimental)**. Ultrawide widens supported solo Time Trial, Grand Prix and no-team VS cameras between 16:9 and 32:9 and keeps the HUD proportional. Unsupported scenes, split-screen, online, replays and frame generation stay at 16:9. Click **Save settings** before starting the game.
 
