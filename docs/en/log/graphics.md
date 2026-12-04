@@ -26,6 +26,14 @@ In a live MK8 4.0.1 race on Bone-Dry Dunes, the local driver occupied slot 7 of 
 
 The runtime now follows the racer assigned to the single local viewport and verifies ownership of both driving cameras. In a second Worldwide VS race, the local driver occupied slot 10 of 11. After the opening close-up, the player confirmed the farther 150% camera, full-width image and working rear view with a controller. The forward and rear views both measured 21:9. The opening and pause menu used 16:9, and resuming restored 21:9. A native regression checks the forward and rear views at 150%, the return to original settings, and fallback for spectators, split-screen and inconsistent racer records.
 
+## Battle HUD and split-screen in the 0.7.0 preview (#240)
+
+The Windows 0.7.0 preview at `cc55707c` used a rebuilt host with the same verified MK8 4.0.1 game library and frame generation off. All five local Battle rules reached gameplay in a 1680×720 window at Battle Stadium. The timer, minimap and mode-specific markers stayed in frame, including the directional Shine marker and the Renegade team panel. In Balloon Battle, the 720-pixel-high shots covered 1280 pixels with Original 16:9 and filled the 1680- and 2560-pixel windows in Ultrawide. The light interior of the balloon counter measured 17, 18 and 17 pixels wide in those three shots. The width varies slightly with antialiasing. The in-game Original setting was the reference for this comparison.
+
+With two scripted players in Battle Stadium, the 1680×720 window kept the battle inside a centered 1280×720 frame with equal left and right views, even with Ultrawide and 150% camera distance selected. Mario and Luigi had separate counters, with the timer and minimap centered on the split. The nine native camera, HUD and presentation regressions passed. Coverage was limited to early local gameplay. Additional checks remain for three and four players and online Battle.
+
+In Coin Runners, the timer and minimap were visible while the local player had zero coins. The lower-left score area was empty in both the 21:9 preview and the previous preview's Original 16:9 reference at the same point in the round. This comparison covers the zero-coin state.
+
 ## Vancouver Velocity bloom at scaled resolutions (issue #150) — 2026-11-26
 
 In the Windows 0.6.3 baseline (`5603bfb`), the tree lights before Vancouver Park show repeated amber patches at 2×. A Vulkan trace from MK8 4.0.1 captured the Vancouver bloom mask (`0e1fa9b3719cf15b`) followed by the same reduction and horizontal/vertical blur shaders as Bowser's Castle. The correction originally recognized only the Castle mask. The sequence now recognizes the Vancouver mask when the internal resolution is above native, including when Dynamic selects such a scale.
