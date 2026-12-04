@@ -54,6 +54,20 @@ bool touch_handle_event(const SDL_Event *e) { return false; }
 bool game_pc_key(int sc, bool cmd, bool shift, bool down, bool repeat) { return false; }
 bool game_pc_mouse(int button, int act, float x, float y) { return false; }
 bool game_pc_wheel(float dx, float dy, bool shift) { return false; }
+const char *mk8_switch_first_person(void) { return NULL; }
+bool mk8_camera_menu_move(unsigned seat, int direction, bool stick, bool captured) {
+    (void)seat;
+    (void)direction;
+    (void)stick;
+    (void)captured;
+    return false;
+}
+void mk8_driver_eye_input(unsigned seat, int32_t *rx, int32_t *ry, bool captured) {
+    (void)seat;
+    (void)rx;
+    (void)ry;
+    (void)captured;
+}
 
 enum Device { PRO, PAIR_L, PAIR_R, SOLO_L, SOLO_R, DEVICE_COUNT };
 static SDL_JoystickID ids[DEVICE_COUNT];
