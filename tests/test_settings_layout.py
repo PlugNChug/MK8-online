@@ -98,7 +98,7 @@ class SettingsLayoutTests(unittest.TestCase):
             with self.subTest(layout=name):
                 key = layout.name_hash(f'blyt/{name}.bflyt')
                 original = archive([(key, raw), (5, b'stock animation')])
-                result = layout.yaz0(camera_layout._add_slots(original, name, 'cm_TestCamera', seats))
+                result = layout.yaz0(camera_layout._add_slots(original, name, 'cm_TestCamera00', seats))
                 parts = {k: v for k, _, v in layout.entries(result)}
                 self.assertEqual(parts[5], b'stock animation')
                 panes = [p for _, p in layout.sections(parts[key])]
@@ -109,7 +109,7 @@ class SettingsLayoutTests(unittest.TestCase):
                     self.assertEqual(panel[:4], b'prt1')
                     self.assertEqual(panel[8] & 1, 0)
                     self.assertTrue(panel[12:36].startswith(f'L_CameraMode_0{seat}'.encode()+b'\0'))
-                    self.assertIn(b'cm_TestCamera\0', panel)
+                    self.assertIn(f'cm_TestCamera0{seat}'.encode()+b'\0', panel)
 
     def test_adds_native_pane_only_to_private_copy_and_preserves_other_entries(self):
         original = button_layout()

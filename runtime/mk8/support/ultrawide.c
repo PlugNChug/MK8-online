@@ -51,9 +51,20 @@ void mk8_camera_menu_publish(unsigned visible) {
     atomic_store(&camera_menu,pause_camera ? visible&15u : 0);
 }
 
-const char *mk8_camera_menu_view(unsigned seat) {
-    static const char *const names[] = {"Third Person", "First Person (Vehicle)", "First Person (Character)"};
-    return names[camera_choice(seat < 4 ? seat : 0)];
+unsigned mk8_camera_menu_choice(unsigned seat) {
+    return camera_choice(seat < 4 ? seat : 0);
+}
+
+static void camera_menu_step(unsigned seat,int direction) {
+    enum CameraView current=atomic_load(&camera_choices[seat]), next;
+    do {
+        next=(current+3+direction)%3;
+    } while (!atomic_compare_exchange_weak(&camera_choices[seat],&current,next));
+}
+
+void mk8_camera_menu_click(unsigned seat) {
+    if (pause_camera && seat<4 && (atomic_load(&camera_menu)&(1u<<seat)))
+        camera_menu_step(seat,1);
 }
 
 bool mk8_camera_menu_move(unsigned seat, int direction, bool captured) {
@@ -62,7 +73,7 @@ bool mk8_camera_menu_move(unsigned seat, int direction, bool captured) {
     int previous = atomic_exchange(&camera_menu_held[seat], direction);
     if (!direction || captured || !(state & (1u << seat))) return false;
     if (direction != previous)
-        atomic_store(&camera_choices[seat], (camera_choice(seat)+3+direction)%3);
+        camera_menu_step(seat,direction);
     return true;
 }
 

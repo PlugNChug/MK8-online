@@ -12,6 +12,13 @@ ARROWS = 'tc_BackArrow_Base_00^s'
 STICK_SLOT = 'HandleAssistPic_00^s'
 ARROW_SLOT = 'HandleAssistPic_01^s'
 PRIVATE_ARROW = 'CamArrow_00^s'
+PLAYER_COLORS = ((255, 205, 0), (73, 204, 255), (255, 134, 139), (139, 237, 85))
+# Each icon reuses a texture slot belonging to an omitted assist pictogram.
+MODE_ART = (
+    ('P_CameraTitle', 'P_MKTV_Jugem_00', 'ym_MKTV_Jugem_00^s', 'AutoAccelerator_00^s', 'CamView_00^s', 0, (64, 84)),
+    ('P_CameraKart', 'P_ChangeKartIcon_00', 'ChangeKartIcon_00^t', 'AutoAccelerator_01^s', 'CamKart_00^t', 1, (64, 64)),
+    ('P_CameraDriver', 'P_Group_00', 'tc_SettingsIcon_Member^s', 'HandleAssistPic_02^t', 'CamDriver_00^s', 4, (16, 32)),
+)
 BEGIN = b'pas1\x08\0\0\0'
 END = b'pae1\x08\0\0\0'
 
@@ -117,7 +124,7 @@ def _replace_art(art, donor, name, slot, alias, dimensions):
     rename_texture(art, target_at, alias)
 
 
-def _camera_button(archive, control, back, name):
+def _camera_button(archive, control, back, donors, name, color):
     from settings_layout import entries, name_hash, sections, yaz0
     src = {key: value for key, _, value in entries(yaz0(archive))}
     original = src[name_hash('blyt/'+BUTTON+'.bflyt')]
@@ -129,7 +136,8 @@ def _camera_button(archive, control, back, name):
     template = parts[_pane_index(parts, b'txt1', 'T_BtnText_00')]
     tables = [s for s in parts[:root] if s[:4] in (b'lyt1', b'txl1', b'fnl1', b'mat1')]
     txl = next(i for i, s in enumerate(tables) if s[:4] == b'txl1')
-    for slot, alias in ((STICK_SLOT, STICK), (ARROW_SLOT, PRIVATE_ARROW)):
+    textures = [(STICK_SLOT, STICK), (ARROW_SLOT, PRIVATE_ARROW)] + [(item[3], item[4]) for item in MODE_ART]
+    for slot, alias in textures:
         old = slot.encode()+b'\0'
         replacement = (alias.encode()+b'\0').ljust(len(old), b'\0')
         if tables[txl].count(old) != 1 or len(replacement) != len(old):
@@ -137,7 +145,7 @@ def _camera_button(archive, control, back, name):
         tables[txl] = tables[txl].replace(old, replacement)
     stick_parts, stick_texture = _art_resources(control)
     arrow_parts, arrow_texture = _art_resources(back)
-    icon = _picture(stick_parts, 'P_Stick_00', 'P_CameraStick', 83, 33, 36)
+    icon = _picture(stick_parts, 'P_Stick_00', 'P_CameraStick', 83, 25, 36)
     mi = next(i for i, s in enumerate(tables) if s[:4] == b'mat1')
     mats = _materials(tables[mi])
     donor_pane = 'P_Arrow_Base_00'
@@ -149,12 +157,42 @@ def _camera_button(archive, control, back, name):
         raise ValueError('Back button arrow material changed')
     # The left and mirrored right arrow use the same private texture slot.
     struct.pack_into('<H', material, 44, 3)
-    left = _picture(arrow_parts, donor_pane, 'P_CameraArrowL', 51, 25, len(mats))
-    right = _picture(arrow_parts, donor_pane, 'P_CameraArrowR', 115, 25, len(mats))
+    left = _picture(arrow_parts, donor_pane, 'P_CameraArrowL', 53, 19, len(mats))
+    right = _picture(arrow_parts, donor_pane, 'P_CameraArrowR', 113, 19, len(mats))
     for offset in range(104, 136, 8):
         u, = struct.unpack_from('<f', right, offset)
         struct.pack_into('<f', right, offset, 1-u)
     mats.append(material)
+    for sprite in (icon,left,right):
+        struct.pack_into('<f', sprite, 48, 20)
+        sprite[84:100] = bytes((*color, 255))*4
+    letter = _text(template, 'T_CameraStick', 'R', 83, 20, 32, 14)
+    letter[104:112] = bytes((*color, 255))*2
+    mode_icons, mode_textures = [], []
+    for spec, arc in zip(MODE_ART, donors):
+        pane_name, donor_name, donor_tex, slot, alias, tex_index, dimensions = spec
+        donor_parts, donor_image = _art_resources(arc)
+        pane = donor_parts[_pane_index(donor_parts, b'pic1', donor_name)]
+        source_index, = struct.unpack_from('<H', pane, 100)
+        source_mats = _materials(next(q for q in donor_parts if q[:4] == b'mat1'))
+        mat = bytearray(source_mats[source_index])
+        struct.pack_into('<H', mat, 44, tex_index)
+        header = pane_name == 'P_CameraTitle'
+        pic = _picture(donor_parts, donor_name, pane_name, -82 if header else 60, 27, len(mats))
+        pic[84:100] = bytes([255])*16
+        if header:
+            struct.pack_into('<2f', pic, 76, 34, 26)
+            struct.pack_into('<f', pic, 48, 20)
+            # The lower half of the stock TV camera silhouette is transparent.
+            for offset in (108,116,124,132):
+                val, = struct.unpack_from('<f', pic, offset)
+                struct.pack_into('<f', pic, offset, val*.55)
+        else:
+            pic[8] &= ~1
+            struct.pack_into('<f', pic, 48, -20)
+        mode_icons.append(pic)
+        mode_textures.append((donor_image, donor_tex, slot, alias, dimensions))
+        mats.append(mat)
     tables[mi] = _material_table(tables[mi], mats)
     # Keep the native bevel, blur, shadow and highlight. The assist-specific icons
     # and their animations belong to the original button and are left out.
@@ -162,8 +200,8 @@ def _camera_button(archive, control, back, name):
              *parts[face:face_end+1],
              _text(template, 'T_CameraTitle', 'Camera', -82, 23, 140, 22),
              _text(template, 'T_CameraHint', '', 83, 23, 148, 19),
-             left, right, icon, _text(template, 'T_CameraStick', 'R', 83, 23, 38, 20),
-             _text(template, 'T_CameraMode', 'Third Person', 0, -20, 284, 26), END]
+             left, right, icon, letter, *mode_icons,
+             _text(template, 'T_CameraMode', '3rd person', 0, -20, 284, 26), END]
     files = [(key, value) for key, value in src.items() if value[:4] == b'BNTX']
     if len(files) != 1:
         raise ValueError('Camera button expected one native texture')
@@ -171,6 +209,8 @@ def _camera_button(archive, control, back, name):
     art = bytearray(art)
     _replace_art(art, stick_texture, STICK, STICK_SLOT, STICK, (40, 40))
     _replace_art(art, arrow_texture, ARROWS, ARROW_SLOT, PRIVATE_ARROW, (44, 22))
+    for asset in mode_textures:
+        _replace_art(art, *asset)
     files[0] = key, bytes(art)
     files.append((name_hash('blyt/'+name+'.bflyt'), _layout(original, tables+panes)))
     return _pack_yaz0(files)
@@ -185,20 +225,22 @@ def _add_slots(archive, layout_name, button_name, count):
     root = _pane_index(parts, b'pan1', 'RootPane')
     at = _children_end(parts, root)
     for seat in range(count):
-        slot = bytearray(pane(b'prt1', f'L_CameraMode_0{seat}', reference=button_name, visible=False))
+        slot = bytearray(pane(b'prt1', f'L_CameraMode_0{seat}', reference=button_name[:-1]+str(seat), visible=False))
         struct.pack_into('<2f', slot, 76, 320, 100)
         parts.insert(at+seat, slot)
     src[key] = _layout(original, parts)
     return _pack_yaz0(src.items())
 
 
-def _patch(archive, layouts, name, source, control, back):
+def _patch(archive, layouts, name, source, control, back, donors):
     from settings_layout import entries, pack_entries
     contents = {key: value for key, _, value in entries(archive)}
     for layout, count in layouts.items():
         key = layout+'.szs'
         contents[key] = _add_slots(contents[key], layout, name, count)
-    contents[name+'.szs'] = _camera_button(source, control, back, name)
+    for seat, color in enumerate(PLAYER_COLORS):
+        part=name[:-1]+str(seat)
+        contents[part+'.szs'] = _camera_button(source, control, back, donors, part, color)
     return pack_entries(contents.items())
 
 
@@ -211,6 +253,9 @@ def prepare(menu, common, imported_race):
     originals = {key: value for key, _, value in entries(race)}
     button = originals[BUTTON+'.szs']
     control = originals['rc_Control_00.szs']
-    back, = [value for key, _, value in entries(common) if key == 'cm_L_BackBtn_00.szs']
-    return (_patch(menu, KART_LAYOUTS, 'mn_L_CameraMode_00', button, control, back),
-            _patch(race, {PAUSE_LAYOUT: 4}, 'rc_L_CameraMode_00', button, control, back))
+    common_parts = {key: value for key, _, value in entries(common)}
+    menu_parts = {key: value for key, _, value in entries(menu)}
+    back = common_parts['cm_L_BackBtn_00.szs']
+    donors = (common_parts['cm_LoadPlayerList_00.szs'], common_parts['cm_UnderBase_00.szs'], menu_parts['mn_CompeInfo_00.szs'])
+    return (_patch(menu, KART_LAYOUTS, 'mn_L_CameraMode_00', button, control, back, donors),
+            _patch(race, {PAUSE_LAYOUT: 4}, 'rc_L_CameraMode_00', button, control, back, donors))
