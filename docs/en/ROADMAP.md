@@ -12,7 +12,7 @@ Legend: **[blocker]** prevents normal use · **[visible]** gets in the way but c
 - **Portable mode.** Show which folder to move, flag external data, and offer a verified Windows portable ZIP from Support. [Portable mode guide](GUIDE.md#updating-portable-mode-and-uninstalling)
 - **Save import.** Import compatible 4.0.1 account saves into Regular or CTGP with an automatic backup. [Save import guide](GUIDE.md#importing-save-data)
 - **Camera coverage.** The local 0.7.0 preview includes [PR #240](https://github.com/Vnnc1/MK8-online/pull/240). The Windows preview preserves Battle HUD proportions and the original framing in a two-player battle. Upstream integration, online Battle, and three- and four-player framing checks are pending.
-- **First person.** Bring forward the vehicle and character-eye cameras if validation succeeds. Give each player a camera selector alongside the existing assists in kart selection and pause, and verify the solo and split-screen layouts.
+- **First person.** The per-player selector is available in normal launches and starts every player in Third Person. A packaged Windows build passed kart selection and pause in two-player split-screen.
 
 ## After 0.5.0
 

@@ -639,7 +639,7 @@ Windows captures in Battle Stadium covered Balloon Battle, Renegade Roundup, Bob
 
 ### Per-player camera selector in kart selection and pause
 
-The Windows MK8 Deluxe 4.0.1 camera preview uses the active native assist panes to place each player's selector. Each seat begins in Third Person and retains its choice when moving from kart selection to the race or battle and when resuming from pause. In kart selection only a stick click with horizontal tilt is captured while that player's kart stats are visible. Pause also accepts D-pad left and right. The experimental preview is armed with `MK8_FIRST_PERSON=pause` and requires a regenerated guest. Scope is local Grand Prix, VS, Time Trials and Battle.
+The first Windows MK8 Deluxe 4.0.1 camera preview used the active native assist panes to place each player's selector. Each seat began in Third Person and retained its choice from kart selection into the race or battle. The earliest revision captured a stick click with horizontal tilt in kart selection and D-pad left and right in pause. It used `MK8_FIRST_PERSON=pause` with a regenerated guest. The modes covered local Grand Prix, VS, Time Trials and Battle.
 
 Scripted Windows checks in Balloon Battle on Battle Stadium covered solo and two-player split screen at 21:9 with the original 16:9 menus. The latter set P1 to Vehicle and P2 to Character in kart selection, then switched P1 to Character and P2 to Third Person in pause. Both views applied after resuming. Three- and four-player pause were also exercised with scripted inputs. In four-player kart selection the Camera cards sit at the open ends of the parts rows, leaving the part names and stats shortcuts visible. Native regressions cover four independent local choices, guarded menu input and unchanged kart navigation. `gameplay_verified=false`.
 
@@ -654,3 +654,5 @@ The camera card follows the opacity of the driving-assist panes and eases into a
 The sideways Joy-Con now cycles the camera on a stick press. Holding the stick button advances just once. Tilting the stick stays available for navigation, and the panel shows the stick and down arrow in the player's color.
 
 The tester confirmed the stick press and panel appearance with physical sideways Joy-Cons in the Windows 0.7.0 preview at `a878c2a8` (candidate `167c7b1ad9e1`).
+
+The Windows 0.7.0 portable preview exposes the selector on normal launches. Each of the four local player slots starts in Third Person. The runtime skips first-person camera evaluation until a player selects a first-person view. In a two-player Balloon Battle at Battle Stadium, both players started in Third Person in kart selection and selected Vehicle and Character independently. Pause showed those selections and let each player change their view again. The package test used its verified embedded runtime and a compatible 4.0.1 guest.

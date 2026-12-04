@@ -12,7 +12,7 @@ Legenda: **[bloqueia]** impede o uso normal · **[visível]** atrapalha, mas dá
 - **Modo portátil.** Mostrar qual pasta mover, avisar quando os dados ficam fora dela e oferecer o ZIP portátil do Windows verificado pelo Suporte. [Guia do modo portátil](GUIDE.md#atualização-modo-portátil-e-desinstalação)
 - **Importação de saves.** Importar saves de conta compatíveis com 4.0.1 no jogo normal ou CTGP com backup automático. [Guia de importação](GUIDE.md#importar-saves)
 - **Cobertura das câmeras.** A prévia local 0.7.0 inclui a [PR #240](https://github.com/Vnnc1/MK8-online/pull/240). A prévia Windows preserva as proporções da interface de batalha e o enquadramento original com dois jogadores. Faltam a integração upstream e os ensaios de batalha online e de tela dividida com três e quatro jogadores.
-- **Primeira pessoa.** Incluir as câmeras do veículo e dos olhos do personagem se a validação passar. Oferecer a cada jogador um seletor de câmera ao lado das assistências na seleção de peças e na pausa. Conferir os layouts solo e de tela dividida.
+- **Primeira pessoa.** O seletor por jogador está disponível na inicialização normal e começa em terceira pessoa para todos. Um pacote Windows passou pelos testes de seleção de kart e pausa em tela dividida com dois jogadores.
 
 ## Após a 0.5.0
 
