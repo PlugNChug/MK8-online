@@ -169,6 +169,7 @@ function showTab(name) {
     item.setAttribute("aria-selected", String(selected));
     $(item.dataset.tab).hidden = !selected;
   });
+  if (name === "play") updatePlayBanner();
   window.dispatchEvent(new CustomEvent('launchertabchange', {detail:name}));
   if (name === "settings") return Promise.all([loadGameSettings(), loadGraphics()])
     .catch((error) => notice(error.message, true));
@@ -1422,33 +1423,41 @@ $("save-import-form").onsubmit = event => {
   });
 };
 
-let bannerPending = false;
-let bannerUnavailable = false;
-let bannerReady = false;
-async function updatePlayBanner(ready) {
+let bannerRequest;
+let bannerReady;
+function showPlayArt(state) {
+  $("play-top").dataset.art = state;
   const banner = $("play-banner");
-  bannerReady = ready;
-  if (!ready) {
-    banner.hidden = true;
-    bannerUnavailable = false;
-    return;
+  banner.setAttribute("aria-busy", String(state === "loading"));
+  banner.setAttribute("aria-hidden", String(state !== "ready"));
+}
+async function updatePlayBanner(ready = bannerReady) {
+  if (ready !== bannerReady) {
+    bannerReady = ready;
+    bannerRequest?.abort();
+    bannerRequest = undefined;
+    showPlayArt("loading");
   }
-  if ($("play").hidden || !banner.hidden || bannerPending || bannerUnavailable) return;
-  bannerPending = true;
+  if ($("play").hidden || bannerRequest || $("play-top").dataset.art !== "loading") return;
+  const controller = new AbortController();
+  bannerRequest = controller;
   try {
-    const response = await fetch("/api/play/art", { headers: { "X-MK8-Token": token } });
+    const response = await fetch("/api/play/art", { headers: { "X-MK8-Token": token }, signal: controller.signal });
+    if (controller.signal.aborted) return;
     if (response.status === 202) return;
-    if (!response.ok) { bannerUnavailable = true; return; }
+    if (!response.ok) { showPlayArt("empty"); return; }
+    const image = await response.blob();
+    if (controller.signal.aborted) return;
     const img = $("play-banner-image");
-    const previous = img.src;
-    img.src = URL.createObjectURL(await response.blob());
+    const previous = img.getAttribute("src");
+    img.src = URL.createObjectURL(image);
     if (previous) URL.revokeObjectURL(previous);
     await img.decode();
-    banner.hidden = !bannerReady;
+    if (!controller.signal.aborted) showPlayArt("ready");
   } catch {
-    bannerUnavailable = true;
+    if (!controller.signal.aborted) showPlayArt("empty");
   } finally {
-    bannerPending = false;
+    if (bannerRequest === controller) bannerRequest = undefined;
   }
 }
 
