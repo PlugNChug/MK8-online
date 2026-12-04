@@ -76,6 +76,7 @@ pub struct App {
     steam_room: Option<SteamRoom>,
     gateway: Option<Gateway>,
     game: Option<Child>,
+    game_runtime_pid: Option<u32>,
     offline_play: bool,
     nextendo_session: crate::nextendo_session::Session,
     game_exit: Option<String>,
@@ -220,6 +221,7 @@ impl App {
             steam_room: None,
             gateway: None,
             game: None,
+            game_runtime_pid: None,
             offline_play: false,
             nextendo_session: Default::default(),
             game_exit: None,
@@ -627,7 +629,7 @@ impl App {
             Some(install) => install,
             None => load(&self.local.join("candidate.json"))?,
         };
-        let child = crate::game_session::spawn(&crate::game_session::Request {
+        let (child, runtime_pid) = crate::game_session::spawn(&crate::game_session::Request {
             root: self.root.clone(),
             local: self.local.clone(),
             install,
@@ -656,6 +658,7 @@ impl App {
             None
         };
         self.game = Some(child);
+        self.game_runtime_pid = Some(runtime_pid);
         Ok(pid)
     }
 
@@ -954,6 +957,7 @@ impl App {
     fn poll_game(&mut self) {
         if let Some(exit) = self.game.as_mut().and_then(|c| c.try_wait().ok().flatten()) {
             self.game = None;
+            self.game_runtime_pid = None;
             self.finish_game(exit);
         }
     }
@@ -2093,7 +2097,10 @@ impl App {
                     if Some(u64::from(game.id())) != value["pid"].as_u64() {
                         return Err("O jogo ativo mudou. Tente novamente.".into());
                     }
-                    crate::game_session::request_close(game.id())?;
+                    let runtime_pid = self
+                        .game_runtime_pid
+                        .ok_or("O jogo ainda está iniciando.")?;
+                    crate::game_session::request_close(runtime_pid)?;
                 }
                 Ok(json!({}))
             }

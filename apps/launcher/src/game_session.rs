@@ -103,8 +103,8 @@ pub fn request_close(pid: u32) -> Result<()> {
     }
 }
 
-pub fn spawn(request: &Request) -> Result<Child> {
-    supervisor::spawn_request("--game-supervisor", request).inspect_err(|error| {
+pub fn spawn(request: &Request) -> Result<(Child, u32)> {
+    supervisor::spawn_game(request).inspect_err(|error| {
         crate::report::record_launch_failure(
             &request.local,
             &request.install.executable.path,
@@ -229,7 +229,7 @@ pub fn run() -> Result<i32> {
     }
     .map_err(|e| format!("start game: {e}"))?;
     // Once the game exists, a closed UI pipe must not kill it or release its locks.
-    let _ = supervisor::ready();
+    let _ = supervisor::game_ready(game.id());
     let exit = game.wait().map_err(|e| e.to_string())?;
     Ok(exit.code().unwrap_or(1))
 }

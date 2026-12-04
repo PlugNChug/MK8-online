@@ -231,7 +231,7 @@ class InstallationWizardTests(unittest.TestCase):
         page.locator('#config-field-theme').select_option('Glacier')
         page.locator('#language').select_option('pt-BR')
         expect(page.locator('#config-field-theme')).to_have_value('Glacier')
-        expect(page.locator('#config-tab-video')).to_contain_text('Alterações não salvas')
+        expect(page.locator('#settings-pending')).to_have_text('Alterações não salvas.')
         page.locator('[data-tab="support"]').click()
         expect(page.locator('#support-bug-form h2')).to_have_text('Conte o que aconteceu')
         expect(page.locator('#support-bug-title')).to_have_value('Nome particular')

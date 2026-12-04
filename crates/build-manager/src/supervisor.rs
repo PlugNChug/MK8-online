@@ -40,6 +40,25 @@ pub fn spawn(command: &Command, root: &Path, local: &Path, log: &Path) -> Result
 }
 
 pub fn spawn_request(mode: &str, request: &impl Serialize) -> Result<Child> {
+    spawn_with_reply(mode, request, |reply| (reply == "READY").then_some(()))
+        .map(|(child, ())| child)
+}
+
+pub fn spawn_game(request: &impl Serialize) -> Result<(Child, u32)> {
+    spawn_with_reply("--game-supervisor", request, |reply| {
+        reply
+            .strip_prefix("READY ")?
+            .parse::<u32>()
+            .ok()
+            .filter(|pid| *pid != 0)
+    })
+}
+
+fn spawn_with_reply<T>(
+    mode: &str,
+    request: &impl Serialize,
+    parse_reply: impl FnOnce(&str) -> Option<T>,
+) -> Result<(Child, T)> {
     let mut cmd = Command::new(std::env::current_exe().map_err(|e| e.to_string())?);
     cmd.arg(mode)
         .stdin(Stdio::piped())
@@ -71,16 +90,16 @@ pub fn spawn_request(mode: &str, request: &impl Serialize) -> Result<Child> {
         std::io::BufReader::new(child.stdout.take().ok_or("Supervisor sem resposta")?)
             .read_line(&mut reply)
             .map_err(|e| e.to_string())?;
-        if reply.trim() != "READY" {
-            return Err(reply.trim().to_owned());
-        }
-        Ok(())
+        let reply = reply.trim();
+        parse_reply(reply).ok_or_else(|| reply.to_owned())
     })();
-    if let Err(error) = result {
-        let _ = child.wait();
-        return Err(format!("Não foi possível iniciar a operação: {error}"));
+    match result {
+        Ok(reply) => Ok((child, reply)),
+        Err(error) => {
+            let _ = child.wait();
+            Err(format!("Não foi possível iniciar a operação: {error}"))
+        }
     }
-    Ok(child)
 }
 
 pub fn read_request<T: serde::de::DeserializeOwned>() -> Result<T> {
@@ -93,7 +112,15 @@ pub fn read_request<T: serde::de::DeserializeOwned>() -> Result<T> {
 }
 
 pub fn ready() -> Result<()> {
-    writeln!(std::io::stdout(), "READY").map_err(|e| e.to_string())?;
+    send_reply(format_args!("READY"))
+}
+
+pub fn game_ready(pid: u32) -> Result<()> {
+    send_reply(format_args!("READY {pid}"))
+}
+
+fn send_reply(reply: std::fmt::Arguments<'_>) -> Result<()> {
+    writeln!(std::io::stdout(), "{reply}").map_err(|e| e.to_string())?;
     std::io::stdout().flush().map_err(|e| e.to_string())
 }
 
