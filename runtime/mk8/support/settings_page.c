@@ -1131,6 +1131,8 @@ static unsigned camera_native_rows(uint64_t content, const CameraRect *rows, uns
         uint64_t mode=camera_pane(card,"T_CameraMode",end), hint=camera_pane(card,"T_CameraHint",end);
         uint64_t title=camera_pane(card,"T_CameraTitle",end);
         uint64_t stick=camera_pane(card,"P_CameraStick",end), stick_label=camera_pane(card,"T_CameraStick",end);
+        uint64_t left=camera_pane(card,"P_CameraArrowL",end), right=camera_pane(card,"P_CameraArrowR",end);
+        const uint64_t controls[]={stick,stick_label,left,right};
         if (!mode || !hint || !title || !(visible&(1u<<seat))) {
             if (LD8(card+0x58)&1) call(c,0x70008ade74ull,card,0,0,0,0);
             *presentation=(CameraPresentation){0};
@@ -1147,9 +1149,10 @@ static unsigned camera_native_rows(uint64_t content, const CameraRect *rows, uns
             }
         }
         if (initial || presentation->sideways!=sideways) {
-            text(c,hint,sideways ? "Click stick + tilt" : stick && stick_label ? "<      >" : "R Stick  < >");
-            if (stick) call(c,0x70008ade74ull,stick,!sideways,0,0,0);
-            if (stick_label) call(c,0x70008ade74ull,stick_label,!sideways,0,0,0);
+            bool icon=stick && stick_label && left && right && !sideways;
+            text(c,hint,sideways ? "Click stick + tilt" : icon ? "" : "R Stick");
+            for (unsigned i=0;i<sizeof controls/sizeof *controls;i++)
+                if (controls[i]) call(c,0x70008ade74ull,controls[i],icon,0,0,0);
         }
         if (initial) {
             presentation->pane=card;
@@ -1172,7 +1175,7 @@ static unsigned camera_native_rows(uint64_t content, const CameraRect *rows, uns
         float glyph_scale=row->width<235 ? .72f : .86f;
         sx=glyph_scale / scale_x;
         sy=glyph_scale / scale_y;
-        const uint64_t elements[]={title,hint,mode,stick,stick_label};
+        const uint64_t elements[]={title,hint,mode,stick,stick_label,left,right};
         for (unsigned i=0;i<sizeof elements/sizeof *elements;i++) {
             uint64_t elem=elements[i];
             if (!elem) continue;
