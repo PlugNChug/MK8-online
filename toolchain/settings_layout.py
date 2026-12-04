@@ -686,7 +686,7 @@ def prepare(romfs, output):
     race = original.with_name('race.sarc')
     if race.is_file():
         from camera_layout import prepare as prepare_camera
-        result, race_layout = prepare_camera(result, race)
+        result, race_layout = prepare_camera(result, common, race)
         temporary = target.with_name('race.tmp')
         temporary.write_bytes(race_layout)
         temporary.replace(target.with_name('race.sarc'))
