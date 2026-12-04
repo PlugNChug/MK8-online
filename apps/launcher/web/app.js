@@ -226,6 +226,7 @@ async function loadGraphics() {
 function updateGraphics() {
   const scaler = document.querySelector('[data-key="upscaler"]'), panel = $("graphics-components");
   if (!panel || !scaler) return;
+  $("graphics-linux-fsr").hidden = window.mk8Platform !== "linux";
   if (window.mk8Platform === "linux") {
     for (const option of scaler.options) if (vendorModes[option.value]) option.hidden = option.disabled = true;
     panel.hidden = true;
@@ -474,6 +475,14 @@ async function loadGameSettings(force = false) {
           grid.append(label);
         }
         if (field.key === "upscaler") {
+          const linuxFsr = document.createElement("button");
+          linuxFsr.id = "graphics-linux-fsr";
+          linuxFsr.type = "button";
+          linuxFsr.className = "graphics-components link";
+          linuxFsr.hidden = true;
+          i18n.text(linuxFsr, "Configurar FSR 3 ou FSR 4 na página FSR");
+          linuxFsr.onclick = () => showTab("fsr");
+          grid.append(linuxFsr);
           const panel = document.createElement("div");
           panel.id = "graphics-components"; panel.className = "graphics-components";
           i18n.html(panel, `<small id="graphics-gpu"></small><small id="graphics-active" role="status"></small>
@@ -1447,7 +1456,9 @@ async function refresh() {
   if (gamePid && gamePid !== nextGamePid) settingsSyncPending = true;
   gamePid = nextGamePid;
   // Windows installs the verified AMD/NVIDIA components (Graphics); Linux builds them on the FSR page.
+  const platformChanged = window.mk8Platform !== status.platform;
   window.mk8Platform = status.platform;
+  if (platformChanged) updateGraphics();
   const fsrTab = document.querySelector('[data-tab="fsr"]');
   if (fsrTab) fsrTab.hidden = status.platform !== "linux";
   if (status.steam_join_after_mii && !busy) {

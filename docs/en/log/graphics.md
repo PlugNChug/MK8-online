@@ -2,6 +2,10 @@
 
 [Index](README.md) · [Português](../../pt-BR/log/graphics.md)
 
+## Linux temporal upscaling controls (#273)
+
+The 0.6.5 Bazzite report showed FSR frame generation running and the runtime skipping the temporal upscaler. The general Video selector intentionally leaves the Linux temporal providers on the separate FSR page. Video settings now link directly to that page on Linux. Chromium with a Linux status fixture confirmed the link was absent before the change, then opened the existing version selector after the change. The reporter’s Radeon 8060S was not available for a hardware retest.
+
 ## Missing music in credits movies (#242)
 
 Playing the installed `StaffCredits.mp4` through the menu movie player on Windows produced more than five seconds of digital silence at AudioOut on v0.6.3 and on `fix-chore`. The AAC decoder produced nonzero stereo PCM, 4096 bytes per block. The player supplied a 32768-byte destination and submitted audio from that destination. Returning the decoder's internal pointer left the destination empty. Copying PCM into the supplied buffer restored the music. Samples sent to the device matched the corresponding sections of the original soundtrack. The Booster Course Pass credits movie has no embedded audio stream.

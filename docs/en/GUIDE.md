@@ -108,7 +108,7 @@ Open **Settings → In-game settings → Image**. Original 16:9 is the default. 
 
 Optional components are downloaded from the vendor after you accept their terms in the launcher. The panel shows the method and dimensions reported by the game; actual input dimensions can be rounded to fit the game's render targets. If a provider is rejected, the game falls back to built-in scaling. In game, **F1 → Settings → Video** lists the same methods; reopen the game through the launcher to load a different temporal provider.
 
-On Linux, the temporal upscalers and FSR 3 frame generation are built on your PC from the vendor SDK on the launcher's **FSR** page after you accept the license; the Windows optional components are not used there.
+On Linux, the temporal upscalers and FSR 3 frame generation are built on your PC from the vendor SDK on the launcher's **FSR** page after you accept the license. Open that page from the sidebar or the link below the upscaler in Video settings, then select **Upscaling → Version**. To test temporal upscaling by itself, turn **Frame generation** off and restart the game.
 
 **Aspect ratio:** Original 16:9, Stretch, or **Ultrawide (experimental)**. On Windows, Ultrawide shows more of the course between 16:9 and 32:9 and keeps the HUD proportional. With one local driver, it supports Time Trial, Grand Prix, local VS with or without teams, all five local battle modes and Nextendo Worldwide VS. Spectating, split-screen and replays keep their 16:9 framing. Click **Save settings** before starting the game.
 

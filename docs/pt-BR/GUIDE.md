@@ -108,7 +108,7 @@ Abra **Configurações → Configurações do jogo → Imagem**. Original 16:9 �
 
 Os componentes opcionais são baixados do fabricante depois que você aceita os termos no launcher. O painel mostra o método e as dimensões informados pelo jogo; a resolução real pode ser arredondada para os alvos de renderização. Se um provedor for recusado, o jogo usa a ampliação integrada. No jogo, **F1 → Ajustes → Vídeo** mostra a mesma lista; reabra o jogo pelo launcher para carregar outro provedor temporal.
 
-No Linux, os ampliadores temporais e a geração de quadros FSR 3 são compilados no seu PC a partir do SDK do fabricante, na aba **FSR** do launcher, depois que você aceita a licença; os componentes opcionais do Windows não são usados.
+No Linux, os ampliadores temporais e a geração de quadros FSR 3 são compilados no seu PC a partir do SDK do fabricante, na aba **FSR** do launcher, depois que você aceita a licença. Abra essa aba pela barra lateral ou pelo atalho abaixo do seletor de ampliação nas configurações de vídeo e escolha a **Versão** em **Ampliação**. Para testar a ampliação temporal separadamente, desative a **Geração de quadros** e reinicie o jogo.
 
 **Proporção:** Original 16:9, Esticar ou **Ultrawide (experimental)**. No Windows, o ultrawide mostra mais da pista entre 16:9 e 32:9 e mantém o HUD proporcional. Funciona no Contra o Relógio, no Grand Prix, no VS local com ou sem equipes e nos cinco modos de batalha local com um jogador local, além do VS mundial do Nextendo. O modo espectador, a tela dividida e os replays mantêm o enquadramento em 16:9. Clique em **Salvar configurações** antes de iniciar o jogo.
 

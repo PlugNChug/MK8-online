@@ -1,4 +1,5 @@
 {
+  "Configurar FSR 3 ou FSR 4 na página FSR": "Configurar FSR 3 o FSR 4 en la página FSR",
   "== Etapa {0}/{1}: {2} ==": "== Paso {0}/{1}: {2} ==",
   "Etapa {0}/{1}: {2}": "Paso {0}/{1}: {2}",
   "Etapa {0}/{1} ({2}) falhou ({3}).{4} Consulte o log, corrija e tente de novo.": "El paso {0}/{1} ({2}) falló ({3}).{4} Revisa el registro, corrige el error e inténtalo de nuevo.",

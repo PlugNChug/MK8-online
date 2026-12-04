@@ -317,6 +317,29 @@ class SettingsModulesTests(unittest.TestCase):
         expect(page.locator('#notice')).to_contain_text('Atualize a build do jogo para usar as novas cores')
         self.assertEqual((ini.read_bytes(),debug.read_bytes()),saved)
 
+    def test_linux_video_settings_link_to_fsr_controls(self):
+        page = self.page
+        link = page.locator('#graphics-linux-fsr')
+        if os.name == 'nt':
+            expect(link).to_be_hidden()
+        resolution = page.locator('#config-field-resolution')
+        resolution.select_option('50%')
+
+        def linux_status(route):
+            response = route.fetch()
+            status = response.json()
+            status['data']['platform'] = 'linux'
+            route.fulfill(response=response, json=status)
+
+        page.route('**/api/status', linux_status)
+        page.evaluate('() => refresh()')
+        expect(link).to_be_visible(timeout=2000)
+        expect(resolution).to_have_value('50%')
+        expect(page.locator('#config-field-upscaler option[value="fsr4"]')).to_be_disabled()
+        link.click()
+        expect(page.locator('#fsr-upscaling')).to_be_visible()
+        expect(page.locator('[data-tab="fsr"]')).to_have_attribute('aria-selected', 'true')
+
     def test_optional_graphics_component_requires_reading_and_acceptance(self):
         page = self.page
         caps = {'gpu':'Radeon test GPU', 'rdna4':False, 'rtx':False, 'amd':False,
