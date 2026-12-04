@@ -108,8 +108,12 @@ bool mk8_settings_fader_covers(uint64_t page);
 void mk8_settings_top_forget(void);
 void input_reset(void);
 void mk8_input_race_players(unsigned players);
+void mk8_camera_menu_publish(unsigned players, unsigned visible, bool parts);
+void mk8_camera_menu_place(unsigned seat, unsigned left, unsigned top, unsigned width);
+bool mk8_camera_menu_enabled(void);
 
 RT_ON_RESET(settings_page_reset) {
+    mk8_camera_menu_publish(0,0,false);
     memset(&selector_panes,0,sizeof selector_panes); memset(&fader_panes,0,sizeof fader_panes);
     panes=&selector_panes; selector_absent=restore_menu_cursors=false;
     mk8_native_rows_close();
@@ -144,7 +148,7 @@ static bool registered_page(uint64_t manager,uint64_t page,uint64_t vtable,unsig
 }
 
 // Evaluated on the hash-checked 4.0.1 UI tick. Other threads see only the published decision.
-static unsigned race_scene_players(uint64_t manager) {
+static unsigned race_scene_players(uint64_t manager, bool *camera_supported) {
     uint64_t app=LD64(MAIN_BASE+0x1358c70);
     if(app!=MAIN_BASE+0x133ebd0) return false;
     uint64_t end=HEAP_BASE+kernel_heap_size(), node=LD64(app+0x20);
@@ -158,7 +162,8 @@ static unsigned race_scene_players(uint64_t manager) {
     uint64_t rules=LD64(config+0x10);
     if(!race_heap(rules,0x1a0,end)) return false;
     // MK8's local-player accessor (MAIN+0x86f154), including its alternate count for kind 4.
-    uint32_t players=LD32(rules+(LD32(rules+8)==4 ? 0x19c : 0x188));
+    uint32_t kind=LD32(rules+8);
+    uint32_t players=LD32(rules+(kind==4 ? 0x19c : 0x188));
     if(players<1 || players>4) return false;
     // The race scene stays loaded under the standings and the following Next Round menu.
     if(race_heap(manager,0xb60,end)) {
@@ -173,11 +178,150 @@ static unsigned race_scene_players(uint64_t manager) {
                (id==0x72 && type==MAIN_BASE+0x1288038)) return false;
         }
     }
+    *camera_supported=(kind==0 || (kind==1 && LD8(rules+0x27)<=1) || (kind==2 && players==1) ||
+                       (kind==3 && LD32(rules+0xc)<=4 && LD8(rules+0x27)<=1));
     return players;
 }
 
 bool mk8_settings_shared_race(void) { return atomic_load(&race_players) >= 2; }
 bool mk8_settings_solo_race(void) { return atomic_load(&race_players) == 1; }
+
+// The native 4.0.1 pane tree uses intrusive child links and centers on a 1280×720 canvas.
+static uint64_t camera_pane(uint64_t parent, const char *name, uint64_t end) {
+    if (!race_heap(parent,0xd0,end)) return 0;
+    size_t size=strlen(name)+1;
+    uint64_t head=parent+0x20, link=LD64(parent+0x28), previous=head;
+    for (unsigned i=0; i<96 && link!=head; i++) {
+        uint64_t child=link-8;
+        if (!race_heap(child,0xd0,end) || LD64(child+8)!=previous || LD64(child+0x18)!=parent) return 0;
+        if (size<=24 && !memcmp((void *)(uintptr_t)(child+0xb8),name,size)) return child;
+        previous=link;
+        link=LD64(child+0x10);
+    }
+    return 0;
+}
+
+static float camera_float(uint64_t address) {
+    uint32_t bits=LD32(address);
+    float value;
+    memcpy(&value,&bits,sizeof value);
+    return value;
+}
+
+static bool camera_pane_bounds(uint64_t pane,uint64_t end,float *left,float *top,float *width,float *height) {
+    if (!race_heap(pane,0xd0,end)) return false;
+    float x=0,y=0,w=camera_float(pane+0x50),h=camera_float(pane+0x54);
+    for (unsigned i=0; pane && i<12; i++) {
+        if (!race_heap(pane,0xd0,end) || LD8(pane+0x5b) ||
+            LD32(pane+0x3c) || LD32(pane+0x40) || LD32(pane+0x44)) return false;
+        float sx=camera_float(pane+0x48), sy=camera_float(pane+0x4c);
+        x=x*sx+camera_float(pane+0x30); y=y*sy+camera_float(pane+0x34);
+        w*=sx; h*=sy;
+        pane=LD64(pane+0x18);
+    }
+    *left=640+x-w*.5f; *top=360-y-h*.5f; *width=w; *height=h;
+    return !pane && *left>=-8 && *left+w<=1288 && *top>=0 && *top+h<=720 && w>=145 && h>0;
+}
+
+static bool camera_place_below(unsigned seat,uint64_t anchor,uint64_t end,float inset_ratio,bool compact_parts) {
+    float left,top,width,height;
+    if (!camera_pane_bounds(anchor,end,&left,&top,&width,&height) ||
+        !(LD8(anchor+0x58)&1) || LD8(anchor+0x5a)<128) return false;
+    float row=top+height+4;
+    if (row>670) row=top-52;
+    if (row<0) return false;
+    if (compact_parts) {
+        // The parts name and stats shortcut fill the space directly below these assists.
+        // Use the open end of each parts row without crossing into the other player's half.
+        const float card_width=202, name_and_shortcut=136;
+        if (seat%2) {
+            left-=name_and_shortcut+card_width;
+            if (left<648) left=648;
+        } else {
+            left+=width+name_and_shortcut;
+            if (left+card_width>632) left=632-card_width;
+        }
+        width=card_width;
+    } else {
+        float inset=width*inset_ratio;
+        left+=inset;
+        width-=2*inset;
+    }
+    unsigned edge=(unsigned)(left<12 ? 12 : left);
+    unsigned right=(unsigned)(left+width>1268 ? 1268 : left+width);
+    mk8_camera_menu_place(seat,edge,(unsigned)row,right-edge);
+    return true;
+}
+
+static unsigned camera_parts_rows(uint64_t root,unsigned players,uint64_t end) {
+    unsigned visible=0;
+    for (unsigned seat=0; seat<players; seat++) {
+        char player[]="N_Player_00", label[]="L_Name_00";
+        player[10]=label[8]='0'+seat;
+        uint64_t group=players==1 ? root : camera_pane(root,player,end);
+        uint64_t name=camera_pane(group,label,end);
+        uint64_t all=camera_pane(name,"N_All_00",end);
+        uint64_t stats=camera_pane(all,"N_Parameter_All_00",end);
+        uint64_t window=camera_pane(stats,"N_ParameterWin_00",end);
+        uint64_t assists=window ? camera_pane(window,"W_ParaBase_01",end) : camera_pane(stats,"W_ParaBase_00",end);
+        if (camera_place_below(seat,assists,end,0,players>2)) visible|=1u<<seat;
+    }
+    return visible;
+}
+
+static unsigned camera_pause_rows(uint64_t root,unsigned players,uint64_t end) {
+    uint64_t all=camera_pane(root,"N_All_00",end);
+    if (players==1) {
+        uint64_t solo=camera_pane(all,"N_Single_00",end);
+        if (!solo || LD8(solo+0x5a)<128) return 0;
+        float left,top,width,height,map_left,map_width;
+        uint64_t steer=camera_pane(solo,"L_SwitchBtnT_00",end);
+        uint64_t map=camera_pane(solo,"L_SwitchBtnT_03",end);
+        if (!camera_pane_bounds(steer,end,&left,&top,&width,&height) ||
+            !camera_pane_bounds(map,end,&map_left,&top,&map_width,&height) || top>644) return 0;
+        mk8_camera_menu_place(0,(unsigned)left,(unsigned)top,(unsigned)width);
+        return 1;
+    }
+    uint64_t multi=camera_pane(all,"N_Multi_00",end);
+    unsigned visible=0;
+    for (unsigned seat=0; seat<players; seat++) {
+        char label[]="L_SwitchBtns_00";
+        label[14]='0'+seat;
+        // Other seats omit the Map button, leaving padding inside their group.
+        if (camera_place_below(seat,camera_pane(multi,label,end),end,seat ? .1f : .012f,false)) visible|=1u<<seat;
+    }
+    return visible;
+}
+
+static bool update_camera_menu(uint64_t manager,unsigned players,uint64_t end) {
+    if (!race_heap(manager,0xb60,end)) return false;
+    unsigned count=LD32(manager+0xb50);
+    uint64_t pages=LD64(manager+0xb58);
+    if (!count || count>32 || !race_heap(pages,count*8,end)) return false;
+    for (unsigned i=0; i<count; i++) {
+        uint64_t page=LD64(pages+8*i);
+        if (!race_heap(page,0x128,end) || LD32(page+0x120)!=4 || LD32(page+0x124)) continue;
+        unsigned id=LD32(page+0xe8);
+        bool pause=id==111 && LD32(page+0xa0)==111 && players &&
+            registered_page(manager,page,MAIN_BASE+0x1288638,id,end);
+        bool parts=(id>=0x14 && id<=0x16) &&
+            registered_page(manager,page,MAIN_BASE+0x1279040,id,end);
+        if (!pause && !parts) continue;
+        uint64_t layout=LD64(page+0x28);
+        if (!race_heap(layout,0x20,end)) continue;
+        uint64_t root=LD64(layout+0x18);
+        unsigned seats=pause ? players : id==0x14 ? 1 : atomic_load(&controller_applet_players);
+        if (!seats || seats>4) continue;
+        const char *name=pause ? "rc_Pause_Sg_00" : id==0x14 ? "mn_CharaKartSlct_Single" :
+                         id==0x15 ? "mn_CharaKartSlct_WiFi" : "mn_CharaKartSlct_Multi";
+        uint64_t content=camera_pane(root,name,end);
+        if (!content) continue;
+        unsigned visible=pause ? camera_pause_rows(content,seats,end) : camera_parts_rows(content,seats,end);
+        mk8_camera_menu_publish(seats,visible,parts);
+        return true;
+    }
+    return false;
+}
 
 static uint64_t call(Cpu *c, uint64_t address, uint64_t a, uint64_t b, uint64_t d, uint64_t e, uint64_t f) {
     c->x[0]=a; c->x[1]=b; c->x[2]=d; c->x[3]=e; c->x[4]=f;
@@ -1973,7 +2117,10 @@ void mk8_settings_page_frame(uint64_t manager) {
         else if (phase==4 && step==0) title_input=MK8_TITLE_PROMPT;
     }
     mk8_title_input_phase(title_input);
-    unsigned players=race_scene_players(manager);
+    bool camera_supported=false;
+    unsigned players=race_scene_players(manager,&camera_supported);
+    if (mk8_camera_menu_enabled() && !update_camera_menu(manager,camera_supported ? players : 0,end))
+        mk8_camera_menu_publish(0,0,false);
     bool shared_race=players >= 2;
     if (players != race_players) {
         mk8_input_race_players(shared_race ? players : 0);

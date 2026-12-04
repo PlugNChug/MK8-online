@@ -201,6 +201,50 @@ def prepare_host_sources(source, output):
     if text.count(old) != 1:
         raise ValueError('Diagnostic frame hook changed upstream')
     text = text.replace(old, (ROOT/'runtime/mk8/graphics/frame_capture.inc').read_text(encoding='utf-8')+'\n'+old+'\n    mk8_capture_frame(frame);')
+    fill = 'static void fill_state(Cpu *c, uint8_t *s, uint32_t id, bool single) {'
+    if text.count(fill) != 1:
+        raise ValueError('Camera input routing boundary changed upstream')
+    text = text.replace(fill, '''extern void mk8_driver_eye_input(unsigned, int32_t *, int32_t *, bool);
+extern bool mk8_camera_menu_move(unsigned, int, bool, bool);
+static void camera_input(unsigned seat, uint64_t *buttons, int32_t *lx, int32_t ly,
+                         int32_t *rx, int32_t *ry, bool captured) {
+    const uint64_t dpad = (1ull << BTN_LEFT) | (1ull << BTN_RIGHT);
+    const uint64_t click = (1ull << BTN_LSTICK) | (1ull << BTN_RSTICK);
+    unsigned horizontal = *buttons & dpad;
+    bool stick = (*buttons & click) && abs(*lx) > 16000 && abs(*lx) > abs(ly);
+    int direction = stick ? (*lx > 0 ? 1 : -1) :
+        (horizontal == (1ull << BTN_RIGHT)) - (horizontal == (1ull << BTN_LEFT));
+    if (mk8_camera_menu_move(seat, direction, stick, captured)) {
+        if (stick) {
+            *buttons &= ~click;
+            *lx = 0;
+        } else {
+            *buttons &= ~dpad;
+        }
+    }
+    mk8_driver_eye_input(seat, rx, ry, captured);
+}
+''' + fill)
+    for indent in ('        ', '    '):
+        boundary = '\n' + indent + 'if (lx < -16000) b |= 1ull << 16;'
+        if text.count(boundary) != 1:
+            raise ValueError('Camera input axes boundary changed upstream')
+        text = text.replace(boundary, '\n' + indent +
+            'camera_input(id, &b, &lx, ly, &rx, &ry, menu || mk8_settings_page_active());' + boundary)
+    event = 'void input_handle_event(const SDL_Event *e) {'
+    if text.count(event) != 1:
+        raise ValueError('First-person toggle event boundary changed upstream')
+    text = text.replace(event, event + '''
+    if (e->type == SDL_EVENT_KEY_DOWN && !e->key.repeat && e->key.scancode == SDL_SCANCODE_F8) {
+        extern const char *mk8_switch_first_person(void);
+        const char *mode = mk8_switch_first_person();
+        if (mode) {
+            extern void menu_notice(const char *, double);
+            LOG("[camera] %s\\n", mode);
+            menu_notice(mode, 2.5);
+            return;
+        }
+    }''')
     input_source.write_text(text, encoding='utf-8')
     mii = runtime/'services/mii.c'
     text = mii.read_text(encoding='utf-8')
@@ -638,7 +682,7 @@ def build_host(source, output, workers=None, game_library=None):
         exported = ['rt_dispatch', 'rt_svc', 'rt_brk', 'rt_udf', 'rt_ticks', 'fnprof_hit', 'g_fnprof DATA', 'mk8_no_mii_renderer', 'mk8_setjmp_arm', 'mk8_yaz0_loop', 'mk8_cup_entry', 'mk8_cup_select', 'mk8_cup_select_gp', 'mk8_cup_by_course', 'mk8_cup_by_slot', 'mk8_course_folder', 'mk8_cups_built', 'mk8_cup_page_id', 'mk8_cup_page_turn', 'mk8_cup_owned', 'mk8_cup_label', 'mk8_stream_path', 'mk8_course_pictures', 'mk8_course_picture_places', 'mk8_course_picture', 'mk8_panel_record', 'mk8_panel_picture', 'mk8_course_picture_id']
         exports = output/'exports.def'
         exported.append('mk8_split_race_full_speed')
-        exported.extend(['mk8_ultrawide_camera', 'mk8_driver_camera_distance', 'mk8_ultrawide_hud', 'mk8_settings_top_event',
+        exported.extend(['mk8_ultrawide_camera', 'mk8_driver_camera_distance', 'mk8_first_person_pose', 'mk8_driver_eye_hide_shape', 'mk8_driver_eye_hide_draw', 'mk8_ultrawide_hud', 'mk8_settings_top_event',
                          'mk8_settings_navigation', 'mk8_settings_shared_build', 'mk8_settings_fader_build', 'mk8_settings_page_frame',
                          'mk8_guest_lan_start', 'mk8_guest_lan_hide_boot_logo', 'mk8_guest_lan_hold_boot'])
         exports.write_text('LIBRARY mk8drecomp.exe\nEXPORTS\n'+'\n'.join(exported)+'\n', encoding='utf-8')

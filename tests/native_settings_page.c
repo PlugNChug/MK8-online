@@ -305,6 +305,11 @@ void guest_call(Cpu *c,uint64_t address) {
     } else assert(0);
     c->pc=address; c->nzcv=0x12345678; c->v[1]=0x1234;
 }
+static bool camera_menu_enabled;
+static unsigned camera_rows;
+bool mk8_camera_menu_enabled(void) { return camera_menu_enabled; }
+void mk8_camera_menu_publish(unsigned players,unsigned visible,bool parts) { camera_rows=visible; }
+void mk8_camera_menu_place(unsigned seat,unsigned left,unsigned top,unsigned width) {}
 #include "settings_page.c"
 static float pane_float(uint64_t pane,unsigned offset) {
     float value; memcpy(&value,(void *)(uintptr_t)(pane+offset),sizeof value); return value;
@@ -648,6 +653,20 @@ static void check_shared_race(uint64_t manager) {
     // Split play stays active until the shared standings actually take over, even after an individual finish.
     uint64_t pages=LD64(manager+0xb58), first_page=LD64(pages), hud=HEAP_BASE+28160, standings=HEAP_BASE+28576;
     ST64(manager+0xb58,pages); ST64(pages,hud); ST64(pages+8,standings);
+    uint64_t registry=HEAP_BASE+31520;
+    ST64(manager+0x30,registry); ST64(registry+8*111,hud);
+    ST64(hud,MAIN_BASE+0x1288638); ST64(hud+0x20,manager);
+    ST32(hud+0xa0,111); ST32(hud+0xe8,111); ST32(hud+0x120,4);
+    ST32(manager+0xb50,1); ST32(rules+8,1);
+    ST32(scene+0x234,1); ST32(scene+0x238,1); ST32(scene+0x240,3);
+    camera_menu_enabled=true;
+    // A registered pause page without its native assist layout must not capture input.
+    mk8_settings_page_frame(manager); assert(camera_rows==0);
+    ST32(hud+0x124,1); mk8_settings_page_frame(manager); assert(camera_rows==0);
+    ST32(hud+0x124,0); ST32(rules+8,3);
+    mk8_settings_page_frame(manager); assert(camera_rows==0);
+    ST32(scene+0x234,0); ST32(scene+0x238,0); ST32(scene+0x240,0);
+    camera_menu_enabled=false;
     ST32(rules+8,3); ST32(manager+0xb50,1);
     ST32(hud+0x120,4); ST32(hud+0xe8,0x70);
     mk8_settings_page_frame(manager); assert(mk8_settings_shared_race());

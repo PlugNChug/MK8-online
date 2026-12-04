@@ -450,7 +450,19 @@ bool settings_ahead_fast''')
         bool fading=claim || notice_fades;
         float alpha=!claim && fading ? mk8_race_notice_alpha(SDL_GetTicks()-notice_started) : 1.f;''')
     marker = '#ifdef __APPLE__\nvoid menu_render('
-    text = replace(text, marker, (ROOT / 'runtime/mk8/ui/race_settings_tip.inc').read_text(encoding='utf-8') + '\n' + marker)
+    text = replace(text, marker, (ROOT / 'runtime/mk8/ui/race_settings_tip.inc').read_text(encoding='utf-8') +
+                   '\n' + (ROOT / 'runtime/mk8/ui/camera_selector.inc').read_text(encoding='utf-8') + '\n' + marker)
+    marker = '    if (!open && !kbd && !g_settings.show_fps'
+    text = replace(text, marker, '''    unsigned camera_players=0;
+    bool camera_parts=false;
+    unsigned camera_rows=!open && !kbd && !mk8_settings_page_active()
+        ? mk8_camera_menu_state(&camera_players,&camera_parts) : 0;
+''' + marker)
+    text = replace(text, '&& !touchpad_visible() && !notice_active()) {',
+                   '&& !touchpad_visible() && !notice_active() && !camera_rows) {')
+    marker = '    if (!open && notice_active()) {'
+    text = replace(text, marker, '''    if (camera_rows) mk8_draw_camera_menu(io.DisplaySize,camera_rows,camera_players,camera_parts);
+''' + marker)
     start = text.index('        float w = fminf(io.DisplaySize.x * 0.8f, 1100 * scale);', text.index('    if (!open && notice_active()) {'))
     end = text.index('        ImGui::End();', start) + len('        ImGui::End();')
     text = text[:start] + '        mk8_draw_race_settings_tip(io.DisplaySize, scale, t, alpha);' + text[end:]
