@@ -131,3 +131,9 @@ Points to resolve before activating:
 Recommended sequence: (1) application/contract and local lab; (2) login through the browser, logout and renewal with protected storage; (3) local account/DNS/TLS/NEX test and diagnosis of the online menu in MK8; (4) authorized private Nextendo lobby between two clients; (5) full race, result, restart and save on two machines/networks; (6) interoperability with a supported Nextendo client, reconnection/NAT and friends. Leave cloud save synchronization out of the first prototype. Future changes stay in launcher, runtime/mk8 and toolchain; upstream remains intact.
 
 In this round no accounts/applications were created, no messages were sent to the maintainers, no tokens were used, no matchmaking was triggered and the runtime was not changed. The public pages and local sources support the analysis; there was no online test. `gameplay_verified` remains false.
+
+## Windows launcher sign-in across restarts
+
+The 0.7.0 launcher addresses a per-data-folder entry in Windows Credential Manager. The updated runtime restores MK8-online's refresh token into the private launcher slot and updates the vault immediately when Nextendo rotates it. Explicit sign-out removes that entry. The launcher and game serialize account operations with their existing data-folder lock. Linux keeps its existing in-memory session.
+
+The Windows tests used separate launcher mappings to verify restore, rotation and removal with a synthetic credential. A live check restored the same account in a new launcher process after a full exit, through the non-interactive status path.

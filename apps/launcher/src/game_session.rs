@@ -206,9 +206,17 @@ pub fn run() -> Result<i32> {
     if request.nextendo && (request.network.is_some() || request.auto_lan.is_some()) {
         return Err("validate game mode: Nextendo não pode usar uma sala LAN/Steam.".into());
     }
+    std::env::remove_var("MK8_NEXTENDO_CREDENTIAL");
     let mut game = if request.nextendo {
         if let Some(name) = request.nextendo_session.as_ref() {
             std::env::set_var("MK8_NEXTENDO_SESSION", name);
+            #[cfg(windows)]
+            if !mk8_installer::nextendo_test_configured() {
+                std::env::set_var(
+                    "MK8_NEXTENDO_CREDENTIAL",
+                    crate::nextendo_session::credential_target(&request.local),
+                );
+            }
         } else {
             std::env::remove_var("MK8_NEXTENDO_SESSION");
         }

@@ -132,3 +132,8 @@ Sequência recomendada: (1) aplicativo/contrato e laboratório local; (2) login 
 
 Nesta rodada não foram criadas contas/aplicativos, enviadas mensagens aos mantenedores, usados tokens, acionado matchmaking ou alterado o runtime. As páginas públicas e fontes locais sustentam a análise; não houve teste online. `gameplay_verified` permanece falso.
 
+## Login do launcher Windows após reiniciar
+
+O launcher 0.7.0 usa uma entrada por pasta de dados no Gerenciador de Credenciais do Windows. O runtime atualizado restaura o refresh token do MK8-online na sessão privada do launcher e atualiza o cofre assim que o Nextendo renova o token. Sair da conta remove a entrada. O launcher e o jogo serializam as operações de conta com o bloqueio já usado na pasta de dados. No Linux, a sessão continua em memória.
+
+Os testes Windows usaram regiões de memória distintas para verificar restauração, renovação e remoção com uma credencial sintética. Em um ensaio ao vivo, o mesmo perfil apareceu em um novo processo do launcher depois de encerrar o anterior, pela consulta de estado sem interação.

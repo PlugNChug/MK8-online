@@ -24,6 +24,56 @@ class NextendoTests(unittest.TestCase):
     def test_launcher_account_snapshot(self):
         self.run_flow('launcher_snapshot')
 
+    def test_windows_credential_outlives_launcher_slot(self):
+        import sys
+        sys.path.insert(0, str(ROOT / 'toolchain'))
+        from native import DEFAULT_COMPILER, compiler_env
+        from host import DEPS
+        with tempfile.TemporaryDirectory(prefix='mk8-nextendo-vault-') as tmp:
+            folder = Path(tmp)
+            source = folder / 'vault.c'
+            exe = folder / 'vault.exe'
+            source.write_text(r'''
+#include <assert.h>
+#include <string.h>
+#include "net/secure_store.h"
+int main(int argc,char **argv) {
+    assert(argc>=2);
+    char value[600];
+    if (!strcmp(argv[1],"set")) assert(argc==3 && secure_set("refresh_token",argv[2]));
+    else if (!strcmp(argv[1],"get")) {
+        assert(argc==3 && secure_get("refresh_token",value,sizeof value));
+        assert(!strcmp(value,argv[2]));
+    } else if (!strcmp(argv[1],"clear")) secure_del("refresh_token");
+    else assert(!secure_get("refresh_token",value,sizeof value));
+}
+''', encoding='utf-8')
+            env = compiler_env()
+            env.pop('RECOMP_NEXTENDO_API', None)
+            env['MK8_NEXTENDO_CREDENTIAL'] = 'MK8-online/Nextendo/v1/' + secrets.token_hex(32)
+            subprocess.run([
+                str(DEFAULT_COMPILER), 'cc', '-target', 'x86_64-windows-gnu', '-O1', '-UNDEBUG',
+                '-I' + str(ROOT / 'upstream/smm2recomp/recomp/runtime'), '-L' + str(DEPS / 'lib'),
+                str(source), str(ROOT / 'runtime/mk8/net/nextendo_session.c'),
+                '-lwinpthread', '-ladvapi32', '-o', str(exe),
+            ], check=True, env=env)
+
+            def fresh_launcher(*args):
+                name = 'Local\\MK8-Nextendo-' + secrets.token_hex(16)
+                with mmap.mmap(-1, 600, tagname=name) as slot:
+                    subprocess.run([exe, *args], cwd=folder,
+                                   env=dict(env, MK8_NEXTENDO_SESSION=name), check=True, timeout=10)
+                    return slot[0]
+
+            try:
+                fresh_launcher('set', 'synthetic-initial')
+                self.assertEqual(fresh_launcher('get', 'synthetic-initial'), ord('s'))
+                fresh_launcher('set', 'synthetic-replacement')
+                self.assertEqual(fresh_launcher('get', 'synthetic-replacement'), ord('s'))
+            finally:
+                fresh_launcher('clear')
+            self.assertEqual(fresh_launcher('absent'), 0)
+
     def run_flow(self, scenario, login_play=False):
         exe = os.environ.get('MK8_NEXTENDO_TEST_EXE')
         if not exe:

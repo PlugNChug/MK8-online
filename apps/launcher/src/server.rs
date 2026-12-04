@@ -643,7 +643,7 @@ impl App {
             two_player_guest: play.is_some_and(|p| p.two_player_guest),
             nextendo,
             nextendo_session: if nextendo {
-                self.nextendo_session.name()?
+                self.nextendo_session.name(&self.local)?
             } else {
                 None
             },
@@ -1491,7 +1491,7 @@ impl App {
                     && self.build.poll().state != "running";
                 Ok(self
                     .nextendo_session
-                    .snapshot(install.as_ref(), &self.local, idle))
+                    .snapshot(install.as_ref(), &self.root, &self.local, idle))
             }
             ("POST", "/api/nextendo/login" | "/api/nextendo/logout") => {
                 self.poll_game();
@@ -1499,7 +1499,7 @@ impl App {
                     return Err("Feche o jogo para trocar a conta Nextendo.".into());
                 }
                 if path == "/api/nextendo/logout" {
-                    self.nextendo_session.sign_out();
+                    self.nextendo_session.sign_out(&self.root, &self.local)?;
                     return Ok(json!({}));
                 }
                 if self.setup.running() || self.build.poll().state == "running" {
@@ -1509,7 +1509,8 @@ impl App {
                     .installation()
                     .or_else(|| self.candidate())
                     .ok_or("Prepare o jogo para entrar no Nextendo.")?;
-                self.nextendo_session.start(&install, &self.local, true)?;
+                self.nextendo_session
+                    .start(&install, &self.root, &self.local, true)?;
                 Ok(json!({}))
             }
             ("GET", "/api/config") => Ok(serde_json::to_value(&self.config).unwrap()),
