@@ -411,4 +411,4 @@ Jogar inicia o jogo solo. Saves, idioma do jogo e controles de conteúdo adicion
 
 O botão dividido Jogar tenta o Nextendo após a confirmação de confiança existente e inicializa a Steam somente com o cliente aberto. Jogar offline abre o jogo local sem integração online. Os controles em Jogar usam formas angulares originais em CSS e o formulário de saves fica direto na página.
 
-As prévias de Bloom em 16:9 usam duas capturas em 1280 × 720 de Contra o Relógio na N64 Rainbow Road no runtime Windows 4.0.1. Ambas mostram o primeiro anel iluminado por volta de 9,12 segundos, com a mesma proporção original, resolução e câmera. A geração de quadros está desligada. As prévias de proporção continuam no Estádio Mario Kart em janela 21:9.
+As prévias de Bloom em 16:9 usam duas capturas em 1280 × 720 de Contra o Relógio fornecidas pelo jogador. Ambas mostram Toadette na linha de largada da N64 Rainbow Road, com o mesmo enquadramento e sem a etiqueta do fantasma. As grades e os arcos iluminados mostram a diferença no brilho. As prévias de proporção mostram o Estádio Mario Kart em janela 21:9.

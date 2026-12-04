@@ -400,4 +400,4 @@ Play starts the solo game. Saves, game language, and add-on controls open below 
 
 The split Play button attempts Nextendo after the existing trust confirmation and initializes Steam only when its client is running. Play offline starts a local game with online integration disabled. The Play controls use original angled CSS shapes, and the Saves form sits directly on the page.
 
-The 16:9 Bloom previews use two 1280 × 720 Time Trial captures of N64 Rainbow Road from the Windows 4.0.1 runtime. Both show the first glowing ring at about 9.12 seconds, with the same original aspect setting, resolution and camera. Frame generation is off. The separate aspect-ratio previews still show Mario Kart Stadium in a 21:9 window.
+The 16:9 Bloom previews use two 1280 × 720 Time Trial captures supplied by the player. Both show Toadette at the N64 Rainbow Road starting line with the same camera framing and no ghost label. The bright rails and arches show the change in glow. The separate aspect-ratio previews show Mario Kart Stadium in a 21:9 window.
