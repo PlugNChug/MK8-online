@@ -2,6 +2,10 @@
 
 [Index](README.md) · [Português](../../pt-BR/log/mii.md)
 
+## Amiibo suit unlock and save persistence in 0.7.0
+
+On 2026-12-04, the packaged Windows preview built from `08018a4b` started MK8 4.0.1 offline with a disposable save and Booster Course Pass disabled. In Mii Suits, F2 opened the picker and selecting the synthetic fixture from the native NFC test awarded the Mario racing suit. After restarting the game with the same save, the Mario suit was marked as unlocked before scanning. Scanning the fixture again showed that the suit was already owned. Both processes exited normally and the compiled virtual NFC regression passed. This run used a synthetic `.bin` file. A physical tag dump was outside the test.
+
 ## Missing game models when opening a saved profile (#243)
 
 With WebGL available, a saved profile and an installed parts library, both v0.6.3 and `fix-chore` at `05f7573` drew the editor preview but skipped game-model generation when the Mii tab opened. The launcher now prepares missing models on the first visit. Opening the profile generated all six files with the real converter. In the same character selection sequence, eight blank portraits on v0.6.3 became eight visible Mii faces with the prepared models.
