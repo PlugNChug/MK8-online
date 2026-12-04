@@ -93,6 +93,8 @@ To move a Mii between builds or PCs, select it under **Mii profile**, save any e
 
 Solo, Steam rooms and Nextendo all use the active Mii. You can keep several Miis and switch between them at the top of the screen. **Mii profile** in the in-game **F1** menu brings this screen forward. Without the library, options stay numbered and faces are not drawn.
 
+To read your own amiibo `.bin` files, open the game's **amiibo** screen and choose **Scan amiibo (F2)**. Pick one file or a folder. Racing Suits unlocked in this menu are stored in the game's save.
+
 ## Graphics
 
 Open **Settings → In-game settings → Image**. Original 16:9 is the default. Select Menu theme, Aspect ratio or Bloom for an in-game screenshot.
