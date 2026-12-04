@@ -150,6 +150,7 @@ input:is([role=switch],.settings-switch):focus-visible { outline: 2px solid var(
 .mii-delete svg { width: 1.15rem; height: 1.15rem; fill: none; stroke: currentColor; stroke-width: 1.65; stroke-linecap: round; stroke-linejoin: round; }
 .mii-delete:hover:not(:disabled), #mii-delete-confirm { color: var(--bad); border-color: var(--bad); }
 #mii-delete-warning { margin: 0; overflow-wrap: anywhere; }
+#mii-delete-dialog { border-radius: var(--control-radius); }
 #mii-delete-dialog .row { justify-content: flex-end; }
 .mii-creation-steps, .mii-area-tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .mii-identity, #mii-workshop { padding-inline: clamp(.6rem, 1.2vw, 1rem); }
