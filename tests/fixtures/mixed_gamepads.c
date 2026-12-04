@@ -55,12 +55,12 @@ bool game_pc_key(int sc, bool cmd, bool shift, bool down, bool repeat) { return 
 bool game_pc_mouse(int button, int act, float x, float y) { return false; }
 bool game_pc_wheel(float dx, float dy, bool shift) { return false; }
 const char *mk8_switch_first_person(void) { return NULL; }
-bool mk8_camera_menu_move(unsigned seat, int direction, bool stick, bool captured) {
+static bool check_camera_inputs;
+static int camera_direction;
+bool mk8_camera_menu_move(unsigned seat, int direction, bool captured) {
     (void)seat;
-    (void)direction;
-    (void)stick;
-    (void)captured;
-    return false;
+    camera_direction=direction;
+    return check_camera_inputs && direction && !captured;
 }
 void mk8_driver_eye_input(unsigned seat, int32_t *rx, int32_t *ry, bool captured) {
     (void)seat;
@@ -1165,6 +1165,23 @@ int main(int argc, char **argv) {
     expect_buzz(DEVICE_COUNT);
     assert(extra_buttons[1] == (1u << BIND_Y) && extra_lx[1] == 5000);
     assert(extra_buttons[2] == (1u << BIND_A) && extra_lx[2] == 4000);
+    assert(!mk8_camera_sideways(0) && !mk8_camera_sideways(1));
+    assert(mk8_camera_sideways(2) && mk8_camera_sideways(3));
+    check_camera_inputs=true;
+    int32_t lx=0, rx=0, ry=0;
+    uint64_t direction=1ull<<BTN_RIGHT;
+    camera_input(0,&direction,&lx,0,&rx,&ry,false);
+    assert(camera_direction==0 && direction==(1ull<<BTN_RIGHT));
+    rx=22000;
+    camera_input(0,&direction,&lx,0,&rx,&ry,false);
+    assert(camera_direction==1 && rx==0 && direction==(1ull<<BTN_RIGHT));
+    direction=0; lx=-22000;
+    camera_input(2,&direction,&lx,0,&rx,&ry,false);
+    assert(camera_direction==0 && lx==-22000);
+    direction=1ull<<BTN_LSTICK;
+    camera_input(2,&direction,&lx,0,&rx,&ry,false);
+    assert(camera_direction==-1 && lx==0 && direction==0);
+    check_camera_inputs=false;
     check_motion(2, SOLO_R, false);
     check_pulse(2, 0, SOLO_R);
 

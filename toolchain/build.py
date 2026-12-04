@@ -432,6 +432,9 @@ def finish(config, local, executable=None):
     files['nacp'] = file_record(nacp)
     files['settings-layout'] = file_record(settings_layout)
     files['settings-common-layout'] = file_record(settings_layout.with_name('common.sarc'))
+    race_layout = settings_layout.with_name('race.sarc')
+    if race_layout.is_file():
+        files['camera-pause-layout'] = file_record(race_layout)
     files['controller-layout'] = file_record(output/CONTROLLER_RELATIVE)
     files['star-music-voices'] = file_record(prepare_star_music(romfs, output))
     for name in ('main', 'sdk', 'subsdk0', 'main.npdm'):
@@ -487,6 +490,9 @@ def update_runtime(local, candidate, source, output, identity, *, check_library=
     candidate['executable'] = {'path': str(exe), 'sha256': sha(exe), 'bytes': exe.stat().st_size}
     candidate['files']['settings-layout'] = file_record(settings_layout)
     candidate['files']['settings-common-layout'] = file_record(settings_layout.with_name('common.sarc'))
+    race_layout = settings_layout.with_name('race.sarc')
+    if race_layout.is_file():
+        candidate['files']['camera-pause-layout'] = file_record(race_layout)
     candidate['files']['controller-layout'] = file_record(output/CONTROLLER_RELATIVE)
     candidate['files']['star-music-voices'] = file_record(prepare_star_music(romfs, output))
     from import_dlc import attach
@@ -525,7 +531,7 @@ def refresh_runtime(local):
             raise ValueError('Runtime preparado alterado; use uma preparação completa: '+rel)
     if Path(candidate['files']['gamelib']['path']).name != GAME_NAME:
         raise ValueError('Biblioteca de outra plataforma; execute Build.')
-    for name in ('settings-layout', 'settings-common-layout', 'controller-layout', 'star-music-voices'):
+    for name in ('settings-layout', 'settings-common-layout', 'camera-pause-layout', 'controller-layout', 'star-music-voices'):
         candidate['files'].pop(name, None)
     for file in candidate['files'].values():
         if sha(file['path']) != file['sha256']:

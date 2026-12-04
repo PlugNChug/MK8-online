@@ -204,22 +204,40 @@ def prepare_host_sources(source, output):
     fill = 'static void fill_state(Cpu *c, uint8_t *s, uint32_t id, bool single) {'
     if text.count(fill) != 1:
         raise ValueError('Camera input routing boundary changed upstream')
+    # The SDL thread owns controller handles. Publish each sideways assignment with its axes.
+    refresh = 'static void recompute_pad(void) {'
+    other = '    SDL_Gamepad *g = extra_pad[i];'
+    if text.count(refresh) != 1 or text.count(other) != 1:
+        raise ValueError('Camera controller assignment boundary changed upstream')
+    text = text.replace(refresh, '''static _Atomic bool camera_sideways[4];
+static bool camera_is_half(SDL_Gamepad *device, SDL_Gamepad *partner) {
+    if (!device || partner) return false;
+    SDL_GamepadType type = SDL_GetGamepadType(device);
+    Uint16 product = SDL_GetGamepadProduct(device);
+    return type == SDL_GAMEPAD_TYPE_NINTENDO_SWITCH_JOYCON_LEFT ||
+           type == SDL_GAMEPAD_TYPE_NINTENDO_SWITCH_JOYCON_RIGHT ||
+           (SDL_GetGamepadVendor(device) == 0x057e && (product == 0x2006 || product == 0x2007));
+}
+bool mk8_camera_sideways(unsigned seat) {
+    return seat < 4 && atomic_load(&camera_sideways[seat]);
+}
+''' + refresh + '\n    camera_sideways[0] = camera_is_half(pad, mk8_partner[0]);')
+    text = text.replace(other, other + '\n    camera_sideways[i+1] = camera_is_half(g, mk8_partner[i+1]);')
     text = text.replace(fill, '''extern void mk8_driver_eye_input(unsigned, int32_t *, int32_t *, bool);
-extern bool mk8_camera_menu_move(unsigned, int, bool, bool);
+extern bool mk8_camera_menu_move(unsigned, int, bool);
 static void camera_input(unsigned seat, uint64_t *buttons, int32_t *lx, int32_t ly,
                          int32_t *rx, int32_t *ry, bool captured) {
-    const uint64_t dpad = (1ull << BTN_LEFT) | (1ull << BTN_RIGHT);
     const uint64_t click = (1ull << BTN_LSTICK) | (1ull << BTN_RSTICK);
-    unsigned horizontal = *buttons & dpad;
-    bool stick = (*buttons & click) && abs(*lx) > 16000 && abs(*lx) > abs(ly);
-    int direction = stick ? (*lx > 0 ? 1 : -1) :
-        (horizontal == (1ull << BTN_RIGHT)) - (horizontal == (1ull << BTN_LEFT));
-    if (mk8_camera_menu_move(seat, direction, stick, captured)) {
-        if (stick) {
+    bool sideways = mk8_camera_sideways(seat);
+    int32_t x = sideways ? (*buttons & click ? *lx : 0) : *rx;
+    int32_t y = sideways ? ly : *ry;
+    int direction = abs(x) > 16000 && abs(x) > abs(y) ? (x > 0 ? 1 : -1) : 0;
+    if (mk8_camera_menu_move(seat, direction, captured)) {
+        if (sideways) {
             *buttons &= ~click;
             *lx = 0;
         } else {
-            *buttons &= ~dpad;
+            *rx = 0;
         }
     }
     mk8_driver_eye_input(seat, rx, ry, captured);
@@ -665,7 +683,7 @@ def build_host(source, output, workers=None, game_library=None):
     if WINDOWS:
         for header in ['SDL3/SDL.h', 'vulkan/vulkan.h', 'shaderc/shaderc.h', 'libavcodec/avcodec.h']:
             if not (DEPS/'include'/header).is_file():
-                raise ValueError('Dependências do runtime ausentes: execute scripts/setup-runtime-deps.py')
+                raise ValueError('DependÃªncias do runtime ausentes: execute scripts/setup-runtime-deps.py')
     env = dict(compiler_env(), PYTHONUTF8='1')
     inc = output/'inc'; inc.mkdir(exist_ok=True)
     # The upstream Makefile replaces non-ASCII bytes in this legacy shader comment text.
@@ -743,7 +761,7 @@ def build_host(source, output, workers=None, game_library=None):
     prebuilt = use_prebuilt(key, output) if WINDOWS else None
     if prebuilt:
         copy_runtime_dlls(output)
-        print('Runtime Windows pré-compilado do pacote: chave e hashes conferidos, sem recompilar.', flush=True)
+        print('Runtime Windows prÃ©-compilado do pacote: chave e hashes conferidos, sem recompilar.', flush=True)
         return prebuilt
 
     def compile_one(src):
@@ -791,7 +809,7 @@ def build_host(source, output, workers=None, game_library=None):
     run([DEFAULT_COMPILER, 'dlltool', '-m', 'i386:x86-64', '-d', exports, '-l', output/'mk8drecomp.dll.a'], output/'exports.log', env)
     copy_runtime_dlls(output)
     (output/'host-key.json').write_text(json.dumps({'key': key, 'files': {name: digest(output/name) for name in HOST_FILES}}, indent=2), encoding='utf-8')
-    print('Executável do runtime ligado; gameplay ainda não verificado.', flush=True)
+    print('ExecutÃ¡vel do runtime ligado; gameplay ainda nÃ£o verificado.', flush=True)
     return exe
 
 
@@ -887,7 +905,7 @@ def use_prebuilt(key, output):
         pending = output/(name+'.pending')
         shutil.copyfile(PREBUILT/name, pending)
         if digest(pending) != recorded['files'][name]:
-            raise ValueError('Runtime pré-compilado alterado durante a cópia: '+name)
+            raise ValueError('Runtime prÃ©-compilado alterado durante a cÃ³pia: '+name)
         os.replace(pending, output/name)
     (output/'host-key.json').write_text(json.dumps(recorded, indent=2), encoding='utf-8')
     return output/'mk8drecomp.exe'
@@ -923,7 +941,7 @@ def prepare_dll_link(output):
     source.write_text('int mk8_link_probe(void) { return 0; }\n', encoding='utf-8')
     run([DEFAULT_COMPILER, 'cc', '-target', 'x86_64-windows-gnu', '-shared', '-s',
          '-o', output/'probe.dll', source], output/'probe.log', compiler_env())
-    print('Ligação de DLL do Zig pronta.', flush=True)
+    print('LigaÃ§Ã£o de DLL do Zig pronta.', flush=True)
 
 
 def link_game(archive, output, source=None, modules=None):
@@ -989,7 +1007,7 @@ def link_game(archive, output, source=None, modules=None):
             files = [objects/module/(module+'_table.o')]
         rsp = output/(name+'.rsp')
         rsp.write_text('\n'.join('"'+str(p).replace('\\','/')+'"' for p in files), encoding='utf-8')
-        print('Ligando módulo '+module+'...', flush=True)
+        print('Ligando mÃ³dulo '+module+'...', flush=True)
         run([DEFAULT_COMPILER, 'cc', '-target', 'x86_64-windows-gnu', '-shared', '-s', '-o', output/(name+'.dll'),
              '@'+str(rsp), export_obj, diagnostics, output/'mk8drecomp.dll.a', *extra_imports], output/(name+'-link.log'), env)
         definition = output/(name+'.def')
