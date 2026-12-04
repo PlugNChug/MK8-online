@@ -73,10 +73,9 @@ const char *mk8_switch_first_person(void);
 void mk8_driver_eye_input(unsigned, int32_t *, int32_t *, bool);
 bool mk8_driver_eye_hide_shape(uint64_t);
 bool mk8_driver_eye_hide_draw(uint64_t, unsigned);
-void mk8_camera_menu_publish(unsigned, unsigned, bool);
-unsigned mk8_camera_menu_state(unsigned *, bool *);
+void mk8_camera_menu_publish(unsigned);
 const char *mk8_camera_menu_view(unsigned);
-bool mk8_camera_menu_move(unsigned, int, bool, bool);
+bool mk8_camera_menu_move(unsigned, int, bool);
 double mk8_ultrawide_aspect(void);
 double mk8_ultrawide_present_mode(void);
 double mk8_ultrawide_take_present(void);
@@ -641,27 +640,22 @@ int main(int argc, char **argv) {
             link(driver+0x40,model); w64(shapes[i],MAIN_BASE+0x12b59c8); link(shapes[i]+8,model);
         }
         run();
-        assert(!mk8_camera_menu_move(1,1,false,false));
-        assert(!mk8_camera_menu_move(1,0,false,false));
-        mk8_camera_menu_publish(2,2,true);
-        unsigned players;
-        bool parts;
-        assert(mk8_camera_menu_state(&players,&parts)==2 && players==2 && parts);
+        assert(!mk8_camera_menu_move(1,1,false));
+        assert(!mk8_camera_menu_move(1,0,false));
+        mk8_camera_menu_publish(2);
         assert(!strcmp(mk8_camera_menu_view(1),"Third Person"));
-        assert(!mk8_camera_menu_move(1,1,false,false)); // D-pad still navigates kart parts.
-        assert(!mk8_camera_menu_move(0,1,true,false)); // P1's assists are closed.
-        assert(!mk8_camera_menu_move(2,1,true,false)); // AI
-        assert(mk8_camera_menu_move(1,1,true,false));
-        assert(mk8_camera_menu_move(1,1,true,false)); // same held direction
+        assert(!mk8_camera_menu_move(0,1,false)); // P1's assists are closed.
+        assert(!mk8_camera_menu_move(2,1,false)); // AI
+        assert(mk8_camera_menu_move(1,1,false));
+        assert(mk8_camera_menu_move(1,1,false)); // same held direction
         assert(!strcmp(mk8_camera_menu_view(1),"First Person (Vehicle)"));
         mk8_first_person_pose(ARENA+owners[0]); mk8_first_person_pose(ARENA+owners[1]);
         assert(rf(owners[0]+0x1c)==0 && rf(owners[1]+0x1c)==52);
-        mk8_camera_menu_publish(2,3,false);
-        assert(mk8_camera_menu_state(&players,&parts)==3 && players==2 && !parts);
+        mk8_camera_menu_publish(3);
         assert(!strcmp(mk8_camera_menu_view(1),"First Person (Vehicle)"));
-        assert(mk8_camera_menu_move(0,-1,false,false));
-        assert(!mk8_camera_menu_move(1,0,false,false));
-        assert(mk8_camera_menu_move(1,1,false,false));
+        assert(mk8_camera_menu_move(0,-1,false));
+        assert(!mk8_camera_menu_move(1,0,false));
+        assert(mk8_camera_menu_move(1,1,false));
         run();
         assert(!strcmp(mk8_camera_menu_view(1),"First Person (Character)"));
         assert(!mk8_driver_eye_hide_shape(ARENA+shapes[0]));
@@ -669,15 +663,13 @@ int main(int argc, char **argv) {
         assert(!mk8_driver_eye_hide_draw(ARENA+shapes[0],1));
         assert(mk8_driver_eye_hide_draw(ARENA+shapes[1],1));
         assert(!mk8_driver_eye_hide_draw(ARENA+shapes[1],0));
-        assert(!mk8_camera_menu_move(1,-1,false,true));
+        assert(!mk8_camera_menu_move(1,-1,true));
         assert(!strcmp(mk8_camera_menu_view(1),"First Person (Character)"));
-        mk8_camera_menu_publish(4,15,false);
-        assert(mk8_camera_menu_state(&players,&parts)==15 && players==4 && !parts);
-        assert(mk8_camera_menu_move(3,1,false,false));
+        mk8_camera_menu_publish(15);
+        assert(mk8_camera_menu_move(3,1,false));
         assert(!strcmp(mk8_camera_menu_view(3),"First Person (Vehicle)"));
         assert(!strcmp(mk8_camera_menu_view(2),"Third Person"));
-        mk8_camera_menu_publish(0,0,false);
-        assert(!mk8_camera_menu_state(&players,&parts));
+        mk8_camera_menu_publish(0);
         return 0;
     }
     if (!strncmp(argv[1],"first-person",12)) {

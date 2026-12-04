@@ -24,7 +24,6 @@ enum CameraView { THIRD_PERSON, VEHICLE_VIEW, CHARACTER_VIEW };
 static _Atomic enum CameraView camera_choices[4];
 static _Atomic unsigned camera_menu;
 static _Atomic int camera_menu_held[4];
-static _Atomic uint64_t camera_menu_bounds[4];
 static _Atomic uint64_t camera_owners[4];
 static _Atomic bool camera_split;
 // Zero preserves normal settings; each positive token is the aspect of that produced image.
@@ -48,30 +47,8 @@ static enum CameraView camera_choice(unsigned seat) {
 
 bool mk8_camera_menu_enabled(void) { return pause_camera; }
 
-void mk8_camera_menu_place(unsigned seat, unsigned left, unsigned top, unsigned width) {
-    if (seat < 4 && left <= 1280 && top <= 720 && width <= 1280 - left)
-        atomic_store(&camera_menu_bounds[seat], left | ((uint64_t)top << 16) | ((uint64_t)width << 32));
-}
-
-void mk8_camera_menu_rect(unsigned seat, unsigned *left, unsigned *top, unsigned *width) {
-    uint64_t bounds = seat < 4 ? atomic_load(&camera_menu_bounds[seat]) : 0;
-    *left = bounds & 0xffff;
-    *top = (bounds >> 16) & 0xffff;
-    *width = bounds >> 32;
-}
-
-void mk8_camera_menu_publish(unsigned players, unsigned visible, bool parts) {
-    unsigned state = 0;
-    if (pause_camera && players && players <= 4)
-        state = (parts ? 0x100u : 0u) | (players << 4) | (visible & ((1u << players) - 1u));
-    atomic_store(&camera_menu, state);
-}
-
-unsigned mk8_camera_menu_state(unsigned *players, bool *parts) {
-    unsigned state = atomic_load(&camera_menu);
-    *players = (state >> 4) & 7;
-    *parts = (state & 0x100u) != 0;
-    return state & 15;
+void mk8_camera_menu_publish(unsigned visible) {
+    atomic_store(&camera_menu,pause_camera ? visible&15u : 0);
 }
 
 const char *mk8_camera_menu_view(unsigned seat) {
@@ -79,10 +56,9 @@ const char *mk8_camera_menu_view(unsigned seat) {
     return names[camera_choice(seat < 4 ? seat : 0)];
 }
 
-bool mk8_camera_menu_move(unsigned seat, int direction, bool stick, bool captured) {
+bool mk8_camera_menu_move(unsigned seat, int direction, bool captured) {
     if (!pause_camera || seat >= 4 || direction < -1 || direction > 1) return false;
     unsigned state = atomic_load(&camera_menu);
-    if ((state & 0x100u) && !stick) direction = 0;
     int previous = atomic_exchange(&camera_menu_held[seat], direction);
     if (!direction || captured || !(state & (1u << seat))) return false;
     if (direction != previous)

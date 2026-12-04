@@ -421,6 +421,9 @@ def finish(config, local, executable=None):
     files['nacp'] = file_record(nacp)
     files['settings-layout'] = file_record(settings_layout)
     files['settings-common-layout'] = file_record(settings_layout.with_name('common.sarc'))
+    race_layout = settings_layout.with_name('race.sarc')
+    if race_layout.is_file():
+        files['camera-pause-layout'] = file_record(race_layout)
     files['controller-layout'] = file_record(output/CONTROLLER_RELATIVE)
     files['star-music-voices'] = file_record(prepare_star_music(romfs, output))
     for name in ('main', 'sdk', 'subsdk0', 'main.npdm'):
@@ -464,6 +467,7 @@ def refresh_runtime(local):
     # Derived layouts are private build data; old candidates can predate this entry.
     candidate['files'].pop('settings-layout', None)
     candidate['files'].pop('settings-common-layout', None)
+    candidate['files'].pop('camera-pause-layout', None)
     candidate['files'].pop('controller-layout', None)
     candidate['files'].pop('star-music-voices', None)
     for file in candidate['files'].values():
@@ -482,6 +486,9 @@ def refresh_runtime(local):
     candidate['executable'] = {'path': str(exe), 'sha256': sha(exe), 'bytes': exe.stat().st_size}
     candidate['files']['settings-layout'] = file_record(settings_layout)
     candidate['files']['settings-common-layout'] = file_record(settings_layout.with_name('common.sarc'))
+    race_layout = settings_layout.with_name('race.sarc')
+    if race_layout.is_file():
+        candidate['files']['camera-pause-layout'] = file_record(race_layout)
     candidate['files']['controller-layout'] = file_record(output/CONTROLLER_RELATIVE)
     candidate['files']['star-music-voices'] = file_record(prepare_star_music(romfs, output))
     from import_dlc import attach

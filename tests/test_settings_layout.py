@@ -9,6 +9,7 @@ from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]/'toolchain'))
 import settings_layout as layout
+import camera_layout
 
 
 def archive(items):
@@ -74,6 +75,7 @@ class SettingsLayoutTests(unittest.TestCase):
             root = Path(folder)
             (root/'menu.sarc').write_bytes(settings)
             (root/'common.sarc').write_bytes(b'settings-common')
+            (root/'race.sarc').write_bytes(b'camera-pause')
             (root/'pack.sarc').write_bytes(pack)
             subprocess.run([sys.executable, layout.__file__, str(root/'menu.sarc'),
                             str(root/'pack.sarc'), str(root/'combined')], check=True, capture_output=True)
@@ -81,11 +83,33 @@ class SettingsLayoutTests(unittest.TestCase):
             self.assertEqual({k:v for k,_,v in layout.entries(result)},
                              {name:b'ctgp-cups','mn_TopMenuNX_00.szs':b'settings-menu','mn_L_SetBtn_00.szs':b'wrench'})
             self.assertEqual((root/'combined/UI/cmn/common.sarc').read_bytes(), b'settings-common')
+            self.assertEqual((root/'combined/UI/cmn/race.sarc').read_bytes(), b'camera-pause')
             self.assertEqual((root/'menu.sarc').read_bytes(), settings)
             self.assertEqual((root/'pack.sarc').read_bytes(), pack)
         for invalid in (b'corrupt', archive([('other',b'x')]), archive([(name,b'x'),(name,b'y')])):
             with self.assertRaises(ValueError):
                 layout.combine_pack_menu(settings, invalid)
+
+    def test_camera_slots_start_hidden_and_keep_stock_menu_panes(self):
+        root = page_layout()
+        content = [root[20:], camera_layout.BEGIN, layout.pane(b'pan1', 'N_Stock_00'), camera_layout.END]
+        raw = camera_layout._layout(root, content)
+        for name, seats in (*camera_layout.KART_LAYOUTS.items(), (camera_layout.PAUSE_LAYOUT, 4)):
+            with self.subTest(layout=name):
+                key = layout.name_hash(f'blyt/{name}.bflyt')
+                original = archive([(key, raw), (5, b'stock animation')])
+                result = layout.yaz0(camera_layout._add_slots(original, name, 'cm_TestCamera', seats))
+                parts = {k: v for k, _, v in layout.entries(result)}
+                self.assertEqual(parts[5], b'stock animation')
+                panes = [p for _, p in layout.sections(parts[key])]
+                self.assertEqual(panes[:3], content[:3])
+                self.assertEqual(panes[-1], camera_layout.END)
+                self.assertEqual(len(panes[3:-1]), seats)
+                for seat, panel in enumerate(panes[3:-1]):
+                    self.assertEqual(panel[:4], b'prt1')
+                    self.assertEqual(panel[8] & 1, 0)
+                    self.assertTrue(panel[12:36].startswith(f'L_CameraMode_0{seat}'.encode()+b'\0'))
+                    self.assertIn(b'cm_TestCamera\0', panel)
 
     def test_adds_native_pane_only_to_private_copy_and_preserves_other_entries(self):
         original = button_layout()

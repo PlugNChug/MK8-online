@@ -171,6 +171,7 @@ bool mk8_settings_values_request(int op,int id,int value) {
     }
     assert(0); return false;
 }
+static unsigned value_sounds;
 void guest_call(Cpu *c,uint64_t address) {
     if(address==0x70008ad8e8ull) {
         const char *name=(void *)(uintptr_t)LD64(c->x[1]+8); unsigned row;
@@ -264,7 +265,8 @@ void guest_call(Cpu *c,uint64_t address) {
         else if(c->x[0]==0x7000ed87a1ull)select_sounds++;
         else if(c->x[0]==0x7000ed87bfull)decide_sounds++;
         else if(c->x[0]==0x7000ed87cfull)cancel_sounds++;
-        else assert(c->x[0]==0x7000ee9492ull || c->x[0]==0x7000ee94acull);
+        else if(c->x[0]==0x7000ee94acull)value_sounds++;
+        else assert(c->x[0]==0x7000ee9492ull);
     }
     else if(address==0x700044ed20ull || address==0x700044ee50ull) {}
     else if(address==0x70008adc54ull) {
@@ -308,12 +310,47 @@ void guest_call(Cpu *c,uint64_t address) {
 static bool camera_menu_enabled;
 static unsigned camera_rows;
 bool mk8_camera_menu_enabled(void) { return camera_menu_enabled; }
-void mk8_camera_menu_publish(unsigned players,unsigned visible,bool parts) { camera_rows=visible; }
-void mk8_camera_menu_place(unsigned seat,unsigned left,unsigned top,unsigned width) {}
+void mk8_camera_menu_publish(unsigned visible) { camera_rows=visible; }
+static const char *camera_mode="Third Person";
+const char *mk8_camera_menu_view(unsigned seat) { return camera_mode; }
+bool mk8_camera_sideways(unsigned seat) { return false; }
 #include "settings_page.c"
 static float pane_float(uint64_t pane,unsigned offset) {
     float value; memcpy(&value,(void *)(uintptr_t)(pane+offset),sizeof value); return value;
 }
+static void link_camera_child(uint64_t parent,uint64_t child,uint64_t previous,uint64_t next,const char *name) {
+    ST64(child+8,previous);
+    ST64(child+0x10,next);
+    ST64(child+0x18,parent);
+    memcpy((void *)(uintptr_t)(child+0xb8),name,strlen(name)+1);
+}
+
+static void check_camera_feedback(void) {
+    const uint64_t root=HEAP_BASE+26000, card=HEAP_BASE+26256;
+    const uint64_t mode=HEAP_BASE+26512, hint=HEAP_BASE+26768, title=HEAP_BASE+26976;
+    ST64(root+0x28,card+8);
+    ST64(card+0x28,mode+8);
+    link_camera_child(root,card,root+0x20,root+0x20,"L_CameraMode_00");
+    link_camera_child(card,mode,card+0x20,hint+8,"T_CameraMode");
+    link_camera_child(card,hint,mode+8,title+8,"T_CameraHint");
+    link_camera_child(card,title,hint+8,card+0x20,"T_CameraTitle");
+    ST8(card+0x58,0);
+    const CameraRect rows[4]={{320,250,320,48}};
+    unsigned sounds=value_sounds;
+    assert(camera_native_rows(root,rows,1,HEAP_BASE+HEAP_MAX)==1);
+    assert(LD8(card+0x58)&1);
+    assert(pane_float(card,0x48)==1 && value_sounds==sounds);
+    camera_mode="First Person (Character)";
+    assert(camera_native_rows(root,rows,1,HEAP_BASE+HEAP_MAX)==1);
+    assert(pane_float(card,0x48)>1 && value_sounds==sounds+1);
+    now+=150000000;
+    assert(camera_native_rows(root,rows,1,HEAP_BASE+HEAP_MAX)==1);
+    assert(pane_float(card,0x48)==1 && value_sounds==sounds+1);
+    assert(camera_native_rows(root,rows,0,HEAP_BASE+HEAP_MAX)==0);
+    assert(!(LD8(card+0x58)&1));
+    camera_mode="Third Person";
+}
+
 static void check_keycap(unsigned i,const char *key,const char *action) {
     assert(!strcmp(key_strings[i],key) && !strcmp(action_strings[i],action));
     assert((LD8(panes->keycaps[i]+0x58)&1) && (LD8(panes->key_labels[i]+0x58)&1) && (LD8(panes->action_labels[i]+0x58)&1));
@@ -1446,4 +1483,5 @@ int main(void) {
     assert(requested && overlay_opens==overlays);
     loading_layout=false; missing_layout=true; mk8_settings_page_frame(manager); mk8_settings_page_frame(manager);
     assert(!requested && overlay_opens==overlays+1);
+    check_camera_feedback();
 }
