@@ -225,20 +225,14 @@ bool mk8_camera_sideways(unsigned seat) {
     text = text.replace(other, other + '\n    camera_sideways[i+1] = camera_is_half(g, mk8_partner[i+1]);')
     text = text.replace(fill, '''extern void mk8_driver_eye_input(unsigned, int32_t *, int32_t *, bool);
 extern bool mk8_camera_menu_move(unsigned, int, bool);
-static void camera_input(unsigned seat, uint64_t *buttons, int32_t *lx, int32_t ly,
-                         int32_t *rx, int32_t *ry, bool captured) {
+static void camera_input(unsigned seat, uint64_t *buttons, int32_t *rx, int32_t *ry, bool captured) {
     const uint64_t click = (1ull << BTN_LSTICK) | (1ull << BTN_RSTICK);
     bool sideways = mk8_camera_sideways(seat);
-    int32_t x = sideways ? (*buttons & click ? *lx : 0) : *rx;
-    int32_t y = sideways ? ly : *ry;
-    int direction = abs(x) > 16000 && abs(x) > abs(y) ? (x > 0 ? 1 : -1) : 0;
+    int direction = abs(*rx) > 16000 && abs(*rx) > abs(*ry) ? (*rx > 0 ? 1 : -1) : 0;
+    if (sideways) direction = (*buttons & click) != 0;
     if (mk8_camera_menu_move(seat, direction, captured)) {
-        if (sideways) {
-            *buttons &= ~click;
-            *lx = 0;
-        } else {
-            *rx = 0;
-        }
+        if (sideways) *buttons &= ~click;
+        else *rx = 0;
     }
     mk8_driver_eye_input(seat, rx, ry, captured);
 }
@@ -248,7 +242,7 @@ static void camera_input(unsigned seat, uint64_t *buttons, int32_t *lx, int32_t 
         if text.count(boundary) != 1:
             raise ValueError('Camera input axes boundary changed upstream')
         text = text.replace(boundary, '\n' + indent +
-            'camera_input(id, &b, &lx, ly, &rx, &ry, menu || mk8_settings_page_active());' + boundary)
+            'camera_input(id, &b, &rx, &ry, menu || mk8_settings_page_active());' + boundary)
     event = 'void input_handle_event(const SDL_Event *e) {'
     if text.count(event) != 1:
         raise ValueError('First-person toggle event boundary changed upstream')

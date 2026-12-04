@@ -650,3 +650,5 @@ The native revision uses the original wide pause assist button as the source for
 The compact revision puts controls, mode and first-person pictogram on one line. Character mode uses `tc_SettingsIcon_People`. Third Person uses only its label. Sideways Joy-Cons show a down arrow on the stick to indicate a click. Split-screen pause panels share a width and P1 aligns with P3. The layout engine resizes the window panes with a uniform scale to preserve the stock bevel.
 
 The camera card follows the opacity of the driving-assist panes and eases into and out of view. On close, the card finishes fading in its last position and stops accepting input immediately. The sideways Joy-Con's down arrow is larger and slightly darker than its surrounding stick ring.
+
+The sideways Joy-Con now cycles the camera on a stick press. Holding the stick button advances just once. Tilting the stick stays available for navigation, and the panel shows the stick and down arrow in the player's color.

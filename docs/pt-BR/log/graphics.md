@@ -773,3 +773,5 @@ A versão nativa usa o botão largo de assistência da pausa como fonte da moldu
 A revisão compacta põe controles, modo e pictograma de primeira pessoa na mesma linha. O modo personagem usa `tc_SettingsIcon_People` e a terceira pessoa fica só com o rótulo. Joy-Cons na horizontal mostram uma seta para baixo sobre o analógico para indicar o clique. A pausa em tela dividida usa a mesma largura nos painéis e alinha P1 com P3. A engine redimensiona as áreas internas da moldura com escala uniforme para preservar o chanfro original.
 
 O painel de câmera acompanha a opacidade das assistências e suaviza a entrada e a saída. Ao fechar, ele termina a transição na última posição e deixa de aceitar entradas imediatamente. A seta para baixo do Joy-Con na horizontal é maior e um pouco mais escura que o anel do analógico.
+
+No Joy-Con na horizontal, apertar o analógico avança a câmera uma única vez, mesmo mantendo o botão pressionado. A inclinação permanece disponível para navegar, e o painel mostra o analógico e a seta para baixo na cor do jogador.

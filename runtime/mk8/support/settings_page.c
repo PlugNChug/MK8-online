@@ -1258,6 +1258,8 @@ static unsigned camera_native_rows(uint64_t content, const CameraRect *rows, uns
         if (initial || presentation->sideways!=sideways) {
             if (stick_label) call(c,0x70008ade74ull,stick_label,!sideways,0,0,0);
             if (click) call(c,0x70008ade74ull,click,sideways,0,0,0);
+            if (left) call(c,0x70008ade74ull,left,!sideways,0,0,0);
+            if (right) call(c,0x70008ade74ull,right,!sideways,0,0,0);
         }
         if (initial) {
             camera_hide_pointer(seat);
@@ -1275,7 +1277,7 @@ static unsigned camera_native_rows(uint64_t content, const CameraRect *rows, uns
         ST8(card+0x58,LD8(card+0x58)|0x12);
         ST8(card+0x59,opacity);
         camera_frame_size(c,frame,row,end);
-        float controls_x=37-row->width*.5f;
+        float controls_x=(sideways ? 23 : 37)-row->width*.5f;
         if (stick) controller_place(c,stick,controls_x,0);
         if (stick_label) controller_place(c,stick_label,controls_x,2);
         if (click) controller_place(c,click,controls_x,6);
