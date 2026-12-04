@@ -74,6 +74,7 @@ void mk8_driver_eye_input(unsigned, int32_t *, int32_t *, bool);
 bool mk8_driver_eye_hide_shape(uint64_t);
 bool mk8_driver_eye_hide_draw(uint64_t, unsigned);
 void mk8_camera_menu_publish(unsigned);
+bool mk8_camera_menu_enabled(void);
 unsigned mk8_camera_menu_choice(unsigned);
 void mk8_camera_menu_click(unsigned);
 bool mk8_camera_menu_move(unsigned, int, bool);
@@ -619,7 +620,9 @@ int main(int argc, char **argv) {
     assert(module==(void *)(uintptr_t)(MAIN_BASE+0x1350000));
     slot=module+0x8c70;
     setup();
-    if (!strcmp(argv[1],"first-person-pause")) {
+    if (!strcmp(argv[1],"first-person-default") || !strcmp(argv[1],"first-person-pause")) {
+        assert(mk8_camera_menu_enabled());
+        for (unsigned i=0; i<4; i++) assert(mk8_camera_menu_choice(i)==0);
         w32(Q+8,1); w32(Q+0x188,2);
         w32(W+0xb4,1); w32(W+0x58,1); w32(W+0x64,1);
         w32(M+0x120,2); link(L+8,V+0x80);
@@ -650,6 +653,7 @@ int main(int argc, char **argv) {
         assert(mk8_camera_menu_move(1,1,false));
         assert(mk8_camera_menu_move(1,1,false)); // same held direction
         assert(mk8_camera_menu_choice(1)==1);
+        run();
         mk8_first_person_pose(ARENA+owners[0]); mk8_first_person_pose(ARENA+owners[1]);
         assert(rf(owners[0]+0x1c)==0 && rf(owners[1]+0x1c)==52);
         mk8_camera_menu_publish(3);
@@ -678,6 +682,7 @@ int main(int argc, char **argv) {
         return 0;
     }
     if (!strncmp(argv[1],"first-person",12)) {
+        assert(!mk8_camera_menu_enabled());
         const unsigned kart=0x14000, body=0x15000;
         link(A+8,kart); link(kart+0x28,body); arena[O+0xc8]=1;
         w64(kart,MAIN_BASE+0x11bace0); w64(body,MAIN_BASE+0x11baee0);
@@ -1411,7 +1416,8 @@ class UltrawideTests(unittest.TestCase):
             for setting, mode in ((None, 'first-person-on'), (None, 'first-person-off'), (None, 'first-person-eyes'),
                                   (None, 'first-person-eyes-raw'), (None, 'first-person-eyes-idle'),
                                   (None, 'first-person-eyes-eased'), (None, 'first-person-toggle'),
-                                  (None, 'first-person-pause'), (None, 'distance'), (None, 'course-depth'), (None, 'off'), ('', 'off'), ('0', 'off'), ('true', 'off'),
+                                  (None, 'first-person-default'), (None, 'first-person-pause'),
+                                  (None, 'distance'), (None, 'course-depth'), (None, 'off'), ('', 'off'), ('0', 'off'), ('true', 'off'),
                                   ('1', 'on'), ('1', 'api-error'), ('1', 'nonresident'),
                                   ('1', 'rear'), ('1', 'rear-api-error'), ('1', 'rear-nonresident'), ('1', 'ratios'),
                                   ('1', 'intro'), ('1', 'intro-api-error'), ('1', 'intro-nonresident'),
@@ -1421,6 +1427,8 @@ class UltrawideTests(unittest.TestCase):
                 env.pop('MK8_FIRST_PERSON', None)
                 if mode == 'first-person-on':
                     env['MK8_FIRST_PERSON'] = '1'
+                elif mode == 'first-person-off':
+                    env['MK8_FIRST_PERSON'] = '0'
                 elif mode == 'first-person-eyes':
                     env['MK8_FIRST_PERSON'] = 'eyes'
                 elif mode == 'first-person-eyes-raw':

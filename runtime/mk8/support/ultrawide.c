@@ -199,7 +199,7 @@ __attribute__((constructor)) static void mk8_ultrawide_init(void) {
     value = getenv("MK8_FIRST_PERSON");
     first_person_toggle = value && !strcmp(value, "toggle");
     idle_driver_eyes = value && !strcmp(value, "eyes-idle");
-    pause_camera = value && !strcmp(value, "pause");
+    pause_camera = !value || !strcmp(value, "pause");
     eased_driver_eyes = first_person_toggle || pause_camera || (value && !strcmp(value, "eyes-eased"));
     raw_driver_eyes = idle_driver_eyes || eased_driver_eyes || (value && !strcmp(value, "eyes-raw"));
     driver_eyes = !pause_camera && (raw_driver_eyes || (value && !strcmp(value, "eyes")));
@@ -1366,12 +1366,26 @@ void mk8_ultrawide_camera(uint64_t manager_address) {
         atomic_store(&driver_eyes, requested);
     }
     int percent = mk8_settings_camera_distance();
-    bool check_distance = first_person || pause_camera || percent != 100 || atomic_load(&driver_distance);
+    bool player_camera_active = false;
+    if (pause_camera) {
+        for (unsigned seat = 0; seat < 4; seat++)
+            player_camera_active |= camera_choice(seat) != THIRD_PERSON;
+    }
+    bool check_distance = first_person || player_camera_active || percent != 100 || atomic_load(&driver_distance);
     bool forward = false;
     const uint8_t *scene = NULL;
     uint64_t owner = update_camera(manager_address, check_distance, &forward, &scene);
-    if (pause_camera) update_player_cameras(manager_address, owner, forward, scene);
-    else {
+    if (player_camera_active) update_player_cameras(manager_address, owner, forward, scene);
+    else if (pause_camera) {
+        // Release first-person state when the last player returns to the stock camera.
+        if (atomic_load(&camera_split)) atomic_store(&camera_split, false);
+        for (unsigned seat = 0; seat < 4; seat++) {
+            if (atomic_load(&camera_owners[seat])) {
+                atomic_store(&camera_owners[seat], 0);
+                update_eye_view(seat, 0, false, NULL, NULL);
+            }
+        }
+    } else {
         const uint8_t *manager = forward && driver_eyes ?
             mk8_ultrawide_memory(manager_address, 0x960, false) : NULL;
         update_eye_view(0, owner, forward, scene, manager);
