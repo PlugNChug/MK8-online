@@ -260,6 +260,12 @@ class LanguageTests(unittest.TestCase):
                       "started_ms": None, "duration_s": 20},
         }
         config = {"exefs": "C:/fixture/exefs", "base_package": "", "update_package": "", "prod_keys": ""}
+        settings = json.loads((WEB.parent / "game-settings.json").read_text(encoding="utf-8"))
+        settings["values"] = {
+            field["key"]: field["default"]
+            for group in settings["groups"]
+            for field in group["fields"]
+        }
         language = "en"
 
         def route(request):
@@ -273,6 +279,8 @@ class LanguageTests(unittest.TestCase):
                     data = status
                 elif path == "/api/config":
                     data = config
+                elif path == "/api/settings":
+                    data = settings
                 elif path == "/api/game-folder":
                     data = {"config": config}
                 elif path == "/api/username":
@@ -289,9 +297,10 @@ class LanguageTests(unittest.TestCase):
                     # Same rewrite as apps/launcher/src/server.rs for the vendored FFL.js modules.
                     body = body.replace("from 'three'", "from '/vendor/three/three.module.js'")
                     request.fulfill(body=body, content_type=text[file.suffix] + "; charset=utf-8")
-                else:  # The Mii editor's FFL.js also loads binary assets such as its .wasm module.
-                    binary = {".wasm": "application/wasm", ".png": "image/png", ".svg": "image/svg+xml"}[file.suffix]
-                    request.fulfill(body=file.read_bytes(), content_type=binary)
+                else:
+                    binary = {".wasm": "application/wasm", ".png": "image/png",
+                              ".svg": "image/svg+xml", ".ttf": "font/ttf", ".webp": "image/webp"}
+                    request.fulfill(body=file.read_bytes(), content_type=binary[file.suffix])
 
         page.route("http://mk8.test/**", route)
         page.goto("http://mk8.test/")
