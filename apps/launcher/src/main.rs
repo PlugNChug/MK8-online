@@ -18,7 +18,6 @@ mod installer;
 #[cfg(any(windows, mk8_portable))]
 mod installer_ui;
 mod language;
-#[cfg(windows)]
 mod managed;
 mod manual;
 mod mii_download;

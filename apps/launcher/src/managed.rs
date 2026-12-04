@@ -1,9 +1,56 @@
-use crate::{python_setup, Error};
+use crate::Error;
 use std::{
     fs,
     path::{Path, PathBuf},
 };
 
+pub(crate) fn no_link(path: &Path) -> mk8_manifest::Result<()> {
+    match fs::symlink_metadata(path) {
+        Ok(meta) => {
+            #[cfg(windows)]
+            {
+                use std::os::windows::fs::MetadataExt;
+                if meta.file_attributes() & 0x400 != 0 {
+                    return Err(format!(
+                        "Caminho contém junction ou link: {}",
+                        path.display()
+                    ));
+                }
+            }
+            if meta.file_type().is_symlink() {
+                return Err(format!("Caminho contém link: {}", path.display()));
+            }
+            Ok(())
+        }
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(()),
+        Err(e) => Err(e.to_string()),
+    }
+}
+
+pub(crate) fn checked_tree(path: &Path, local: &Path) -> mk8_manifest::Result<()> {
+    if path.parent() != Some(local) || !local.is_absolute() {
+        return Err("Pasta fora do diretório local.".into());
+    }
+    for parent in path.ancestors() {
+        no_link(parent)?;
+    }
+    if !path.exists() {
+        return Ok(());
+    }
+    let mut pending = vec![path.to_path_buf()];
+    while let Some(dir) = pending.pop() {
+        for entry in fs::read_dir(dir).map_err(|e| e.to_string())? {
+            let file = entry.map_err(|e| e.to_string())?.path();
+            no_link(&file)?;
+            if file.is_dir() {
+                pending.push(file);
+            }
+        }
+    }
+    Ok(())
+}
+
+#[cfg(windows)]
 fn hex_id(name: &str) -> bool {
     name.len() == 16 && name.bytes().all(|c| c.is_ascii_hexdigit())
 }
@@ -17,11 +64,12 @@ pub(crate) fn direct(path: &Path) -> Result<(), Error> {
         return Err("Caminho inválido".into());
     }
     for part in path.ancestors() {
-        python_setup::no_link(part)?;
+        no_link(part)?;
     }
     Ok(())
 }
 
+#[cfg(windows)]
 pub(crate) fn payload(path: &Path) -> bool {
     path.file_name()
         .and_then(|s| s.to_str())
@@ -38,9 +86,9 @@ fn validate_selection(parent: &Path, paths: &[PathBuf]) -> Result<(), Error> {
         if !parent.is_absolute() || path.parent() != Some(parent) {
             return Err("Destino inválido".into());
         }
-        python_setup::no_link(path)?;
+        no_link(path)?;
         if path.is_dir() {
-            python_setup::checked_tree(path, parent)?;
+            checked_tree(path, parent)?;
         }
     }
     Ok(())
@@ -105,12 +153,14 @@ pub(crate) fn delete_mii(local: &Path, id: &str) -> Result<bool, Error> {
     Ok(remove_validated(&[staged]).is_ok())
 }
 
+#[cfg(windows)]
 fn version(s: &str) -> bool {
     s.split('.').count() == 3
         && s.split('.')
             .all(|p| !p.is_empty() && p.bytes().all(|c| c.is_ascii_digit()))
 }
 
+#[cfg(windows)]
 fn tool_name(name: &str, older: bool) -> bool {
     let (name, backup) = match name.split_once("-backup-") {
         Some((original, id)) if hex_id(id) => (original, true),
@@ -125,6 +175,7 @@ fn tool_name(name: &str, older: bool) -> bool {
                 .is_some_and(version))
 }
 
+#[cfg(windows)]
 fn lock_existing(dir: &Path, name: &str) -> Result<Option<fs::File>, Error> {
     let path = dir.join(name);
     direct(&path)?;
@@ -137,6 +188,7 @@ fn lock_existing(dir: &Path, name: &str) -> Result<Option<fs::File>, Error> {
     Ok(Some(file))
 }
 
+#[cfg(windows)]
 fn obsolete_compiler(root: &Path, old: &Path, shared: &Path) -> Result<(), Error> {
     let script = |dir: &Path| fs::read_to_string(dir.join("scripts/setup-native.py"));
     let current_script = script(root)?;
@@ -177,6 +229,7 @@ fn obsolete_compiler(root: &Path, old: &Path, shared: &Path) -> Result<(), Error
     Ok(())
 }
 
+#[cfg(windows)]
 pub fn clean_old_tools(root: &Path) -> Result<(), Error> {
     if !payload(root) {
         return Ok(());
@@ -217,7 +270,7 @@ pub fn clean_old_tools(root: &Path) -> Result<(), Error> {
                     && item.path().join("deps/runtime-ready.json").is_file())
             {
                 // Legacy versions sometimes linked local/native-tools to the shared tools.
-                if python_setup::no_link(&item.path()).is_err() {
+                if no_link(&item.path()).is_err() {
                     continue;
                 }
                 let path = item.path();
@@ -232,7 +285,7 @@ pub fn clean_old_tools(root: &Path) -> Result<(), Error> {
             }
         }
         if !targets.is_empty() {
-            python_setup::idle(&local)?;
+            crate::python_setup::idle(&local)?;
             validate_selection(&local, &targets)?;
             remove_validated(&targets)?;
         }
@@ -243,6 +296,7 @@ pub fn clean_old_tools(root: &Path) -> Result<(), Error> {
     Ok(())
 }
 
+#[cfg(windows)]
 pub fn remove_data(base: &Path) -> Result<(), Error> {
     direct(base)?;
     if !base.is_absolute() || base.parent().is_none() {
@@ -358,6 +412,7 @@ pub fn remove_data(base: &Path) -> Result<(), Error> {
     Ok(())
 }
 
+#[cfg(windows)]
 pub fn create_data(base: &Path) -> Result<(), Error> {
     let dir = base.join("data");
     direct(&dir)?;
@@ -389,6 +444,7 @@ mod tests {
         fs::write(path, b"fixture").unwrap();
     }
 
+    #[cfg(windows)]
     #[test]
     fn tools_cleanup_preserves_builds_active_tools_and_unrelated_folders() {
         let base = scratch();
@@ -459,6 +515,7 @@ mod tests {
         fs::remove_dir_all(base).unwrap();
     }
 
+    #[cfg(windows)]
     #[test]
     fn full_removal_requires_idle_data_and_preserves_neighbors() {
         let base = scratch();
@@ -505,6 +562,13 @@ mod tests {
         let target = base.join("profiles").join(&id);
         seed(&base, "user-no-mii/save/progress");
         assert!(delete_mii(&base, "../user-no-mii").is_err());
+        #[cfg(unix)]
+        {
+            let link = target.join("external");
+            std::os::unix::fs::symlink(base.join("user-no-mii/save"), &link).unwrap();
+            assert!(delete_mii(&base, &id).is_err());
+            fs::remove_file(link).unwrap();
+        }
         assert!(delete_mii(&base, &id).unwrap());
         assert!(delete_mii(&base, &id).is_err());
         assert!(!target.exists());
