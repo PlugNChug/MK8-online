@@ -158,7 +158,7 @@ def _camera_button(archive, control, back, donors, name, color):
     struct.pack_into('<H', material, 44, 3)
     left = _picture(arrow_parts, donor_pane, 'P_CameraArrowL', 17, len(mats))
     right = _picture(arrow_parts, donor_pane, 'P_CameraArrowR', 17, len(mats))
-    click = _picture(arrow_parts, donor_pane, 'P_CameraClick', 12, len(mats))
+    click = _picture(arrow_parts, donor_pane, 'P_CameraClick', 10, len(mats))
     struct.pack_into('<f', click, 64, 90)
     click[8] &= ~1
     for offset in range(104, 136, 8):

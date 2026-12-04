@@ -353,6 +353,7 @@ static void check_camera_feedback(void) {
     assert(camera_native_rows(root,rows,1,HEAP_BASE+HEAP_MAX)==1);
     assert(!(LD8(label+0x58)&1) && (LD8(click+0x58)&1));
     assert(pane_float(click,0x30)==pane_float(label,0x30));
+    assert(pane_float(click,0x34)==4.5f && pane_float(label,0x34)==2);
     camera_sideways=false;
     // The coordinate mapper feeds these logical game pixels. A click targets the
     // visible seat, without requiring that player's controller to be active.
