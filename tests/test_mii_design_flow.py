@@ -252,6 +252,71 @@ class MiiDesignFlowTests(unittest.TestCase):
         expect(page.locator('#mii-stage')).to_have_attribute('data-head', 'true')
         self.assertEqual(generated, ['POST'])
 
+    def test_reopening_profile_retries_busy_model_preparation(self):
+        page = self.page
+        page.locator('#mii-name').fill('Piloto')
+        page.locator('#mii-continue').click()
+        expect(page.locator('#mii-workshop')).to_be_visible()
+        page.unroute('**/api/mii/composer/download')
+        page.route('**/api/mii/composer/download', lambda route: route.fulfill(json={
+            'ok': True, 'data': {'state': 'done'}}))
+        generated = []
+        downloads = []
+        page.on('request', lambda request: downloads.append(request.method)
+                if request.url.endswith('/api/mii/composer/download') else None)
+        busy = 'Feche o jogo e aguarde a operação atual antes de gerar os recursos Mii.'
+
+        def generate(route):
+            generated.append(route.request.method)
+            route.fulfill(json={'ok': False, 'error': busy} if len(generated) == 1
+                          else {'ok': True, 'data': {'state': 'running'}})
+
+        page.route('**/api/mii/resources/generate', generate)
+        page.route('**/api/mii/resources/job', lambda route: route.fulfill(json={
+            'ok': True, 'data': {'state': 'done'}}))
+        page.reload()
+        expect(page.locator('#mii-status')).to_have_text(busy)
+        page.locator('[data-tab="play"]').click()
+        page.locator('[data-tab="miis"]').click()
+        expect(page.locator('#mii-status')).to_have_text('Mii pronto para o jogo.', timeout=5000)
+        self.assertEqual(generated, ['POST', 'POST'])
+        self.assertEqual(downloads, ['POST'])
+
+    def test_library_downloads_preserve_disabled_game_models(self):
+        page = self.page
+        page.locator('#mii-name').fill('Piloto')
+        page.locator('#mii-continue').click()
+        expect(page.locator('#mii-workshop')).to_be_visible()
+        page.evaluate("api('mii/resources', {enabled: false})")
+        page.unroute('**/api/mii/composer/download')
+        downloads = []
+        offline = 'Falha de rede de teste.'
+
+        def download(route):
+            downloads.append(route.request.method)
+            job = {'state': 'failed', 'detail': offline} if len(downloads) == 2 else {'state': 'done'}
+            route.fulfill(json={'ok': True, 'data': job})
+
+        page.route('**/api/mii/composer/download', download)
+        page.route('**/api/mii/resources/generate', lambda route: route.fulfill(json={
+            'ok': False, 'error': 'Model generation was incorrectly requested.'}))
+        generated = []
+        page.on('request', lambda request: generated.append(request.method)
+                if request.url.endswith('/api/mii/resources/generate') else None)
+        with page.expect_response('**/api/mii/resources'):
+            page.reload()
+        expect(page.locator('#mii-library-download')).to_be_enabled()
+        self.assertEqual(generated, [])
+
+        page.reload()
+        expect(page.locator('#mii-library-status')).to_have_text(offline)
+        with page.expect_response('**/api/mii/resources'):
+            page.locator('#mii-library-download').click()
+        expect(page.locator('#mii-library-download')).to_be_enabled()
+        self.assertEqual(downloads, ['POST', 'POST', 'POST'])
+        self.assertEqual(generated, [])
+        self.assertFalse(page.evaluate("async () => (await api('mii/resources')).enabled"))
+
     def test_failed_creation_stays_on_name_and_can_retry(self):
         page = self.page
         page.route('**/api/mii/create', lambda route: route.fulfill(json={'ok':False,'error':'Falha de teste ao criar.'}))
