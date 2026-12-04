@@ -43,6 +43,8 @@ class RuntimeWindowsPathsTest(unittest.TestCase):
 #include "romfs_build.h"
 #include <assert.h>
 #define LOG(...) ((void)0)
+void rt_log(const char *fmt, ...) { (void)fmt; }
+bool mk8_course_music_enabled(void) { return true; }
 ''' + pread + reader + r'''
 int main(int argc, char **argv) {
     RomfsIndex ix;
@@ -91,7 +93,8 @@ int main(int argc, char **argv) {
             exe = root/'read.exe'
             subprocess.run([DEFAULT_COMPILER, 'cc', '-target', 'x86_64-windows-gnu',
                             '-D_FILE_OFFSET_BITS=64', '-UNDEBUG', '-I'+str(runtime), c,
-                            runtime/'romfs_build.c', ROOT/'runtime/mk8/windows.rc', '-o', exe],
+                            runtime/'romfs_build.c', ROOT/'runtime/mk8/support/course_music.c',
+                            ROOT/'runtime/mk8/windows.rc', '-o', exe],
                            check=True, env=compiler_env(), timeout=120)
             src = root/'source'
             dest = root/'game-data/0123456789abcdef/extracted/romfs'
