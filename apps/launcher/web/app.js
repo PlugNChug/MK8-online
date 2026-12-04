@@ -269,7 +269,6 @@ async function loadFontSettings() {
   const data = await api("fonts");
   $("font-mode").disabled = !data.imported;
   $("font-mode").checked = data.enabled;
-  i18n.text($("font-status"), data.imported ? "Fontes importadas disponíveis." : "Nenhuma fonte do console importada.");
   fontsLoaded = true;
   updateSettingsLock();
 }

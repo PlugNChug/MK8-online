@@ -15,7 +15,7 @@ The Game files step offers packages and an already extracted folder as separate 
 
 The **Online** page separates the Nextendo account and live MK8 Deluxe rooms from Steam status, invites and friends' rooms. Nextendo browser sign-in shares the launcher's private session with the prepared runtime. The launcher shows the last room sample while the game holds the session. First-time sign-in asks the player to confirm the racing server key. Live rows show mode and occupancy.
 
-**Mii Profile** uses a dropdown for saved profiles. **Settings** separates in-game controls from the launcher color scheme and corner style. First-run defaults are Original 16:9, 10% stick dead zone, 25% rumble intensity, and the original 30 FPS cap in three- and four-player split-screen. The Bloom setting previews N64 Rainbow Road in 16:9.
+**Mii Profile** uses a dropdown for saved profiles and a confirmation dialog to delete the selected profile. **Settings** separates in-game controls from the launcher color scheme and corner style. First-run defaults are Original 16:9, 10% stick dead zone, 25% rumble intensity, and the original 30 FPS cap in three- and four-player split-screen. The Bloom setting previews N64 Rainbow Road in 16:9.
 
 Game settings use a fixed save bar, a single volume slider and controller diagrams for button icons and gamepad binding. The launcher locks these settings while the game runs and reads the saved values when it closes or the game process changes.
 

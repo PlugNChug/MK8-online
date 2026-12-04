@@ -161,6 +161,22 @@ class SettingsModulesTests(unittest.TestCase):
         self.save_settings()
         self.assertIn('volume = 0.74', ini.read_text())
 
+    def test_settings_descriptions_are_linked_and_translated(self):
+        page = self.page
+        missing = page.locator('#settings-groups article [data-key]').evaluate_all("""fields =>
+            fields.filter(field => !document.getElementById(field.getAttribute('aria-describedby'))?.textContent.trim())
+                  .map(field => field.dataset.key)
+        """)
+        self.assertEqual(missing, [])
+        page.locator('#language').select_option('en')
+        expect(page.locator('#config-field-bloom')).to_have_accessible_description('Adds a glow around bright objects.')
+        page.locator('#language').select_option('es')
+        expect(page.locator('#config-field-bloom')).to_have_accessible_description('Añade un halo alrededor de los objetos brillantes.')
+        page.locator('#config-sub-controls').click()
+        page.locator('summary').filter(has_text='Asignación del mando').click()
+        expect(page.locator('#config-field-bind_pad_a-binding')).to_have_accessible_description(
+            'Elige una acción y pulsa el nuevo botón del mando.')
+
     def save_settings(self):
         # The button also disables while the POST is in flight; reloading then can cancel the save.
         with self.page.expect_response(lambda r: r.url.endswith('/api/settings') and r.request.method=='POST') as response:

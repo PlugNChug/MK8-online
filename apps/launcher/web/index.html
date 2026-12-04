@@ -40,8 +40,8 @@
     <div class="shell">
       <nav class="nav" aria-label="Seções">
         <button class="tab" data-tab="play" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8 5 11 7-11 7Z"/></svg><span>Jogar</span></button>
-        <button class="tab" data-tab="session" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="8" r="3"/><path d="M2 21v-3a6 6 0 0 1 12 0v3m2-16a3 3 0 0 1 0 6m1 3a5 5 0 0 1 5 5v2"/></svg><span>Online</span></button>
-        <button class="tab" data-tab="miis" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/></svg><span>Perfil Mii</span></button>
+        <button class="tab" data-tab="session" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18M5.3 6.6c3.6 1.9 9.8 1.9 13.4 0M5.3 17.4c3.6-1.9 9.8-1.9 13.4 0"/></svg><span>Online</span></button>
+        <button class="tab" data-tab="miis" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="6"/><path d="M8.5 10v1m7-1v1m-7 4a4.4 4.4 0 0 0 7 0"/></svg><span>Perfil Mii</span></button>
         <button class="tab" data-tab="settings" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v16m8-16v16m8-16v16M1 8h6m2 8h6m2-7h6"/></svg><span>Configurações</span></button>
         <hr class="nav-divider" />
         <button class="tab active" data-tab="install" aria-selected="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg><span>Instalar</span></button>
@@ -207,13 +207,16 @@
           <div class="mii-head-row">
             <h1>Mii</h1>
             <select id="mii-saved" aria-label="Seus Miis"></select>
+            <button id="mii-delete" type="button" class="ghost mii-delete" aria-label="Excluir Mii" title="Excluir Mii" disabled>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16m-10 4v6m4-6v6M8 7l1-3h6l1 3M6 7l1 13h10l1-13"/></svg>
+            </button>
             <button id="mii-new" type="button">+ Novo Mii</button>
             <button id="mii-import" type="button" class="ghost" disabled>Importar Mii do Switch (.charinfo)</button>
             <input id="mii-import-file" type="file" accept=".charinfo" hidden />
             <button id="mii-export" type="button" class="ghost" disabled>Exportar .charinfo</button>
           </div>
           <div id="mii-library" class="card mii-library" hidden>
-            <p>A biblioteca de peças é baixada do Internet Archive, a partir de uma cópia do antigo download do Miitomo, e fica só neste PC.</p>
+            <p>Baixe a biblioteca de peças para usar a prévia 3D.</p>
             <p id="mii-library-status" role="status" aria-live="polite"></p>
             <button id="mii-library-download" type="button" class="primary">Tentar download novamente</button>
             <details><summary>Usar um arquivo local</summary><div class="row"><input id="mii-library-path" spellcheck="false" aria-label="Biblioteca de peças" placeholder="C:\…\AFLResHigh_2_3.dat" /><button id="mii-library-browse" type="button">Procurar</button><button id="mii-library-load" type="button">Usar</button></div></details>
@@ -222,7 +225,7 @@
             <div class="mii-stage card">
               <canvas id="mii-stage" width="560" height="640" aria-label="Mii com corpo"></canvas>
               <div class="mii-view row"><button type="button" data-view="body" aria-pressed="true">Corpo inteiro</button><button type="button" data-view="face" aria-pressed="false">Rosto</button></div>
-              <label class="mii-name">Nome<input id="mii-name" maxlength="10" required /></label>
+              <label class="mii-name">Nome do Mii<input id="mii-name" maxlength="10" required /></label>
               <button id="mii-save" type="button" class="primary">Salvar Mii</button>
               <p id="mii-status" class="fine" role="status"></p>
             </div>
@@ -231,8 +234,13 @@
               <div id="mii-options" class="mii-options" role="tabpanel"></div>
             </div>
           </div>
-          <p class="fine">Rosto desenhado por <a href="https://github.com/ariankordi/FFL.js" target="_blank" rel="noopener">FFL.js / Arian Kordi</a> · <a href="/vendor/ffl/LICENSE" target="_blank" rel="noopener">AGPL-3.0</a>, com a biblioteca AFL local. Corpo lido do jogo preparado neste PC; nada é copiado.</p>
-          <p class="fine">Fonte do download das peças: Internet Archive, cópia do antigo CDN Miitomo.</p>
+          <dialog id="mii-delete-dialog" aria-labelledby="mii-delete-warning">
+            <p id="mii-delete-warning"></p>
+            <form method="dialog" class="row">
+              <button type="submit" id="mii-delete-cancel" class="ghost" autofocus>Cancelar</button>
+              <button type="button" id="mii-delete-confirm" class="danger">Excluir Mii</button>
+            </form>
+          </dialog>
         </section>
 
         <section id="settings" class="panel" hidden>
@@ -442,11 +450,10 @@
               <button type="button" data-play-addon="fonts" aria-controls="play-fonts" aria-pressed="false">Fontes do jogo</button>
             </nav>
             <article id="dlc-card" class="card dlc-card" aria-labelledby="dlc-title">
-              <div class="row addon-header">
-                <h2 id="dlc-title">Booster Course Pass</h2>
-                <input type="checkbox" id="dlc-enabled" class="addon-switch" role="switch" aria-label="Booster Course Pass" aria-describedby="dlc-hint" disabled>
-              </div>
-              <p class="hint dlc-intro">Opcional. Importe o NSP/NSZ do DLC do seu console após preparar o jogo.</p>
+              <label class="addon-header">
+                <span id="dlc-title">Ativar Booster Course Pass</span>
+                <input type="checkbox" id="dlc-enabled" class="addon-switch" role="switch" aria-describedby="dlc-hint" disabled>
+              </label>
               <div id="dlc-files" class="files">
                 <div class="file-tile" id="tile-dlc-package">
                   <span class="ft-icon" aria-hidden="true">D</span>
@@ -471,11 +478,10 @@
               <pre id="dlc-log" class="log" aria-label="Log do DLC" hidden></pre>
             </article>
             <article id="ctgp-card" class="card settings-dlc" aria-labelledby="ctgp-title" hidden>
-              <div class="row addon-header">
-                <h2 id="ctgp-title">CTGP Deluxe</h2>
-                <input type="checkbox" id="ctgp-enabled" class="addon-switch" role="switch" aria-label="CTGP Deluxe" aria-describedby="ctgp-hint" disabled>
-              </div>
-              <p class="hint ctgp-intro">Por padrão, as 64 pistas do CTGP Deluxe ficam em 16 copas novas. Você pode escolher outra disposição antes de importar.</p>
+              <label class="addon-header">
+                <span id="ctgp-title">CTGP Deluxe</span>
+                <input type="checkbox" id="ctgp-enabled" class="addon-switch" role="switch" aria-describedby="ctgp-hint" disabled>
+              </label>
               <p id="ctgp-hint" class="hint">Importe a pasta extraída do ZIP oficial do CTGP Deluxe.</p>
               <div id="ctgp-files" class="files">
                 <div class="file-tile" id="tile-ctgp-source">
@@ -507,18 +513,15 @@
               </details>
             </article>
 
-          <article id="play-fonts" class="card" aria-labelledby="font-title" hidden>
-            <h2 id="font-title">Fontes do jogo</h2>
-            <fieldset id="font-fields" disabled>
-              <label class="config-switch font-switch"><span>Usar fontes importadas</span><input id="font-mode" type="checkbox" role="switch" disabled></label>
-              <p id="font-status" class="hint" role="status"></p>
-              <label for="font-folder">Pasta das fontes</label>
-              <div class="font-folder-row"><input id="font-folder" spellcheck="false" /><button type="button" class="ghost" data-browse="font-folder" data-kind="folder" aria-label="Escolher pasta das fontes" hidden>Escolher</button></div>
-              <button id="font-import" type="button" class="ghost">Importar pasta de fontes</button>
-            </fieldset>
-          </article>
-            <article id="play-mods" class="card" hidden>
-              <h2>Mods RomFS</h2>
+            <article id="play-fonts" class="card" aria-labelledby="font-mode-label" hidden>
+              <fieldset id="font-fields" disabled>
+                <label class="addon-header"><span id="font-mode-label">Usar fontes importadas</span><input id="font-mode" type="checkbox" role="switch" disabled></label>
+                <label for="font-folder">Pasta das fontes</label>
+                <div class="font-folder-row"><input id="font-folder" spellcheck="false" /><button type="button" class="ghost" data-browse="font-folder" data-kind="folder" aria-label="Escolher pasta das fontes" hidden>Escolher</button></div>
+                <button id="font-import" type="button" class="ghost">Importar pasta de fontes</button>
+              </fieldset>
+            </article>
+            <article id="play-mods" class="card" aria-label="Mods RomFS" hidden>
               <p class="hint">Adicione cada mod em uma pasta com romfs/ e ative-o no menu F1 do jogo.</p>
               <button type="button" class="ghost" id="open-mods" hidden>Abrir pasta de mods</button>
             </article>

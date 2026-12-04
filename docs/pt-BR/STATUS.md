@@ -15,7 +15,7 @@ A etapa Arquivos do jogo oferece pacotes e pasta já extraída como escolhas sep
 
 A página **Online** separa a conta e as salas do MK8 Deluxe no Nextendo do estado, dos convites e das salas de amigos na Steam. O login via navegador compartilha a sessão privada do launcher com o runtime preparado. Enquanto o jogo usa a sessão, o launcher mostra a última consulta de salas. No primeiro login, o jogador confirma a chave do servidor de corrida. As salas mostram a modalidade e a ocupação.
 
-**Perfil Mii** usa um menu suspenso para os perfis salvos. **Configurações** separa os controles do jogo da paleta e do estilo dos cantos do launcher. Os padrões do primeiro uso são Original 16:9, zona morta de 10%, vibração de 25% e o limite original de 30 FPS em tela dividida com três ou quatro jogadores. A opção Bloom mostra a N64 Rainbow Road em 16:9.
+**Perfil Mii** usa um menu suspenso para os perfis salvos e pede confirmação para excluir o perfil selecionado. **Configurações** separa os controles do jogo da paleta e do estilo dos cantos do launcher. Os padrões do primeiro uso são Original 16:9, zona morta de 10%, vibração de 25% e o limite original de 30 FPS em tela dividida com três ou quatro jogadores. A opção Bloom mostra a N64 Rainbow Road em 16:9.
 
 As configurações do jogo usam uma barra fixa para salvar, um controle de volume e diagramas para os ícones de botões e o mapeamento do controle. O launcher bloqueia essas opções durante a execução e lê os valores gravados quando o jogo fecha ou o processo muda.
 

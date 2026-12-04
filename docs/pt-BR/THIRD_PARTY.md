@@ -10,6 +10,10 @@ Os ícones do GitHub e do Discord na barra lateral do launcher vêm do Bootstrap
 
 O launcher usa as marcas fornecidas da Steam e do Nextendo para identificar os dois seletores da página Online.
 
+## Criador de Miis
+
+O FFL.js de Arian Kordi desenha a cabeça do Mii com a biblioteca local de peças AFL. A prévia do corpo lê o modelo do jogo preparado pelo jogador. O download das peças usa a cópia do CDN do Miitomo no Internet Archive descrita abaixo. O launcher continua servindo a licença AGPL-3.0 do FFL.js em `/vendor/ffl/LICENSE`.
+
 ## Fonte do botão Iniciar jogo
 
 O botão principal de Jogar usa a fonte Orbitron, dos autores do projeto Orbitron. [Snapshot do Google Fonts](https://github.com/google/fonts/tree/8b0a1d0f5983c89bc2b93f1b5fb55f9e252744b5/ofl/orbitron) · [Licença SIL Open Font License 1.1](../licenses/Orbitron-OFL.txt)

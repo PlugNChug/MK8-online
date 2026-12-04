@@ -91,17 +91,40 @@
     fullscreen: 'Também pode alternar com F11 ou Alt+Enter.',
     camera_distance: 'De 75% a 150%. Use as setas para variar de 10 em 10 ou digite um valor.',
     split_screen_60fps: 'Substitui o limite de 30 FPS ao jogar com 3 ou 4 jogadores. Recomenda-se uma GPU potente.',
+    bloom: 'Cria um halo ao redor de objetos brilhantes.',
+    auto_hide_cursor: 'Oculta o cursor parado em tela cheia.',
+    show_fps: 'Mostra as taxas de quadros do jogo e da imagem exibida.',
+    show_memory: 'Mostra quanto de memória o jogo está usando.',
     resolution: 'Equilíbrio entre detalhe e custo de renderização.',
     upscaler: 'FSR 3, FSR 4 e DLSS são experimentais.',
+    antialias: 'Suaviza contornos serrilhados na imagem.',
+    frame_gen: 'Adiciona quadros à imagem sem acelerar a simulação do jogo.',
+    skip_intro: 'Pula os logotipos na próxima abertura.',
+    ahead_fast: 'Usa todos os núcleos da CPU para preparar shaders na próxima abertura.',
+    volume: 'Ajusta o volume geral do jogo.',
+    reverb: 'Mantém o efeito de eco do ambiente do jogo.',
+    movie_audio: 'Reproduz o áudio dos vídeos do jogo.',
+    mute_in_background: 'Silencia o jogo quando outra janela está em foco.',
     course_music: 'Desligue para correr só com os efeitos.',
     rumble_intensity: '0% desliga a vibração. 25% é o padrão para novas instalações.',
+    language: 'Muda o idioma na próxima abertura do jogo.',
     prompts: 'Símbolos Nintendo, Xbox ou PlayStation.',
+    stick_deadzone: 'Ignora movimentos pequenos perto do centro dos analógicos.',
   };
   function enhanceFields() {
     for (const group of get('settings-groups').querySelectorAll('.settings-group')) {
       const first = group.querySelector('[data-key]')?.dataset.key;
       group.dataset.configSection = first === 'theme' ? 'image' : first === 'volume' ? 'audio' : 'controls';
       group.querySelector('h2')?.setAttribute('hidden', '');
+      if (group.tagName === 'DETAILS' && !group.querySelector('.binding-help')) {
+        const keyboard = first.startsWith('bind_key_');
+        const hint = document.createElement('p');
+        hint.id = keyboard ? 'keyboard-binding-help' : 'controller-binding-help';
+        hint.className = 'hint binding-help';
+        i18n.text(hint, keyboard ? 'Escolha uma ação e pressione a nova tecla.'
+          : 'Escolha uma ação e pressione o novo botão do controle.');
+        group.querySelector('summary').after(hint);
+      }
       for (const input of group.querySelectorAll('[data-key]')) {
         if (input.dataset.configDecorated) continue;
         input.dataset.configDecorated = '1'; input.id = 'config-field-' + input.dataset.key;
@@ -111,6 +134,8 @@
         if (input.dataset.key === 'language') label.hidden = true;
         const caption = label.querySelector('span');
         caption.classList.add('config-option-name');
+        caption.id = input.id + '-label';
+        input.setAttribute('aria-labelledby', caption.id);
         const copy = document.createElement('span');
         copy.className = 'config-option-copy'; copy.append(caption);
         for (const hint of [...label.children].filter(child => child.tagName === 'SMALL')) copy.append(hint);
@@ -127,7 +152,9 @@
           wrapper.className = 'config-switch'; wrapper.append(input);
           label.append(wrapper);
         }
-        if (['keyboard', 'controller'].includes(input.dataset.choices)) addBinding(input, caption);
+        if (['keyboard', 'controller'].includes(input.dataset.choices)) {
+          addBinding(input, caption, group.querySelector('.binding-help').id);
+        }
         if (input.dataset.key === 'prompts') {
           label.after(controller);
           controller.hidden = false;
@@ -173,11 +200,12 @@
     dialog.close();
     return true;
   }
-  function addBinding(input, caption) {
+  function addBinding(input, caption, description) {
     const button = document.createElement('button');
     button.type = 'button'; button.className = 'binding-button';
-    button.id = input.id + '-binding'; caption.id = input.id + '-label';
+    button.id = input.id + '-binding';
     button.setAttribute('aria-labelledby', caption.id + ' ' + button.id);
+    button.setAttribute('aria-describedby', description);
     input.hidden = true;
     input.after(button);
     button.onclick = () => {
@@ -394,18 +422,19 @@
   const head = root.querySelector('.mii-head-row');
   i18n.text(head.querySelector('h1'), 'Perfil Mii');
   const saved = document.createElement('section'); saved.className = 'mii-profile-shelf';
-  i18n.html(saved, '<label for="mii-saved">Seus Miis</label>');
-  saved.append(get('mii-saved')); head.after(saved);
+  i18n.html(saved, '<label for="mii-saved">Seus Miis</label><div class="mii-profile-picker"></div>');
+  saved.querySelector('.mii-profile-picker').append(get('mii-saved'), get('mii-delete'));
+  head.after(saved);
   const steps = document.createElement('nav'); steps.className = 'mii-creation-steps'; steps.setAttribute('aria-label', 'Criação do Mii');
-  i18n.html(steps, '<button type="button" id="mii-step-name">Nome do piloto</button><button type="button" id="mii-step-customize" disabled>Personalizar Mii</button>');
+  i18n.html(steps, '<button type="button" id="mii-step-name">Nome do Mii</button><button type="button" id="mii-step-customize" disabled>Personalizar Mii</button>');
   saved.after(steps);
   const identity = document.createElement('form'); identity.id = 'mii-identity-form'; identity.className = 'mii-identity';
   i18n.html(identity, '<div id="mii-name-slot"></div><p class="hint" id="mii-name-hint">Obrigatório · de 1 a 10 caracteres.</p><button type="submit" class="primary" id="mii-continue" disabled>Criar e personalizar</button>');
   steps.after(identity);
   get('mii-name-slot').append(root.querySelector('.mii-name'));
-  const name = get('mii-name'); name.setAttribute('aria-describedby', 'mii-name-hint'); name.placeholder = 'Nome do seu piloto'; i18n.register(name); name.autocomplete = 'off';
+  const name = get('mii-name'); name.setAttribute('aria-describedby', 'mii-name-hint'); name.autocomplete = 'off';
   const workshop = document.createElement('section'); workshop.id = 'mii-workshop'; workshop.hidden = true;
-  i18n.html(workshop, '<div class="mii-workshop-head"><h2 id="mii-workshop-title">Personalize seu Mii</h2><button type="button" id="mii-edit-name" class="ghost">Editar nome</button></div>');
+  i18n.html(workshop, '<h2 id="mii-workshop-title">Personalize seu Mii</h2>');
   identity.after(workshop);
   const creator = root.querySelector('.mii-creator'), stage = root.querySelector('.mii-stage'), options = root.querySelector('.mii-panel');
   workshop.append(get('mii-library'), creator);
@@ -449,6 +478,8 @@
     get('mii-step-customize').disabled = !state.hasData;
     saved.hidden = !Array.from(get('mii-saved').options).some(option => option.value);
     const saving = get('mii-save').disabled;
+    get('mii-saved').disabled = saving || !state.loaded;
+    get('mii-delete').disabled = saving || !state.loaded || !get('mii-saved').value;
     get('mii-continue').disabled = !state.loaded || saving;
     i18n.text(get('mii-continue'), state.hasData ? 'Continuar personalizando' : 'Criar e personalizar');
     get('mii-new').disabled = saving || !state.loaded;
@@ -472,7 +503,7 @@
     if (state.hasData) showStep('customize'); else get('mii-save').click();
   };
   name.addEventListener('input', () => { name.setCustomValidity(''); render(); });
-  get('mii-step-name').onclick = get('mii-edit-name').onclick = () => { showStep('name'); name.focus(); };
+  get('mii-step-name').onclick = () => { showStep('name'); name.focus(); };
   get('mii-step-customize').onclick = () => { if (name.value.trim()) showStep('customize'); else { showStep('name'); name.focus(); } };
   get('mii-area-face').onclick = () => choosePart(lastFace); get('mii-area-body').onclick = () => choosePart('body');
   get('mii-next-area').onclick = () => choosePart(state.tab === 'body' ? lastFace : 'body');

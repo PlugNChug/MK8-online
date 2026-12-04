@@ -12,6 +12,10 @@ The launcher sidebar uses the GitHub and Discord marks from Bootstrap Icons 1.11
 
 The launcher uses the supplied Steam and Nextendo service marks to identify the two Online selectors.
 
+## Mii creator
+
+Arian Kordi’s FFL.js draws the Mii head with the local AFL parts library. The body preview reads the model from the player’s prepared game. The parts download uses the Internet Archive copy of the Miitomo CDN described below. The launcher still serves the FFL.js AGPL-3.0 license at `/vendor/ffl/LICENSE`.
+
 ## Start game typeface
 
 The launcher's main Play button uses the Orbitron Project Authors' Orbitron font. [Google Fonts snapshot](https://github.com/google/fonts/tree/8b0a1d0f5983c89bc2b93f1b5fb55f9e252744b5/ofl/orbitron) · [SIL Open Font License 1.1](../licenses/Orbitron-OFL.txt)

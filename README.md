@@ -69,7 +69,7 @@ If you select an already extracted game folder, use one with the 4.0.1 update ap
 
 Under **Settings → In-game settings → Controls**, adjust the stick dead zone and rumble intensity or select a binding and press the new input.
 Under **Image**, preview bloom on N64 Rainbow Road and optionally enable 60 FPS for three- or four-player split-screen.
-Launcher game settings are locked while the game runs and refresh from the game when it closes.
+Launcher game settings include short descriptions, lock while the game runs, and refresh from the game when it closes. To delete a saved Mii, select it in **Mii Profile** and confirm using the trash button.
 
 Bring existing 4.0.1 progress over with **Play → Saves → Import save**. Choose the regular game or CTGP Deluxe. [Save import guide](docs/en/GUIDE.md#importing-save-data)
 

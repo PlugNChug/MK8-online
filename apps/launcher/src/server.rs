@@ -1658,6 +1658,21 @@ impl App {
                     value["id"].as_str().unwrap_or("")
                 )?))
             }
+            ("POST", "/api/mii/delete") => {
+                let value: Value = serde_json::from_str(body).map_err(|e| e.to_string())?;
+                let id = value["id"]
+                    .as_str()
+                    .ok_or("Identidade de perfil inválida.")?;
+                self.poll_game();
+                self.poll_native();
+                if self.session_busy() || self.native_job.is_some() {
+                    return Err("Feche o jogo ou aguarde a operação atual.".into());
+                }
+                let _guard = mk8_build_manager::acquire_operation(&self.root, &self.local)?;
+                let removed =
+                    crate::managed::delete_mii(&self.local, id).map_err(|e| e.to_string())?;
+                Ok(json!({"files_removed":removed}))
+            }
             ("POST", "/api/mii/import") => {
                 let data: Vec<u8> = serde_json::from_str(body).map_err(|e| e.to_string())?;
                 Ok(json!(mk8_installer::mii::import(&self.local, &data)?))

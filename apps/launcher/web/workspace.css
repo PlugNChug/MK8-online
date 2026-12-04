@@ -63,8 +63,9 @@ input:is([role=switch],.settings-switch):focus-visible { outline: 2px solid var(
 .config-modular .settings-grid input:is([role=switch],.settings-switch) { width: 40px; height: 23px; }
 .launcher-color-row { display: grid; grid-template-columns: 1fr minmax(130px, .75fr); align-items: center; gap: 1rem; max-width: 32rem; padding-block: .65rem; }
 .binding-button { min-width: 0; overflow-wrap: anywhere; background: var(--bg); text-align: start; }
-#binding-dialog { width: min(28rem, 90vw); padding: 1.25rem; border: 1px solid var(--line-2); background: var(--surface); color: var(--text); }
-#binding-dialog::backdrop { background: rgb(0 0 0 / 65%); }
+.binding-help { margin: .4rem 0 .75rem; }
+:is(#binding-dialog, #mii-delete-dialog) { width: min(28rem, 90vw); padding: 1.25rem; border: 1px solid var(--line-2); background: var(--surface); color: var(--text); }
+:is(#binding-dialog, #mii-delete-dialog)::backdrop { background: rgb(0 0 0 / 65%); }
 .config-controller-preview { width: min(100%, 20rem); margin: .4rem auto .7rem; }
 .config-controller-preview svg { width: 100%; height: auto; display: block; }
 .config-controller-preview [data-pad] { fill: url(#config-pad-rubber); stroke: #777c85; stroke-width: 1.2; }
@@ -143,14 +144,19 @@ input:is([role=switch],.settings-switch):focus-visible { outline: 2px solid var(
 .mii-guided > :is(.mii-profile-shelf,.mii-creation-steps,.mii-identity,#mii-workshop,.mii-workflow-status) { width: min(100%, 60rem); margin-inline: auto; }
 .mii-profile-shelf { display: flex; align-items: center; gap: .8rem; padding: .35rem 0 .65rem; border-bottom: 1px solid var(--line); }
 .mii-profile-shelf label { font-size: .82rem; color: var(--muted); margin: 0; font-weight: 500; white-space: nowrap; }
-#mii-saved { width: min(100%, 18rem); }
+.mii-profile-picker { display: flex; align-items: stretch; gap: .4rem; flex: 1; max-width: 21rem; min-width: 0; }
+#mii-saved { flex: 1; min-width: 0; }
+.mii-delete { display: grid; place-items: center; width: 2.6rem; flex: none; padding: 0; }
+.mii-delete svg { width: 1.15rem; height: 1.15rem; fill: none; stroke: currentColor; stroke-width: 1.65; stroke-linecap: round; stroke-linejoin: round; }
+.mii-delete:hover:not(:disabled), #mii-delete-confirm { color: var(--bad); border-color: var(--bad); }
+#mii-delete-warning { margin: 0; overflow-wrap: anywhere; }
+#mii-delete-dialog .row { justify-content: flex-end; }
 .mii-creation-steps, .mii-area-tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .mii-identity, #mii-workshop { padding-inline: clamp(.6rem, 1.2vw, 1rem); }
 .mii-identity .mii-name { max-width: 24rem; font-size: .85rem; }
 .mii-identity input { margin-top: .25rem; }
 .mii-identity .primary { margin-top: .65rem; }
-.mii-workshop-head { display: flex; align-items: center; justify-content: space-between; gap: .8rem; margin-bottom: 1rem; }
-.mii-workshop-head h2 { font-size: 1.2rem; margin: 0; overflow-wrap: anywhere; }
+#mii-workshop-title { font-size: 1.2rem; margin: 0 0 1rem; overflow-wrap: anywhere; }
 .mii-guided .mii-library { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: .85rem; padding: 0 0 .8rem; margin-bottom: 1rem; background: transparent; border-bottom: 1px solid var(--line); border-radius: 0; }
 .mii-guided .mii-library > p { grid-column: 1; font-size: .78rem; margin: 0 0 .4rem; }
 .mii-guided #mii-library-download { grid-column: 2; grid-row: 1 / 3; font-size: .8rem; }
@@ -189,8 +195,6 @@ input:is([role=switch],.settings-switch):focus-visible { outline: 2px solid var(
   .mii-guided .mii-library { display: block; }
   .mii-guided #mii-library-download { margin: .5rem 0; }
   .mii-guided #mii-stage { height: 260px; }
-  .mii-workshop-head { align-items: flex-start; }
-  .mii-workshop-head button { padding: .5rem; font-size: .75rem; flex-shrink: 0; }
   .mii-workshop-footer { flex-wrap: wrap; }
   .mii-workshop-footer span { flex-basis: 100%; }
   .mii-workshop-footer button { flex: 1; font-size: .8rem; padding: .65rem; }

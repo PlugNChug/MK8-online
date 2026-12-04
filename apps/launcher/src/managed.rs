@@ -57,6 +57,54 @@ fn remove_validated(paths: &[PathBuf]) -> Result<(), Error> {
     Ok(())
 }
 
+pub(crate) fn delete_mii(local: &Path, id: &str) -> Result<bool, Error> {
+    use mk8_installer::mii;
+    if id.len() != 32
+        || !id
+            .bytes()
+            .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
+    {
+        return Err("Identidade de perfil inválida.".into());
+    }
+    let profiles = local.join("profiles");
+    let target = profiles.join(id);
+    let active_file = local.join("mii-profile.json");
+    let nonce = u64::from_le_bytes(mk8_transport::random());
+    let staged = local.join(format!(".mii-delete-{id}-{nonce:016x}"));
+    direct(&active_file)?;
+    direct(&active_file.with_extension("json.new"))?;
+    direct(&staged)?;
+    validate_selection(&profiles, std::slice::from_ref(&target))?;
+    let current = mii::read(local)?;
+    if let Some(profile) = &current {
+        validate_selection(&profiles, &[profiles.join(mii::id_text(profile))])?;
+    }
+    let active = current.filter(|p| mii::id_text(p) == id);
+    let mut library = mii::list(local)?;
+    let index = library
+        .iter()
+        .position(|p| mii::id_text(p) == id)
+        .ok_or("Perfil não encontrado")?;
+    library.remove(index);
+
+    // Update the active copy first so an interrupted deletion cannot archive it again.
+    if active.is_some() {
+        if let Some(next) = library.first() {
+            mk8_manifest::save(&active_file, next)?;
+        } else {
+            fs::remove_file(&active_file)?;
+        }
+    }
+    if let Err(error) = fs::rename(&target, &staged) {
+        if let Some(previous) = active {
+            mk8_manifest::save(&active_file, &previous)?;
+        }
+        return Err(error.into());
+    }
+    // A failed cleanup must leave the profile outside the selectable library.
+    Ok(remove_validated(&[staged]).is_ok())
+}
+
 fn version(s: &str) -> bool {
     s.split('.').count() == 3
         && s.split('.')
@@ -431,6 +479,37 @@ mod tests {
         remove_data(&base).unwrap();
         assert!(base.join("data/other/document").is_file());
         assert!(!base.join("data/user-no-mii").exists());
+        fs::remove_dir_all(base).unwrap();
+    }
+
+    #[test]
+    fn deleting_an_inactive_mii_preserves_the_active_profile_and_saves() {
+        use mk8_installer::mii::{create, id_text, read, Appearance};
+
+        let base = scratch();
+        let create_mii = |name: &str| {
+            create(
+                &base,
+                Appearance {
+                    name: name.into(),
+                    color: 0,
+                    gender: 0,
+                    face: Default::default(),
+                },
+            )
+            .unwrap()
+        };
+        let removed = create_mii("First");
+        let active = create_mii("Second");
+        let id = id_text(&removed);
+        let target = base.join("profiles").join(&id);
+        seed(&base, "user-no-mii/save/progress");
+        assert!(delete_mii(&base, "../user-no-mii").is_err());
+        assert!(delete_mii(&base, &id).unwrap());
+        assert!(delete_mii(&base, &id).is_err());
+        assert!(!target.exists());
+        assert_eq!(read(&base).unwrap(), Some(active));
+        assert!(base.join("user-no-mii/save/progress").is_file());
         fs::remove_dir_all(base).unwrap();
     }
 

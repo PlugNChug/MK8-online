@@ -76,7 +76,7 @@ class MiiLauncherTests(unittest.TestCase):
                         page.locator('#mii-area-face').click()
                         page.locator('#mii-tabs [data-part="mouth"]').click()
                         page.locator('#mii-options .mii-choice[data-offset="69"][data-value="20"]').click()
-                        page.locator('#mii-edit-name').click()
+                        page.locator('#mii-step-name').click()
                         page.locator('#mii-name').fill('Ana')
                         page.locator('#mii-continue').click()
                         page.locator('#mii-save').click()

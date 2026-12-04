@@ -449,7 +449,7 @@ class LauncherTests(unittest.TestCase):
             page.locator('#font-folder').fill(str(source))
             page.locator('#font-import').click()
             expect(page.locator('#font-mode')).to_be_checked()
-            expect(page.locator('#font-status')).to_have_text('Imported fonts available.')
+            expect(page.locator('#font-status, #font-title')).to_have_count(0)
             imported=json.loads((local/'font-library.json').read_text())
             destination=Path(imported['files'][0]['path'])
             self.assertEqual(destination.read_bytes(),raw)
@@ -480,8 +480,7 @@ class LauncherTests(unittest.TestCase):
             expect(page.locator('#font-import')).to_be_disabled()
             page.unroute('**/api/status')
             page.locator('#language').select_option('es')
-            expect(page.locator('#font-title')).to_have_text('Fuentes del juego')
-            expect(page.locator('#font-status')).to_have_text('Fuentes importadas disponibles.')
+            expect(page.locator('#font-mode')).to_have_accessible_name('Usar fuentes importadas')
             page.locator('#language').select_option('pt-BR')
             page.screenshot(path=str(ROOT/'local/graphics-diagnostics-work/font-import-ui.png'),full_page=True)
         finally:

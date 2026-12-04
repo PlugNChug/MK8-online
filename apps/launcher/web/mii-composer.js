@@ -193,7 +193,9 @@ function openTab(key){
       const input=document.createElement('input');input.type='range';input.min=field.min;input.max=field.max;input.step=1;
       input.value=data[offset];input.dataset.offset=offset;input.setAttribute('aria-label',i18n.t(label));
       const minus=document.createElement('button'),plus=document.createElement('button');minus.type=plus.type='button';
-      minus.textContent='−';plus.textContent='+';minus.setAttribute('aria-label','−');plus.setAttribute('aria-label','+');
+      minus.innerHTML='<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10"/></svg>';
+      plus.innerHTML='<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10M8 3v10"/></svg>';
+      minus.setAttribute('aria-label','−');plus.setAttribute('aria-label','+');
       const set=v=>{v=Math.max(field.min,Math.min(field.max,v));input.value=v;setValue(offset,v);};
       input.oninput=()=>set(Number(input.value));minus.onclick=()=>set(data[offset]-1);plus.onclick=()=>set(data[offset]+1);
       row.append(minus,input,plus);section.append(row);
@@ -251,8 +253,10 @@ function listProfiles(){
 el('mii-saved').onchange=async event=>{
   const box=event.currentTarget;
   const next=profiles.find(profile=>hex(profile.id)===box.value);
-  if(next)await switchTo(next);
-  listProfiles();
+  if(el('mii-save').disabled)return;
+  el('mii-save').disabled=true;
+  try{if(next)await switchTo(next);}
+  finally{listProfiles();el('mii-save').disabled=false;}
 };
 async function load(){
   const info=await api('mii');
@@ -274,6 +278,30 @@ async function switchTo(p){
   if(dirty&&!confirm(i18n.t('Descartar as alterações não salvas?')))return;
   try{await api('mii/select',{id:hex(p.id)});await load();status('');}catch(e){status(e.message);}
 }
+const deleteDialog=el('mii-delete-dialog'), confirmDelete=el('mii-delete-confirm');
+el('mii-delete').onclick=()=>{
+  const selected=profiles.find(profile=>hex(profile.id)===el('mii-saved').value);
+  if(!selected||el('mii-save').disabled)return;
+  deleteDialog.dataset.profileId=hex(selected.id);
+  i18n.text(el('mii-delete-warning'), `Tem certeza de que deseja excluir ${selected.appearance.name}? Isso não pode ser desfeito.`);
+  deleteDialog.showModal();
+};
+deleteDialog.addEventListener('cancel', event=>{if(confirmDelete.disabled)event.preventDefault();});
+confirmDelete.onclick=async()=>{
+  if(confirmDelete.disabled||el('mii-save').disabled)return;
+  const cancel=el('mii-delete-cancel');
+  confirmDelete.disabled=cancel.disabled=el('mii-save').disabled=true;
+  try{
+    const result=await api('mii/delete',{id:deleteDialog.dataset.profileId});
+    await load();
+    status(result.files_removed?'Mii excluído.':'Mii excluído da lista. Não foi possível limpar todos os arquivos do perfil.');
+  }catch(e){status(e.message);}
+  finally{
+    deleteDialog.close();
+    confirmDelete.disabled=cancel.disabled=el('mii-save').disabled=false;
+    if(!profiles.length)el('mii-name').focus();
+  }
+};
 el('mii-export').onclick=()=>{
   if(!data||dirty||creating)return;
   const link=document.createElement('a');

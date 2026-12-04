@@ -74,8 +74,8 @@ class LauncherDlcTests(unittest.TestCase):
         page.locator("#dlc-keys").fill(str(keys))
         expect(page.locator("#tile-dlc-package")).to_have_attribute("data-ok", "true")
         expect(page.locator("#tile-dlc-keys")).to_have_attribute("data-ok", "true")
-        self.assertEqual(page.locator("#tile-dlc-package .ft-icon").evaluate(
-            "el => getComputedStyle(el, '::after').content"), '"✓"')
+        self.assertIn("data:image/svg+xml", page.locator("#tile-dlc-package .ft-icon").evaluate(
+            "el => getComputedStyle(el, '::after').maskImage"))
         held = []
         def delay_old_path(route):
             if route.request.post_data_json["package"] == str(package):
