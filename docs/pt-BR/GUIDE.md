@@ -93,6 +93,8 @@ Para transferir um Mii entre builds ou PCs, selecione-o em **Perfil Mii**, salve
 
 O solo, as salas Steam e o Nextendo usam o Mii ativo. Você pode ter vários Miis e trocar entre eles no topo da tela. **Perfil Mii** no menu **F1** do jogo traz esta tela à frente. Sem a biblioteca, as opções ficam numeradas e os rostos não são desenhados.
 
+Para ler seus arquivos amiibo `.bin`, abra a tela **amiibo** do jogo e escolha **Ler amiibo (F2)**. Você pode selecionar um arquivo ou uma pasta. Os trajes desbloqueados nessa tela ficam no save do jogo.
+
 ## Gráficos
 
 Abra **Configurações → Configurações do jogo → Imagem**. Original 16:9 é o padrão. Selecione Tema do menu, Proporção da imagem ou Bloom para ver uma captura do jogo.
