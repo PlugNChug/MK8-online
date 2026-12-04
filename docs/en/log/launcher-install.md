@@ -2,6 +2,10 @@
 
 [Index](README.md) · [Português](../../pt-BR/log/launcher-install.md)
 
+## Install, support and launcher appearance
+
+Install keeps Game files and Prepare game. Later add-on imports and switches live under Play. Support shows the live issue preview, diagnostics, and the button that opens the data folder. The sidebar shows the launcher version. Rounded corners are optional and leave the joins between adjacent tabs square.
+
 ## Start and stop, settings and screen polish
 
 Start game shows progress immediately and becomes Stop game after launch. In-game settings show captures for menu theme, aspect ratio and bloom. The launcher updates keyboard and controller bindings by detecting input from the chosen device. Install and Support use the same flat styling as Play. Aspect ratio and bloom use Mario Kart Stadium Time Trial captures from a 1680 × 720 window under the start-area overpass. The same route and settings were used for each capture apart from the selected aspect ratio or bloom.

@@ -189,7 +189,7 @@ class LauncherTests(unittest.TestCase):
             expect(page.locator('#steam-dlc-hint')).to_contain_text('mesma DLC')
             page.route('**/api/steam/friends', lambda route: route.fulfill(json={'ok':True,'data':{
                 'invites':[{'lobby':'123','friend':'Test host'}], 'friends':[], 'room':None}}))
-            error = 'A sala usa o Booster Course Pass. Importe e ative o DLC em Configurações para entrar.'
+            error = 'A sala usa o Booster Course Pass. Importe e ative o DLC em Jogar → Conteúdo adicional para entrar.'
             page.route('**/api/steam/join', lambda route: route.fulfill(status=400,json={'ok':False,'error':error}))
             page.locator("#online-steam").click()
             page.get_by_role('button', name='Aceitar', exact=True).click()
@@ -303,9 +303,9 @@ class LauncherTests(unittest.TestCase):
             page.locator('[data-tab="play"]').click()
             page.locator('#play-content').click()
             expect(page.locator('#play').locator('#dlc-card')).to_be_visible()
-            page.locator('[data-install-addon="ctgp"]').click()
+            page.locator('[data-play-addon="ctgp"]').click()
             expect(page.locator('#play').locator('#ctgp-card')).to_be_visible()
-            page.locator('[data-install-addon="mods"]').click()
+            page.locator('[data-play-addon="mods"]').click()
             expect(page.locator('#play-mods')).to_be_visible()
         finally:
             page.close()
@@ -436,7 +436,7 @@ class LauncherTests(unittest.TestCase):
             page.locator('[data-tab="play"]').click()
             if page.locator('#play-content-panel').is_hidden():
                 page.locator('#play-content').click()
-            page.locator('[data-install-addon="fonts"]').click()
+            page.locator('[data-play-addon="fonts"]').click()
             expect(page.locator('#font-mode')).not_to_be_checked()
             page.locator('#font-folder').fill(str(source))
             page.locator('#font-import').click()
@@ -456,7 +456,7 @@ class LauncherTests(unittest.TestCase):
             page.locator('[data-tab="play"]').click()
             if page.locator('#play-content-panel').is_hidden():
                 page.locator('#play-content').click()
-            page.locator('[data-install-addon="fonts"]').click()
+            page.locator('[data-play-addon="fonts"]').click()
             expect(page.locator('#font-mode')).not_to_be_checked()
             self.assertTrue(destination.is_file())
             page.locator('#font-mode').check()
@@ -870,7 +870,7 @@ class LauncherTests(unittest.TestCase):
     def test_01_preparation_missing_files_and_disabled_play(self):
         page=self.page();errors=[];page.on("pageerror",lambda e:errors.append(str(e)))
         expect(page.get_by_role("heading",name="Instalação",exact=True)).to_be_visible()
-        expect(page.locator('#flow-step-2')).to_be_disabled()
+        expect(page.locator('#flow-step-2')).to_have_count(0)
         self.assertIn('Selecione os pacotes do jogo', self.prepare_error(page))
         page.locator('[data-tab="play"]').click()
         expect(page.locator("#play-main")).to_be_disabled()
@@ -1041,7 +1041,7 @@ class LauncherTests(unittest.TestCase):
         page.locator('#game-folder').blur()
         page.wait_for_function('() => !busy')
         expect(page.locator('#architecture-state')).to_contain_text('AArch32')
-        expect(page.locator('#flow-step-2')).to_be_disabled()
+        expect(page.locator('#flow-step-2')).to_have_count(0)
         page.reload()
         # Reopened in folder mode, with the reason next to the folder.
         expect(page.locator('#architecture-state')).to_contain_text('AArch32')
@@ -1522,7 +1522,7 @@ class LauncherTests(unittest.TestCase):
             page.locator('[data-tab="play"]').click()
             if page.locator('#play-content-panel').is_hidden():
                 page.locator('#play-content').click()
-            page.locator('[data-install-addon="fonts"]').click()
+            page.locator('[data-play-addon="fonts"]').click()
             expect(page.locator('#font-folder')).to_be_enabled()
             expect(page.locator('[data-browse="font-folder"]')).to_be_visible()
             # The window refuses to navigate away from the local launcher.

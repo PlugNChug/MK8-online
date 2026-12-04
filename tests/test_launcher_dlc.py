@@ -47,7 +47,7 @@ class LauncherDlcTests(unittest.TestCase):
 
     def test_unprepared_import_is_disabled_and_api_refuses_enable(self):
         page = self.page()
-        expect(page.locator("#flow-step-2")).to_be_disabled()
+        expect(page.locator("#flow-step-2")).to_have_count(0)
         expect(page.locator("#dlc-import")).to_be_disabled()
         expect(page.locator("#dlc-enabled")).to_be_disabled()
         token = page.locator('meta[name="mk8-token"]').get_attribute("content")
@@ -67,7 +67,9 @@ class LauncherDlcTests(unittest.TestCase):
         state.update(tools_ready=True, candidate=True, candidate_stale=False)
         page.route('**/api/status',lambda route:route.fulfill(json={'ok':True,'data':state}))
         page.evaluate('() => refresh()')
-        page.locator('#flow-step-2').click()
+        page.locator('[data-tab="play"]').click()
+        if page.locator('#play-content-panel').is_hidden():
+            page.locator('#play-content').click()
         page.locator("#dlc-package").fill(str(package))
         page.locator("#dlc-keys").fill(str(keys))
         expect(page.locator("#tile-dlc-package")).to_have_attribute("data-ok", "true")
@@ -125,7 +127,9 @@ class LauncherDlcTests(unittest.TestCase):
         expect(package).to_be_hidden()
         self.assertEqual(imports, [])
         page.locator('[data-tab="install"]').click()
-        page.locator('#flow-step-2').click()
+        page.locator('[data-tab="play"]').click()
+        if page.locator('#play-content-panel').is_hidden():
+            page.locator('#play-content').click()
         expect(page.locator("#dlc-files")).to_be_hidden()
         expect(page.locator("#dlc-change")).to_be_visible()
         page.locator("#dlc-change").click()
@@ -197,7 +201,9 @@ class LauncherDlcTests(unittest.TestCase):
         expect(preference).to_be_disabled()
         expect(preference).not_to_be_checked()
         page.locator('[data-tab="install"]').click()
-        page.locator('#flow-step-2').click()
+        page.locator('[data-tab="play"]').click()
+        if page.locator('#play-content-panel').is_hidden():
+            page.locator('#play-content').click()
         expect(page.locator("#dlc-import")).to_have_text("Repair import…", timeout=5000)
         imports = []
         def import_package(route):
@@ -217,6 +223,8 @@ class LauncherDlcTests(unittest.TestCase):
         state["dlc"]["state"] = "unsupported"
         expect(page.locator("#dlc-import")).to_be_disabled()
         expect(page.locator("#dlc-hint")).to_have_text("Update the build to use DLC.", timeout=5000)
-        expect(page.locator("#flow-step-2")).to_be_disabled()
+        expect(page.locator("#flow-step-2")).to_have_count(0)
+        page.locator('[data-tab="install"]').click()
+        page.locator('#flow-step-1').click()
         expect(page.locator("#build-idle")).to_be_visible()
         expect(page.locator("#build")).to_have_text("Update build")

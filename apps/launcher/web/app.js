@@ -182,7 +182,6 @@ document.querySelectorAll("#play .play-shortcuts button").forEach(button => {
       option.setAttribute("aria-expanded", String(visible));
       $(option.getAttribute("aria-controls")).hidden = !visible;
     }
-    window.dispatchEvent(new Event("playsectionchange"));
   };
 });
 document
@@ -201,7 +200,7 @@ document
     }
   }));
 
-/* ---------- Instalação: três passos ---------- */
+/* ---------- Instalação ---------- */
 let graphicsCaps, graphicsBusy = false, graphicsTimer = 0, graphicsRequest = 0;
 let graphicsTermsVendor = "", graphicsReadVendor = "", graphicsResult = "";
 const vendorModes = {fsr3: "amd", fsr4: "amd", dlss: "nvidia"};
@@ -730,6 +729,17 @@ $("cancel").onclick = () =>
     return api("build/cancel", {});
   });
 $("go-play").onclick = () => showTab("play");
+const addonTabs = [...document.querySelectorAll("[data-play-addon]")];
+for (const button of addonTabs) {
+  button.onclick = () => {
+    for (const tab of addonTabs) {
+      const selected = tab === button;
+      tab.setAttribute("aria-pressed", String(selected));
+      $(tab.getAttribute("aria-controls")).hidden = !selected;
+    }
+    if (button.dataset.playAddon === "fonts") loadFontSettings().catch(error => notice(error.message, true));
+  };
+}
 let dlcReplace = false;
 let lastDlcImport = "idle";
 let dlcFilesVersion = 0;
@@ -1439,7 +1449,6 @@ async function refresh() {
   for (const folder of ["data", "saves", "save-backups", "mods"]) {
     $("open-" + folder).hidden = !status.windowed;
   }
-  $("data-dir").textContent = status.data_dir;
   const portable = status.portable;
   $("portable-storage").hidden = !portable;
   $("portable-dir").textContent = portable?.folder ?? "";
@@ -1458,15 +1467,8 @@ async function refresh() {
     lastReport = status.last_report;
     $("report-path").textContent = status.last_report;
   } else if (lastReport === null) lastReport = "";
-  i18n.text($("build-state"), {
-      idle: status.candidate ? "Pronto" : "Aguardando",
-      running: "Build em andamento",
-      failed: "Requer atenção",
-      candidate: "Pronto para jogar",
-      cancelled: "Cancelado",
-    }[status.build.state] || status.build.state);
   renderInstall(status);
-  if (!$("dlc-files").hidden) await refreshDlcFiles();
+  if (!$("play").hidden && !$("play-content-panel").hidden && !$("dlc-card").hidden && !$("dlc-files").hidden) await refreshDlcFiles();
   if ((!$("settings").hidden || !$("play").hidden) && !settingsDirty) await loadGameSettings();
   const playReady = Boolean(status.installed || status.candidate);
   const gameText = status.game_pid ? "Jogo em execução"

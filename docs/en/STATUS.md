@@ -10,12 +10,12 @@ In portable mode, **Support** shows the folder to move and flags data stored out
 
 **Play → Saves → Import save** validates an extracted 4.0.1 account save, backs up the selected destination, and replaces the Regular or CTGP save. [Save import guide](GUIDE.md#importing-save-data)
 
-The Game files step offers packages and an already extracted folder as separate choices. It shows the executable, game assets and detected metadata version for the selected folder before preparation.
+The Game files step offers packages and an already extracted folder as separate choices. It shows the executable, game assets and detected metadata version for the selected folder before preparation. Install has two steps, Game files and Prepare game. Later add-on installs and updates are under Play.
 **Start game** attempts Nextendo and connects to Steam if its client is running. The arrow opens **Start offline** over the Play page. Saves, Language, and Additional Content expand on demand. The scrollbar overlays the main panel, and the sidebar stays in place as you scroll. Additional Content groups DLC, CTGP, RomFS mods and game fonts. The DLC and CTGP switches unlock after verification and default to Disabled on a new import. The N64 Rainbow Road title banner comes from the prepared game's 4.0.1 files and is cached locally. Multiplayer includes Steam rooms and Nextendo.
 
 The **Online** page separates the Nextendo account and live MK8 Deluxe rooms from Steam status, invites and friends' rooms. Nextendo browser sign-in shares the launcher's private session with the prepared runtime. The launcher shows the last room sample while the game holds the session. First-time sign-in asks the player to confirm the racing server key. Live rows show mode and occupancy.
 
-**Mii Profile** uses a dropdown for saved profiles. **Settings** separates in-game controls from the launcher color scheme. First-run defaults are Original 16:9, 10% stick dead zone and 25% rumble intensity.
+**Mii Profile** uses a dropdown for saved profiles. **Settings** separates in-game controls from the launcher color scheme and corner style. First-run defaults are Original 16:9, 10% stick dead zone and 25% rumble intensity.
 
 ## Qualification
 

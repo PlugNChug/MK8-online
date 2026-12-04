@@ -164,7 +164,7 @@ No launcher, **Configurações** reúne vídeo, áudio, ícones dos botões, ord
 
 **Vídeo → Ocultar cursor automaticamente** vem ativado. Em tela cheia, o ponteiro some após dois segundos de inatividade. Usar o mouse, abrir o menu F1 ou sair da tela cheia faz o ponteiro voltar.
 
-Para mudar um mapeamento, selecione o comando em **Configurações → Configurações do jogo → Controles** e pressione a tecla ou o botão no dispositivo correspondente. Use **Configurações do launcher → Esquema de cores** para trocar a paleta do launcher.
+Para mudar um mapeamento, selecione o comando em **Configurações → Configurações do jogo → Controles** e pressione a tecla ou o botão no dispositivo correspondente. Em **Configurações do launcher**, você pode trocar a paleta ou ativar **Cantos arredondados**.
 
 ## Online com o Nextendo
 
@@ -192,7 +192,7 @@ Se a entrada automática parar, continue à mão: no menu principal, segure **L 
 
 ## DLC Booster Course Pass
 
-Importe na preparação (**Arquivos do jogo**) ou depois em **Instalar → Conteúdo adicional**: selecione o NSP ou NSZ do Booster Course Pass v65536 (título `0100152000023001`) e, se necessário, suas chaves, e use **Importar DLC NSP/NSZ…**. O importador confere os hashes dos NCAs, o CNMT e os arquivos extraídos. Uma reinstalação com falha preserva a instalação anterior.
+Importe na preparação (**Arquivos do jogo**) ou depois em **Jogar → Conteúdo adicional → Booster Course Pass**: selecione o NSP ou NSZ do Booster Course Pass v65536 (título `0100152000023001`) e, se necessário, suas chaves, e use **Importar DLC NSP/NSZ…**. O importador confere os hashes dos NCAs, o CNMT e os arquivos extraídos. Uma reinstalação com falha preserva a instalação anterior.
 
 Em **Jogar → Conteúdo adicional → Booster Course Pass**, use o interruptor depois que o launcher verificar a instalação. Uma nova importação começa desativada. Desativar mantém os arquivos importados e os saves. **Reinstalar ou selecionar outro NSP/NSZ** permite escolher outro pacote. O launcher substitui os arquivos depois de validá-los.
 
@@ -201,7 +201,7 @@ Em **Jogar → Conteúdo adicional → Booster Course Pass**, use o interruptor 
 O CTGP Deluxe 1.1.1 foi feito para o MK8 3.0.3. O MK8-online adapta seus recursos de pistas ao 4.0.1 sem executar o plugin original. A compatibilidade é incompleta: persistem bugs por pista, defeitos gráficos e quedas de desempenho.
 
 1. Baixe o CTGP Deluxe em [ctgpdx.com](https://www.ctgpdx.com/download) (uso pessoal) e extraia.
-2. **Instalar → Conteúdo adicional → CTGP Deluxe**: escolha a pasta extraída (a que tem `atmosphere/`) e clique em **Importar CTGP…**. No mesmo disco da pasta de dados leva segundos e não ocupa espaço extra (hardlinks). Escolha onde ficam as pistas:
+2. **Jogar → Conteúdo adicional → CTGP Deluxe**: escolha a pasta extraída (a que tem `atmosphere/`) e clique em **Importar CTGP…**. No mesmo disco da pasta de dados leva segundos e não ocupa espaço extra (hardlinks). Escolha onde ficam as pistas:
    - **Em 16 copas novas (padrão)** — as 64 pistas em mais duas páginas de copas (L/R), com nomes, imagens, músicas e ícones próprios.
    - **No lugar das copas do jogo base** — 48 pistas, +16 com o DLC.
    - **No lugar das copas do DLC** — 48 pistas ao lado das 48 originais; requer o Booster Course Pass.

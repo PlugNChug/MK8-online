@@ -56,11 +56,11 @@ pub fn check_dlc(host: Option<&str>, local: bool) -> Result<()> {
     };
     match (host, local) {
         (true, false) => Err(
-            "A sala usa o Booster Course Pass. Importe e ative o DLC em Configurações para entrar."
+            "A sala usa o Booster Course Pass. Importe e ative o DLC em Jogar → Conteúdo adicional para entrar."
                 .into(),
         ),
         (false, true) => Err(
-            "A sala não usa o Booster Course Pass. Desative o DLC em Configurações para entrar."
+            "A sala não usa o Booster Course Pass. Desative o DLC em Jogar → Conteúdo adicional para entrar."
                 .into(),
         ),
         _ => Ok(()),
@@ -80,10 +80,10 @@ pub fn check_pack(host: Option<&str>, local: &str) -> Result<()> {
     };
     match (host.is_empty(), local.is_empty()) {
         (false, true) => Err(
-            "A sala usa o CTGP Deluxe. Importe e ative o CTGP em Configurações para entrar.".into(),
+            "A sala usa o CTGP Deluxe. Importe e ative o CTGP em Jogar → Conteúdo adicional para entrar.".into(),
         ),
         (true, false) => Err(
-            "A sala não usa o CTGP Deluxe. Desative o CTGP em Configurações para entrar.".into(),
+            "A sala não usa o CTGP Deluxe. Desative o CTGP em Jogar → Conteúdo adicional para entrar.".into(),
         ),
         (false, false) if !host.eq_ignore_ascii_case(local) => Err(
             "A sala usa outra versão do CTGP Deluxe. Importe a mesma versão para entrar.".into(),

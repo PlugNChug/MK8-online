@@ -2090,6 +2090,14 @@ impl App {
                 mk8_manifest::save(&self.local.join("launcher-color.json"), &color)?;
                 Ok(json!({}))
             }
+            ("POST", "/api/launcher-corners") => {
+                let value: Value = serde_json::from_str(body).map_err(|e| e.to_string())?;
+                let rounded = value["rounded"]
+                    .as_bool()
+                    .ok_or("Preferência de cantos inválida.")?;
+                mk8_manifest::save(&self.local.join("launcher-corners.json"), &rounded)?;
+                Ok(json!({}))
+            }
             ("POST", "/api/game/stop") => {
                 let value: Value = serde_json::from_str(body).map_err(|e| e.to_string())?;
                 self.poll_game();
@@ -2429,6 +2437,15 @@ fn launcher_color(local: &Path) -> String {
         .unwrap_or_else(|| "classic".into())
 }
 
+fn launcher_appearance(html: &str, local: &Path) -> String {
+    let rounded = mk8_manifest::load::<bool>(&local.join("launcher-corners.json")).unwrap_or(false);
+    html.replace("__LAUNCHER_COLOR__", &launcher_color(local))
+        .replace(
+            "__LAUNCHER_CORNERS__",
+            if rounded { "rounded" } else { "square" },
+        )
+}
+
 pub fn serve(mut app: App, server: Server, authority: String, url: String, token: String) {
     #[cfg(debug_assertions)]
     let web_root = std::env::var_os("MK8_WEB_ROOT").map(PathBuf::from);
@@ -2450,7 +2467,14 @@ pub fn serve(mut app: App, server: Server, authority: String, url: String, token
                 crate::debug_web::asset(root, &path, &token, &crate::language::read(&app.local))
             {
                 match result {
-                    Ok((source, mime)) => response(req, 200, source, mime),
+                    Ok((source, mime)) => {
+                        let source = if path.split('?').next() == Some("/") {
+                            launcher_appearance(&source, &app.local)
+                        } else {
+                            source
+                        };
+                        response(req, 200, source, mime);
+                    }
                     Err(error) => response(req, 500, format!("Debug asset: {error}"), "text/plain"),
                 }
                 continue;
@@ -2460,10 +2484,9 @@ pub fn serve(mut app: App, server: Server, authority: String, url: String, token
             response(
                 req,
                 200,
-                include_str!("../web/index.html")
+                launcher_appearance(include_str!("../web/index.html"), &app.local)
                     .replace("__TOKEN__", &token)
-                    .replace("__LANGUAGE__", &crate::language::read(&app.local))
-                    .replace("__LAUNCHER_COLOR__", &launcher_color(&app.local)),
+                    .replace("__LANGUAGE__", &crate::language::read(&app.local)),
                 "text/html; charset=utf-8",
             );
             continue;

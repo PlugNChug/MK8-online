@@ -71,7 +71,7 @@ Em **Configurações → Configurações do jogo → Controles**, ajuste a zona 
 
 Traga seu progresso da versão 4.0.1 por **Jogar → Saves → Importar save**. Escolha o jogo normal ou o CTGP Deluxe. [Guia de importação](docs/pt-BR/GUIDE.md#importar-saves)
 
-Use **Jogar → Conteúdo adicional** para ativar o Booster Course Pass ou o CTGP Deluxe depois da importação e verificação para importar fontes do console ou para abrir a pasta de mods RomFS.
+Use **Jogar → Conteúdo adicional** para importar e ativar o Booster Course Pass ou o CTGP Deluxe, importar fontes do console ou abrir a pasta de mods RomFS.
 
 Na `fix-chore`, **Configurações → Áudio → Áudio dos vídeos** habilita a trilha sonora embutida nos créditos do jogo base.
 

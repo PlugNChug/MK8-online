@@ -1,18 +1,16 @@
-#install-flow), .install-storyboard #build-state { display: none !important; }
 .install-storyboard { gap: 1rem; }
 .install-storyboard .panel-head { padding-bottom: 0; }
 #install-flow { min-width: 0; }
 .installation-wizard > .stepper { display: none; }
 .installation-wizard .flow-shell { height: max(420px, calc(100dvh - 310px)); }
-.installation-wizard .flow-page > .step, .installation-wizard #prepare-tools > .step { padding: 0; border: 0; background: transparent; margin: 0; }
+.installation-wizard .flow-page > .step, .installation-wizard #prepare-tools > .step { padding: 0; border: 0; border-radius: 0; overflow: visible; background: transparent; margin: 0; }
 .installation-wizard #prepare-tools { margin: 0 0 1rem; }
-.installation-wizard .flow-steps { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.installation-wizard .flow-steps { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .installation-wizard .step-head { display: none; }
 .installation-wizard .step-body { display: block; padding: 0; border: 0; }
 .installation-wizard .files { grid-template-columns: 1fr; }
 .installation-wizard .file-tile { grid-template-columns: 32px minmax(140px, .8fr) minmax(160px, 1fr) auto; padding: .7rem 0; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: transparent; }
 .installation-wizard .file-tile input { grid-column: auto; }
-.installation-wizard #ctgp-card, .installation-wizard #dlc-card { padding: 0; border: 0; background: transparent; margin: 1rem 0 0; }
 .installation-wizard .flow-page .log { max-height: 180px; }
 .flow-addon-tabs button[aria-pressed=true] { border-color: var(--accent); color: var(--accent); }
 @media (max-width: 850px) {
@@ -133,11 +131,9 @@
   .flow-tool-list em { display: none; }
 }
 
-.installation-wizard :is(button, input, select, .drawer, .flow-shell, .game-source-option) { border-radius: 0; }
-.installation-wizard .flow-shell { background: transparent; }
+.installation-wizard .flow-shell { background: transparent; border-radius: 0; }
 .installation-wizard .flow-page { padding-inline: clamp(.7rem, 2vw, 1.5rem); }
 .installation-wizard .flow-steps { border: 0; gap: 0; padding-inline: 0; }
 .installation-wizard .flow-steps button { justify-content: center; padding-inline: .55rem; }
-.installation-wizard .flow-steps b { border-radius: 0; }
+.installation-wizard :is(.flow-steps b, .done-mark) { border-radius: var(--control-radius); }
 .installation-wizard .flow-footer { background: var(--bg); }
-.installation-wizard .flow-addon-tabs { gap: 0; }

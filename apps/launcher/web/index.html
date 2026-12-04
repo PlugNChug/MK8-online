@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="pt-BR" data-palette="__LAUNCHER_COLOR__">
+<html lang="pt-BR" data-palette="__LAUNCHER_COLOR__" data-corners="__LAUNCHER_CORNERS__">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
@@ -35,7 +35,6 @@
       <span class="spacer"></span>
       <label class="language-picker"><span>Idioma</span><select id="language" aria-label="Idioma"><option value="es">Español</option><option value="en">English</option><option value="pt-BR">Português (Brasil)</option></select></label>
       <button id="update-chip" class="chip accent" data-goto="support" hidden>Atualização disponível</button>
-      <span id="version" class="chip">v—</span>
     </header>
 
     <div class="shell">
@@ -50,6 +49,7 @@
         <div id="community-links" class="community-links">
           <a href="https://github.com/Vnnc1/MK8-online" target="_blank" rel="noopener noreferrer" title="Projeto MK8-online no GitHub" aria-label="Projeto MK8-online no GitHub"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8"/></svg></a>
           <a href="https://discord.gg/Ge6uuhhd7s" target="_blank" rel="noopener noreferrer" title="Comunidade MK8-online no Discord" aria-label="Comunidade MK8-online no Discord"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M13.545 2.907a13.2 13.2 0 0 0-3.257-1.011.05.05 0 0 0-.052.025c-.141.25-.297.577-.406.833a12.2 12.2 0 0 0-3.658 0 8 8 0 0 0-.412-.833.05.05 0 0 0-.052-.025c-1.125.194-2.22.534-3.257 1.011a.04.04 0 0 0-.021.018C.356 6.024-.213 9.047.066 12.032q.003.022.021.037a13.3 13.3 0 0 0 3.995 2.02.05.05 0 0 0 .056-.019q.463-.63.818-1.329a.05.05 0 0 0-.01-.059l-.018-.011a9 9 0 0 1-1.248-.595.05.05 0 0 1-.02-.066l.015-.019q.127-.095.248-.195a.05.05 0 0 1 .051-.007c2.619 1.196 5.454 1.196 8.041 0a.05.05 0 0 1 .053.007q.121.1.248.195a.05.05 0 0 1-.004.085 8 8 0 0 1-1.249.594.05.05 0 0 0-.03.03.05.05 0 0 0 .003.041c.24.465.515.909.817 1.329a.05.05 0 0 0 .056.019 13.2 13.2 0 0 0 4.001-2.02.05.05 0 0 0 .021-.037c.334-3.451-.559-6.449-2.366-9.106a.03.03 0 0 0-.02-.019m-8.198 7.307c-.789 0-1.438-.724-1.438-1.612s.637-1.613 1.438-1.613c.807 0 1.45.73 1.438 1.613 0 .888-.637 1.612-1.438 1.612m5.316 0c-.788 0-1.438-.724-1.438-1.612s.637-1.613 1.438-1.613c.807 0 1.451.73 1.438 1.613 0 .888-.631 1.612-1.438 1.612"/></svg></a>
+          <span id="version" class="sidebar-version">v—</span>
         </div>
       </nav>
 
@@ -60,7 +60,6 @@
             <div>
               <h1>Instalação</h1>
             </div>
-            <span id="build-state" class="pill">Aguardando</span>
           </div>
 
           <ol class="stepper" aria-label="Etapas">
@@ -197,35 +196,6 @@
               <pre id="build-log" class="log" aria-label="Log da preparação" hidden>Nenhuma preparação iniciada.</pre>
             </div>
           </article>
-          <article id="dlc-card" class="card dlc-card" aria-labelledby="dlc-title">
-            <div class="row addon-header">
-              <h2 id="dlc-title">Booster Course Pass</h2>
-              <input type="checkbox" id="dlc-enabled" class="addon-switch" role="switch" aria-label="Booster Course Pass" aria-describedby="dlc-hint" disabled>
-            </div>
-            <p class="hint dlc-intro">Opcional. Importe o NSP/NSZ do DLC do seu console após preparar o jogo.</p>
-            <div id="dlc-files" class="files">
-              <div class="file-tile" id="tile-dlc-package">
-                <span class="ft-icon" aria-hidden="true">D</span>
-                <span class="ft-text"><strong>NSP/NSZ do DLC</strong><small>Arquivo .nsp/.nsz do Booster Course Pass</small></span>
-                <input id="dlc-package" aria-label="NSP/NSZ do DLC" spellcheck="false" placeholder="Caminho do arquivo" />
-                <button type="button" class="ghost" data-browse="dlc-package" data-kind="dlc" aria-label="Escolher NSP/NSZ do DLC" hidden>Escolher</button>
-              </div>
-              <div class="file-tile" id="tile-dlc-keys">
-                <span class="ft-icon" aria-hidden="true">K</span>
-                <span class="ft-text"><strong>prod.keys</strong><small id="dlc-keys-hint">Chaves do seu console para importar o DLC</small></span>
-                <input id="dlc-keys" aria-label="Chaves para importar DLC" spellcheck="false" placeholder="Automático" />
-                <button type="button" class="ghost" data-browse="dlc-keys" data-kind="keys" aria-label="Escolher chaves para DLC" hidden>Escolher</button>
-              </div>
-            </div>
-            <div class="row">
-              <button type="button" id="dlc-import" class="ghost" disabled>Importar DLC NSP/NSZ…</button>
-              <button type="button" id="dlc-change" class="ghost" aria-controls="dlc-files" aria-expanded="false" hidden>Reinstalar ou selecionar outro NSP/NSZ</button>
-              <button type="button" class="ghost" data-log="dlc-log">Ver log</button>
-            </div>
-            <p id="dlc-hint" class="hint">Prepare o jogo antes de importar DLC.</p>
-            <p id="dlc-detail" class="hint" role="status"></p>
-            <pre id="dlc-log" class="log" aria-label="Log do DLC" hidden></pre>
-          </article>
           <p class="fine">O MK8-online nunca baixa nem distribui o jogo ou chaves. Tudo é feito com os arquivos do seu console, neste computador.</p>
         </section>
 
@@ -280,43 +250,6 @@
             </div>
           </form>
           </section>
-          <article id="ctgp-card" class="card settings-dlc" aria-labelledby="ctgp-title">
-            <div class="row addon-header">
-              <h2 id="ctgp-title">CTGP Deluxe</h2>
-              <input type="checkbox" id="ctgp-enabled" class="addon-switch" role="switch" aria-label="CTGP Deluxe" aria-describedby="ctgp-hint" disabled>
-            </div>
-            <p class="hint ctgp-intro">Por padrão, as 64 pistas do CTGP Deluxe ficam em 16 copas novas. Você pode escolher outra disposição antes de importar.</p>
-            <p id="ctgp-hint" class="hint">Importe a pasta extraída do ZIP oficial do CTGP Deluxe.</p>
-            <div id="ctgp-files" class="files">
-              <div class="file-tile" id="tile-ctgp-source">
-                <span class="ft-icon" aria-hidden="true">C</span>
-                <span class="ft-text"><strong>Pasta do CTGP Deluxe</strong><small>A pasta extraída do ZIP, com atmosphere/</small></span>
-                <input id="ctgp-source" aria-label="Pasta do CTGP Deluxe" spellcheck="false" placeholder="Caminho da pasta" />
-                <button type="button" class="ghost" data-browse="ctgp-source" data-kind="ctgp" aria-label="Escolher a pasta do CTGP Deluxe" hidden>Escolher</button>
-              </div>
-            </div>
-            <label class="ctgp-layout">Onde colocar as pistas do CTGP
-              <select id="ctgp-layout">
-                <option value="added">Em 16 copas novas, sem tirar nenhuma pista (terceira e quarta páginas)</option>
-                <option value="base">No lugar das copas do jogo base (48 pistas; +16 com o DLC)</option>
-                <option value="dlc">No lugar das copas do DLC (48 pistas; o jogo base fica original)</option>
-                <option value="dlc-late">No lugar das copas do DLC, copas 5–16 do CTGP (o jogo base fica original)</option>
-              </select>
-            </label>
-            <div class="row">
-              <button type="button" id="ctgp-import" class="ghost" disabled>Importar CTGP…</button>
-              <button type="button" class="ghost" data-log="ctgp-log">Ver log</button>
-            </div>
-            <p id="ctgp-detail" class="hint" role="status"></p>
-            <pre id="ctgp-log" class="log" aria-label="Log do CTGP" hidden></pre>
-            <details class="fine">
-              <summary>Detalhes do CTGP</summary>
-              <p class="fine">Em copas novas: as 64 pistas do CTGP ficam em 16 copas próprias, nas páginas depois das do jogo (L/R na tela de copas), com nomes, imagens, músicas e ícones delas; nenhuma pista original sai do lugar. Os recordes de cada pista do CTGP ficam nos saves próprios do CTGP, junto com os da pista original da mesma vaga.</p>
-              <p class="fine">No lugar das copas do jogo base: 48 pistas nas 12 copas do jogo e, com o Booster Course Pass ativado, mais 16 nas 4 primeiras copas do DLC. No lugar das copas do DLC: 48 pistas nas 12 copas do Booster Course Pass e o jogo base continua original (requer o DLC importado e ativado). Trocar a disposição importa o pacote de novo, em segundos. Com o CTGP ativado o jogo usa saves próprios, criados como cópia dos seus. Nas salas da Steam, todos precisam do mesmo pacote: o mesmo CTGP ativado ou todos sem ele.</p>
-              <p class="fine">Baixe o CTGP Deluxe em <a href="https://www.ctgpdx.com/download" target="_blank" rel="noopener">ctgpdx.com</a>, para uso pessoal. O MK8-online não distribui o pacote: ele é lido da sua cópia e fica só neste computador.</p>
-            </details>
-          </article>
-
         <!-- FSR -->
         <section id="fsr" class="panel" hidden>
           <div class="panel-head">
@@ -459,6 +392,78 @@
           </section>
           <section id="play-language-panel" aria-labelledby="play-language" hidden></section>
           <section id="play-content-panel" aria-labelledby="play-content" hidden>
+            <nav class="flow-addon-tabs" aria-label="Conteúdo adicional">
+              <button type="button" data-play-addon="dlc" aria-controls="dlc-card" aria-pressed="true">Booster Course Pass</button>
+              <button type="button" data-play-addon="ctgp" aria-controls="ctgp-card" aria-pressed="false">CTGP Deluxe</button>
+              <button type="button" data-play-addon="mods" aria-controls="play-mods" aria-pressed="false">Mods RomFS</button>
+              <button type="button" data-play-addon="fonts" aria-controls="play-fonts" aria-pressed="false">Fontes do jogo</button>
+            </nav>
+            <article id="dlc-card" class="card dlc-card" aria-labelledby="dlc-title">
+              <div class="row addon-header">
+                <h2 id="dlc-title">Booster Course Pass</h2>
+                <input type="checkbox" id="dlc-enabled" class="addon-switch" role="switch" aria-label="Booster Course Pass" aria-describedby="dlc-hint" disabled>
+              </div>
+              <p class="hint dlc-intro">Opcional. Importe o NSP/NSZ do DLC do seu console após preparar o jogo.</p>
+              <div id="dlc-files" class="files">
+                <div class="file-tile" id="tile-dlc-package">
+                  <span class="ft-icon" aria-hidden="true">D</span>
+                  <span class="ft-text"><strong>NSP/NSZ do DLC</strong><small>Arquivo .nsp/.nsz do Booster Course Pass</small></span>
+                  <input id="dlc-package" aria-label="NSP/NSZ do DLC" spellcheck="false" placeholder="Caminho do arquivo" />
+                  <button type="button" class="ghost" data-browse="dlc-package" data-kind="dlc" aria-label="Escolher NSP/NSZ do DLC" hidden>Escolher</button>
+                </div>
+                <div class="file-tile" id="tile-dlc-keys">
+                  <span class="ft-icon" aria-hidden="true">K</span>
+                  <span class="ft-text"><strong>prod.keys</strong><small id="dlc-keys-hint">Chaves do seu console para importar o DLC</small></span>
+                  <input id="dlc-keys" aria-label="Chaves para importar DLC" spellcheck="false" placeholder="Automático" />
+                  <button type="button" class="ghost" data-browse="dlc-keys" data-kind="keys" aria-label="Escolher chaves para DLC" hidden>Escolher</button>
+                </div>
+              </div>
+              <div class="row">
+                <button type="button" id="dlc-import" class="ghost" disabled>Importar DLC NSP/NSZ…</button>
+                <button type="button" id="dlc-change" class="ghost" aria-controls="dlc-files" aria-expanded="false" hidden>Reinstalar ou selecionar outro NSP/NSZ</button>
+                <button type="button" class="ghost" data-log="dlc-log">Ver log</button>
+              </div>
+              <p id="dlc-hint" class="hint">Prepare o jogo antes de importar DLC.</p>
+              <p id="dlc-detail" class="hint" role="status"></p>
+              <pre id="dlc-log" class="log" aria-label="Log do DLC" hidden></pre>
+            </article>
+            <article id="ctgp-card" class="card settings-dlc" aria-labelledby="ctgp-title" hidden>
+              <div class="row addon-header">
+                <h2 id="ctgp-title">CTGP Deluxe</h2>
+                <input type="checkbox" id="ctgp-enabled" class="addon-switch" role="switch" aria-label="CTGP Deluxe" aria-describedby="ctgp-hint" disabled>
+              </div>
+              <p class="hint ctgp-intro">Por padrão, as 64 pistas do CTGP Deluxe ficam em 16 copas novas. Você pode escolher outra disposição antes de importar.</p>
+              <p id="ctgp-hint" class="hint">Importe a pasta extraída do ZIP oficial do CTGP Deluxe.</p>
+              <div id="ctgp-files" class="files">
+                <div class="file-tile" id="tile-ctgp-source">
+                  <span class="ft-icon" aria-hidden="true">C</span>
+                  <span class="ft-text"><strong>Pasta do CTGP Deluxe</strong><small>A pasta extraída do ZIP, com atmosphere/</small></span>
+                  <input id="ctgp-source" aria-label="Pasta do CTGP Deluxe" spellcheck="false" placeholder="Caminho da pasta" />
+                  <button type="button" class="ghost" data-browse="ctgp-source" data-kind="ctgp" aria-label="Escolher a pasta do CTGP Deluxe" hidden>Escolher</button>
+                </div>
+              </div>
+              <label class="ctgp-layout">Onde colocar as pistas do CTGP
+                <select id="ctgp-layout">
+                  <option value="added">Em 16 copas novas, sem tirar nenhuma pista (terceira e quarta páginas)</option>
+                  <option value="base">No lugar das copas do jogo base (48 pistas; +16 com o DLC)</option>
+                  <option value="dlc">No lugar das copas do DLC (48 pistas; o jogo base fica original)</option>
+                  <option value="dlc-late">No lugar das copas do DLC, copas 5–16 do CTGP (o jogo base fica original)</option>
+                </select>
+              </label>
+              <div class="row">
+                <button type="button" id="ctgp-import" class="ghost" disabled>Importar CTGP…</button>
+                <button type="button" class="ghost" data-log="ctgp-log">Ver log</button>
+              </div>
+              <p id="ctgp-detail" class="hint" role="status"></p>
+              <pre id="ctgp-log" class="log" aria-label="Log do CTGP" hidden></pre>
+              <details class="fine">
+                <summary>Detalhes do CTGP</summary>
+                <p class="fine">Em copas novas: as 64 pistas do CTGP ficam em 16 copas próprias, nas páginas depois das do jogo (L/R na tela de copas), com nomes, imagens, músicas e ícones delas; nenhuma pista original sai do lugar. Os recordes de cada pista do CTGP ficam nos saves próprios do CTGP, junto com os da pista original da mesma vaga.</p>
+                <p class="fine">No lugar das copas do jogo base: 48 pistas nas 12 copas do jogo e, com o Booster Course Pass ativado, mais 16 nas 4 primeiras copas do DLC. No lugar das copas do DLC: 48 pistas nas 12 copas do Booster Course Pass e o jogo base continua original (requer o DLC importado e ativado). Trocar a disposição importa o pacote de novo, em segundos. Com o CTGP ativado o jogo usa saves próprios, criados como cópia dos seus. Nas salas da Steam, todos precisam do mesmo pacote: o mesmo CTGP ativado ou todos sem ele.</p>
+                <p class="fine">Baixe o CTGP Deluxe em <a href="https://www.ctgpdx.com/download" target="_blank" rel="noopener">ctgpdx.com</a>, para uso pessoal. O MK8-online não distribui o pacote: ele é lido da sua cópia e fica só neste computador.</p>
+              </details>
+            </article>
+
           <article id="play-fonts" class="card" aria-labelledby="font-title" hidden>
             <h2 id="font-title">Fontes do jogo</h2>
             <fieldset id="font-fields" disabled>
@@ -581,7 +586,7 @@
             </div>
           </div>
           <div class="card statusbar">
-            <p class="muted">Pasta de dados: <code id="data-dir" class="storage-path" data-user-content>—</code></p>
+            <h2>Pasta de dados</h2>
             <button id="open-data" class="ghost" hidden>Abrir pasta de dados</button>
           </div>
           <details class="drawer">
@@ -593,11 +598,11 @@
             <p><code id="portable-dir" class="storage-path" data-user-content></code></p>
             <p class="muted">Para mover, feche o jogo e o launcher. Mova esta pasta inteira, incluindo Launcher.exe, portable.txt e a pasta portable. O launcher ajusta os caminhos internos na próxima abertura.</p>
             <p class="fine">Arquivos de origem selecionados fora da pasta portable continuam no local original.</p>
-            <p id="portable-external-data" class="hint" hidden>A pasta de dados exibida acima fica fora da pasta portable. Ela inclui seus saves e não acompanha a mudança.</p>
+            <p id="portable-external-data" class="hint" hidden>A pasta de dados fica fora da pasta portable. Ela inclui seus saves e não acompanha a mudança.</p>
             <button id="open-portable" class="ghost" hidden>Abrir pasta portátil</button>
           </div>
+          <footer>MK8 online é um projeto experimental sem vínculo com a Nintendo.</footer>
         </section>
-        <footer>MK8-online · projeto experimental sem vínculo com a Nintendo · use somente arquivos do seu próprio console</footer>
       </main>
       <div id="main-scrollbar" aria-hidden="true" hidden><div id="main-scroll-thumb"></div></div>
     </div>

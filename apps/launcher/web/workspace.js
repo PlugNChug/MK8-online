@@ -17,7 +17,7 @@
   const launcher = document.createElement('section');
   launcher.id = 'config-panel-launcher';
   launcher.className = 'config-module-panel';
-  i18n.html(launcher, '<label class="launcher-color-row" for="launcher-color">Esquema de cores<select id="launcher-color"><option value="classic">Clássico</option><option value="orange">Laranja</option><option value="light">Claro</option><option value="dark">Escuro</option></select></label>');
+  i18n.html(launcher, '<label class="launcher-color-row" for="launcher-color">Esquema de cores<select id="launcher-color"><option value="classic">Clássico</option><option value="orange">Laranja</option><option value="light">Claro</option><option value="dark">Escuro</option></select></label><label class="launcher-color-row" for="launcher-corners">Cantos arredondados<input id="launcher-corners" type="checkbox" role="switch"></label>');
   game.after(launcher);
   for (const section of [game, launcher]) {
     section.setAttribute('role', 'tabpanel');
@@ -33,6 +33,20 @@
     try { await api('launcher-color', { color }); }
     catch (error) { page.dataset.palette = palette.value = previous; notice(error.message, true); }
     finally { palette.disabled = false; }
+  };
+
+  const corners = get('launcher-corners');
+  corners.checked = page.dataset.corners === 'rounded';
+  corners.onchange = async () => {
+    const previous = page.dataset.corners;
+    page.dataset.corners = corners.checked ? 'rounded' : 'square';
+    corners.disabled = true;
+    try { await api('launcher-corners', { rounded: corners.checked }); }
+    catch (error) {
+      page.dataset.corners = previous;
+      corners.checked = previous === 'rounded';
+      notice(error.message, true);
+    } finally { corners.disabled = false; }
   };
 
   const subnav = document.createElement('nav');
@@ -260,7 +274,7 @@
   };
   grid.className = 'support-workspace';
   const form = document.createElement('form'); form.id = 'support-bug-form'; form.className = 'card support-bug-form';
-  i18n.html(form, `<h2>Conte o que aconteceu</h2><label for="support-bug-title">Título do problema<input id="support-bug-title" maxlength="120" required placeholder="Ex.: controle para de responder ao abrir a sala"></label><div class="support-form-row"><label for="support-bug-area">Onde aconteceu?<select id="support-bug-area"><option>Launcher</option><option>Instalação e build</option><option>Jogo</option><option>Perfil Mii</option><option>Multijogador Steam</option><option>Controle e áudio</option><option>DLC / CTGP</option><option>Atualização</option></select></label><label for="support-bug-frequency">Frequência<select id="support-bug-frequency"><option>Sempre</option><option>Às vezes</option><option>Aconteceu uma vez</option></select></label></div><label for="support-bug-description">O que aconteceu?<textarea id="support-bug-description" rows="4" maxlength="2000" required placeholder="Descreva o erro e o que você estava fazendo."></textarea></label><details class="support-more"><summary>Passos e resultado esperado (opcional)</summary><label for="support-bug-steps">Como reproduzir<textarea id="support-bug-steps" rows="3" maxlength="1500" placeholder="1. Abri o launcher…&#10;2. Cliquei em…"></textarea></label><label for="support-bug-expected">O que deveria acontecer?<textarea id="support-bug-expected" rows="2" maxlength="800"></textarea></label></details><button type="submit" class="ghost">Revisar relato</button><p class="fine">O relato será público se você publicar uma Issue. Revise o texto e os anexos antes de enviar.</p>`);
+  i18n.html(form, `<h2>Conte o que aconteceu</h2><label for="support-bug-title">Título do problema<input id="support-bug-title" maxlength="120" required placeholder="Ex.: controle para de responder ao abrir a sala"></label><div class="support-form-row"><label for="support-bug-area">Onde aconteceu?<select id="support-bug-area"><option>Launcher</option><option>Instalação e build</option><option>Jogo</option><option>Perfil Mii</option><option>Multijogador Steam</option><option>Controle e áudio</option><option>DLC / CTGP</option><option>Atualização</option></select></label><label for="support-bug-frequency">Frequência<select id="support-bug-frequency"><option>Sempre</option><option>Às vezes</option><option>Aconteceu uma vez</option></select></label></div><label for="support-bug-description">O que aconteceu?<textarea id="support-bug-description" rows="4" maxlength="2000" required placeholder="Descreva o erro e o que você estava fazendo."></textarea></label><details class="support-more"><summary>Passos e resultado esperado (opcional)</summary><label for="support-bug-steps">Como reproduzir<textarea id="support-bug-steps" rows="3" maxlength="1500" placeholder="1. Abri o launcher…&#10;2. Cliquei em…"></textarea></label><label for="support-bug-expected">O que deveria acontecer?<textarea id="support-bug-expected" rows="2" maxlength="800"></textarea></label></details><p class="fine">O relato será público se você publicar uma Issue. Revise o texto e os anexos antes de enviar.</p>`);
   grid.prepend(form);
   const aside = document.createElement('div'); aside.className = 'support-share'; grid.append(aside); aside.append(report);
   i18n.text(report.querySelector('h2'), 'Logs para o diagnóstico');
@@ -269,7 +283,7 @@
   report.querySelector('.row').append(download);
   const zipStatus = document.createElement('p'); zipStatus.id = 'support-zip-status'; zipStatus.className = 'hint'; zipStatus.setAttribute('role', 'status'); report.append(zipStatus);
   const review = document.createElement('section'); review.className = 'card support-review';
-  i18n.html(review, '<h2 id="support-review-title" tabindex="-1">Prévia da Issue</h2><p class="hint">O GitHub abrirá com o relato preenchido. Entre na sua conta, anexe o ZIP se desejar e revise antes de publicar.</p><textarea id="support-issue-preview" rows="8" readonly aria-label="Texto que será levado ao GitHub"></textarea><p id="support-long-issue" class="hint" hidden>Este relato é longo para preencher pelo link. Use Copiar texto e cole a descrição na Issue aberta.</p><div class="row"><a id="support-github" class="primary support-github" target="_blank" rel="noopener noreferrer">Abrir Issue no GitHub</a><button type="button" id="support-copy" class="ghost">Copiar texto</button><button type="button" id="support-download-text" class="ghost">Baixar relato .md</button></div><p id="support-share-status" class="hint" role="status"></p><a href="https://github.com/Vnnc1/MK8-online/issues" target="_blank" rel="noopener noreferrer" class="support-issues-link">Ver Issues do projeto</a>');
+  i18n.html(review, '<h2>Prévia da Issue</h2><p class="hint">O GitHub abrirá com o relato preenchido. Entre na sua conta, anexe o ZIP se desejar e revise antes de publicar.</p><textarea id="support-issue-preview" rows="8" readonly aria-label="Texto que será levado ao GitHub"></textarea><p id="support-long-issue" class="hint" hidden>Este relato é longo para preencher pelo link. Use Copiar texto e cole a descrição na Issue aberta.</p><div class="row"><a id="support-github" class="primary support-github" target="_blank" rel="noopener noreferrer">Abrir Issue no GitHub</a><button type="button" id="support-copy" class="ghost">Copiar texto</button><button type="button" id="support-download-text" class="ghost">Baixar relato .md</button></div><p id="support-share-status" class="hint" role="status"></p>');
   aside.append(review);
   function issueBody() {
     const t = i18n.t;
@@ -292,7 +306,7 @@
   }
   form.oninput = event => { event.target.setCustomValidity?.(''); sync(); };
   form.onchange = sync;
-  form.onsubmit = event => { event.preventDefault(); if (valid()) { sync(); get('support-review-title').focus(); } };
+  form.onsubmit = event => event.preventDefault();
   get('support-github').onclick = event => {
     if (!valid()) { event.preventDefault(); return; }
     sync();
@@ -301,9 +315,6 @@
       const url = new URL(get('support-github').href);
       action(() => api('support/github', { title: url.searchParams.get('title'), body: url.searchParams.get('body') || '' }));
     }
-  };
-  review.querySelector('.support-issues-link').onclick = event => {
-    if (!get('open-reports').hidden) { event.preventDefault(); action(() => api('support/github', { list: true })); }
   };
   get('support-copy').onclick = async () => {
     if (!valid()) return;

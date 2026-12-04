@@ -160,7 +160,7 @@ Press **F1** or **Back + Start** to open the in-game menu. **Play** resumes or o
 
 The main menu's **Info** button opens a local **How to Play** window covering controls, drifting, items, assists and modes. Close it with **Back to game** or Esc.
 
-In the launcher, **In-game settings** covers video, audio, button icons, and input bindings. Select a binding and press the new input on the corresponding device. **Launcher settings → Color scheme** changes the launcher palette. It shares `user-no-mii/mk8d.ini` with the F1 menu. **Play → Language** offers separate choices for Spanish (Spain), Spanish (Latin America), and Portuguese (Portugal). **Save settings** applies changes on the next start. **Reload from game** reads values saved by the F1 menu. Settings cannot be saved while the game or a preparation is using the data.
+In the launcher, **In-game settings** covers video, audio, button icons, and input bindings. Select a binding and press the new input on the corresponding device. **Launcher settings** lets you change the color scheme or enable **Rounded corners**. In-game settings share `user-no-mii/mk8d.ini` with the F1 menu. **Play → Language** offers separate choices for Spanish (Spain), Spanish (Latin America), and Portuguese (Portugal). **Save settings** applies changes on the next start. **Reload from game** reads values saved by the F1 menu. Settings cannot be saved while the game or a preparation is using the data.
 
 **Video → Auto-hide cursor** is on by default. In fullscreen, the pointer hides after two seconds of inactivity. Mouse activity, opening the F1 menu, or leaving fullscreen restores it.
 
@@ -190,7 +190,7 @@ If automatic entry stops, continue by hand: at the main menu hold **L + R** and 
 
 ## Booster Course Pass DLC
 
-Import it during preparation (**Game files**) or later in **Install → Additional content**: select the Booster Course Pass v65536 NSP or NSZ (title `0100152000023001`) and, if needed, your keys, then **Import DLC NSP/NSZ…**. The importer verifies NCA hashes, the CNMT and the extracted files. A failed reinstall keeps the previous installation.
+Import it during preparation (**Game files**) or later in **Play → Additional content → Booster Course Pass**: select the Booster Course Pass v65536 NSP or NSZ (title `0100152000023001`) and, if needed, your keys, then **Import DLC NSP/NSZ…**. The importer verifies NCA hashes, the CNMT and the extracted files. A failed reinstall keeps the previous installation.
 
 In **Play → Additional Content → Booster Course Pass**, use the switch after the launcher verifies the installation. A new import starts disabled. Disabling keeps the imported files and saves. **Reinstall or select another NSP/NSZ** lets you pick a new package. The launcher replaces files after validation.
 
@@ -199,7 +199,7 @@ In **Play → Additional Content → Booster Course Pass**, use the switch after
 CTGP Deluxe 1.1.1 targets MK8 3.0.3. MK8-online adapts its course resources to 4.0.1 without running the original plugin. Compatibility is incomplete: track-specific bugs, graphical defects and performance drops remain.
 
 1. Download CTGP Deluxe from [ctgpdx.com](https://www.ctgpdx.com/download) (personal use) and extract it.
-2. **Install → Additional content → CTGP Deluxe**: choose the extracted folder (the one with `atmosphere/`) and click **Import CTGP…**. On the same disk as the data folder it takes seconds and no extra space (hard links). Choose where the courses go:
+2. **Play → Additional content → CTGP Deluxe**: choose the extracted folder (the one with `atmosphere/`) and click **Import CTGP…**. On the same disk as the data folder it takes seconds and no extra space (hard links). Choose where the courses go:
    - **16 new cups (default)** — all 64 courses on two more cup pages (L/R), with their own names, images, music and icons.
    - **Replace the base game's cups** — 48 courses, +16 with the DLC.
    - **Replace the DLC's cups** — 48 courses next to the 48 originals; needs the Booster Course Pass.

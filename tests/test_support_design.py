@@ -218,9 +218,16 @@ class SupportDesignTests(unittest.TestCase):
         page.wait_for_function('() => !busy')
         self.assertEqual(requests[0]['title'],'Controle sem resposta na sala')
         self.assertIn('Após abrir a sala',requests[0]['body'])
-        page.locator('.support-issues-link').click()
-        page.wait_for_function('() => !busy')
-        self.assertEqual(requests[-1],{'list':True})
+        expect(page.locator('#support-bug-form button[type="submit"]')).to_have_count(0)
+        expect(page.locator('.support-issues-link')).to_have_count(0)
+        expect(page.locator('#support .statusbar h2')).to_have_text('Pasta de dados')
+        expect(page.locator('#support .statusbar code')).to_have_count(0)
+        expect(page.locator('#open-data')).to_be_visible()
+        expect(page.locator('#support footer')).to_be_visible()
+        expect(page.locator('.support-updates')).to_have_css('border-bottom-width', '1px')
+        page.locator('[data-tab="play"]').click()
+        expect(page.locator('#support footer')).to_be_hidden()
+        expect(page.locator('.community-links > #version')).to_be_visible()
 
 
 if __name__ == '__main__':

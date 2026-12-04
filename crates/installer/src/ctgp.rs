@@ -165,7 +165,9 @@ pub fn launch_overlay(local: &Path, install: &Installation) -> Result<Option<Pat
         return Ok(None);
     }
     if !install.pack_supported {
-        return Err("Atualize a build para usar o CTGP ou desative-o em Configurações.".into());
+        return Err(
+            "Atualize a build para usar o CTGP ou desative-o em Jogar → Conteúdo adicional.".into(),
+        );
     }
     match manifest(local, true)? {
         Some(_) => Ok(Some(pack(local).join("romfs"))),

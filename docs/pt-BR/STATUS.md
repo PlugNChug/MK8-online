@@ -10,12 +10,12 @@ No modo portátil, o **Suporte** mostra qual pasta mover e avisa quando os dados
 
 **Jogar → Saves → Importar save** valida o save de conta extraído da versão 4.0.1, guarda um backup do destino escolhido e substitui o save do jogo normal ou do CTGP. [Guia de importação](GUIDE.md#importar-saves)
 
-A etapa Arquivos do jogo oferece pacotes e pasta já extraída como escolhas separadas. Para uma pasta, ela mostra o executável, os recursos e a versão detectada nos metadados antes da preparação.
+A etapa Arquivos do jogo oferece pacotes e pasta já extraída como escolhas separadas. Para uma pasta, ela mostra o executável, os recursos e a versão detectada nos metadados antes da preparação. Instalar tem duas etapas, Arquivos do jogo e Preparar jogo. Instalações e atualizações posteriores de conteúdo ficam em Jogar.
 **Iniciar jogo** tenta usar o Nextendo e conecta à Steam se o cliente estiver aberto. A seta abre **Iniciar offline** sobre a página Jogar. Saves, Idioma e Conteúdo adicional se expandem sob demanda. A navegação lateral fica no lugar quando o painel principal rola. A barra de rolagem fica sobre o painel. Conteúdo adicional reúne DLC, CTGP, mods RomFS e fontes do jogo. Os interruptores de DLC e CTGP liberam as opções após a verificação e começam em Desativado após uma nova importação. O banner da tela de título da N64 Rainbow Road vem dos arquivos 4.0.1 da build e fica no cache local. Multijogador reúne salas Steam e Nextendo.
 
 A página **Online** separa a conta e as salas do MK8 Deluxe no Nextendo do estado, dos convites e das salas de amigos na Steam. O login via navegador compartilha a sessão privada do launcher com o runtime preparado. Enquanto o jogo usa a sessão, o launcher mostra a última consulta de salas. No primeiro login, o jogador confirma a chave do servidor de corrida. As salas mostram a modalidade e a ocupação.
 
-**Perfil Mii** usa um menu suspenso para os perfis salvos. **Configurações** separa os controles do jogo da paleta do launcher. Os padrões do primeiro uso são Original 16:9, zona morta de 10% e vibração de 25%.
+**Perfil Mii** usa um menu suspenso para os perfis salvos. **Configurações** separa os controles do jogo da paleta e do estilo dos cantos do launcher. Os padrões do primeiro uso são Original 16:9, zona morta de 10% e vibração de 25%.
 
 ## Qualificação
 

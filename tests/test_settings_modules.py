@@ -673,6 +673,48 @@ class SettingsModulesTests(unittest.TestCase):
         page.evaluate('refresh()')
         expect(page.locator('#play-game-language')).to_be_disabled()
 
+    def test_rounded_corners_persist_without_rounding_tab_joins(self):
+        page = self.page
+        install = page.locator('[data-tab="install"]')
+        play = page.locator('[data-tab="play"]')
+        settings = page.locator('[data-tab="settings"]')
+        install.click()
+        expect(page.locator('#install .flow-steps > button')).to_have_count(2)
+        expect(page.locator('#install #build-state')).to_have_count(0)
+        expect(page.locator('#step-files')).to_have_css('overflow', 'visible')
+        expect(page.locator('.game-source-option').first).to_have_css('border-radius', '0px')
+        expect(page.locator('#tile-base .ft-icon')).to_have_css('border-radius', '0px')
+        settings.click()
+        page.locator('#config-tab-launcher').click()
+        toggle = page.locator('#launcher-corners')
+        expect(toggle).not_to_be_checked()
+        with page.expect_response('**/api/launcher-corners'):
+            toggle.check()
+        expect(page.locator('html')).to_have_attribute('data-corners', 'rounded')
+        page.reload()
+        expect(page.locator('html')).to_have_attribute('data-corners', 'rounded')
+        install.click()
+        expect(page.locator('#step-files')).to_have_css('overflow', 'visible')
+        expect(page.locator('.game-source-option').first).to_have_css('border-radius', '9px')
+        play.click()
+        page.locator('#play-content').click()
+        buttons = page.locator('[data-play-addon]')
+        expect(buttons.first).to_have_css('border-radius', '9px 0px 0px 9px')
+        expect(buttons.nth(1)).to_have_css('border-radius', '0px')
+        expect(buttons.last).to_have_css('border-radius', '0px 9px 9px 0px')
+        for width in (1280, 390):
+            page.set_viewport_size({'width':width, 'height':840})
+            self.assertAlmostEqual(buttons.nth(1).evaluate(
+                "el => parseFloat(getComputedStyle(el, '::before').height) / el.clientHeight"), .5, delta=.015)
+            expect(buttons.nth(1)).to_have_css('border-inline-start-width', '0px')
+        settings.click()
+        page.locator('#config-tab-launcher').click()
+        expect(toggle).to_be_checked()
+        with page.expect_response('**/api/launcher-corners'):
+            toggle.uncheck()
+        page.reload()
+        expect(page.locator('html')).to_have_attribute('data-corners', 'square')
+
     def test_content_switches_and_mobile(self):
         page = self.page
         page.set_viewport_size({'width':390,'height':844})
@@ -680,7 +722,7 @@ class SettingsModulesTests(unittest.TestCase):
         page.locator('[data-tab="play"]').click()
         page.locator('#play-content').click()
         for tab in ('dlc', 'ctgp', 'fonts', 'mods'):
-            page.locator(f'[data-install-addon="{tab}"]').click()
+            page.locator(f'[data-play-addon="{tab}"]').click()
             self.assertTrue(page.evaluate('document.documentElement.scrollWidth <= innerWidth'), tab)
         expect(page.locator('#play-content-panel .flow-addon-tabs')).to_have_css('border-bottom-width', '0px')
         page.locator('[data-tab="settings"]').click()

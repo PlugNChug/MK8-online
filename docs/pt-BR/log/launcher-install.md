@@ -2,6 +2,10 @@
 
 [Índice](README.md) · [English](../../en/log/launcher-install.md)
 
+## Instalação, suporte e aparência do launcher
+
+Instalar reúne Arquivos do jogo e Preparar jogo. As importações posteriores e os interruptores de conteúdo ficam em Jogar. Suporte mostra a prévia do relato, o diagnóstico e o botão que abre a pasta de dados. A barra lateral mostra a versão do launcher. Cantos arredondados são opcionais e mantêm os encontros entre abas adjacentes retos.
+
 ## Início, parada, configurações e acabamento das telas
 
 Iniciar jogo mostra o progresso imediatamente e vira Parar jogo após o início. As configurações do jogo mostram capturas de tema, proporção e bloom. O launcher detecta teclas e botões do dispositivo selecionado ao editar um comando. Instalar e Suporte usam o mesmo estilo plano da página Jogar. Proporção e bloom usam capturas de Contra o Relógio no Estádio Mario Kart em uma janela de 1680 × 720, sob a passagem perto da largada. O roteiro e as configurações foram iguais em cada captura, com a variação apenas da proporção ou do bloom selecionado.

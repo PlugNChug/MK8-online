@@ -57,7 +57,7 @@ class LauncherCtgpTests(unittest.TestCase):
         page.locator('[data-tab="play"]').click()
         if page.locator('#play-content-panel').is_hidden():
             page.locator('#play-content').click()
-        page.locator('[data-install-addon="ctgp"]').click()
+        page.locator('[data-play-addon="ctgp"]').click()
         expect(page.locator("#ctgp-card")).to_be_visible()
         expect(page.locator("#ctgp-import")).to_be_disabled()
         expect(page.locator("#ctgp-enabled")).to_be_disabled()
@@ -97,7 +97,7 @@ class LauncherCtgpTests(unittest.TestCase):
         page.locator('[data-tab="play"]').click()
         if page.locator('#play-content-panel').is_hidden():
             page.locator('#play-content').click()
-        page.locator('[data-install-addon="ctgp"]').click()
+        page.locator('[data-play-addon="ctgp"]').click()
         preference = page.locator("#ctgp-enabled")
         expect(preference).not_to_be_checked()
         expect(page.locator("#ctgp-layout")).to_have_value("added")
