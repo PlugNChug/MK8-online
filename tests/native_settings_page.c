@@ -341,10 +341,14 @@ static void check_camera_feedback(void) {
     ST64(frame+0x28,blur+8);
     link_camera_child(frame,blur,frame+0x20,frame+0x20,"W_Blur_01");
     ST8(card+0x58,0);
-    const CameraRect rows[4]={{320,250,320,48}};
+    const CameraRect rows[4]={{320,250,320,48,255}};
     unsigned sounds=value_sounds;
+    assert(camera_native_rows(root,rows,1,HEAP_BASE+HEAP_MAX)==0 && LD8(card+0x59)==0);
+    now+=65000000;
+    assert(camera_native_rows(root,rows,1,HEAP_BASE+HEAP_MAX)==1 && LD8(card+0x59)==128);
+    now+=65000000;
     assert(camera_native_rows(root,rows,1,HEAP_BASE+HEAP_MAX)==1);
-    assert(LD8(card+0x58)&1);
+    assert((LD8(card+0x58)&3)==3 && LD8(card+0x59)==255);
     assert(pane_float(card,0x48)==1 && value_sounds==sounds);
     assert(pane_float(frame,0x48)==.5f && pane_float(frame,0x4c)==.5f);
     assert(pane_float(blur,0x50)==640 && pane_float(blur,0x54)==96);
@@ -353,7 +357,7 @@ static void check_camera_feedback(void) {
     assert(camera_native_rows(root,rows,1,HEAP_BASE+HEAP_MAX)==1);
     assert(!(LD8(label+0x58)&1) && (LD8(click+0x58)&1));
     assert(pane_float(click,0x30)==pane_float(label,0x30));
-    assert(pane_float(click,0x34)==4.5f && pane_float(label,0x34)==2);
+    assert(pane_float(click,0x34)==6 && pane_float(label,0x34)==2);
     camera_sideways=false;
     // The coordinate mapper feeds these logical game pixels. A click targets the
     // visible seat, without requiring that player's controller to be active.
@@ -371,6 +375,11 @@ static void check_camera_feedback(void) {
     now+=150000000;
     assert(camera_native_rows(root,rows,1,HEAP_BASE+HEAP_MAX)==1);
     assert(pane_float(card,0x48)==1 && value_sounds==sounds+1);
+    assert(camera_native_rows(root,rows,0,HEAP_BASE+HEAP_MAX)==0);
+    assert((LD8(card+0x58)&1) && !atomic_load(&camera_hit_boxes[0]));
+    now+=65000000;
+    assert(camera_native_rows(root,rows,0,HEAP_BASE+HEAP_MAX)==0 && LD8(card+0x59)==128);
+    now+=65000000;
     assert(camera_native_rows(root,rows,0,HEAP_BASE+HEAP_MAX)==0);
     assert(!(LD8(card+0x58)&1));
     camera_mode[0]=0;

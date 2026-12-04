@@ -158,15 +158,16 @@ def _camera_button(archive, control, back, donors, name, color):
     struct.pack_into('<H', material, 44, 3)
     left = _picture(arrow_parts, donor_pane, 'P_CameraArrowL', 17, len(mats))
     right = _picture(arrow_parts, donor_pane, 'P_CameraArrowR', 17, len(mats))
-    click = _picture(arrow_parts, donor_pane, 'P_CameraClick', 10, len(mats))
+    click = _picture(arrow_parts, donor_pane, 'P_CameraClick', 14, len(mats))
     struct.pack_into('<f', click, 64, 90)
     click[8] &= ~1
     for offset in range(104, 136, 8):
         u, = struct.unpack_from('<f', right, offset)
         struct.pack_into('<f', right, offset, 1-u)
     mats.append(material)
-    for sprite in (icon, left, right, click):
+    for sprite in (icon, left, right):
         sprite[84:100] = bytes((*color, 255))*4
+    click[84:100] = bytes((*(channel*9//10 for channel in color), 255))*4
     letter = _text(template, 'T_CameraStick', 'R', 0, 0, 28, 13)
     letter[104:112] = bytes((*color, 255))*2
     mode_icons, mode_textures = [], []

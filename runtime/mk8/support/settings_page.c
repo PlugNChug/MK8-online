@@ -113,10 +113,12 @@ unsigned mk8_camera_menu_choice(unsigned seat);
 void mk8_camera_menu_click(unsigned seat);
 bool mk8_camera_sideways(unsigned seat);
 
-typedef struct { float left, top, width, height; } CameraRect;
+typedef struct { float left, top, width, height; unsigned opacity; } CameraRect;
 enum { CAMERA_ROW_HEIGHT=38 };
 typedef struct {
-    uint64_t pane, pulse;
+    uint64_t pane, pulse, updated;
+    CameraRect row;
+    float visibility;
     unsigned mode;
     bool sideways;
 } CameraPresentation;
@@ -251,10 +253,20 @@ static bool camera_pane_bounds(uint64_t pane,uint64_t end,float *left,float *top
     return !pane && *left>=-8 && *left+w<=1288 && *top>=0 && *top+h<=720 && w>=145 && h>0;
 }
 
-static bool camera_place_below(unsigned seat,uint64_t anchor,uint64_t end,float inset_ratio,bool compact_parts,CameraRect *rect) {
+static unsigned camera_anchor_opacity(uint64_t pane,uint64_t content,uint64_t end) {
+    unsigned opacity=255;
+    for (unsigned i=0;pane!=content && i<12;i++) {
+        if (!race_heap(pane,0xd0,end) || !(LD8(pane+0x58)&1)) return 0;
+        opacity=(opacity*LD8(pane+0x59)+127)/255;
+        pane=LD64(pane+0x18);
+    }
+    return pane==content ? opacity : 0;
+}
+
+static bool camera_place_below(unsigned seat,uint64_t anchor,uint64_t content,uint64_t end,float inset_ratio,bool compact_parts,CameraRect *rect) {
     float left,top,width,height;
-    if (!camera_pane_bounds(anchor,end,&left,&top,&width,&height) ||
-        !(LD8(anchor+0x58)&1) || LD8(anchor+0x5a)<128) return false;
+    unsigned opacity=camera_anchor_opacity(anchor,content,end);
+    if (!opacity || !camera_pane_bounds(anchor,end,&left,&top,&width,&height)) return false;
     float row=top+height+4;
     if (row>670) row=top-CAMERA_ROW_HEIGHT-4;
     if (row<0) return false;
@@ -277,7 +289,7 @@ static bool camera_place_below(unsigned seat,uint64_t anchor,uint64_t end,float 
     }
     unsigned edge=(unsigned)(left<12 ? 12 : left);
     unsigned right=(unsigned)(left+width>1268 ? 1268 : left+width);
-    *rect=(CameraRect){edge,row,right-edge,CAMERA_ROW_HEIGHT};
+    *rect=(CameraRect){edge,row,right-edge,CAMERA_ROW_HEIGHT,opacity};
     return true;
 }
 
@@ -292,7 +304,7 @@ static unsigned camera_parts_rows(uint64_t root,unsigned players,uint64_t end,Ca
         uint64_t stats=camera_pane(all,"N_Parameter_All_00",end);
         uint64_t window=camera_pane(stats,"N_ParameterWin_00",end);
         uint64_t assists=window ? camera_pane(window,"W_ParaBase_01",end) : camera_pane(stats,"W_ParaBase_00",end);
-        if (camera_place_below(seat,assists,end,0,players>2,&rows[seat])) visible|=1u<<seat;
+        if (camera_place_below(seat,assists,root,end,0,players>2,&rows[seat])) visible|=1u<<seat;
     }
     return visible;
 }
@@ -301,13 +313,14 @@ static unsigned camera_pause_rows(uint64_t root,unsigned players,uint64_t end,Ca
     uint64_t all=camera_pane(root,"N_All_00",end);
     if (players==1) {
         uint64_t solo=camera_pane(all,"N_Single_00",end);
-        if (!solo || LD8(solo+0x5a)<128) return 0;
+        unsigned opacity=camera_anchor_opacity(solo,root,end);
+        if (!opacity) return 0;
         float left,top,width,height,map_left,map_width;
         uint64_t steer=camera_pane(solo,"L_SwitchBtnT_00",end);
         uint64_t map=camera_pane(solo,"L_SwitchBtnT_03",end);
         if (!camera_pane_bounds(steer,end,&left,&top,&width,&height) ||
             !camera_pane_bounds(map,end,&map_left,&top,&map_width,&height) || top>644) return 0;
-        rows[0]=(CameraRect){left,top+(height-CAMERA_ROW_HEIGHT)*.5f,width,CAMERA_ROW_HEIGHT};
+        rows[0]=(CameraRect){left,top+(height-CAMERA_ROW_HEIGHT)*.5f,width,CAMERA_ROW_HEIGHT,opacity};
         return 1;
     }
     uint64_t multi=camera_pane(all,"N_Multi_00",end);
@@ -316,7 +329,7 @@ static unsigned camera_pause_rows(uint64_t root,unsigned players,uint64_t end,Ca
         char label[]="L_SwitchBtns_00";
         label[14]='0'+seat;
         // Other seats omit the Map button, leaving padding inside their group.
-        if (camera_place_below(seat,camera_pane(multi,label,end),end,seat ? .1f : .012f,false,&rows[seat])) visible|=1u<<seat;
+        if (camera_place_below(seat,camera_pane(multi,label,end),root,end,seat ? .1f : .012f,false,&rows[seat])) visible|=1u<<seat;
     }
     if (visible&2) {
         for (unsigned seat=0;seat<players;seat++)
@@ -1210,15 +1223,26 @@ static unsigned camera_native_rows(uint64_t content, const CameraRect *rows, uns
         uint64_t stick=camera_pane(card,"P_CameraStick",end), stick_label=camera_pane(card,"T_CameraStick",end);
         uint64_t left=camera_pane(card,"P_CameraArrowL",end), right=camera_pane(card,"P_CameraArrowR",end);
         uint64_t click=camera_pane(card,"P_CameraClick",end);
-        if (!mode || !frame || !(visible&(1u<<seat))) {
+        bool shown=(visible&(1u<<seat))!=0;
+        bool initial=presentation->pane!=card;
+        if (initial) *presentation=(CameraPresentation){.pane=card,.updated=now};
+        if (shown) presentation->row=rows[seat];
+        // Keep the last drawn rectangle while the assist panes close or change geometry.
+        float elapsed=(now-presentation->updated)/130000000.f;
+        float progress=presentation->visibility+(shown ? elapsed : -elapsed);
+        if (progress<0) progress=0;
+        if (progress>1) progress=1;
+        presentation->visibility=progress;
+        presentation->updated=now;
+        unsigned opacity=(unsigned)(presentation->row.opacity*progress*progress*(3-2*progress)+.5f);
+        if (!mode || !frame || (!shown && !opacity)) {
             if (LD8(card+0x58)&1) call(c,0x70008ade74ull,card,0,0,0,0);
             *presentation=(CameraPresentation){0};
             camera_hide_pointer(seat);
             continue;
         }
-        bool initial=presentation->pane!=card;
-        unsigned choice=mk8_camera_menu_choice(seat);
-        bool sideways=mk8_camera_sideways(seat);
+        unsigned choice=shown ? mk8_camera_menu_choice(seat) : presentation->mode;
+        bool sideways=shown ? mk8_camera_sideways(seat) : presentation->sideways;
         bool mode_icon=(choice==1 && kart) || (choice==2 && driver);
         if (initial || presentation->mode!=choice) {
             const char *label=choice==0 ? "3rd person" : mode_icon ? "1st person" :
@@ -1237,33 +1261,35 @@ static unsigned camera_native_rows(uint64_t content, const CameraRect *rows, uns
         }
         if (initial) {
             camera_hide_pointer(seat);
-            presentation->pane=card;
-            presentation->pulse=0;
+            ST8(card+0x59,opacity);
             call(c,0x70008ade74ull,card,1,0,0,0);
         }
         presentation->mode=choice;
         presentation->sideways=sideways;
-        const CameraRect *row=&rows[seat];
-        float elapsed=(now-presentation->pulse)/120000000.f;
-        float pulse=elapsed<1 ? 1+.033f*(1-elapsed)*(1+2*elapsed) : 1;
+        const CameraRect *row=&presentation->row;
+        float pulse_elapsed=(now-presentation->pulse)/120000000.f;
+        float pulse=presentation->pulse && pulse_elapsed<1 ? 1+.033f*(1-pulse_elapsed)*(1+2*pulse_elapsed) : 1;
         controller_place(c,card,row->left+row->width*.5f-640,360-row->top-row->height*.5f);
         const float scale[]={pulse,pulse};
         memcpy((void *)(uintptr_t)(card+0x48),scale,sizeof scale);
-        ST8(card+0x58,LD8(card+0x58)|0x10);
+        ST8(card+0x58,LD8(card+0x58)|0x12);
+        ST8(card+0x59,opacity);
         camera_frame_size(c,frame,row,end);
         float controls_x=37-row->width*.5f;
         if (stick) controller_place(c,stick,controls_x,0);
         if (stick_label) controller_place(c,stick_label,controls_x,2);
-        if (click) controller_place(c,click,controls_x,4.5f);
+        if (click) controller_place(c,click,controls_x,6);
         if (left) controller_place(c,left,controls_x-22,0);
         if (right) controller_place(c,right,controls_x+22,0);
         controller_place(c,mode,mode_icon ? 18 : 32,0);
         if (kart) controller_place(c,kart,82,0);
         if (driver) controller_place(c,driver,82,0);
-        uint64_t box=(uint64_t)row->left | ((uint64_t)row->top<<11) |
-            ((uint64_t)(row->left+row->width)<<21) | ((uint64_t)(row->top+row->height)<<32);
-        atomic_store(&camera_hit_boxes[seat],box);
-        ready|=1u<<seat;
+        if (shown && opacity>=128) {
+            uint64_t box=(uint64_t)row->left | ((uint64_t)row->top<<11) |
+                ((uint64_t)(row->left+row->width)<<21) | ((uint64_t)(row->top+row->height)<<32);
+            atomic_store(&camera_hit_boxes[seat],box);
+            ready|=1u<<seat;
+        } else camera_hide_pointer(seat);
     }
     *c=saved;
     return ready;
@@ -2294,6 +2320,7 @@ void mk8_settings_page_frame(uint64_t manager) {
     if (mk8_camera_menu_enabled() && !update_camera_menu(manager,camera_supported ? players : 0,end)) {
         mk8_camera_menu_publish(0);
         camera_hide_pointers();
+        memset(camera_presentations,0,sizeof camera_presentations);
     }
     bool shared_race=players >= 2;
     if (players != race_players) {
