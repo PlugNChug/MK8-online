@@ -1,331 +1,248 @@
-/* Settings modules reuse the existing controls and the launcher data. */
+/* The launcher edits the game's existing settings schema. */
 (() => {
-  const panel = document.getElementById('settings');
-  const byId = id => document.getElementById(id);
-  const field = key => panel.querySelector(`[data-key="${key}"]`);
-  const value = key => field(key)?.value || '';
-  const checked = key => !!field(key)?.checked;
-  const selectedText = key => field(key)?.selectedOptions?.[0]?.textContent || value(key);
-  const text = (id, content) => { if (byId(id).textContent !== content) i18n.text(byId(id), content); };
+  const get = id => document.getElementById(id);
+  const panel = get('settings'), form = get('game-settings'), fields = get('settings-fields');
   panel.classList.add('config-modular');
-  panel.querySelector('.panel-head > div').append(byId('settings-hint'));
-  const originalNav = panel.querySelector('.settings-index');
-  originalNav.hidden = true;
+  panel.querySelector('.panel-head > div').append(get('settings-hint'));
   const nav = document.createElement('nav');
-  nav.className = 'config-modules'; nav.setAttribute('role', 'tablist'); nav.setAttribute('aria-label', 'Módulos de configuração');
-  i18n.html(nav, `
-    <button type="button" id="config-tab-video" role="tab" data-config-module="video" aria-controls="config-panel-video"><span>Vídeo e controles</span><small hidden>Alterações não salvas</small></button>
-    <button type="button" id="config-tab-fonts" role="tab" data-config-module="fonts" aria-controls="config-panel-fonts">Fontes do jogo</button>
-    <button type="button" id="config-tab-content" role="tab" data-config-module="content" aria-controls="config-panel-content">Conteúdo adicional</button>`);
-  originalNav.after(nav);
-  const modules = {};
-  for (const name of ['video', 'fonts', 'content']) {
-    const section = document.createElement('section');
-    section.id = `config-panel-${name}`; section.className = 'config-module-panel';
-    section.setAttribute('role', 'tabpanel'); section.setAttribute('aria-labelledby', `config-tab-${name}`);
-    section.hidden = true; panel.append(section); modules[name] = section;
+  nav.className = 'config-modules';
+  nav.setAttribute('role', 'tablist');
+  nav.setAttribute('aria-label', i18n.t('Módulos de configuração'));
+  i18n.html(nav, '<button type="button" id="config-tab-video" role="tab" data-config-module="video" aria-controls="config-panel-video">Configurações do jogo</button><button type="button" id="config-tab-launcher" role="tab" data-config-module="launcher" aria-controls="config-panel-launcher">Configurações do launcher</button>');
+  form.before(nav);
+  const game = document.createElement('section');
+  game.id = 'config-panel-video';
+  game.className = 'config-module-panel';
+  form.before(game); game.append(form);
+  const launcher = document.createElement('section');
+  launcher.id = 'config-panel-launcher';
+  launcher.className = 'config-module-panel';
+  i18n.html(launcher, '<label class="launcher-color-row" for="launcher-color">Esquema de cores<select id="launcher-color"><option value="classic">Clássico</option><option value="orange">Laranja</option><option value="light">Claro</option><option value="dark">Escuro</option></select></label>');
+  game.after(launcher);
+  for (const section of [game, launcher]) {
+    section.setAttribute('role', 'tabpanel');
+    section.setAttribute('aria-labelledby', section.id.replace('panel', 'tab'));
   }
-  const form = byId('game-settings');
-  modules.video.append(form);
-  const subnav = document.createElement('nav');
-  subnav.className = 'config-subnav'; subnav.setAttribute('role', 'tablist'); subnav.setAttribute('aria-label', 'Vídeo, áudio e controles');
-  i18n.html(subnav, ['image', 'audio', 'controls'].map((name, i) => `<button type="button" role="tab" id="config-sub-${name}" data-config-sub="${name}" aria-controls="settings-fields">${['Imagem', 'Áudio', 'Controles'][i]}</button>`).join(''));
-  const workspace = document.createElement('div'); workspace.className = 'config-workspace';
-  const fields = byId('settings-fields');
-  fields.classList.add('config-fields-scroll'); fields.setAttribute('role', 'tabpanel');
-  workspace.append(fields);
-  const preview = document.createElement('aside'); preview.id = 'config-preview'; preview.className = 'config-preview';
-  i18n.html(preview, `
-    <header><span id="config-preview-kind" class="config-preview-label">Prévia ilustrativa</span><h2 id="config-preview-title">Tema do menu</h2><p id="config-preview-value"></p></header>
-    <img id="config-theme-screenshot" width="1280" height="720" alt="" hidden>
-    <div id="config-display-preview" class="config-display-preview">
-      <div class="config-desktop"><div id="config-monitor" class="config-monitor"><div class="config-windowbar"><span>MK8</span><span aria-hidden="true">− □ ×</span></div>
-        <div class="config-screen"><div id="config-scene" class="config-scene">
-          <svg class="config-track-art" viewBox="0 0 320 180" preserveAspectRatio="none" aria-hidden="true"><rect x="-50" width="420" height="180" fill="#18272b"/><path d="M0 180 150 30 245 15 420 180" fill="#263a39"/><path d="M-40 165C80 200 110 10 210 85S320 185 465 40" fill="none" stroke="#929b8f" stroke-width="42"/><path d="M-40 165C80 200 110 10 210 85S320 185 465 40" fill="none" stroke="#33413f" stroke-width="32"/><path d="M-40 165C80 200 110 10 210 85S320 185 465 40" fill="none" stroke="#d5d6b5" stroke-width="2" stroke-dasharray="8 10"/><circle cx="210" cy="85" r="7" fill="#ff794f"/><circle cx="283" cy="117" r="5" fill="#f3e9d1"/><circle class="config-world-extra" cx="-25" cy="95" r="10" fill="#8bb8a8"/><circle class="config-world-extra" cx="345" cy="50" r="10" fill="#e3ad5e"/></svg>
-          <div class="config-hud"><span id="config-fps-example" hidden>FPS —</span><span id="config-memory-example" hidden>RAM —</span></div>
-        </div></div>
-      </div></div>
-      <p id="config-screen-caption" class="config-figure-caption">Exemplo em uma tela 21:9</p>
-      <div id="config-frame-example" class="config-frame-example" hidden><span>Original</span><span>Intermediário</span><span>Original</span><span>Intermediário</span></div>
-    </div>
-    <div id="config-audio-preview" class="config-audio-preview" hidden><div class="config-sound-bars" aria-hidden="true">${[28, 48, 78, 55, 100, 68, 92, 50, 70, 38, 20].map(height => `<i data-height="${height}"></i>`).join('')}</div><strong id="config-volume-display">100%</strong><span>Volume configurado</span><div class="config-audio-flags"><span id="config-reverb-state"></span><span id="config-movie-state"></span><span id="config-background-state"></span></div></div>
-    <div id="config-controller-preview" class="config-controller-preview" hidden>
-      <svg viewBox="0 0 440 250" aria-label="Esquema ilustrativo do controle" role="img">
-        <defs>
-          <linearGradient id="config-pad-shell" x1="0" y1="0" x2="0.35" y2="1"><stop stop-color="#53565d"/><stop offset=".5" stop-color="#34373d"/><stop offset="1" stop-color="#22252a"/></linearGradient>
-          <linearGradient id="config-pad-rubber" x2="0" y2="1"><stop stop-color="#282b30"/><stop offset="1" stop-color="#111317"/></linearGradient>
-          <radialGradient id="config-pad-stick" cx=".4" cy=".3"><stop stop-color="#464a51"/><stop offset=".8" stop-color="#30343a"/><stop offset="1" stop-color="#1a1d22"/></radialGradient>
-        </defs>
-        <ellipse cx="220" cy="227" rx="163" ry="12" fill="#080a0c" opacity=".35"/>
-        <g fill="url(#config-pad-rubber)" stroke="#60646b" stroke-width="1.2">
-          <path d="M83 54 88 32Q89 26 101 25L147 25Q158 26 159 36L161 51Z"/>
-          <path d="m279 51 2-15q1-10 12-11h46q12 1 13 7l5 22Z"/>
-        </g>
-        <g class="config-pad-shoulder"><text x="124" y="42">L</text><text x="316" y="42">R</text></g>
-        <path d="M112 45C78 44 62 61 53 91L28 181C21 208 28 225 46 226C63 228 76 211 91 191L117 157Q122 151 137 152L177 163Q220 175 263 163L303 152Q318 151 323 157L349 191C364 211 377 228 394 226C412 225 419 208 412 181L387 91C378 61 362 44 328 45L270 52Q220 57 170 52Z" fill="url(#config-pad-shell)" stroke="#6a6e76" stroke-width="1.5"/>
-        <path d="M80 75Q93 57 116 57L172 63Q220 68 268 63L324 57Q347 57 360 75" fill="none" stroke="#888c93" stroke-opacity=".45" stroke-width="1.2"/>
-        <path d="M60 125 40 186Q34 211 46 214Q56 217 76 189L104 153M380 125l20 61q6 25-6 28-10 3-30-25l-28-36" fill="none" stroke="#171a1f" stroke-width="13" stroke-linecap="round" opacity=".65"/>
-        <g fill="url(#config-pad-rubber)" stroke="#555960" stroke-width="1.3">
-          <circle cx="115" cy="100" r="34"/><circle cx="266" cy="143" r="30"/>
-        </g>
-        <g fill="url(#config-pad-stick)" stroke="#6a6e74" stroke-width="1">
-          <circle cx="115" cy="98" r="24"/><circle cx="266" cy="141" r="21"/>
-        </g>
-        <g fill="none" stroke="#777c83" stroke-opacity=".38" stroke-dasharray="1 3">
-          <circle cx="115" cy="98" r="19"/><circle cx="266" cy="141" r="16"/>
-        </g>
-        <circle cx="170" cy="145" r="29" fill="#24272c" stroke="#494d54"/>
-        <path d="M161 123h18v13h13v18h-13v13h-18v-13h-13v-18h13Z" fill="url(#config-pad-rubber)" stroke="#777c84" stroke-width="1.1" stroke-linejoin="round"/>
-        <path d="m167 129 3-3 3 3m-6 32 3 3 3-3m-19-19-3 3 3 3m32-6 3 3-3 3" fill="none" stroke="#989da5" stroke-width="1"/>
-        <circle cx="220" cy="81" r="12" fill="#202328" stroke="#73777e"/>
-        <circle cx="220" cy="81" r="4" class="config-pad-light"/>
-        <g fill="#24272c" stroke="#62666d"><circle cx="186" cy="106" r="9"/><circle cx="249" cy="106" r="9"/></g>
-        <path d="M183 104h5v5h-5Zm-2-2h5m60 1h6m-6 3h6m-6 3h6" fill="none" stroke="#b7bbc2" stroke-width="1"/>
-        <circle cx="325" cy="98" r="44" fill="#24272c" stroke="#484c53"/>
-        <circle data-pad="north" cx="325" cy="72" r="14"/><circle data-pad="east" cx="351" cy="98" r="14"/><circle data-pad="south" cx="325" cy="124" r="14"/><circle data-pad="west" cx="299" cy="98" r="14"/>
-        <text data-pad-text="north" x="325" y="72"></text><text data-pad-text="east" x="351" y="98"></text><text data-pad-text="south" x="325" y="124"></text><text data-pad-text="west" x="299" y="98"></text>
-      </svg>
-      <p id="config-controller-caption"></p><div id="config-binding-example" class="config-binding-example"></div>
-      <div id="config-keyboard-example" class="config-keyboard-example" hidden><div><kbd>Q</kbd><kbd>W</kbd><kbd>E</kbd></div><div><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></div><p>Tecla selecionada</p><kbd id="config-key-selected"></kbd></div>
-    </div>
-    <p id="config-preview-description" class="config-preview-description"></p>
-    <p id="config-illustration-note" class="config-preview-note">Ilustração da opção selecionada. Não é captura do jogo nem medição de qualidade ou desempenho.</p>
-  `);
-  workspace.append(preview); form.prepend(subnav, workspace);
-  for (const bar of preview.querySelectorAll('.config-sound-bars i')) bar.style.setProperty('--bar-height', `${bar.dataset.height}%`);
-
-  const fontArticle = byId('font-title').closest('article');
-  const fontWorkspace = document.createElement('div'); fontWorkspace.className = 'config-workspace';
-  fontWorkspace.append(fontArticle); modules.fonts.append(fontWorkspace);
-  const specimen = document.createElement('aside'); specimen.className = 'config-preview config-font-preview';
-  i18n.html(specimen, `<header><h2>Prévia de leitura</h2><p id="config-font-kind">Fonte do sistema</p></header>
-    <div class="config-type-specimen"><span class="config-specimen-letter" aria-hidden="true">Aa</span><strong id="config-font-sample">Mario Kart 8 Deluxe</strong><span>Á É Í Ó Ú · ç ã õ · Ñ</span><span class="config-font-numbers">0123456789</span><div class="config-font-menu"><b>Grande Prêmio</b><span>Selecionar personagem</span><span>Melhor tempo · 01:32.450</span></div></div>
-    <label>Texto para experimentar<input id="config-font-text" maxlength="70" value="Mario Kart 8 Deluxe"></label>
-    <p id="config-font-note" class="config-preview-description">Exemplo com a fonte do sistema disponível no navegador.</p><p class="config-preview-note">A importação usa a biblioteca privada. A fonte do console será aplicada dentro do jogo.</p>`);
-  fontWorkspace.append(specimen);
-  byId('config-font-text').addEventListener('input', event => { text('config-font-sample', event.target.value || 'Mario Kart 8 Deluxe'); });
-
-  const dlcArticle = byId('settings-dlc-title').closest('article'), ctgpArticle = byId('ctgp-card');
-  i18n.text(ctgpArticle.querySelector(':scope > .hint'), 'Importe sua cópia do CTGP Deluxe e escolha entre copas próprias ou a substituição das existentes. Desative para voltar ao jogo original.');
-  const contentNav = document.createElement('nav'); contentNav.className = 'config-subnav'; contentNav.setAttribute('role', 'tablist'); contentNav.setAttribute('aria-label', 'Pacotes adicionais');
-  i18n.html(contentNav, '<button type="button" id="config-content-dlc" data-config-content="dlc" role="tab" aria-controls="config-package-dlc">Booster Course Pass</button><button type="button" id="config-content-ctgp" data-config-content="ctgp" role="tab" aria-controls="ctgp-card">CTGP Deluxe</button>');
-  dlcArticle.id = 'config-package-dlc'; dlcArticle.setAttribute('role', 'tabpanel'); dlcArticle.setAttribute('aria-labelledby', 'config-content-dlc');
-  ctgpArticle.setAttribute('role', 'tabpanel'); ctgpArticle.setAttribute('aria-labelledby', 'config-content-ctgp');
-  const contentWorkspace = document.createElement('div'); contentWorkspace.className = 'config-workspace';
-  const packageForms = document.createElement('div'); packageForms.className = 'config-package-forms'; packageForms.append(dlcArticle, ctgpArticle);
-  const contentPreview = document.createElement('aside'); contentPreview.className = 'config-preview';
-  i18n.html(contentPreview, `<header><h2 id="config-content-title">Organização das copas</h2></header>
-    <div id="config-cups" class="config-cups"></div><label id="config-layout-explorer">Explorar disposição na prévia<select id="config-layout-preview"></select></label>
-    <p id="config-content-description" class="config-preview-description"></p><p class="config-preview-note">O diagrama é ilustrativo. A opção à esquerda controla a importação; explorar este exemplo não altera o pacote.</p>`);
-  contentWorkspace.append(packageForms, contentPreview); modules.content.append(contentNav, contentWorkspace);
-  for (const option of byId('ctgp-layout').options) byId('config-layout-preview').append(option.cloneNode(true));
-  const lastHint = panel.querySelector(':scope > p:last-of-type');
-  if (lastHint && lastHint.id !== 'settings-hint') lastHint.hidden = true;
-
-  let module = 'video', sub = 'image', content = 'dlc', focusKey = 'theme', exploredLayout = null;
-  const explanations = {
-    theme: 'Use Home ou Voltar + Iniciar no controle para abrir o menu. Troque o tema em Ajustes → Vídeo.',
-    aspect: 'Esticar deforma a imagem; Original 16:9 mantém barras. Ultrawide experimental mostra mais cenário sem deformar. Esta prévia usa uma tela 21:9.',
-    camera_distance: 'Em corridas solo, aumente o valor para afastar a câmera atrás do piloto. 100% mantém a distância original. Se o jogo já estava compilado, faça uma compilação completa para aplicar este ajuste.',
-    split_screen_60fps: 'Com três ou quatro jogadores, tenta atualizar cada vista a 60 FPS. A taxa alcançada depende do computador.',
-    bloom: 'Adiciona um halo de luz às partes mais brilhantes da cena.',
-    auto_hide_cursor: 'Oculta o ponteiro do mouse após dois segundos sem uso em tela cheia.',
-    fullscreen: 'Tela cheia ocupa o monitor; em janela, a moldura permanece visível. Durante o jogo, F11 ou Alt+Enter alterna esse modo.',
-    show_fps: 'Exibe o contador de quadros sobre a imagem. O exemplo mostra a posição, sem apresentar uma medição de FPS.',
-    show_memory: 'Exibe o indicador de memória sobre a imagem. Os valores reais aparecem durante a execução do jogo.',
-    resolution: 'Define a resolução usada para desenhar o jogo. Valores menores reduzem o detalhe; a opção Dinâmica adapta a resolução. A imagem aqui é apenas uma comparação conceitual.',
-    upscaler: 'Escolha uma resolução interna menor que a da tela. Os métodos instalados também aparecem no menu do jogo. Reabra o jogo pelo launcher para carregar outro provedor.',
-    antialias: 'Suavização de bordas: SMAA trata o serrilhado. Esta ilustração não reproduz o resultado final do filtro.',
-    frame_gen: 'A interpolação nativa pode apresentar até 120 FPS com a simulação a 60 Hz. Ative o contador para ver os FPS do jogo, os FPS de saída e o tempo por quadro do jogo.',
-    skip_intro: 'Ao iniciar o jogo, pula a introdução. Não altera a imagem das corridas.',
-    ahead_fast: 'Prioriza a preparação dos shaders na velocidade máxima. O efeito real depende do computador e da preparação do jogo.',
-    volume: 'Ajuste o volume de 0% a 200%. O indicador visual não reproduz áudio; valores acima de 100% amplificam o sinal.',
-    reverb: 'Liga ou desliga a reverberação do áudio do jogo.',
-    movie_audio: 'Controla o áudio das sequências em vídeo.',
-    mute_in_background: 'Silencia o jogo enquanto outra janela estiver em foco.',
-    course_music: 'Desligada, a música das pistas fica em silêncio, também online. Efeitos, vozes e menus continuam. A mudança vale a partir do próximo trecho da música.',
-    prompts: 'Escolhe os símbolos exibidos nos comandos. Isso não altera o mapeamento dos botões físicos.',
-    stick_deadzone: 'Aumente a zona morta para ignorar movimentos perto do centro dos dois analógicos. O ajuste vale para todos os controles.',
-    language: 'Escolhe o idioma dentro do jogo. O idioma do launcher é configurado separadamente no topo da janela.',
+  const palette = get('launcher-color');
+  const page = document.documentElement;
+  palette.value = page.dataset.palette || 'classic';
+  palette.onchange = async () => {
+    const color = palette.value, previous = page.dataset.palette;
+    page.dataset.palette = color;
+    palette.disabled = true;
+    try { await api('launcher-color', { color }); }
+    catch (error) { page.dataset.palette = palette.value = previous; notice(error.message, true); }
+    finally { palette.disabled = false; }
   };
+
+  const subnav = document.createElement('nav');
+  subnav.className = 'config-subnav';
+  subnav.setAttribute('role', 'tablist');
+  subnav.setAttribute('aria-label', i18n.t('Vídeo, áudio e controles'));
+  i18n.html(subnav, '<button type="button" role="tab" id="config-sub-image" data-config-sub="image" aria-controls="settings-fields">Imagem</button><button type="button" role="tab" id="config-sub-audio" data-config-sub="audio" aria-controls="settings-fields">Áudio</button><button type="button" role="tab" id="config-sub-controls" data-config-sub="controls" aria-controls="settings-fields">Controles</button>');
+  const workspace = document.createElement('div');
+  workspace.className = 'config-workspace';
+  fields.setAttribute('role', 'tabpanel');
+  const preview = document.createElement('aside');
+  preview.id = 'config-preview'; preview.className = 'config-preview';
+  i18n.html(preview, '<header><span id="config-preview-kind" class="config-preview-label">Captura do jogo</span><h2 id="config-preview-title"></h2><p id="config-preview-value"></p></header><img id="config-theme-screenshot" alt="">');
+  workspace.append(fields, preview); form.prepend(subnav, workspace);
+
+  let module = 'video', sub = 'image', focusKey = 'theme';
+  const byKey = key => fields.querySelector('[data-key="' + key + '"]');
+  const images = {
+    theme: { Native: 'native', Neon: 'neon', Glacier: 'glacier', Ember: 'ember' },
+    aspect: { original: 'aspect-original', unlocked: 'aspect-stretch', ultrawide: 'aspect-ultrawide' },
+    bloom: { true: 'bloom-on', false: 'bloom-off' },
+  };
+  function updatePreview() {
+    const input = byKey(focusKey);
+    const image = images[focusKey]?.[input?.type === 'checkbox' ? input.checked : input?.value];
+    preview.hidden = module !== 'video' || sub !== 'image' || !image;
+    if (preview.hidden) return;
+    const title = input.labels[0].querySelector('.config-option-name').textContent;
+    const value = input.type === 'checkbox' ? i18n.t(input.checked ? 'Ativado' : 'Desativado') : input.selectedOptions[0].textContent;
+    get('config-preview-title').textContent = title;
+    get('config-preview-value').textContent = value;
+    const screenshot = get('config-theme-screenshot');
+    screenshot.alt = focusKey === 'theme'
+      ? i18n.t('Menu de vídeo no tema ' + value + '.')
+      : title + ' · ' + value;
+    screenshot.src = (focusKey === 'theme' ? '/menu-themes/' : '/settings-previews/') + image + '.webp';
+  }
   const hints = {
-    theme: 'Aparência do menu F1, dentro do jogo.', aspect: 'Como a imagem ocupa o monitor.', fullscreen: 'Também pode alternar com F11 ou Alt+Enter.',
+    theme: 'Aparência do menu F1, dentro do jogo.',
+    aspect: 'Como a imagem ocupa o monitor.',
+    fullscreen: 'Também pode alternar com F11 ou Alt+Enter.',
     camera_distance: 'De 75% a 150%. Use as setas para variar de 10 em 10 ou digite um valor.',
-    show_fps: 'Contador sobre a imagem do jogo.', show_memory: 'Acompanhe o uso de memória durante a execução.',
-    resolution: 'Equilíbrio entre detalhe e custo de renderização.', upscaler: 'FSR 3, FSR 4 e DLSS são experimentais.', antialias: 'Tratamento das bordas dos objetos.',
-    frame_gen: 'Quadros intermediários para a apresentação.', skip_intro: 'Vá mais rapidamente para o menu inicial.', ahead_fast: 'Priorize a preparação antecipada dos shaders.',
-    reverb: 'Efeito de reverberação no áudio.', movie_audio: 'Som das sequências em vídeo.', mute_in_background: 'Silencie ao trocar de janela.',
+    resolution: 'Equilíbrio entre detalhe e custo de renderização.',
+    upscaler: 'FSR 3, FSR 4 e DLSS são experimentais.',
     course_music: 'Desligue para correr só com os efeitos.',
-    rumble_intensity: '0% desliga a vibração. 100% é o padrão de cada controle.',
-    language: 'Idioma do jogo, independente do launcher.', prompts: 'Símbolos Nintendo, Xbox ou PlayStation.',
+    rumble_intensity: '0% desliga a vibração. 25% é o padrão para novas instalações.',
+    prompts: 'Símbolos Nintendo, Xbox ou PlayStation.',
   };
   function enhanceFields() {
-    for (const group of byId('settings-groups').querySelectorAll('.settings-group')) {
+    for (const group of get('settings-groups').querySelectorAll('.settings-group')) {
       const first = group.querySelector('[data-key]')?.dataset.key;
       group.dataset.configSection = first === 'theme' ? 'image' : first === 'volume' ? 'audio' : 'controls';
+      group.querySelector('h2')?.setAttribute('hidden', '');
       for (const input of group.querySelectorAll('[data-key]')) {
         if (input.dataset.configDecorated) continue;
-        input.dataset.configDecorated = '1'; input.id = `config-field-${input.dataset.key}`;
+        input.dataset.configDecorated = '1'; input.id = 'config-field-' + input.dataset.key;
         const label = input.labels[0];
         label.htmlFor = input.id;
         input.closest('.settings-grid > *').classList.add('config-option');
-        if (input.dataset.key === 'language') { label.hidden = true; i18n.text(group.querySelector('h2'), 'Controles'); }
-        const caption = label.querySelector('span'); caption.classList.add('config-option-name');
-        const copy = document.createElement('span'); copy.className = 'config-option-copy'; copy.append(caption);
+        if (input.dataset.key === 'language') label.hidden = true;
+        const caption = label.querySelector('span');
+        caption.classList.add('config-option-name');
+        const copy = document.createElement('span');
+        copy.className = 'config-option-copy'; copy.append(caption);
         for (const hint of [...label.children].filter(child => child.tagName === 'SMALL')) copy.append(hint);
-        if (hints[input.dataset.key]) { const hint = document.createElement('small'); i18n.text(hint, hints[input.dataset.key]); hint.id = `${input.id}-hint`; copy.append(hint); input.setAttribute('aria-describedby', hint.id); }
+        if (hints[input.dataset.key]) {
+          const hint = document.createElement('small');
+          i18n.text(hint, hints[input.dataset.key]);
+          hint.id = input.id + '-hint'; copy.append(hint); input.setAttribute('aria-describedby', hint.id);
+        }
         label.prepend(copy);
         if (input.type === 'checkbox') {
           label.classList.add('config-toggle-row');
-          const switchWrap = document.createElement('span'); switchWrap.className = 'config-switch';
-          const state = document.createElement('span'); state.className = 'config-switch-state'; state.setAttribute('aria-hidden', 'true');
-          switchWrap.append(state, input); label.append(switchWrap);
+          input.classList.add('settings-switch');
+          const wrapper = document.createElement('span');
+          wrapper.className = 'config-switch'; wrapper.append(input);
+          label.append(wrapper);
         }
+        if (['keyboard', 'controller'].includes(input.dataset.choices)) addBinding(input, caption);
         if (input.dataset.key === 'volume') {
           const range = document.createElement('div'); range.className = 'config-volume-range';
           i18n.html(range, '<input type="range" id="config-volume-range" min="0" max="200" step="5" aria-label="Ajustar volume em porcentagem"><div><span>0%</span><span>100%</span><span>200%</span></div>');
           label.after(range);
-          byId('config-volume-range').oninput = event => { input.value = event.target.value; input.dispatchEvent(new Event('input', { bubbles: true })); };
+          get('config-volume-range').oninput = event => { input.value = event.target.value; input.dispatchEvent(new Event('input', { bubbles: true })); };
         }
       }
     }
-    applySections(); updatePreview();
+    applySections(); syncFields();
   }
-  function setTabs(container, attribute, selected) {
-    for (const button of container.querySelectorAll(`[${attribute}]`)) {
-      const active = button.getAttribute(attribute) === selected;
-      button.setAttribute('aria-selected', String(active)); button.tabIndex = active ? 0 : -1;
+
+  const dialog = document.createElement('dialog');
+  dialog.id = 'binding-dialog';
+  dialog.setAttribute('aria-labelledby', 'binding-title');
+  i18n.html(dialog, '<h2 id="binding-title"></h2><p id="binding-prompt" role="status"></p><div class="row"><button type="button" id="binding-clear">Limpar tecla</button><button type="button" id="binding-cancel" autofocus>Cancelar</button></div>');
+  panel.append(dialog);
+  let binding, frame;
+  const buttons = ['south','east','west','north','lshoulder','rshoulder','ltrigger','rtrigger','back','start','lstick','rstick','dpad_up','dpad_down','dpad_left','dpad_right','guide'];
+  const keyCodes = {
+    ArrowUp:'Up', ArrowDown:'Down', ArrowLeft:'Left', ArrowRight:'Right', Enter:'Return', Space:'Space',
+    AltLeft:'Left Alt', AltRight:'Right Alt', ShiftLeft:'Left Shift', ShiftRight:'Right Shift',
+    ControlLeft:'Left Ctrl', ControlRight:'Right Ctrl', MetaLeft:'Left GUI', MetaRight:'Right GUI',
+    NumpadEnter:'Keypad Enter', NumpadAdd:'Keypad +', NumpadSubtract:'Keypad -',
+    NumpadMultiply:'Keypad *', NumpadDivide:'Keypad /', NumpadDecimal:'Keypad .',
+    Minus:'-', Equal:'=', BracketLeft:'[', BracketRight:']', Backslash:'\\', IntlBackslash:'\\',
+    Semicolon:';', Quote:"'", Backquote:'\x60', Comma:',', Period:'.', Slash:'/',
+  };
+  function assignBinding(value) {
+    if (!binding || !Array.from(binding.options).some(option => option.value === value)) return false;
+    binding.value = value;
+    binding.dispatchEvent(new Event('change', { bubbles: true }));
+    dialog.close();
+    return true;
+  }
+  function addBinding(input, caption) {
+    const button = document.createElement('button');
+    button.type = 'button'; button.className = 'binding-button';
+    button.id = input.id + '-binding'; caption.id = input.id + '-label';
+    button.setAttribute('aria-labelledby', caption.id + ' ' + button.id);
+    input.hidden = true;
+    input.after(button);
+    button.onclick = () => {
+      binding = input;
+      get('binding-title').textContent = caption.textContent;
+      const keyboard = input.dataset.choices === 'keyboard';
+      get('binding-clear').hidden = !keyboard;
+      i18n.text(get('binding-prompt'), keyboard ? 'Pressione uma tecla.' : 'Pressione um botão do controle.');
+      dialog.showModal();
+      if (keyboard) return;
+      const readPads = () => Array.from(navigator.getGamepads?.() ?? []).filter(pad => pad?.mapping === 'standard');
+      const last = new Map(readPads().map(pad => [pad.index, pad.buttons.map(button => button.pressed)]));
+      const scan = () => {
+        for (const pad of readPads()) {
+          const current = pad.buttons.map(button => button.pressed);
+          const previous = last.get(pad.index);
+          last.set(pad.index, current);
+          const index = current.findIndex((pressed, n) => pressed && !previous?.[n] && buttons[n]);
+          if (index >= 0 && assignBinding(buttons[index])) return;
+        }
+        frame = requestAnimationFrame(scan);
+      };
+      scan();
+    };
+  }
+  get('binding-clear').onclick = () => assignBinding('none');
+  get('binding-cancel').onclick = () => dialog.close();
+  dialog.addEventListener('close', () => { cancelAnimationFrame(frame); binding = null; });
+  dialog.addEventListener('keydown', event => {
+    if (!binding || event.repeat || event.key === 'Escape') return;
+    if (binding.dataset.choices !== 'keyboard') {
+      if (event.key !== 'Tab') event.preventDefault();
+      return;
     }
-  }
-  function applySections() {
-    for (const [key, section] of Object.entries(modules)) section.hidden = key !== module;
-    setTabs(nav, 'data-config-module', module); setTabs(subnav, 'data-config-sub', sub); setTabs(contentNav, 'data-config-content', content);
-    fields.setAttribute('aria-labelledby', `config-sub-${sub}`);
-    for (const group of byId('settings-groups').querySelectorAll('.settings-group')) group.hidden = group.dataset.configSection !== sub;
-    dlcArticle.hidden = content !== 'dlc';
-    if (panel.contains(ctgpArticle)) ctgpArticle.hidden = content !== 'ctgp';
-  }
-  window.addEventListener('contentmounted', applySections);
-  window.addEventListener('languagechange', () => { updatePreview(); updateFonts(); updateContent(); });
-  function selectModule(name, packageName) {
-    if (!modules[name]) return;
-    module = name; if (packageName) content = packageName;
-    applySections(); updatePreview(); updateFonts(); updateContent();
-  }
-  function updatePreview() {
-    const input = field(focusKey);
-    if (!input) return;
-    const ultrawide = value('aspect') === 'ultrawide';
-    const themePreview = sub === 'image' && focusKey === 'theme';
-    const original = value('aspect') === 'original';
-    const widePreview = ultrawide && !original;
-    byId('config-tab-video').querySelector('small').hidden = !settingsDirty;
-    const title = input.labels[0].querySelector('.config-option-name')?.textContent || focusKey;
-    text('config-preview-title', title);
-    text('config-preview-value', input.type === 'checkbox' ? input.checked ? 'Ativado' : 'Desativado' : input.type === 'number' ? `${input.value}%` : selectedText(focusKey));
-    text('config-preview-description', focusKey === 'aspect' && ultrawide
-      ? 'Ultrawide experimental: Contra o Relógio, GP e VS solo sem equipes, entre 16:9 e 32:9, também com geração de quadros. Menus, câmeras sem suporte e outras proporções usam 16:9. A forma da tinta ainda não foi validada. Salve para usar no próximo início.'
-      : explanations[focusKey] || 'Associe o comando do jogo ao botão físico ou à tecla desejada. O mapeamento só é aplicado depois de salvar.');
-    text('config-preview-kind', themePreview ? 'Captura do jogo' : 'Prévia ilustrativa');
-    byId('config-illustration-note').hidden = themePreview;
-    const screenshot = byId('config-theme-screenshot');
-    screenshot.hidden = !themePreview;
-    if (themePreview) {
-      const theme = value('theme');
-      const file = ['Neon', 'Glacier', 'Ember'].includes(theme) ? theme.toLowerCase() : 'native';
-      const src = `/menu-themes/${file}.webp`;
-      if (screenshot.getAttribute('src') !== src) screenshot.src = src;
-      screenshot.alt = i18n.t(`Menu de vídeo no tema ${selectedText('theme')}.`);
+    const code = event.code;
+    const value = keyCodes[code] || (/^(Key[A-Z]|Digit[0-9])$/.test(code) ? code.slice(-1)
+      : /^Numpad[0-9]$/.test(code) ? 'Keypad ' + code.slice(-1) : event.key);
+    if (assignBinding(value)) event.preventDefault();
+  });
+  function syncFields() {
+    for (const button of form.querySelectorAll('.binding-button')) {
+      const input = button.previousElementSibling;
+      button.textContent = input.selectedOptions[0]?.textContent || input.value;
     }
-    byId('config-display-preview').hidden = sub !== 'image' || themePreview; byId('config-audio-preview').hidden = sub !== 'audio'; byId('config-controller-preview').hidden = sub !== 'controls';
-    byId('config-preview').dataset.section = sub;
-    byId('config-monitor').classList.toggle('fullscreen', checked('fullscreen'));
-    byId('config-scene').classList.toggle('original-ratio', original);
-    const art = preview.querySelector('.config-track-art');
-    art.setAttribute('viewBox', widePreview ? '-50 0 420 180' : '0 0 320 180');
-    byId('config-fps-example').hidden = !checked('show_fps'); byId('config-memory-example').hidden = !checked('show_memory');
-    const blur = { '25%': '1.7px', '50%': '1px', '75%': '.4px' }[value('resolution')] || '0px';
-    art.style.filter = `blur(${focusKey === 'resolution' ? blur : '0px'})`;
-    byId('config-frame-example').hidden = focusKey !== 'frame_gen' || value('frame_gen') === 'off';
-    const framing = original ? 'Imagem 16:9' : widePreview ? 'Campo de visão ampliado' : 'Imagem esticada';
-    text('config-screen-caption', `${i18n.t(checked('fullscreen') ? 'Tela cheia' : 'Modo janela')} · Exemplo em tela 21:9 · ${i18n.t(framing)}`);
-    const volume = Number(value('volume')) || 0;
-    text('config-volume-display', `${volume}%`); preview.querySelector('.config-sound-bars').style.setProperty('--volume-scale', Math.max(.02, volume / 200));
-    text('config-reverb-state', `Reverberação ${checked('reverb') ? 'ativada' : 'desativada'}`);
-    text('config-movie-state', `Áudio dos vídeos ${checked('movie_audio') ? 'ativado' : 'desativado'}`);
-    text('config-background-state', checked('mute_in_background') ? 'Silencia em segundo plano' : 'Áudio continua em segundo plano');
-    if (byId('config-volume-range')) { byId('config-volume-range').value = volume; byId('config-volume-range').disabled = input.closest('fieldset').disabled; }
-    const prompts = value('prompts'), labels = prompts === 'playstation' ? ['△', '○', '×', '□'] : prompts === 'nintendo' ? ['X', 'A', 'B', 'Y'] : ['Y', 'B', 'A', 'X'];
-    ['north', 'east', 'south', 'west'].forEach((position, index) => {
-      preview.querySelector(`[data-pad-text="${position}"]`).textContent = labels[index];
-      preview.querySelector(`[data-pad="${position}"]`).classList.toggle('highlight', focusKey.startsWith('bind_pad_') && value(focusKey) === position);
+    const volume = get('config-volume-range');
+    if (volume) volume.value = byKey('volume').value;
+    updatePreview();
+  }
+
+  function tabs(container, name, select) {
+    const items = [...container.querySelectorAll('button')];
+    container.addEventListener('click', event => {
+      const button = event.target.closest('button');
+      if (button) select(button.dataset[name]);
     });
-    text('config-controller-caption', prompts === 'auto' ? 'Símbolos automáticos · exemplo Xbox' : `Símbolos ${selectedText('prompts')}`);
-    const keyboard = focusKey.startsWith('bind_key_');
-    preview.querySelector('#config-controller-preview svg').toggleAttribute('hidden', keyboard);
-    byId('config-keyboard-example').hidden = !keyboard;
-    byId('config-controller-caption').hidden = keyboard;
-    text('config-key-selected', keyboard ? selectedText(focusKey) : '');
-    text('config-binding-example', focusKey.startsWith('bind_') ? `${title} → ${selectedText(focusKey)}` : 'Escolha o dispositivo do jogador 1 na tela de título.');
-    for (const toggle of panel.querySelectorAll('.config-toggle-row')) i18n.text(toggle.querySelector('.config-switch-state'), toggle.querySelector('input').checked ? 'Ativado' : 'Desativado');
-    for (const label of byId('settings-groups').querySelectorAll('.config-option')) label.classList.toggle('config-option-active', label.contains(input));
-  }
-  function updateFonts() {
-    const imported = byId('font-mode').value === 'console';
-    text('config-font-kind', imported ? 'Fontes do console selecionadas' : 'Fonte do sistema');
-    text('config-font-note', imported ? 'A fonte importada será usada no jogo. Este exemplo continua usando a fonte do navegador; não é uma prévia exata da biblioteca importada.' : 'Exemplo com a fonte do sistema disponível no navegador.');
-  }
-  function updateContent() {
-    const ctgp = content === 'ctgp', layout = exploredLayout || byId('ctgp-layout').value;
-    byId('config-layout-explorer').hidden = !ctgp; byId('config-layout-preview').value = layout;
-    text('config-content-title', ctgp ? 'As pistas encontram seu lugar' : 'Booster Course Pass');
-    const bands = ctgp && layout === 'added' ? [['Jogo base', 12, 'base'], ['DLC, se ativada', 12, 'dlc'], ['CTGP · copas novas', 16, 'ctgp']]
-      : ctgp && layout.startsWith('dlc') ? [['Jogo base preservado', 12, 'base'], ['CTGP nas copas do DLC', 12, 'ctgp']]
-      : ctgp ? [['CTGP nas copas do jogo base', 12, 'ctgp'], ['Mais 4 copas, com DLC', 4, 'dlc']]
-      : [['Jogo base', 12, 'base'], ['Copas adicionais da DLC', 12, 'dlc']];
-    i18n.html(byId('config-cups'), bands.map(([label, count, kind]) => `<div class="config-cup-band"><div><strong>${label}</strong><span>${count} copas</span></div><div class="config-cup-grid ${kind}" aria-hidden="true">${'<i>◇</i>'.repeat(count)}</div></div>`).join(''));
-    text('config-content-description', ctgp ? layout === 'added' ? '16 copas próprias para o CTGP; nenhuma pista original sai do lugar. Os saves do CTGP ficam separados.' : layout.startsWith('dlc') ? 'O jogo base permanece original. Importe e ative o Booster Course Pass para acessar as copas substituídas.' : 'As pistas do CTGP ocupam as copas do jogo base. Desative o pacote para voltar ao jogo original.' : 'Adicione a DLC quando quiser. Desativá-la mantém os arquivos e os saves; salas Steam exigem o mesmo estado entre participantes.');
-  }
-  function keyboardTabs(container, attribute, select) {
     container.addEventListener('keydown', event => {
       if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
-      const buttons = [...container.querySelectorAll(`[${attribute}]`)];
-      const current = buttons.indexOf(event.target); if (current < 0) return;
-      const next = event.key === 'Home' ? 0 : event.key === 'End' ? buttons.length - 1 : (current + (event.key === 'ArrowRight' ? 1 : -1) + buttons.length) % buttons.length;
-      event.preventDefault(); select(buttons[next].getAttribute(attribute)); buttons[next].focus({ preventScroll: true });
+      const current = items.indexOf(event.target);
+      if (current < 0) return;
+      event.preventDefault();
+      const next = event.key === 'Home' ? 0 : event.key === 'End' ? items.length - 1
+        : (current + (event.key === 'ArrowRight' ? 1 : -1) + items.length) % items.length;
+      select(items[next].dataset[name]); items[next].focus({ preventScroll: true });
     });
   }
-  nav.addEventListener('click', event => { const target = event.target.closest('[data-config-module]'); if (target) selectModule(target.dataset.configModule); });
-  const selectSub = name => { sub = name; focusKey = { image: 'theme', audio: 'volume', controls: 'prompts' }[name]; applySections(); updatePreview(); };
-  subnav.addEventListener('click', event => { const target = event.target.closest('[data-config-sub]'); if (target) selectSub(target.dataset.configSub); });
-  const selectContent = name => { content = name; applySections(); updateContent(); };
-  contentNav.addEventListener('click', event => { const target = event.target.closest('[data-config-content]'); if (target) selectContent(target.dataset.configContent); });
-  keyboardTabs(nav, 'data-config-module', name => selectModule(name)); keyboardTabs(subnav, 'data-config-sub', selectSub); keyboardTabs(contentNav, 'data-config-content', selectContent);
-  for (const name of ['focusin', 'input', 'change']) form.addEventListener(name, event => {
-    const target = event.target.closest('[data-key]');
-    if (target) { if (focusKey !== target.dataset.key || name !== 'focusin') focusKey = target.dataset.key; }
-    updatePreview();
-  });
-  byId('config-layout-preview').onchange = event => { exploredLayout = event.target.value; updateContent(); };
-  byId('ctgp-layout').addEventListener('change', () => { exploredLayout = null; updateContent(); });
-  document.addEventListener('click', event => {
-    const shortcut = event.target.closest('[data-goto="settings"]');
-    if (shortcut) {
-      selectModule('content', shortcut.dataset.anchor === 'ctgp-title' ? 'ctgp' : 'dlc');
+  function applySections() {
+    game.hidden = module !== 'video'; launcher.hidden = module !== 'launcher';
+    get('settings-hint').hidden = game.hidden;
+    workspace.classList.toggle('config-image', sub === 'image');
+    for (const button of [...nav.children, ...subnav.children]) {
+      const active = (button.dataset.configModule === module || button.dataset.configSub === sub);
+      button.setAttribute('aria-selected', String(active));
+      button.tabIndex = active ? 0 : -1;
     }
-    const legacy = event.target.closest('.settings-index a');
-    if (legacy) { event.preventDefault(); selectModule(legacy.hash === '#font-title' ? 'fonts' : legacy.hash === '#settings-groups' ? 'video' : 'content', legacy.hash === '#ctgp-title' ? 'ctgp' : 'dlc'); }
-  }, true);
-  new MutationObserver(enhanceFields).observe(byId('settings-groups'), { childList: true });
-  window.addEventListener('gamesettingsloaded', updatePreview);
-  new MutationObserver(updatePreview).observe(byId('settings-pending'), { childList: true, subtree: true });
-  new MutationObserver(updatePreview).observe(fields, { attributes: true, attributeFilter: ['disabled'] });
-  new MutationObserver(updateFonts).observe(byId('font-status'), { childList: true, subtree: true });
-  window.addEventListener('installationstatus', () => {
-    if (content === 'ctgp' && !exploredLayout && byId('config-layout-preview').value !== byId('ctgp-layout').value) updateContent();
+    fields.setAttribute('aria-labelledby', 'config-sub-' + sub);
+    for (const group of get('settings-groups').querySelectorAll('.settings-group')) {
+      group.hidden = group.dataset.configSection !== sub;
+    }
+    updatePreview();
+  }
+  tabs(nav, 'configModule', name => { module = name; applySections(); });
+  tabs(subnav, 'configSub', name => { sub = name; focusKey = name === 'image' ? 'theme' : ''; applySections(); });
+  for (const name of ['focusin', 'input', 'change']) form.addEventListener(name, event => {
+    const input = event.target.closest('[data-key]');
+    if (input) focusKey = input.dataset.key;
+    syncFields();
   });
-  enhanceFields(); selectModule('video');
+  window.addEventListener('gamesettingsloaded', enhanceFields);
+  window.addEventListener('languagechange', syncFields);
+  applySections();
 })();
+
 
 /* Support prepares a user-reviewed GitHub draft; it never publishes an issue. */
 (() => {
@@ -343,7 +260,7 @@
   };
   grid.className = 'support-workspace';
   const form = document.createElement('form'); form.id = 'support-bug-form'; form.className = 'card support-bug-form';
-  i18n.html(form, `<h2>Conte o que aconteceu</h2><p class="hint">Uma descrição curta ajuda a reproduzir e corrigir o problema.</p><label for="support-bug-title">Título do problema<input id="support-bug-title" maxlength="120" required placeholder="Ex.: controle para de responder ao abrir a sala"></label><div class="support-form-row"><label for="support-bug-area">Onde aconteceu?<select id="support-bug-area"><option>Launcher</option><option>Instalação e build</option><option>Jogo</option><option>Perfil Mii</option><option>Multijogador Steam</option><option>Controle e áudio</option><option>DLC / CTGP</option><option>Atualização</option></select></label><label for="support-bug-frequency">Frequência<select id="support-bug-frequency"><option>Sempre</option><option>Às vezes</option><option>Aconteceu uma vez</option></select></label></div><label for="support-bug-description">O que aconteceu?<textarea id="support-bug-description" rows="4" maxlength="2000" required placeholder="Descreva o erro e o que você estava fazendo."></textarea></label><details class="support-more"><summary>Passos e resultado esperado (opcional)</summary><label for="support-bug-steps">Como reproduzir<textarea id="support-bug-steps" rows="3" maxlength="1500" placeholder="1. Abri o launcher…&#10;2. Cliquei em…"></textarea></label><label for="support-bug-expected">O que deveria acontecer?<textarea id="support-bug-expected" rows="2" maxlength="800"></textarea></label></details><button type="submit" class="ghost">Revisar relato</button><p class="fine">O relato será público se você publicar uma Issue. Revise o texto e os anexos antes de enviar.</p>`);
+  i18n.html(form, `<h2>Conte o que aconteceu</h2><label for="support-bug-title">Título do problema<input id="support-bug-title" maxlength="120" required placeholder="Ex.: controle para de responder ao abrir a sala"></label><div class="support-form-row"><label for="support-bug-area">Onde aconteceu?<select id="support-bug-area"><option>Launcher</option><option>Instalação e build</option><option>Jogo</option><option>Perfil Mii</option><option>Multijogador Steam</option><option>Controle e áudio</option><option>DLC / CTGP</option><option>Atualização</option></select></label><label for="support-bug-frequency">Frequência<select id="support-bug-frequency"><option>Sempre</option><option>Às vezes</option><option>Aconteceu uma vez</option></select></label></div><label for="support-bug-description">O que aconteceu?<textarea id="support-bug-description" rows="4" maxlength="2000" required placeholder="Descreva o erro e o que você estava fazendo."></textarea></label><details class="support-more"><summary>Passos e resultado esperado (opcional)</summary><label for="support-bug-steps">Como reproduzir<textarea id="support-bug-steps" rows="3" maxlength="1500" placeholder="1. Abri o launcher…&#10;2. Cliquei em…"></textarea></label><label for="support-bug-expected">O que deveria acontecer?<textarea id="support-bug-expected" rows="2" maxlength="800"></textarea></label></details><button type="submit" class="ghost">Revisar relato</button><p class="fine">O relato será público se você publicar uma Issue. Revise o texto e os anexos antes de enviar.</p>`);
   grid.prepend(form);
   const aside = document.createElement('div'); aside.className = 'support-share'; grid.append(aside); aside.append(report);
   i18n.text(report.querySelector('h2'), 'Logs para o diagnóstico');
@@ -434,7 +351,7 @@
   const head = root.querySelector('.mii-head-row');
   i18n.text(head.querySelector('h1'), 'Perfil Mii');
   const saved = document.createElement('section'); saved.className = 'mii-profile-shelf';
-  i18n.html(saved, '<h2>Seus Miis</h2>');
+  i18n.html(saved, '<label for="mii-saved">Seus Miis</label>');
   saved.append(get('mii-saved')); head.after(saved);
   const steps = document.createElement('nav'); steps.className = 'mii-creation-steps'; steps.setAttribute('aria-label', 'Criação do Mii');
   i18n.html(steps, '<button type="button" id="mii-step-name">Nome do piloto</button><button type="button" id="mii-step-customize" disabled>Personalizar Mii</button>');
@@ -487,7 +404,7 @@
     get('mii-step-name').setAttribute('aria-current', step === 'name' ? 'step' : 'false');
     get('mii-step-customize').setAttribute('aria-current', step === 'customize' ? 'step' : 'false');
     get('mii-step-customize').disabled = !state.hasData;
-    saved.hidden = !get('mii-saved').children.length;
+    saved.hidden = !Array.from(get('mii-saved').options).some(option => option.value);
     const saving = get('mii-save').disabled;
     get('mii-continue').disabled = !state.loaded || saving;
     i18n.text(get('mii-continue'), state.hasData ? 'Continuar personalizando' : 'Criar e personalizar');

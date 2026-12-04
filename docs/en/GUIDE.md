@@ -39,7 +39,7 @@ This guide covers installing, configuring and playing MK8-online. On Linux, star
 1. Download `MK8-online-<version>-setup.exe` from [Releases](https://github.com/Vnnc1/MK8-online/releases) and choose the application and data folders. Installation is per user and needs no administrator rights. The installer can open the launcher in the same window when it finishes.
 2. In **Install → Game files**, select the base game and the 4.0.1 update. The launcher finds keys next to the game, or you can select your own. You can also add an optional Booster Course Pass NSP/NSZ here.
 3. Choose **Prepare game**. The launcher downloads missing tools, builds the game and imports any selected DLC. A clean build takes around 30 minutes. If preparation stops, **Try again** reuses finished work.
-4. Choose **Play now**, then **Start game**. The launcher attempts Nextendo and connects to Steam when its client is already running. First-time Nextendo use asks you to confirm the server key. Choose **Start offline** from the arrow to start a local game with online integration off. The launcher opens in **Play** on later starts when the build is current.
+4. Choose **Play now**, then **Start game**. The launcher attempts Nextendo and connects to Steam when its client is already running. First-time Nextendo use asks you to confirm the server key. Choose **Start offline** from the arrow to start a local game with online integration off. While the game is running, **Stop game** asks it to close normally. The launcher opens in **Play** on later starts when the build is current.
 
 **Already extracted folder.** Select the parent folder containing `exefs`, `romfs` and `control.nacp` (or `control/control.nacp`). The launcher displays what it finds for the executable, `romfs/Course` and the version read from `control.nacp` before you build. Extract the game with the 4.0.1 update applied. The launcher uses system fonts when no console font folder is configured.
 
@@ -95,7 +95,7 @@ Solo, Steam rooms and Nextendo all use the active Mii. You can keep several Miis
 
 ## Graphics
 
-Open **Play → Graphics** or **Settings → Video and controls → Image**.
+Open **Settings → In-game settings → Image**. Original 16:9 is the default. Select Menu theme, Aspect ratio or Bloom for an in-game screenshot.
 
 **Upscaling:** choose a lower internal resolution such as **75%**, then a method:
 
@@ -144,7 +144,7 @@ In an active solo race, if the only assigned controller disconnects, you can rec
 
 **HD Rumble:** supported on the original Switch Pro Controller, individual Joy-Cons and one identifiable pair of official Bluetooth Joy-Cons. Other controllers use SDL rumble.
 
-**Rumble intensity** defaults to 100% of each controller's calibrated output. Set it to 0% under **Controls** in the F1 menu to stop vibration for all players. You can also use the slider in the launcher's **Settings → Video and controls → Controls** before starting the game. Earlier On and Off selections carry over to 100% and 0%.
+The analog stick dead zone defaults to 10%. **Rumble intensity** defaults to 25% of each controller's calibrated output. Set it to 0% under **Controls** in the F1 menu to stop vibration for all players. You can also use the slider in the launcher's **Settings → In-game settings → Controls** before starting the game. Earlier On and Off selections carry over to 100% and 0%.
 
 **Motion steering:** connect a controller that exposes a gyroscope and accelerometer to SDL. In the race pause menu, press **Y** to enable **Tilt Controls**, then hold the controller like a steering wheel.
 
@@ -160,7 +160,7 @@ Press **F1** or **Back + Start** to open the in-game menu. **Play** resumes or o
 
 The main menu's **Info** button opens a local **How to Play** window covering controls, drifting, items, assists and modes. Close it with **Back to game** or Esc.
 
-In the launcher, **Settings** covers video, audio, button icons, controller order and keyboard/controller mapping. It shares `user-no-mii/mk8d.ini` with the F1 menu. **Play → Language** offers separate choices for Spanish (Spain), Spanish (Latin America), and Portuguese (Portugal). **Save settings** applies changes on the next start. **Reload from game** reads values saved by the F1 menu. Settings cannot be saved while the game or a preparation is using the data.
+In the launcher, **In-game settings** covers video, audio, button icons, and input bindings. Select a binding and press the new input on the corresponding device. **Launcher settings → Color scheme** changes the launcher palette. It shares `user-no-mii/mk8d.ini` with the F1 menu. **Play → Language** offers separate choices for Spanish (Spain), Spanish (Latin America), and Portuguese (Portugal). **Save settings** applies changes on the next start. **Reload from game** reads values saved by the F1 menu. Settings cannot be saved while the game or a preparation is using the data.
 
 **Video → Auto-hide cursor** is on by default. In fullscreen, the pointer hides after two seconds of inactivity. Mouse activity, opening the F1 menu, or leaving fullscreen restores it.
 
@@ -192,7 +192,7 @@ If automatic entry stops, continue by hand: at the main menu hold **L + R** and 
 
 Import it during preparation (**Game files**) or later in **Install → Additional content**: select the Booster Course Pass v65536 NSP or NSZ (title `0100152000023001`) and, if needed, your keys, then **Import DLC NSP/NSZ…**. The importer verifies NCA hashes, the CNMT and the extracted files. A failed reinstall keeps the previous installation.
 
-In **Play → Additional Content → Booster Course Pass**, choose **Enabled** or **Disabled** after the launcher verifies the installation. A new import starts disabled. Disabling keeps the imported files and saves. **Reinstall or select another NSP/NSZ** lets you pick a new package. The launcher replaces files after validation.
+In **Play → Additional Content → Booster Course Pass**, use the switch after the launcher verifies the installation. A new import starts disabled. Disabling keeps the imported files and saves. **Reinstall or select another NSP/NSZ** lets you pick a new package. The launcher replaces files after validation.
 
 ## CTGP Deluxe course pack
 
@@ -203,7 +203,7 @@ CTGP Deluxe 1.1.1 targets MK8 3.0.3. MK8-online adapts its course resources to 4
    - **16 new cups (default)** — all 64 courses on two more cup pages (L/R), with their own names, images, music and icons.
    - **Replace the base game's cups** — 48 courses, +16 with the DLC.
    - **Replace the DLC's cups** — 48 courses next to the 48 originals; needs the Booster Course Pass.
-3. In **Play → Additional Content → CTGP Deluxe**, choose **Enabled** after the launcher verifies the import. A new import starts disabled. Choose **Disabled** to play the original game. With CTGP on, the game uses its own saves, created once as a copy of yours.
+3. In **Play → Additional Content → CTGP Deluxe**, turn on the switch after the launcher verifies the import. A new import starts disabled. Turn it off to play the original game. With CTGP on, the game uses its own saves, created once as a copy of yours.
 
 In Steam rooms everyone needs the same CTGP state. CTGP's own menus and random button are unavailable; Time Trial staff ghosts are the original course's; online sessions use the game's cups. MK8-online does not distribute CTGP.
 
@@ -219,9 +219,9 @@ By default, dialogs use substitute fonts (Segoe UI before Arial on Windows). To 
 
 1. With homebrew working, put the `.nro` from [SharedFontDumper releases](https://github.com/simontime/SharedFontDumper/releases) under `switch/` on the SD card and launch it from the Homebrew Menu. Press **A** to extract individual TTF files, then **+** to exit.
 2. Copy the SD card's `fonts` folder to your PC.
-3. In **Settings → Game fonts**, use **Import Font Folder**. `FontStandard.ttf` or `nintendo_udsg-r_std_003.ttf/.bfttf` is required; regional/button fonts are optional.
+3. In **Play → Additional Content → Game fonts**, use **Import Font Folder**. `FontStandard.ttf` or `nintendo_udsg-r_std_003.ttf/.bfttf` is required; regional/button fonts are optional.
 
-**System Default** disables imported fonts without deleting them; **Imported Console Fonts** re-enables them. Changes apply on the next launch. Combined `shared_font.bin` dumps and firmware archives are not accepted.
+The **Use imported fonts** switch selects the console fonts. Turn it off to use the system font and keep the imported files. Changes apply on the next launch. Combined `shared_font.bin` dumps and firmware archives are not accepted.
 
 ## Reporting a problem
 

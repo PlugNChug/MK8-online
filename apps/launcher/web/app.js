@@ -170,7 +170,7 @@ function showTab(name) {
     $(item.dataset.tab).hidden = !selected;
   });
   window.dispatchEvent(new CustomEvent('launchertabchange', {detail:name}));
-  if (name === "settings") return Promise.all([loadGameSettings(), loadFontSettings(), loadGraphics()])
+  if (name === "settings") return Promise.all([loadGameSettings(), loadGraphics()])
     .catch((error) => notice(error.message, true));
 }
 document.querySelectorAll("#play .play-shortcuts button").forEach(button => {
@@ -267,10 +267,8 @@ let fontsLoaded = false;
 let fontsSaving = false;
 async function loadFontSettings() {
   const data = await api("fonts");
-  i18n.text($("font-mode").querySelector('[value="system"]'), "Padrão do sistema");
-  i18n.text($("font-mode").querySelector('[value="console"]'), "Fontes do console importadas");
-  $("font-mode").querySelector('[value="console"]').disabled = !data.imported;
-  $("font-mode").value = data.enabled ? "console" : "system";
+  $("font-mode").disabled = !data.imported;
+  $("font-mode").checked = data.enabled;
   i18n.text($("font-status"), data.imported ? "Fontes importadas disponíveis." : "Nenhuma fonte do console importada.");
   fontsLoaded = true;
   updateSettingsLock();
@@ -285,7 +283,7 @@ async function saveFonts(body) {
   }
 }
 $("font-import").onclick = () => action(() => saveFonts({directory: $("font-folder").value.trim()}));
-$("font-mode").onchange = () => action(() => saveFonts({enabled: $("font-mode").value === "console"}));
+$("font-mode").onchange = () => action(() => saveFonts({enabled: $("font-mode").checked}));
 function updateSettingsLock() {
   $("font-fields").disabled = settingsBlocked || fontsSaving || !fontsLoaded;
   const locked = settingsBlocked || settingsSaving;
@@ -359,6 +357,7 @@ async function loadGameSettings(force = false) {
             input.dataset.previous = input.value;
           }
           markSettingsDirty();
+          window.dispatchEvent(new Event("gamesettingsloaded"));
         };
         card.append(reset);
       }
@@ -783,11 +782,11 @@ let lastCtgpImport = "idle";
 for (const pack of ["dlc", "ctgp"]) {
   const select = $(`${pack}-enabled`);
   select.onchange = async () => {
-    if (busy) { select.value = select.dataset.savedValue; return; }
+    if (busy) { select.checked = select.dataset.savedValue === "true"; return; }
     select.disabled = true;
     select.dataset.saving = "";
     await action(async () => {
-      const result = await api(`${pack}/toggle`, { enabled: select.value === "enabled" });
+      const result = await api(`${pack}/toggle`, { enabled: select.checked });
       notice(result.message);
       return viewOnly;
     });
@@ -800,7 +799,8 @@ function renderContentPreference(id, content, busyNow) {
   const select = $(id);
   if ("saving" in select.dataset) return;
   const ready = content.state === "ready" && content.installed;
-  select.value = select.dataset.savedValue = ready && content.enabled ? "enabled" : "disabled";
+  select.checked = ready && content.enabled;
+  select.dataset.savedValue = String(select.checked);
   select.disabled = busyNow || !ready;
 }
 
@@ -893,10 +893,6 @@ function renderInstall(status) {
   $("dlc-files").hidden = dlc.state === "ready" && !dlcReplace;
   for (const id of ["dlc-package", "dlc-keys"]) $(id).disabled = busyNow;
   document.querySelectorAll("[data-browse]").forEach((button) => (button.disabled = busyNow));
-  i18n.text($("settings-dlc-hint"), status.game_pid ? "Feche o jogo para alterar o conteúdo adicional."
-    : dlc.state === "unsupported" ? "Atualize a build para usar DLC."
-    : dlc.detail || (!dlc.installed ? "Importe o DLC antes de ativar ou desativar."
-      : "A preferência vale ao iniciar o jogo. Desativar mantém os arquivos e os saves."));
   i18n.text($("dlc-hint"), status.game_pid ? "Feche o jogo para alterar o conteúdo adicional."
     : dlcRunning ? "Verificando e importando o DLC. Aguarde."
     : setupRunning || buildRunning ? "Aguarde a operação atual terminar."
@@ -1239,17 +1235,66 @@ playSplit.addEventListener("keydown", event => {
   }
 });
 window.addEventListener("launchertabchange", () => showPlayOptions(false));
+let gamePid = null;
+let launchPending = "";
+let stopRequested = null;
+let canStartGame = false;
+
+function renderStartButton() {
+  const stopping = stopRequested?.pid === gamePid && stopRequested.until > Date.now();
+  const text = launchPending || (stopping ? "Encerrando jogo…" : gamePid ? "Parar jogo" : "Iniciar jogo");
+  const start = $("play-main");
+  i18n.text(start, text);
+  start.disabled = !!launchPending || stopping || (!gamePid && !canStartGame);
+  playSplit.dataset.running = String(!!gamePid);
+  playSplit.setAttribute("aria-busy", String(!!launchPending || stopping));
+  const optionsDisabled = !canStartGame || !!gamePid || !!launchPending;
+  optionsToggle.hidden = !!gamePid;
+  optionsToggle.disabled = $("play-offline").disabled = optionsDisabled;
+  if (optionsDisabled) showPlayOptions(false);
+}
+
+async function playAction(label, fn) {
+  if (busy || launchPending) return;
+  launchPending = label;
+  renderStartButton();
+  try { await action(fn); }
+  finally {
+    launchPending = "";
+    renderStartButton();
+  }
+}
+
 $("play-main").onclick = () => {
   showPlayOptions(false);
-  action(() => withPilot("play", () => {
-    if (nextendoSupported && !nextendoTrusted) return confirmNextendo(playAuto);
+  if (gamePid) {
+    const pid = gamePid;
+    return playAction("Encerrando jogo…", async () => {
+      await api("game/stop", { pid });
+      stopRequested = { pid, until: Date.now() + 5000 };
+    });
+  }
+  return playAction("Iniciando jogo…", () => withPilot("play", () => {
+    if (nextendoSupported && !nextendoTrusted) return confirmNextendo(startAutoWithFeedback);
     return playAuto();
   }));
 };
 $("play-offline").onclick = () => {
   showPlayOptions(false);
-  action(() => withPilot("play", playOffline));
+  return playAction("Iniciando jogo…", () => withPilot("play", playOffline));
 };
+async function startAutoWithFeedback() {
+  launchPending = "Iniciando jogo…";
+  renderStartButton();
+  try {
+    const result = await playAuto();
+    await refresh();
+    return result;
+  } finally {
+    launchPending = "";
+    renderStartButton();
+  }
+}
 $("play-online").onclick = () => action(() => withPilot("session", () => api("play", { online: true })));
 let nextendoSupported = false;
 let nextendoTrusted = false;
@@ -1442,13 +1487,12 @@ async function refresh() {
   if (!miiBusy && $("notice").dataset.message === "Aguarde a conversão Mii terminar.") {
     notice(miiText, !!miiFailure);
   }
-  const playDisabled = !playReady || !!status.game_pid || running || status.setup.state === "running" || miiBusy || dlcBusy;
-  $("play-main").disabled = playDisabled;
-  $("play-options").disabled = playDisabled;
-  $("play-offline").disabled = playDisabled;
-  if (playDisabled) showPlayOptions(false);
+  canStartGame = playReady && !running && status.setup.state !== "running" && !miiBusy && !dlcBusy;
+  gamePid = status.game_pid || null;
+  if (stopRequested?.pid !== gamePid) stopRequested = null;
+  renderStartButton();
   $("play-online").hidden = !status.session.connected;
-  $("play-online").disabled = playDisabled || !status.session.connected;
+  $("play-online").disabled = !canStartGame || !!gamePid || !status.session.connected;
   nextendoSupported = Boolean(status.nextendo_supported);
   nextendoTrusted = Boolean(status.nextendo_trusted);
   $("community-links").dataset.native = String(status.windowed);

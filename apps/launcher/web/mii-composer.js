@@ -242,13 +242,18 @@ function setName(bytes,name){
   [...name].slice(0,10).forEach((c,i)=>{const u=c.charCodeAt(0);bytes[16+2*i]=u&255;bytes[17+2*i]=u>>8;});
 }
 function listProfiles(){
-  const box=el('mii-saved');box.replaceChildren();
-  for(const p of profiles){
-    const b=document.createElement('button');b.type='button';b.className='mii-saved-item';b.setAttribute('role','listitem');
-    b.textContent=p.appearance.name;b.setAttribute('aria-pressed',String(!creating&&active&&hex(p.id)===hex(active.id)));
-    b.onclick=()=>switchTo(p);box.append(b);
-  }
+  const box=el('mii-saved');
+  const options=profiles.map(profile=>new Option(profile.appearance.name,hex(profile.id)));
+  if(creating)options.unshift(new Option(i18n.t('Novo Mii'),'',true,true));
+  box.replaceChildren(...options);
+  box.value=!creating&&active?hex(active.id):'';
 }
+el('mii-saved').onchange=async event=>{
+  const box=event.currentTarget;
+  const next=profiles.find(profile=>hex(profile.id)===box.value);
+  if(next)await switchTo(next);
+  listProfiles();
+};
 async function load(){
   const info=await api('mii');
   profiles=info.profiles;active=info.active;

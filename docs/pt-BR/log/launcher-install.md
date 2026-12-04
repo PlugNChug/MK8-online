@@ -2,6 +2,10 @@
 
 [Índice](README.md) · [English](../../en/log/launcher-install.md)
 
+## Início, parada, configurações e acabamento das telas
+
+Iniciar jogo mostra o progresso imediatamente e vira Parar jogo após o início. As configurações do jogo mostram capturas de tema, proporção e bloom. O launcher detecta teclas e botões do dispositivo selecionado ao editar um comando. Instalar e Suporte usam o mesmo estilo plano da página Jogar. Proporção e bloom usam capturas de Contra o Relógio no Estádio Mario Kart em uma janela de 1680 × 720, sob a passagem perto da largada. O roteiro e as configurações foram iguais em cada captura, com a variação apenas da proporção ou do bloom selecionado.
+
 ## Online, Perfil Mii e Configurações
 
 O painel Online mostra os ícones dos serviços. O primeiro login no Nextendo confirma a chave do servidor de corrida. A mesma confirmação pode aparecer em Iniciar jogo. A lista de salas mostra a modalidade e a quantidade de jogadores. Perfil Mii e Configurações usam abas planas e mantêm os fluxos de edição, prévia e salvamento.

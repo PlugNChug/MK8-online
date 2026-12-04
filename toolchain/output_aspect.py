@@ -44,7 +44,7 @@ MENU = '''    const char *aspects[] = {"Unlocked", "Original 16:9"};
                "ultrawide; houses and dungeons keep their framing. Original 16:9: the game's own framing, with bars.");
 '''
 STRETCH_MENU = '''    const char *aspects[] = {"Stretch", "Original 16:9", "Ultrawide (experimental)"};
-    opt_choice("Aspect ratio", &g_settings.aspect, aspects, 3, ASPECT_UNLOCKED,
+    opt_choice("Aspect ratio", &g_settings.aspect, aspects, 3, ASPECT_ORIGINAL,
                "Stretch: fills the window by stretching the image. "
                "Original 16:9: preserves the game's proportions with black bars. "
                "Ultrawide: wider solo Time Trial, Grand Prix and no-team VS views from 16:9 to 32:9. "
@@ -52,6 +52,7 @@ STRETCH_MENU = '''    const char *aspects[] = {"Stretch", "Original 16:9", "Ultr
 '''
 
 EDITS = (
+    ('settings.c', '    .aspect = ASPECT_UNLOCKED,', '    .aspect = ASPECT_ORIGINAL,'),
     ('settings.h', 'enum { ASPECT_UNLOCKED = 0, ASPECT_ORIGINAL = 1 };',
      'enum { ASPECT_UNLOCKED = 0, ASPECT_ORIGINAL = 1, ASPECT_ULTRAWIDE = 2 };'),
     ('settings.h', '// ASPECT_*: unlocked = fill the window (wider/taller views), original = 16:9 with bars',

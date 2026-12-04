@@ -2077,6 +2077,26 @@ impl App {
                 mk8_installer::trust_nextendo(&self.local, value["key"].as_str().unwrap_or(""))?;
                 Ok(json!({}))
             }
+            ("POST", "/api/launcher-color") => {
+                let value: Value = serde_json::from_str(body).map_err(|e| e.to_string())?;
+                let color = value["color"]
+                    .as_str()
+                    .filter(|color| valid_launcher_color(color))
+                    .ok_or("Esquema de cores inválido.")?;
+                mk8_manifest::save(&self.local.join("launcher-color.json"), &color)?;
+                Ok(json!({}))
+            }
+            ("POST", "/api/game/stop") => {
+                let value: Value = serde_json::from_str(body).map_err(|e| e.to_string())?;
+                self.poll_game();
+                if let Some(game) = &self.game {
+                    if Some(u64::from(game.id())) != value["pid"].as_u64() {
+                        return Err("O jogo ativo mudou. Tente novamente.".into());
+                    }
+                    crate::game_session::request_close(game.id())?;
+                }
+                Ok(json!({}))
+            }
             ("POST", "/api/play") => {
                 let value: Value = serde_json::from_str(body).map_err(|e| e.to_string())?;
                 self.poll_game();
@@ -2391,6 +2411,17 @@ fn browse(req: Request, body: &str, parent: &DialogParent) {
     });
 }
 
+fn valid_launcher_color(color: &str) -> bool {
+    matches!(color, "classic" | "orange" | "light" | "dark")
+}
+
+fn launcher_color(local: &Path) -> String {
+    mk8_manifest::load::<String>(&local.join("launcher-color.json"))
+        .ok()
+        .filter(|color| valid_launcher_color(color))
+        .unwrap_or_else(|| "classic".into())
+}
+
 pub fn serve(mut app: App, server: Server, authority: String, url: String, token: String) {
     #[cfg(debug_assertions)]
     let web_root = std::env::var_os("MK8_WEB_ROOT").map(PathBuf::from);
@@ -2424,7 +2455,8 @@ pub fn serve(mut app: App, server: Server, authority: String, url: String, token
                 200,
                 include_str!("../web/index.html")
                     .replace("__TOKEN__", &token)
-                    .replace("__LANGUAGE__", &crate::language::read(&app.local)),
+                    .replace("__LANGUAGE__", &crate::language::read(&app.local))
+                    .replace("__LAUNCHER_COLOR__", &launcher_color(&app.local)),
                 "text/html; charset=utf-8",
             );
             continue;
@@ -2528,6 +2560,24 @@ pub fn serve(mut app: App, server: Server, authority: String, url: String, token
                 "/service-icons/steam.svg" => Some((
                     include_bytes!("../web/service-icons/steam.svg"),
                     "image/svg+xml",
+                )),
+                "/settings-previews/aspect-original.webp" | "/settings-previews/bloom-on.webp" => {
+                    Some((
+                        include_bytes!("../web/settings-previews/aspect-original.webp"),
+                        "image/webp",
+                    ))
+                }
+                "/settings-previews/aspect-stretch.webp" => Some((
+                    include_bytes!("../web/settings-previews/aspect-stretch.webp"),
+                    "image/webp",
+                )),
+                "/settings-previews/aspect-ultrawide.webp" => Some((
+                    include_bytes!("../web/settings-previews/aspect-ultrawide.webp"),
+                    "image/webp",
+                )),
+                "/settings-previews/bloom-off.webp" => Some((
+                    include_bytes!("../web/settings-previews/bloom-off.webp"),
+                    "image/webp",
                 )),
                 "/menu-themes/neon.webp" => {
                     Some((include_bytes!("../web/menu-themes/neon.webp"), "image/webp"))
@@ -2643,6 +2693,7 @@ pub fn serve(mut app: App, server: Server, authority: String, url: String, token
                     200,
                     source
                         .replace("__LANGUAGE__", &crate::language::read(&app.local))
+                        .replace("__LAUNCHER_COLOR__", &launcher_color(&app.local))
                         .replace("from 'three'", "from '/vendor/three/three.module.js'"),
                     mime,
                 );

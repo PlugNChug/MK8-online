@@ -88,7 +88,7 @@ def shared_video_controls(text, runtime):
         b = text.index(end, a)
         text = replace(text, text[a:b], '')
     omit('    const char *aspects[] =', '    opt_choice("Aspect ratio"')
-    text = replace(text, 'opt_choice("Aspect ratio", &g_settings.aspect, aspects, 3, ASPECT_UNLOCKED,',
+    text = replace(text, 'opt_choice("Aspect ratio", &g_settings.aspect, aspects, 3, ASPECT_ORIGINAL,',
                    'mk8_video_choice(MK8_MENU_ASPECT,')
     text = replace(text, 'opt_toggle("Fullscreen", &fs, false,',
                    'opt_toggle(mk8_menu_option(MK8_MENU_FULLSCREEN)->label, &fs, mk8_menu_option(MK8_MENU_FULLSCREEN)->default_index != 0,')
@@ -205,7 +205,7 @@ def prepare(runtime):
         fields = header.read_text(encoding='utf-8')
         fields = replace(fields, 'extern Settings g_settings;', '''extern Settings g_settings;
 
-enum { MK8_STICK_DEADZONE_MAX = 50 };
+enum { MK8_STICK_DEADZONE_MAX = 50, MK8_STICK_DEADZONE_DEFAULT = 10 };
 static inline int mk8_stick_deadzone_percent(void) {
     return __atomic_load_n(&g_settings.stick_deadzone, __ATOMIC_RELAXED);
 }
@@ -243,7 +243,7 @@ bool mk8_settings_set_camera_distance_text(const char *text);''')
             g_settings.theme = THEME_NATIVE;""")
         original = replace(original, 'if (!strcmp(val, g_theme_names[i])) g_settings.theme = i;',
                            'if (i >= THEME_NEON && !strcmp(val, g_theme_names[i])) g_settings.theme = i;')
-        original = replace(original, '    .volume = 1.0f,', '    .theme = THEME_NATIVE,\n    .camera_distance = MK8_CAMERA_DISTANCE_STOCK,\n    .volume = MK8_VOLUME_DEFAULT / 100.0f,')
+        original = replace(original, '    .volume = 1.0f,', '    .theme = THEME_NATIVE,\n    .camera_distance = MK8_CAMERA_DISTANCE_STOCK,\n    .stick_deadzone = MK8_STICK_DEADZONE_DEFAULT,\n    .volume = MK8_VOLUME_DEFAULT / 100.0f,')
         original = replace(original, '''    if (g_settings.volume < 0) g_settings.volume = 0;
     if (g_settings.volume > 2) g_settings.volume = 2;''', '''    if (!(g_settings.volume >= MK8_VOLUME_MIN / 100.0f)) g_settings.volume = MK8_VOLUME_MIN / 100.0f;
     if (g_settings.volume > MK8_VOLUME_MAX / 100.0f) g_settings.volume = MK8_VOLUME_MAX / 100.0f;''')
@@ -273,7 +273,7 @@ void settings_load(void) {''')
             char *end;
             long percent = strtol(val, &end, 10);
             bool valid = *val >= '0' && *val <= '9' && !end[strspn(end, " \\t")] && percent <= MK8_STICK_DEADZONE_MAX;
-            mk8_set_stick_deadzone(valid ? (int)percent : 0);
+            mk8_set_stick_deadzone(valid ? (int)percent : MK8_STICK_DEADZONE_DEFAULT);
         }
         else if (!strcmp(key, "volume"))''')
         original = replace(original, '    fprintf(f, "volume =', '    fprintf(f, "stick_deadzone = %d\\n", mk8_stick_deadzone_percent());\n    fprintf(f, "volume =')
@@ -302,7 +302,7 @@ void settings_load(void) {''')
 } Settings;
 bool mk8_bloom_enabled(void);
 void mk8_set_bloom(bool enabled);
-enum { MK8_RUMBLE_MAX = 100, MK8_RUMBLE_STEP = 5 };
+enum { MK8_RUMBLE_MAX = 100, MK8_RUMBLE_STEP = 5, MK8_RUMBLE_DEFAULT = 25 };
 void mk8_rumble_set_intensity(int percent);''')
         header.write_text(fields, encoding='utf-8')
         original = replace(original, 'void settings_load(void) {', '''bool mk8_bloom_enabled(void) {
@@ -312,7 +312,7 @@ void mk8_set_bloom(bool enabled) {
     __atomic_store_n(&g_settings.bloom, enabled, __ATOMIC_RELAXED);
 }
 void settings_load(void) {''')
-        original = replace(original, '    .volume = MK8_VOLUME_DEFAULT / 100.0f,', '    .bloom = true,\n    .auto_hide_cursor = true,\n    .rumble_intensity = MK8_RUMBLE_MAX,\n    .volume = MK8_VOLUME_DEFAULT / 100.0f,')
+        original = replace(original, '    .volume = MK8_VOLUME_DEFAULT / 100.0f,', '    .bloom = true,\n    .auto_hide_cursor = true,\n    .rumble_intensity = MK8_RUMBLE_DEFAULT,\n    .volume = MK8_VOLUME_DEFAULT / 100.0f,')
         original = replace(original, '        else if (!strcmp(key, "volume"))', '''        else if (!strcmp(key, "bloom"))
             mk8_set_bloom(*val != '0' || val[1 + strspn(val + 1, " \t")]);
         else if (!strcmp(key, "auto_hide_cursor"))
@@ -320,9 +320,9 @@ void settings_load(void) {''')
         else if (!strcmp(key, "volume"))''')
         original = replace(original, '    fprintf(f, "volume =', '    fprintf(f, "bloom = %d\\n", mk8_bloom_enabled());\n    fprintf(f, "auto_hide_cursor = %d\\n", __atomic_load_n(&g_settings.auto_hide_cursor, __ATOMIC_RELAXED));\n    fprintf(f, "volume =')
         original = replace(original, '    bool tip_key = false, aspect_key = false;',
-                           '    bool tip_key = false, aspect_key = false;\n    bool legacy_vibration = true;\n    int rumble = -1;')
+                           '    bool tip_key = false, aspect_key = false;\n    int legacy_rumble = MK8_RUMBLE_DEFAULT;\n    int rumble = -1;')
         original = replace(original, '        else if (!strcmp(key, "volume"))', '''        else if (!strcmp(key, "controller_vibration"))
-            legacy_vibration = *val != '0' || val[1 + strspn(val + 1, " \\t\\r")];
+            legacy_rumble = (*val != '0' || val[1 + strspn(val + 1, " \\t\\r")]) ? MK8_RUMBLE_MAX : 0;
         else if (!strcmp(key, "rumble_intensity")) {
             char *end;
             long percent = strtol(val, &end, 10);
@@ -330,7 +330,7 @@ void settings_load(void) {''')
                      !end[strspn(end, " \\t\\r")] ? (int)percent : -1;
         }
         else if (!strcmp(key, "volume"))''')
-        original = replace(original, '    if (!tip_key) g_settings.menu_tip_seen', '''    if (rumble < 0) rumble = legacy_vibration ? MK8_RUMBLE_MAX : 0;
+        original = replace(original, '    if (!tip_key) g_settings.menu_tip_seen', '''    if (rumble < 0) rumble = legacy_rumble;
     __atomic_store_n(&g_settings.rumble_intensity, rumble, __ATOMIC_RELAXED);
     if (!tip_key) g_settings.menu_tip_seen''')
         original = replace(original, '    fprintf(f, "volume =',

@@ -31,6 +31,25 @@
   --mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
   font: 15px/1.5 "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
 }
+
+:root[data-palette=orange] {
+  --bg: #151516; --surface: #202022; --surface-2: #29292c;
+  --line: #333335; --line-2: #48484c; --text: #f1eee9; --muted: #aaa7a1;
+  --accent: #ff794f; --accent-red: #e66b44; --accent-ink: #211109;
+}
+:root[data-palette=light] {
+  color-scheme: light;
+  --bg: #f5f5f5; --surface: #ebebeb; --surface-2: #dedede;
+  --line: #ccc; --line-2: #a3a3a3; --text: #202020; --muted: #545454;
+  --accent: #515151; --accent-red: #383838; --accent-ink: #fff;
+  --ok: #287251; --warn: #785400; --bad: #a83434;
+  --play-gradient: linear-gradient(110deg, #565656, #333);
+}
+:root[data-palette=dark] {
+  --bg: #131313; --surface: #1c1c1c; --surface-2: #2b2b2b;
+  --line: #383838; --line-2: #575757; --text: #eee; --muted: #b3b3b3;
+  --accent: #cbcbcb; --accent-red: #969696; --accent-ink: #151515;
+}
 * { box-sizing: border-box; }
 html, body { margin: 0; background: var(--bg); color: var(--text); }
 body { height: 100dvh; display: flex; flex-direction: column; }
@@ -296,7 +315,10 @@ pre { margin: 0; background: var(--bg); border: 1px solid var(--line); border-ra
   background: var(--play-gradient);
   clip-path: var(--play-hex);
 }
-.play-launch:has(#play-main:disabled) { opacity: .4; }
+.play-split:not([aria-busy=true]) .play-launch:has(#play-main:disabled) { opacity: .4; }
+.play-split[data-running=true] .play-launch { grid-template-columns: 1fr; }
+.play-split[aria-busy=true] #play-main { cursor: progress; opacity: .78; }
+#play #play-main:active:not(:disabled) { background: #eef6ff45; }
 .play-launch::after {
   content: "";
   position: absolute;
@@ -384,7 +406,7 @@ pre { margin: 0; background: var(--bg); border: 1px solid var(--line); border-ra
 #play-saves-panel .file-field { margin-block-start: .75rem; }
 #play-saves-panel .file-field .row { margin-block-start: .3rem; }
 #play-saves-panel > .row { padding-top: .8rem; margin-top: 1.2rem; border-top: 1px solid var(--line); }
-#play-content-panel .flow-addon-tabs { gap: 0; margin-bottom: .9rem; border-bottom: 1px solid var(--line); }
+#play-content-panel .flow-addon-tabs { gap: 0; margin-bottom: .9rem; }
 #play-content-panel .card { margin: 0; }
 #play-content-panel .card > .row:first-child { margin-top: 0; }
 #play-content-panel .addon-header { justify-content: space-between; }
@@ -403,7 +425,13 @@ pre { margin: 0; background: var(--bg); border: 1px solid var(--line); border-ra
 #play-content-panel details { margin-top: .8rem; color: var(--muted); }
 #play-content-panel details summary { cursor: pointer; }
 #play-content-panel .hint:empty { display: none; }
-#play-content-panel #dlc-card [data-goto="settings"] { display: none; }
+#play-content-panel .flow-addon-tabs button { text-align: center; }
+#play-content-panel .font-folder-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .55rem; margin: .35rem 0 .75rem; }
+#play-content-panel .font-folder-row:has(button[hidden]) { grid-template-columns: minmax(0, 1fr); }
+#play-content-panel .font-switch { display: flex; flex-direction: row; justify-content: space-between; margin-top: .75rem; }
+@media (max-width: 570px) {
+  #play-content-panel .flow-addon-tabs button { overflow-wrap: anywhere; padding-inline: .35rem; font-size: .75rem; }
+}
 @media (max-width: 560px) {
   .play-shortcuts small { display: none; }
   #play .play-shortcuts button { text-align: center; padding-inline: .35rem; }
@@ -471,9 +499,6 @@ main > footer { text-align: center; color: var(--muted); font-size: 0.78rem; pad
 }
 /* Mii creator */
 .mii-head-row { display:flex; align-items:center; gap:.75rem; flex-wrap:wrap; margin-bottom:1rem; }
-.mii-saved { display:flex; gap:.4rem; flex-wrap:wrap; flex:1; }
-.mii-saved-item { border-radius:999px; padding:.3rem .9rem; }
-.mii-saved-item[aria-pressed="true"] { background:var(--accent); color:var(--accent-ink); border-color:var(--accent); }
 .mii-library .row input { flex:1; min-width:12rem; }
 .mii-creator { display:grid; grid-template-columns:minmax(260px,.7fr) minmax(300px,1.3fr); gap:var(--space); align-items:start; }
 .mii-stage { display:flex; flex-direction:column; gap:.8rem; position:sticky; top:90px; padding:0; background:transparent; }

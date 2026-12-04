@@ -49,7 +49,7 @@ class DesignTests(unittest.TestCase):
                             page.locator(f'[data-tab="{name}"]').click()
                             expect(page.locator('#'+name)).to_be_visible()
                             if name == 'settings':
-                                expect(page.locator('#font-mode')).to_be_enabled()
+                                expect(page.locator('#settings #font-mode')).to_have_count(0)
                                 expect(page.locator('[data-key="volume"]')).to_be_enabled()
                             self.assertTrue(page.evaluate('document.documentElement.scrollWidth <= innerWidth'), name)
                             page.screenshot(path=str(shot/f'design-{name}-{width}.png'), full_page=True, animations='disabled')
@@ -103,8 +103,10 @@ class DesignTests(unittest.TestCase):
                         page.wait_for_function('() => document.querySelector("main").scrollTop === 0')
                     page.set_viewport_size({'width': 1440, 'height': 1000})
                     page.locator('[data-tab="settings"]').click()
-                    page.locator('#config-tab-content').click()
-                    page.locator('#config-content-ctgp').click()
+                    page.locator('[data-tab="play"]').click()
+                    if page.locator('#play-content-panel').is_hidden():
+                        page.locator('#play-content').click()
+                    page.locator('[data-install-addon="ctgp"]').click()
                     expect(page.locator('#ctgp-title')).to_be_in_viewport()
                     page.locator('[data-tab="play"]').click()
                     page.locator('#design-toggle').click()

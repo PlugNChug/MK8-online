@@ -132,3 +132,12 @@
   .flow-debug-actions { padding-right: 0; margin-bottom: 3rem; }
   .flow-tool-list em { display: none; }
 }
+
+.installation-wizard :is(button, input, select, .drawer, .flow-shell, .game-source-option) { border-radius: 0; }
+.installation-wizard .flow-shell { background: transparent; }
+.installation-wizard .flow-page { padding-inline: clamp(.7rem, 2vw, 1.5rem); }
+.installation-wizard .flow-steps { border: 0; gap: 0; padding-inline: 0; }
+.installation-wizard .flow-steps button { justify-content: center; padding-inline: .55rem; }
+.installation-wizard .flow-steps b { border-radius: 0; }
+.installation-wizard .flow-footer { background: var(--bg); }
+.installation-wizard .flow-addon-tabs { gap: 0; }

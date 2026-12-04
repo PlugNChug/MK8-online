@@ -28,6 +28,81 @@ pub struct Request {
     pub nextendo_session: Option<String>,
 }
 
+#[cfg(windows)]
+pub fn request_close(pid: u32) -> Result<()> {
+    use windows_sys::Win32::{
+        Foundation::{CloseHandle, HWND, INVALID_HANDLE_VALUE, LPARAM},
+        System::Diagnostics::ToolHelp::{
+            CreateToolhelp32Snapshot, Process32FirstW, Process32NextW, PROCESSENTRY32W,
+            TH32CS_SNAPPROCESS,
+        },
+        UI::WindowsAndMessaging::{
+            EnumWindows, GetWindowThreadProcessId, IsWindowVisible, PostMessageW, WM_CLOSE,
+        },
+    };
+
+    struct Target {
+        pids: Vec<u32>,
+        posted: bool,
+    }
+
+    unsafe extern "system" fn close_window(hwnd: HWND, data: LPARAM) -> windows_sys::core::BOOL {
+        let target = unsafe { &mut *(data as *mut Target) };
+        let mut owner = 0;
+        unsafe {
+            GetWindowThreadProcessId(hwnd, &mut owner);
+            if target.pids.contains(&owner) && IsWindowVisible(hwnd) != 0 {
+                target.posted |= PostMessageW(hwnd, WM_CLOSE, 0, 0) != 0;
+            }
+        }
+        1
+    }
+
+    // Windows can relaunch the game executable as a child to reserve its address space.
+    let mut pids = vec![pid];
+    let snapshot = unsafe { CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0) };
+    if snapshot != INVALID_HANDLE_VALUE {
+        let mut names = Vec::new();
+        let mut entry = PROCESSENTRY32W {
+            dwSize: std::mem::size_of::<PROCESSENTRY32W>() as u32,
+            ..unsafe { std::mem::zeroed() }
+        };
+        let mut found = unsafe { Process32FirstW(snapshot, &mut entry) };
+        while found != 0 {
+            if entry.th32ProcessID == pid || entry.th32ParentProcessID == pid {
+                names.push((entry.th32ProcessID, entry.szExeFile));
+            }
+            found = unsafe { Process32NextW(snapshot, &mut entry) };
+        }
+        unsafe { CloseHandle(snapshot) };
+        if let Some((_, executable)) = names.iter().find(|(owner, _)| *owner == pid) {
+            pids.extend(names.iter().filter_map(|(owner, name)| {
+                (*owner != pid && name == executable).then_some(*owner)
+            }));
+        }
+    }
+    let mut target = Target {
+        pids,
+        posted: false,
+    };
+    unsafe { EnumWindows(Some(close_window), &mut target as *mut Target as LPARAM) };
+    if target.posted {
+        Ok(())
+    } else {
+        Err("A janela do jogo ainda não está disponível. Tente novamente.".into())
+    }
+}
+
+#[cfg(target_os = "linux")]
+pub fn request_close(pid: u32) -> Result<()> {
+    // SDL converts SIGINT to the same quit event as closing its window.
+    if unsafe { libc::kill(pid as libc::pid_t, libc::SIGINT) } == 0 {
+        Ok(())
+    } else {
+        Err(std::io::Error::last_os_error().to_string())
+    }
+}
+
 pub fn spawn(request: &Request) -> Result<Child> {
     supervisor::spawn_request("--game-supervisor", request).inspect_err(|error| {
         crate::report::record_launch_failure(

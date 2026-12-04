@@ -67,11 +67,11 @@ The launcher saves your package and key paths automatically in **Game files**.
 
 If you select an already extracted game folder, use one with the 4.0.1 update applied. The launcher checks its `control.nacp` before preparing the build.
 
-Adjust the analog stick dead zone under **Settings → Controls**.
+Under **Settings → In-game settings → Controls**, adjust the stick dead zone and rumble intensity or select a binding and press the new input.
 
 Bring existing 4.0.1 progress over with **Play → Saves → Import save**. Choose the regular game or CTGP Deluxe. [Save import guide](docs/en/GUIDE.md#importing-save-data)
 
-Use **Play → Additional Content** to enable Booster Course Pass or CTGP Deluxe after import and verification, or to open the RomFS mods folder.
+Use **Play → Additional Content** to enable Booster Course Pass or CTGP Deluxe after import and verification, to import console fonts, or to open the RomFS mods folder.
 
 On `fix-chore`, **Settings → Audio → Movie audio** enables the soundtrack embedded in the base-game credits.
 

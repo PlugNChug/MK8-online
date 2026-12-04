@@ -140,8 +140,10 @@ class LauncherDlcTests(unittest.TestCase):
         page.set_viewport_size({"width":390, "height":844})
         self.assertTrue(page.evaluate("document.documentElement.scrollWidth <= innerWidth"))
         page.locator('[data-tab="settings"]').click()
-        page.locator('#config-tab-content').click()
-        expect(page.locator("#dlc-enabled")).to_have_value("disabled")
+        page.locator('[data-tab="play"]').click()
+        if page.locator('#play-content-panel').is_hidden():
+            page.locator('#play-content').click()
+        expect(page.locator("#dlc-enabled")).not_to_be_checked()
 
     def test_controls_translate_toggle_report_errors_and_lock_during_operations(self):
         page = self.page()
@@ -165,18 +167,18 @@ class LauncherDlcTests(unittest.TestCase):
         page.route("**/api/dlc/toggle", toggle)
         page.reload()
         page.locator('[data-tab="settings"]').click()
-        page.locator('#config-tab-content').click()
+        page.locator('[data-tab="play"]').click()
+        if page.locator('#play-content-panel').is_hidden():
+            page.locator('#play-content').click()
         preference = page.locator("#dlc-enabled")
-        expect(preference).to_have_value("enabled")
-        preference.select_option("disabled")
+        expect(preference).to_be_checked()
+        preference.uncheck()
         expect(preference).to_be_enabled()
         self.assertEqual(calls, [{"enabled": False}])
         page.locator("#language").select_option("en")
-        expect(page.locator("#settings-dlc-title")).to_have_text("Additional content")
-        page.locator('[data-tab="play"]').click()
-        page.locator('#play-content').click()
+        expect(page.get_by_role("switch", name="Booster Course Pass")).to_be_visible()
         expect(page.locator("#play-content-panel #dlc-enabled")).to_be_visible()
-        expect(preference.locator("option:checked")).to_have_text("Disabled")
+        expect(preference).not_to_be_checked()
         screenshots = ROOT / "local/screenshots"
         screenshots.mkdir(parents=True, exist_ok=True)
         page.screenshot(path=str(screenshots / "dlc-launcher-desktop.png"), full_page=True)
@@ -193,7 +195,7 @@ class LauncherDlcTests(unittest.TestCase):
         expect(page.locator("#dlc-detail")).to_contain_text("DLC: pacote incompatível.", timeout=5000)
         state["dlc"]["state"] = "invalid"
         expect(preference).to_be_disabled()
-        expect(preference).to_have_value("disabled")
+        expect(preference).not_to_be_checked()
         page.locator('[data-tab="install"]').click()
         page.locator('#flow-step-2').click()
         expect(page.locator("#dlc-import")).to_have_text("Repair import…", timeout=5000)

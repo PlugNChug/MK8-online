@@ -17,39 +17,25 @@
   const addons = get('flow-panel-2');
   const nav = document.createElement('nav'); nav.className = 'flow-addon-tabs';
   nav.setAttribute('aria-label', 'Conteúdo adicional');
-  i18n.html(nav, '<button type="button" data-install-addon="dlc" aria-controls="dlc-card">Booster Course Pass</button><button type="button" data-install-addon="ctgp" aria-controls="ctgp-card">CTGP Deluxe</button><button type="button" data-install-addon="mods" aria-controls="play-mods" hidden>Mods RomFS</button>');
-  const dlc = get('dlc-card'), dlcSelect = get('dlc-enabled');
-  const dlcSettingsHeader = dlcSelect.parentElement;
-  addons.append(nav, dlc);
-  const ctgp = get('ctgp-card');
-  const ctgpHome = document.createComment('CTGP settings location'); ctgp.before(ctgpHome);
-  const playAddons = get('play-content-panel'), mods = get('play-mods');
+  i18n.html(nav, '<button type="button" data-install-addon="dlc" aria-controls="dlc-card">Booster Course Pass</button><button type="button" data-install-addon="ctgp" aria-controls="ctgp-card">CTGP Deluxe</button><button type="button" data-install-addon="mods" aria-controls="play-mods" hidden>Mods RomFS</button><button type="button" data-install-addon="fonts" aria-controls="play-fonts" hidden>Fontes do jogo</button>');
+  const dlc = get('dlc-card'), ctgp = get('ctgp-card');
+  addons.append(nav, dlc, ctgp);
+  const playAddons = get('play-content-panel'), mods = get('play-mods'), fonts = get('play-fonts');
   let step = 0, addon = 'dlc', playAddon = 'dlc', status = null, initial = true;
   let files = false, done = false;
   const access = [true, true, false];
   const playContentOpen = () => !get('play').hidden && !playAddons.hidden;
   function mountAddon() {
     const onPlay = playContentOpen();
-    const onInstall = !install.hidden;
     const home = onPlay ? playAddons : addons;
     const selected = onPlay ? playAddon : addon;
-    if (nav.parentElement !== home) home.prepend(nav, dlc);
-    const dlcHeader = onPlay ? get('dlc-title').parentElement : dlcSettingsHeader;
-    if (dlcSelect.parentElement !== dlcHeader) {
-      dlcHeader.append(dlcSelect);
-      dlcSelect.setAttribute('aria-describedby', onPlay ? 'dlc-hint' : 'settings-dlc-hint');
-    }
-    if (onPlay || onInstall) {
-      if (ctgp.parentElement !== home) home.append(ctgp);
-      ctgp.hidden = selected !== 'ctgp';
-    } else if (ctgp.parentElement === addons || ctgp.parentElement === playAddons) {
-      ctgpHome.after(ctgp);
-      window.dispatchEvent(new Event('contentmounted'));
-    }
+    if (nav.parentElement !== home) home.prepend(nav, dlc, ctgp);
     dlc.hidden = selected !== 'dlc';
+    ctgp.hidden = selected !== 'ctgp';
     mods.hidden = selected !== 'mods';
+    fonts.hidden = selected !== 'fonts';
     for (const button of nav.querySelectorAll('button')) {
-      button.hidden = button.dataset.installAddon === 'mods' && !onPlay;
+      button.hidden = ['mods', 'fonts'].includes(button.dataset.installAddon) && !onPlay;
       button.setAttribute('aria-pressed', String(button.dataset.installAddon === selected));
     }
   }
@@ -109,7 +95,10 @@
   nav.onclick = event => {
     const button = event.target.closest('[data-install-addon]');
     if (!button) return;
-    if (playContentOpen()) playAddon = button.dataset.installAddon;
+    if (playContentOpen()) {
+      playAddon = button.dataset.installAddon;
+      if (playAddon === 'fonts') loadFontSettings().catch(error => notice(error.message, true));
+    }
     else addon = button.dataset.installAddon;
     mountAddon();
   };

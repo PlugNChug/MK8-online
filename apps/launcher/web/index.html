@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="pt-BR">
+<html lang="pt-BR" data-palette="__LAUNCHER_COLOR__">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
@@ -200,6 +200,7 @@
           <article id="dlc-card" class="card dlc-card" aria-labelledby="dlc-title">
             <div class="row addon-header">
               <h2 id="dlc-title">Booster Course Pass</h2>
+              <input type="checkbox" id="dlc-enabled" class="addon-switch" role="switch" aria-label="Booster Course Pass" aria-describedby="dlc-hint" disabled>
             </div>
             <p class="hint dlc-intro">Opcional. Importe o NSP/NSZ do DLC do seu console após preparar o jogo.</p>
             <div id="dlc-files" class="files">
@@ -217,7 +218,6 @@
               </div>
             </div>
             <div class="row">
-              <button type="button" class="ghost" data-goto="settings">Configurar conteúdo adicional</button>
               <button type="button" id="dlc-import" class="ghost" disabled>Importar DLC NSP/NSZ…</button>
               <button type="button" id="dlc-change" class="ghost" aria-controls="dlc-files" aria-expanded="false" hidden>Reinstalar ou selecionar outro NSP/NSZ</button>
               <button type="button" class="ghost" data-log="dlc-log">Ver log</button>
@@ -236,7 +236,7 @@
           </div>
           <div class="mii-head-row">
             <h1>Mii</h1>
-            <div id="mii-saved" class="mii-saved" role="list" aria-label="Seus Miis"></div>
+            <select id="mii-saved" aria-label="Seus Miis"></select>
             <button id="mii-new" type="button">+ Novo Mii</button>
             <button id="mii-import" type="button" class="ghost" disabled>Importar Mii do Switch (.charinfo)</button>
             <input id="mii-import-file" type="file" accept=".charinfo" hidden />
@@ -271,7 +271,6 @@
             <button type="button" class="tab ghost" data-tab="fsr" aria-selected="false" hidden>FSR</button>
           </div>
           <p id="settings-hint" class="hint">As alterações valem ao iniciar o jogo. Feche o jogo para salvar.</p>
-          <nav class="settings-index" aria-label="Seções de configurações"><a href="#settings-groups">Vídeo e controles</a><a href="#font-title">Fontes do jogo</a><a href="#settings-dlc-title">Conteúdo adicional</a><a href="#ctgp-title">CTGP Deluxe</a></nav>
           <form id="game-settings">
             <fieldset id="settings-fields" disabled><div id="settings-groups"></div></fieldset>
             <div class="row settings-actions">
@@ -280,35 +279,11 @@
               <span id="settings-pending" class="hint" role="status"></span>
             </div>
           </form>
-          <article class="card" aria-labelledby="font-title">
-            <h2 id="font-title">Fontes do jogo</h2>
-            <fieldset id="font-fields" disabled>
-              <div class="settings-grid"><label>Fonte<select id="font-mode"><option value="system">Padrão do sistema</option><option value="console" disabled>Fontes do console importadas</option></select></label></div>
-              <p id="font-status" class="hint" role="status"></p>
-              <label>Pasta das fontes<div class="row"><input id="font-folder" spellcheck="false" /><button type="button" class="ghost" data-browse="font-folder" data-kind="folder" aria-label="Escolher pasta das fontes" hidden>Escolher</button></div></label>
-              <button id="font-import" type="button" class="ghost">Importar pasta de fontes</button>
-            </fieldset>
-            <p class="hint">Use fontes extraídas do seu console. A importação guarda uma cópia privada. Padrão do sistema mantém as fontes importadas para usar depois. As alterações valem ao iniciar o jogo.</p>
-          </article>
-          <article class="card settings-dlc" aria-labelledby="settings-dlc-title">
-            <div class="row addon-header">
-              <h2 id="settings-dlc-title">Conteúdo adicional</h2>
-              <select id="dlc-enabled" aria-label="Booster Course Pass" aria-describedby="settings-dlc-hint" disabled>
-                <option value="disabled">Desativado</option>
-                <option value="enabled">Ativado</option>
-              </select>
-            </div>
-            <p id="settings-dlc-hint" class="hint">Desativar mantém os arquivos e os saves.</p>
-            <p class="fine">Nas salas da Steam, todos precisam do mesmo estado: com o DLC ativado ou todos sem ele.</p>
-            <button type="button" class="ghost" data-goto="install">Importar ou reparar DLC</button>
-          </article>
+          </section>
           <article id="ctgp-card" class="card settings-dlc" aria-labelledby="ctgp-title">
             <div class="row addon-header">
               <h2 id="ctgp-title">CTGP Deluxe</h2>
-              <select id="ctgp-enabled" aria-label="CTGP Deluxe" aria-describedby="ctgp-hint" disabled>
-                <option value="disabled">Desativado</option>
-                <option value="enabled">Ativado</option>
-              </select>
+              <input type="checkbox" id="ctgp-enabled" class="addon-switch" role="switch" aria-label="CTGP Deluxe" aria-describedby="ctgp-hint" disabled>
             </div>
             <p class="hint ctgp-intro">Por padrão, as 64 pistas do CTGP Deluxe ficam em 16 copas novas. Você pode escolher outra disposição antes de importar.</p>
             <p id="ctgp-hint" class="hint">Importe a pasta extraída do ZIP oficial do CTGP Deluxe.</p>
@@ -341,8 +316,6 @@
               <p class="fine">Baixe o CTGP Deluxe em <a href="https://www.ctgpdx.com/download" target="_blank" rel="noopener">ctgpdx.com</a>, para uso pessoal. O MK8-online não distribui o pacote: ele é lido da sua cópia e fica só neste computador.</p>
             </details>
           </article>
-          <p class="hint">F1 ou Esc abre o menu durante o jogo. F11 ou Alt+Enter alterna a tela cheia. Salas continuam na aba Multijogador.</p>
-        </section>
 
         <!-- FSR -->
         <section id="fsr" class="panel" hidden>
@@ -486,6 +459,16 @@
           </section>
           <section id="play-language-panel" aria-labelledby="play-language" hidden></section>
           <section id="play-content-panel" aria-labelledby="play-content" hidden>
+          <article id="play-fonts" class="card" aria-labelledby="font-title" hidden>
+            <h2 id="font-title">Fontes do jogo</h2>
+            <fieldset id="font-fields" disabled>
+              <label class="config-switch font-switch"><span>Usar fontes importadas</span><input id="font-mode" type="checkbox" role="switch" disabled></label>
+              <p id="font-status" class="hint" role="status"></p>
+              <label for="font-folder">Pasta das fontes</label>
+              <div class="font-folder-row"><input id="font-folder" spellcheck="false" /><button type="button" class="ghost" data-browse="font-folder" data-kind="folder" aria-label="Escolher pasta das fontes" hidden>Escolher</button></div>
+              <button id="font-import" type="button" class="ghost">Importar pasta de fontes</button>
+            </fieldset>
+          </article>
             <article id="play-mods" class="card" hidden>
               <h2>Mods RomFS</h2>
               <p class="hint">Adicione cada mod em uma pasta com romfs/ e ative-o no menu F1 do jogo.</p>
