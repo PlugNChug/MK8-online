@@ -28,6 +28,8 @@ The Play banner is decoded from the player's Mario Kart 8 Deluxe 4.0.1 title art
 
 ## Nextendo account country
 
+Native friends IPC and presence format references: [Nextendo reference emulator](https://git.nextendo.network/NextendoNetwork/Ryujinx-Nextendo/src/commit/95b8be0b486f0321e3667d39a0317f456c37e5af/src/Ryujinx.Horizon/Sdk/Friends/Detail/Ipc/FriendService.cs) and [Nextendo permissions](https://wiki.nextendo.network/developers). The MK8 4.0.1 request and record offsets were independently checked against the local SDK.
+
 The [reference client's account layout](https://git.nextendo.network/NextendoNetwork/Ryujinx-Nextendo/src/commit/95b8be0b486f0321e3667d39a0317f456c37e5af/src/Ryujinx.HLE/HOS/Services/Account/Acc/AccountService/CachedAccountInfo.cs) documents the 0x68-byte Nintendo account record and the country at offset 0x20. MK8-online implements the response in its own account service and reads the signed-in player's country through the existing OAuth session.
 
 ## Game language codes

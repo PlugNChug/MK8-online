@@ -147,3 +147,10 @@ No Ubuntu 24.04, o teste nativo usou uma sessão D-Bus privada e um GNOME Keyrin
 O AppImage `0.7.0-preview.1` completou uma autorização real no Nextendo no Ubuntu 24.04 sob WSL. O ensaio usou as rotas de conta do launcher empacotado no modo headless e abriu o navegador pelo Windows para retornar ao callback no Linux. Um processo novo do launcher restaurou a mesma conta pelo GNOME Keyring sem pedir outra janela do navegador. A saída da conta continuou valendo após uma terceira abertura. O AppImage e o tarball também passaram pelos testes de inicialização e do importador embarcado. O ensaio cobriu login, reinício e logout.
 
 A compilação do pacote mostrou que a rota de exclusão de Mii dependia de um módulo exclusivo do Windows. A exclusão e as verificações de caminho agora compilam nas duas plataformas. A manutenção do instalador Windows permanece específica da plataforma.
+
+
+## Lista nativa de amigos Nextendo (MK8 4.0.1)
+
+O menu Online → Amigos lê a conta conectada pelo serviço de amigos do jogo. O jogo pede até 300 registros sem filtro. O runtime entrega os PIDs Nextendo, nomes, favoritos e a presença atual em MK8 retornados pela consulta autorizada de amigos. A primeira leitura funciona antes de abrir o painel extra. IDs desconhecidos ou inválidos não habilitam entrada em sala. O cliente NEX do jogo continua responsável por descobrir a sala e autorizar a entrada.
+
+Os testes no Windows cobrem o formato dos registros, limites de buffers, paginação, consulta ordenada por ID, acesso recusado, encerramento de sessão e presença malformada. Falta confirmar em duas máquinas com contas diferentes a entrada pelo nome de um amigo e pela lista de jogadores recentes. O aplicativo registrado aceita a permissão de amigos e recebe uma recusa ao pedir a permissão adicional de presença na página de consentimento. Esta mudança lê a presença fornecida pelo servidor. Para publicar a atividade específica de um anfitrião no recomp, o responsável pelo aplicativo precisaria habilitar essa permissão e o jogador precisaria consentir.
