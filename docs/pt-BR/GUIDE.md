@@ -114,7 +114,7 @@ No Linux, os ampliadores temporais e a geração de quadros FSR 3 são compilado
 
 **Distância da câmera de pilotagem:** de 75% a 150% (100% é a original). Afasta ou aproxima as câmeras de pilotagem frontal e traseira no solo (Contra o Relógio, Grand Prix e VS sem equipes); o close-up inicial mantém o enquadramento.
 
-**60 FPS em tela dividida:** com três ou quatro jogadores locais, tenta atualizar todas as vistas a cada quadro em vez de alterná-las. A taxa alcançada depende da GPU.
+**60 FPS em tela dividida:** desligado por padrão. Substitui o limite de 30 FPS para três ou quatro jogadores locais. Recomenda-se uma GPU potente.
 
 **Bloom:** ligado por padrão. Desligado, remove o halo em torno das superfícies luminosas; as próprias luzes continuam acesas.
 

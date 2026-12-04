@@ -1,3 +1,10 @@
+@font-face {
+  font-family: "Orbitron";
+  src: url("/fonts/orbitron.ttf") format("truetype");
+  font-weight: 400 900;
+  font-display: swap;
+}
+
 #nextendo-consent {
   width: min(30rem, 90vw);
   padding: 1.5rem;
@@ -207,7 +214,13 @@ pre.log { margin-top: 0.75rem; max-height: 300px; }
 .file-tile[data-ok="true"] { border-color: color-mix(in srgb, var(--ok) 45%, var(--line)); }
 .ft-icon { display: grid; place-items: center; width: 2.2rem; height: 2.2rem; border-radius: var(--control-radius); background: var(--surface-2); color: var(--muted); font-weight: 750; }
 .file-tile[data-ok="true"] .ft-icon { background: var(--ok); color: #04170e; font-size: 0; }
-.file-tile[data-ok="true"] .ft-icon::after { content: "✓"; font-size: 1rem; }
+.file-tile[data-ok="true"] .ft-icon::after {
+  content: "";
+  width: 1rem;
+  height: 1rem;
+  background: currentColor;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3 8l4 4 6-8' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' fill='none'/%3E%3C/svg%3E") center / contain no-repeat;
+}
 .ft-text { display: flex; flex-direction: column; min-width: 0; }
 .ft-text small { color: var(--muted); font-size: 0.78rem; overflow-wrap: anywhere; }
 .file-tile input { background: var(--surface); font-size: 0.85rem; }
@@ -307,8 +320,10 @@ pre { margin: 0; background: var(--bg); border: 1px solid var(--line); border-ra
   position: relative;
   z-index: 2;
   width: min(100%, 26.25rem);
+  container-type: inline-size;
 }
 .play-launch {
+  --play-height: clamp(40px, (100cqi - var(--play-arrow-width) - 2 * var(--play-bevel)) / 4.2, 74px);
   position: relative;
   isolation: isolate;
   z-index: 1;
@@ -338,7 +353,7 @@ pre { margin: 0; background: var(--bg); border: 1px solid var(--line); border-ra
 .play-launch:has(> button:is(:hover:not(:disabled), :focus-visible), #play-options[aria-expanded="true"])::after { opacity: 1; }
 #play .play-launch > button {
   border-radius: 0;
-  min-height: 74px;
+  height: var(--play-height);
   border: 0;
   background: transparent;
   color: var(--accent-ink);
@@ -349,8 +364,10 @@ pre { margin: 0; background: var(--bg); border: 1px solid var(--line); border-ra
   filter: none;
 }
 #play .play-primary {
-  padding-inline: 1.25rem;
-  font: 700 1.45rem var(--heading);
+  padding-inline: var(--play-bevel);
+  font: 700 calc(var(--play-height) * .4) / 1 "Orbitron", var(--heading);
+  text-transform: uppercase;
+  white-space: nowrap;
 }
 #play #play-options {
   padding-inline: .5rem;

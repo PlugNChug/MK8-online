@@ -89,6 +89,7 @@
     aspect: 'Como a imagem ocupa o monitor.',
     fullscreen: 'Também pode alternar com F11 ou Alt+Enter.',
     camera_distance: 'De 75% a 150%. Use as setas para variar de 10 em 10 ou digite um valor.',
+    split_screen_60fps: 'Substitui o limite de 30 FPS ao jogar com 3 ou 4 jogadores. Recomenda-se uma GPU potente.',
     resolution: 'Equilíbrio entre detalhe e custo de renderização.',
     upscaler: 'FSR 3, FSR 4 e DLSS são experimentais.',
     course_music: 'Desligue para correr só com os efeitos.',

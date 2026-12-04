@@ -754,6 +754,7 @@
   "Volume em porcentagem, de 0% a 200%.": "Volume as a percentage, from 0% to 200%.",
   "Atualize a build usada para jogar para ajustar os 60 FPS em tela dividida.": "Update the game build you play with to adjust 60 FPS split-screen.",
   "60 FPS em tela dividida com 3 ou 4 jogadores": "60 FPS in 3–4 player split-screen",
+  "Substitui o limite de 30 FPS ao jogar com 3 ou 4 jogadores. Recomenda-se uma GPU potente.": "Overrides the 30 fps cap when playing with 3-4 players. Strong GPU recommended.",
   "Com três ou quatro jogadores, tenta atualizar cada vista a 60 FPS. A taxa alcançada depende do computador.": "With three or four players, each view targets 60 FPS. The frame rate depends on your PC.",
   "Bloom": "Bloom",
   "Adiciona um halo de luz às partes mais brilhantes da cena.": "Adds a glow around the brightest parts of the scene.",

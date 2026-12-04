@@ -68,6 +68,7 @@ O launcher salva automaticamente os caminhos dos pacotes e das chaves em **Arqui
 Ao selecionar uma pasta já extraída, use uma com a atualização 4.0.1 aplicada. O launcher confere o `control.nacp` antes de preparar a build.
 
 Em **Configurações → Configurações do jogo → Controles**, ajuste a zona morta e a vibração ou selecione um comando e pressione o novo botão ou tecla.
+Em **Imagem**, compare o bloom na N64 Rainbow Road e ative, se desejar, os 60 FPS em tela dividida com três ou quatro jogadores.
 
 Traga seu progresso da versão 4.0.1 por **Jogar → Saves → Importar save**. Escolha o jogo normal ou o CTGP Deluxe. [Guia de importação](docs/pt-BR/GUIDE.md#importar-saves)
 

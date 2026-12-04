@@ -43,6 +43,13 @@ class LauncherTests(unittest.TestCase):
         page.locator("#language").select_option("en")
         start = page.locator("#play-main")
         expect(start).to_have_text("Start game")
+        expect(start).to_have_css("text-transform", "uppercase")
+        self.assertTrue(start.evaluate("""async node => {
+            const { fontFamily, fontSize } = getComputedStyle(node);
+            const [font] = await document.fonts.load('700 ' + fontSize + ' Orbitron');
+            return fontFamily.startsWith('Orbitron') && font?.status === 'loaded' &&
+                Math.abs(parseFloat(fontSize) / node.offsetHeight - 0.4) < 0.01;
+        }"""))
         start.click()
         expect(page.locator("#nextendo-consent")).to_be_visible()
         page.locator("#nextendo-cancel").click()
@@ -55,6 +62,7 @@ class LauncherTests(unittest.TestCase):
         toggle.click()
         expect(offline).to_be_focused()
         expect(offline).to_have_text("Start offline")
+        expect(offline).to_have_css("text-transform", "none")
         expect(panel).to_have_css("animation-name", "play-options-slide")
         panel.evaluate("node => Promise.all(node.getAnimations().map(animation => animation.finished))")
         self.assertEqual(selectors.bounding_box(), before)

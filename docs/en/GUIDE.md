@@ -114,7 +114,7 @@ On Linux, the temporal upscalers and FSR 3 frame generation are built on your PC
 
 **Driving camera distance:** 75% to 150% (100% is the original). It moves the solo forward and rear driving cameras in Time Trial, Grand Prix and no-team VS; the opening close-up keeps its framing.
 
-**Split-screen 60 FPS:** with three or four local players, tries to update every view each frame instead of alternating. The rate you get depends on your GPU.
+**Split-screen 60 FPS:** off by default. Overrides the 30 FPS cap for three or four local players. A strong GPU is recommended.
 
 **Bloom:** on by default. Turning it off removes the glow around bright surfaces while the lights themselves stay lit.
 

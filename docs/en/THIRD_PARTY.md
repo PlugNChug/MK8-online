@@ -12,6 +12,10 @@ The launcher sidebar uses the GitHub and Discord marks from Bootstrap Icons 1.11
 
 The launcher uses the supplied Steam and Nextendo service marks to identify the two Online selectors.
 
+## Start game typeface
+
+The launcher's main Play button uses the Orbitron Project Authors' Orbitron font. [Google Fonts snapshot](https://github.com/google/fonts/tree/8b0a1d0f5983c89bc2b93f1b5fb55f9e252744b5/ofl/orbitron) · [SIL Open Font License 1.1](../licenses/Orbitron-OFL.txt)
+
 ## In-game menu colors
 
 The Neon, Glacier and Ember palettes draw on the colors of Electrodrome, Mount Wario and Grumble Volcano. The launcher previews are captures of the local Windows build. [Nintendo course guide](https://www.nintendo.com/my/switch/aabp/course/index.html)

@@ -388,6 +388,9 @@ class SettingsModulesTests(unittest.TestCase):
         ):
             page.locator('#language').select_option(language)
             expect(page.get_by_role('checkbox', name=label)).to_be_visible()
+            if language == 'en':
+                expect(split).to_have_accessible_description(
+                    'Overrides the 30 fps cap when playing with 3-4 players. Strong GPU recommended.')
         split.check()
         with page.expect_response(lambda r: r.url.endswith('/api/settings') and r.request.method=='POST') as response:
             page.locator('#settings-save').click()
@@ -413,6 +416,14 @@ class SettingsModulesTests(unittest.TestCase):
             expect(page.locator('#config-theme-screenshot')).to_have_attribute('src','/settings-previews/bloom-on.webp')
         bloom.uncheck()
         expect(page.locator('#config-theme-screenshot')).to_have_attribute('src','/settings-previews/bloom-off.webp')
+        for mode in ('on', 'off'):
+            size = page.evaluate("""async mode => {
+                const image = new Image();
+                image.src = '/settings-previews/bloom-' + mode + '.webp';
+                await image.decode();
+                return image.width / image.height;
+            }""", mode)
+            self.assertEqual(size, 16 / 9)
         with page.expect_response(lambda r: r.url.endswith('/api/settings') and r.request.method=='POST') as response:
             page.locator('#settings-save').click()
         self.assertTrue(response.value.json()['ok'])

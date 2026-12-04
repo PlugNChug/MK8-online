@@ -2591,12 +2591,13 @@ pub fn serve(mut app: App, server: Server, authority: String, url: String, token
                     include_bytes!("../web/service-icons/steam.svg"),
                     "image/svg+xml",
                 )),
-                "/settings-previews/aspect-original.webp" | "/settings-previews/bloom-on.webp" => {
-                    Some((
-                        include_bytes!("../web/settings-previews/aspect-original.webp"),
-                        "image/webp",
-                    ))
+                "/fonts/orbitron.ttf" => {
+                    Some((include_bytes!("../web/fonts/orbitron.ttf"), "font/ttf"))
                 }
+                "/settings-previews/aspect-original.webp" => Some((
+                    include_bytes!("../web/settings-previews/aspect-original.webp"),
+                    "image/webp",
+                )),
                 "/settings-previews/aspect-stretch.webp" => Some((
                     include_bytes!("../web/settings-previews/aspect-stretch.webp"),
                     "image/webp",
@@ -2607,6 +2608,10 @@ pub fn serve(mut app: App, server: Server, authority: String, url: String, token
                 )),
                 "/settings-previews/bloom-off.webp" => Some((
                     include_bytes!("../web/settings-previews/bloom-off.webp"),
+                    "image/webp",
+                )),
+                "/settings-previews/bloom-on.webp" => Some((
+                    include_bytes!("../web/settings-previews/bloom-on.webp"),
                     "image/webp",
                 )),
                 "/menu-themes/neon.webp" => {
