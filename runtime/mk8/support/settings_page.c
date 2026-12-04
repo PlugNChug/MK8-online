@@ -1253,8 +1253,8 @@ static unsigned camera_native_rows(uint64_t content, const CameraRect *rows, uns
         camera_frame_size(c,frame,row,end);
         float controls_x=37-row->width*.5f;
         if (stick) controller_place(c,stick,controls_x,0);
-        if (stick_label) controller_place(c,stick_label,controls_x,0);
-        if (click) controller_place(c,click,controls_x,0);
+        if (stick_label) controller_place(c,stick_label,controls_x,2);
+        if (click) controller_place(c,click,controls_x,4.5f);
         if (left) controller_place(c,left,controls_x-22,0);
         if (right) controller_place(c,right,controls_x+22,0);
         controller_place(c,mode,mode_icon ? 18 : 32,0);
