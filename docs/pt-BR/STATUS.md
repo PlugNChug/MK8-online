@@ -19,7 +19,7 @@ A página **Online** separa a conta e as salas do MK8 Deluxe no Nextendo do esta
 
 As configurações do jogo usam uma barra fixa para salvar, um controle de volume e diagramas para os ícones de botões e o mapeamento do controle. O launcher bloqueia essas opções durante a execução e lê os valores gravados quando o jogo fecha ou o processo muda.
 
-Duas instâncias Windows com contas Nextendo separadas confirmaram a [lista nativa de amigos e a entrada pelo ID da sala](log/nextendo.md#teste-de-amigos-com-duas-instâncias-windows). O botão de entrar pelo amigo ficou desativado com a sala criada pelo MK8-online.
+Duas instâncias Windows com contas Nextendo separadas confirmaram a [lista nativa de amigos e a entrada pelo ID da sala](log/nextendo.md#teste-de-amigos-com-duas-instâncias-windows). Quando o MK8-online criou a sala, o Nextendo mostrou o anfitrião como Jogando e retornou o campo de entrada vazio. O botão de entrar pelo amigo ficou desativado.
 
 ## Qualificação
 
