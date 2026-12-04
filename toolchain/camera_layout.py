@@ -8,7 +8,7 @@ KART_LAYOUTS = {'mn_CharaKartSlct_Single': 1, 'mn_CharaKartSlct_WiFi': 2, 'mn_Ch
 PAUSE_LAYOUT = 'rc_Pause_Sg_00'
 BUTTON = 'rc_L_SwitchBtnText_00'
 STICK = 'NXBtnIconStick_00^q'
-ARROWS = 'tc_ChangeArrowBase_T^s'
+ARROWS = 'tc_BackArrow_Base_00^s'
 STICK_SLOT = 'HandleAssistPic_00^s'
 ARROW_SLOT = 'HandleAssistPic_01^s'
 BEGIN = b'pas1\x08\0\0\0'
@@ -117,7 +117,7 @@ def _replace_art(art, donor, name, slot, dimensions):
         rename_texture(art, target_at, name)
 
 
-def _camera_button(archive, control, team, name):
+def _camera_button(archive, control, back, name):
     from settings_layout import entries, name_hash, sections, yaz0
     src = {key: value for key, _, value in entries(yaz0(archive))}
     original = src[name_hash('blyt/'+BUTTON+'.bflyt')]
@@ -135,23 +135,25 @@ def _camera_button(archive, control, team, name):
         raise ValueError('Camera selector stick texture slot changed')
     tables[txl] = tables[txl].replace(old, replacement)
     stick_parts, stick_texture = _art_resources(control)
-    arrow_parts, arrow_texture = _art_resources(team)
+    arrow_parts, arrow_texture = _art_resources(back)
     icon = _picture(stick_parts, 'P_Stick_00', 'P_CameraStick', 83, 33, 36)
     mi = next(i for i, s in enumerate(tables) if s[:4] == b'mat1')
     mats = _materials(tables[mi])
-    native_arrow_mats = _materials(next(s for s in arrow_parts if s[:4] == b'mat1'))
-    arrows = []
-    for direction, x in (('L', 52), ('R', 114)):
-        source = f'P_Arrow{direction}_00'
-        index = _pane_index(arrow_parts, b'pic1', source)
-        donor_index, = struct.unpack_from('<H', arrow_parts[index], 100)
-        material = bytearray(native_arrow_mats[donor_index])
-        if material[:28].partition(b'\0')[0] != source.encode() or struct.unpack_from('<H', material, 44)[0] != 2:
-            raise ValueError('Team menu arrow material changed')
-        # The donor uses texture 2. In the assist panel its copied texture is slot 3.
-        struct.pack_into('<H', material, 44, 3)
-        arrows.append(_picture(arrow_parts, source, f'P_CameraArrow{direction}', x, 25, len(mats)))
-        mats.append(material)
+    donor_pane = 'P_Arrow_Base_00'
+    donor = arrow_parts[_pane_index(arrow_parts, b'pic1', donor_pane)]
+    donor_index, = struct.unpack_from('<H', donor, 100)
+    donor_materials = _materials(next(s for s in arrow_parts if s[:4] == b'mat1'))
+    material = bytearray(donor_materials[donor_index])
+    if material[:28].partition(b'\0')[0] != donor_pane.encode() or struct.unpack_from('<H', material, 44)[0] != 0:
+        raise ValueError('Back button arrow material changed')
+    # The left and mirrored right arrow use the same private texture slot.
+    struct.pack_into('<H', material, 44, 3)
+    left = _picture(arrow_parts, donor_pane, 'P_CameraArrowL', 51, 25, len(mats))
+    right = _picture(arrow_parts, donor_pane, 'P_CameraArrowR', 115, 25, len(mats))
+    for offset in range(104, 136, 8):
+        u, = struct.unpack_from('<f', right, offset)
+        struct.pack_into('<f', right, offset, 1-u)
+    mats.append(material)
     tables[mi] = _material_table(tables[mi], mats)
     # Keep the native bevel, blur, shadow and highlight. The assist-specific icons
     # and their animations belong to the original button and are left out.
@@ -159,7 +161,7 @@ def _camera_button(archive, control, team, name):
              *parts[face:face_end+1],
              _text(template, 'T_CameraTitle', 'Camera', -82, 23, 140, 22),
              _text(template, 'T_CameraHint', '', 83, 23, 148, 19),
-             *arrows, icon, _text(template, 'T_CameraStick', 'R', 83, 23, 38, 20),
+             left, right, icon, _text(template, 'T_CameraStick', 'R', 83, 23, 38, 20),
              _text(template, 'T_CameraMode', 'Third Person', 0, -20, 284, 26), END]
     files = [(key, value) for key, value in src.items() if value[:4] == b'BNTX']
     if len(files) != 1:
@@ -167,7 +169,7 @@ def _camera_button(archive, control, team, name):
     key, art = files[0]
     art = bytearray(art)
     _replace_art(art, stick_texture, STICK, STICK_SLOT, (40, 40))
-    _replace_art(art, arrow_texture, ARROWS, ARROW_SLOT, (64, 32))
+    _replace_art(art, arrow_texture, ARROWS, ARROW_SLOT, (44, 22))
     files[0] = key, bytes(art)
     files.append((name_hash('blyt/'+name+'.bflyt'), _layout(original, tables+panes)))
     return _pack_yaz0(files)
@@ -189,17 +191,17 @@ def _add_slots(archive, layout_name, button_name, count):
     return _pack_yaz0(src.items())
 
 
-def _patch(archive, layouts, name, source, control, team):
+def _patch(archive, layouts, name, source, control, back):
     from settings_layout import entries, pack_entries
     contents = {key: value for key, _, value in entries(archive)}
     for layout, count in layouts.items():
         key = layout+'.szs'
         contents[key] = _add_slots(contents[key], layout, name, count)
-    contents[name+'.szs'] = _camera_button(source, control, team, name)
+    contents[name+'.szs'] = _camera_button(source, control, back, name)
     return pack_entries(contents.items())
 
 
-def prepare(menu, imported_race):
+def prepare(menu, common, imported_race):
     """Return private menu and pause archives while leaving game inputs intact."""
     from settings_layout import entries
     race = imported_race.read_bytes()
@@ -208,6 +210,6 @@ def prepare(menu, imported_race):
     originals = {key: value for key, _, value in entries(race)}
     button = originals[BUTTON+'.szs']
     control = originals['rc_Control_00.szs']
-    team, = [value for key, _, value in entries(menu) if key == 'mn_TeamSlctNX_00.szs']
-    return (_patch(menu, KART_LAYOUTS, 'mn_L_CameraMode_00', button, control, team),
-            _patch(race, {PAUSE_LAYOUT: 4}, 'rc_L_CameraMode_00', button, control, team))
+    back, = [value for key, _, value in entries(common) if key == 'cm_L_BackBtn_00.szs']
+    return (_patch(menu, KART_LAYOUTS, 'mn_L_CameraMode_00', button, control, back),
+            _patch(race, {PAUSE_LAYOUT: 4}, 'rc_L_CameraMode_00', button, control, back))
