@@ -809,6 +809,38 @@ static void register_page(uint64_t manager,uint64_t page,uint64_t vtable,unsigne
     ST64(manager+0x30,registry); ST64(registry+8*id,page);
     ST64(page,MAIN_BASE+vtable); ST64(page+0x20,manager); ST32(page+0xe8,id);
 }
+static void check_compact_pause(uint64_t manager) {
+    const uint64_t end=HEAP_BASE+HEAP_MAX, page=HEAP_BASE+28672, layout=page+0x200;
+    const uint64_t root=layout+0x100, content=HEAP_BASE+26000, card=content+0x100;
+    const uint64_t all=root+0x100, assists=all+0x100, pages=assists+0x100;
+    memset((void *)(uintptr_t)page,0,pages+8-page);
+    register_page(manager,page,0x1288638,111);
+    ST32(page+0xa0,111); ST32(page+0x120,4); ST64(page+0x28,layout);
+    ST32(manager+0xb50,1); ST64(manager+0xb58,pages); ST64(pages,page);
+    ST64(layout+0x18,root); ST64(root+0x28,content+8);
+    link_camera_child(root,content,root+0x20,root+0x20,"rc_Pause_Cmn_00");
+    link_camera_child(content,all,content+0x20,card+8,"N_All_00");
+    ST64(content+0x28,all+8); ST64(card+8,all+8);
+    link_camera_child(all,assists,all+0x20,all+0x20,"L_ChangeBtns_00");
+    ST64(all+0x28,assists+8);
+    const float transform[]={1,1,260,112}, y=286;
+    memcpy((void *)(uintptr_t)(assists+0x48),transform,sizeof transform);
+    memcpy((void *)(uintptr_t)(assists+0x34),&y,sizeof y);
+    ST32(content+0x30,0); ST32(content+0x34,0);
+    pane_scale(all,1); pane_scale(content,1); pane_scale(root,1);
+    ST8(all+0x58,1); ST8(all+0x59,255);
+    ST8(assists+0x58,1); ST8(assists+0x59,230);
+
+    assert(!update_camera_menu(manager,2,end));
+    assert(update_camera_menu(manager,1,end));
+    now+=130000000;
+    assert(update_camera_menu(manager,1,end) && camera_rows==1);
+    assert(camera_presentations[0].row.left==510 && camera_presentations[0].row.top==134);
+    assert(camera_presentations[0].row.width==260 && LD8(card+0x59)==230);
+    ST8(assists+0x58,0);
+    assert(update_camera_menu(manager,1,end) && camera_rows==0);
+    assert(!atomic_load(&camera_hit_boxes[0]));
+}
 static void check_controller_footer(uint64_t manager) {
     int opens=open_sounds, moves=select_sounds, confirms=decide_sounds, cancels=cancel_sounds;
     selector_absent=false; top=owner=panes->root=HEAP_BASE;
@@ -1525,4 +1557,5 @@ int main(void) {
     loading_layout=false; missing_layout=true; mk8_settings_page_frame(manager); mk8_settings_page_frame(manager);
     assert(!requested && overlay_opens==overlays+1);
     check_camera_feedback();
+    check_compact_pause(manager);
 }

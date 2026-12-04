@@ -361,10 +361,24 @@ static bool update_camera_menu(uint64_t manager,unsigned players,uint64_t end) {
         const char *name=pause ? "rc_Pause_Sg_00" : id==0x14 ? "mn_CharaKartSlct_Single" :
                          id==0x15 ? "mn_CharaKartSlct_WiFi" : "mn_CharaKartSlct_Multi";
         uint64_t content=camera_pane(root,name,end);
+        // RacePause also owns the compact solo Time Trial layout in 4.0.1.
+        bool compact_pause=false;
+        if (!content && pause && seats==1) {
+            content=camera_pane(root,"rc_Pause_Cmn_00",end);
+            compact_pause=content!=0;
+        }
         if (!content) continue;
         CameraRect rows[4]={0};
-        unsigned visible=active || controller_visible ? 0 : pause ? camera_pause_rows(content,seats,end,rows) :
-            camera_parts_rows(content,seats,end,rows);
+        unsigned visible=0;
+        if (!active && !controller_visible) {
+            if (compact_pause) {
+                uint64_t all=camera_pane(content,"N_All_00",end);
+                uint64_t assists=camera_pane(all,"L_ChangeBtns_00",end);
+                visible=camera_place_below(0,assists,content,end,0,false,&rows[0]);
+            } else {
+                visible=pause ? camera_pause_rows(content,seats,end,rows) : camera_parts_rows(content,seats,end,rows);
+            }
+        }
         mk8_camera_menu_publish(camera_native_rows(content,rows,visible,end));
         return true;
     }

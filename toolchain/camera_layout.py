@@ -5,7 +5,7 @@ import struct
 
 RACE_SHA256 = 'fc0cf13f8d3ce2f93d916f6645aa3171b5b1780b281ca1434a2b94050815c3a4'
 KART_LAYOUTS = {'mn_CharaKartSlct_Single': 1, 'mn_CharaKartSlct_WiFi': 2, 'mn_CharaKartSlct_Multi': 4}
-PAUSE_LAYOUT = 'rc_Pause_Sg_00'
+PAUSE_LAYOUTS = {'rc_Pause_Sg_00': 4, 'rc_Pause_Cmn_00': 1}
 BUTTON = 'rc_L_SwitchBtnText_00'
 STICK = 'NXBtnIconStick_00^q'
 ARROWS = 'tc_BackArrow_Base_00^s'
@@ -248,4 +248,4 @@ def prepare(menu, common, imported_race):
     back = common_parts['cm_L_BackBtn_00.szs']
     donors = (common_parts['cm_UnderBase_00.szs'], menu_parts['mn_CompeInfo_00.szs'])
     return (_patch(menu, KART_LAYOUTS, 'mn_L_CameraMode_00', button, control, back, donors),
-            _patch(race, {PAUSE_LAYOUT: 4}, 'rc_L_CameraMode_00', button, control, back, donors))
+            _patch(race, PAUSE_LAYOUTS, 'rc_L_CameraMode_00', button, control, back, donors))

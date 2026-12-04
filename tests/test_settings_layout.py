@@ -94,7 +94,7 @@ class SettingsLayoutTests(unittest.TestCase):
         root = page_layout()
         content = [root[20:], camera_layout.BEGIN, layout.pane(b'pan1', 'N_Stock_00'), camera_layout.END]
         raw = camera_layout._layout(root, content)
-        for name, seats in (*camera_layout.KART_LAYOUTS.items(), (camera_layout.PAUSE_LAYOUT, 4)):
+        for name, seats in (*camera_layout.KART_LAYOUTS.items(), *camera_layout.PAUSE_LAYOUTS.items()):
             with self.subTest(layout=name):
                 key = layout.name_hash(f'blyt/{name}.bflyt')
                 original = archive([(key, raw), (5, b'stock animation')])
