@@ -16,6 +16,90 @@ from native import DEFAULT_COMPILER
 
 @unittest.skipUnless(DEFAULT_COMPILER.is_file(), 'Native compiler required')
 class LanVoteTests(unittest.TestCase):
+    def test_friend_card_advances_when_optional_model_is_absent(self):
+        raw = br'''
+#include <assert.h>
+#include <stdint.h>
+typedef struct { uint64_t x[32]; } Cpu;
+static uint64_t scene[14], manager[7];
+static int mode, pose_ready, queries, poses, advances, dismissals;
+int mk8_no_mii_renderer(void) { return mode; }
+static uint64_t LD64(uint64_t p) { return *(uint64_t *)(uintptr_t)p; }
+static void f_7000427a4c(Cpu *c) {
+    assert(c->x[0] && scene[0x68/8] && manager[0x30/8]);
+    ++queries;
+    c->x[0] = pose_ready;
+}
+static void f_7000427a5c(Cpu *c) { f_7000427a4c(c); }
+static void f_7000427a64(Cpu *c) {
+    assert(c->x[0] && scene[0x68/8] && manager[0x30/8]);
+    ++poses;
+}
+static void card_step(Cpu *c, int phase) {
+    if (phase == 0) goto L_70004f5398;
+    if (phase == 2) goto L_70004f53c4;
+    goto L_70004f53a4;
+L_70004f5398:;
+    c->x[0] = (uint64_t)(0ull | c->x[20]);
+L_70004f539c:;
+    c->x[30] = 0x70004f53a0ull; f_7000427a64(c);
+    goto L_70004f53ec;
+L_70004f53a4:;
+    c->x[0] = (uint64_t)(0ull | c->x[20]);
+L_70004f53a8:;
+    c->x[30] = 0x70004f53acull; f_7000427a4c(c);
+    if (!c->x[0]) return;
+    ++poses;
+    goto L_70004f53d0;
+L_70004f53c4:;
+    c->x[0] = (uint64_t)(0ull | c->x[20]);
+L_70004f53c8:;
+    c->x[30] = 0x70004f53ccull; f_7000427a5c(c);
+    if (!c->x[0]) return;
+L_70004f53d0:;
+    ++advances;
+    return;
+L_70004f53ec:;
+    ++dismissals;
+}
+int main(void) {
+    Cpu c = {0};
+    mode = 1;
+    for (int missing = 0; missing < 3; ++missing) {
+        c.x[20] = missing ? (uintptr_t)scene : 0;
+        scene[0x68/8] = missing == 2 ? (uintptr_t)manager : 0;
+        for (int phase = 0; phase < 3; ++phase) card_step(&c, phase);
+    }
+    assert(queries == 0 && poses == 0 && advances == 6 && dismissals == 3);
+    manager[0x30/8] = 1;
+    card_step(&c, 1); // populated slot keeps the existing wait
+    card_step(&c, 2);
+    assert(queries == 2 && poses == 0 && advances == 6);
+    mode = 0;
+    pose_ready = 1;
+    for (int phase = 0; phase < 3; ++phase) card_step(&c, phase);
+    assert(queries == 4 && poses == 2 && advances == 8 && dismissals == 4);
+    return 0;
+}
+'''
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            src = root / 'main' / experimental.FRIEND_CARD_UNIT
+            src.parent.mkdir()
+            src.write_bytes(raw)
+            with self.assertRaises(ValueError):
+                experimental.patch_friend_card(src, root / 'out', src)
+            with patch.object(experimental, 'FRIEND_CARD_SHA256', hashlib.sha256(raw).hexdigest()):
+                prior = root / 'patched' / src.name
+                prior.parent.mkdir()
+                prior.write_bytes(raw + b'\n/* independent generated-code patch */\n')
+                prepared = experimental.patch_friend_card(prior, root / 'out', src)
+                self.assertIn('/* independent generated-code patch */', prepared.read_text())
+            exe = root / 'friend-card.exe'
+            subprocess.run([str(DEFAULT_COMPILER), 'cc', '-target', 'x86_64-windows-gnu',
+                            '-O2', '-UNDEBUG', str(prepared), '-o', str(exe)], check=True)
+            subprocess.run([str(exe)], check=True, timeout=20)
+
     def test_absent_animation_does_not_replace_receipt_or_slot_validation(self):
         raw = br'''
 #include <stdint.h>

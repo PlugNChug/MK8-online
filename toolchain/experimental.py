@@ -18,6 +18,8 @@ MII_SELECTION_UNIT = 'main_102.c'
 MII_SELECTION_SHA256 = '1e6840dbc6c84ece86afc678dc967981c168de1c27bc3c27a824c46969d8b331'
 MII_CONFIRM_UNIT = 'main_113.c'
 MII_CONFIRM_SHA256 = '4b4cf4a1aec1b9d1d0479a920a3fbf46fe518d23d7624a19caea00808f7d88f7'
+FRIEND_CARD_UNIT = 'main_119.c'
+FRIEND_CARD_SHA256 = '2611d632acc04d898350952779d61c0407deee2029f1b4d1cba03f97669b9247'
 LAN_VOTE_UNIT = 'main_115.c'
 LAN_VOTE_SHA256 = 'e7f979c9bae346fca7da9f76349d27eeec5fcc4b23c87b43d396c39b605ef048'
 # Guest `bl setjmp` sites (PLT stub f_70043e9b50 -> sdk GOT +0x9875a8 "setjmp") by generated sdk unit; each address is
@@ -51,6 +53,36 @@ def patch_setjmp_unit(src, output):
     target = output/'experimental'/'sdk'/src.name
     target.parent.mkdir(parents=True, exist_ok=True)
     target.write_text(text, encoding='utf-8', newline='\r\n')
+    return target
+
+
+def patch_friend_card(src, output, original):
+    if original.name != FRIEND_CARD_UNIT or original.parent.name != 'main':
+        return src
+    verified_bytes(original, FRIEND_CARD_SHA256,
+                   'Friend card requires the verified MK8 4.0.1 generated unit')
+    text = src.read_text(encoding='utf-8')
+    # Keep the original state transitions and omit only their missing model operations.
+    for address, resume, function, advance in (
+        ('5398', '53a0', '7a64', '53ec'),
+        ('53a4', '53ac', '7a4c', '53d0'),
+        ('53c4', '53cc', '7a5c', '53d0'),
+    ):
+        marker = f'L_70004f{address}:;'
+        move = '    c->x[0] = (uint64_t)(0ull | c->x[20]);'
+        call_site = f'L_70004f{int(address, 16) + 4:04x}:;'
+        call = f'    c->x[30] = 0x70004f{resume}ull; f_700042{function}(c);'
+        boundary = '\n'.join((marker, move, call_site, call))
+        if text.count(boundary) != 1 or text.count(f'L_70004f{advance}:;') != 1:
+            raise ValueError('Mii friend card animation boundary changed')
+        guard = '''    if (mk8_no_mii_renderer()) {
+        uint64_t models = c->x[20] ? LD64(c->x[20] + 0x68) : 0;
+        if (!models || !LD64(models + 0x30)) goto L_70004f''' + advance + ''';
+    }'''
+        text = text.replace(boundary, boundary.replace(marker, marker+'\n'+guard, 1))
+    target = output/'experimental'/src.name
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text('extern int mk8_no_mii_renderer(void);\n'+text, encoding='utf-8', newline='\r\n')
     return target
 
 
