@@ -6,6 +6,8 @@
 
 With WebGL available, a saved profile and an installed parts library, both v0.6.3 and `fix-chore` at `05f7573` drew the editor preview but skipped game-model generation when the Mii tab opened. The launcher now prepares missing models on the first visit. Opening the profile generated all six files with the real converter. In the same character selection sequence, eight blank portraits on v0.6.3 became eight visible Mii faces with the prepared models.
 
+On the 0.7.0 base at `40defe28` and `fix-chore` at `ca25810c`, opening a saved profile while the game is open can leave missing models unprepared for the rest of the launcher session. Reopening the profile now retries preparation, and automatic and manual parts-library downloads respect disabled game models. Nine embedded Chromium tests passed on the `fix-chore` candidate. In an isolated Windows test, the real launcher declined to generate models during the first game session, and the Mii selection grid showed eight blank portraits. Closing the game and reopening the profile in the same launcher ran the real converter, which generated and enabled six verified files. The same grid rendered all eight portraits on relaunch. Both game sessions exited normally and the source save was unchanged. The cause of #280 on the reporter's installation still needs confirmation.
+
 ## Invisible Miis in Nextendo lobbies (#224)
 
 With the same Windows runtime, account and save, Worldwide VS showed course votes on an empty globe while game-model resources were disabled. After enabling the six verified MiiModel files and restarting, the player saw Miis on the globe and faces beside the names on the next race roster. The runtime log confirmed that the game opened system archive `0100000000000802`.

@@ -61,7 +61,7 @@ To start Solo from a Steam Deck shortcut, see the [Distrobox launch command](doc
 1. Run the installer and choose the application and data folders. No administrator rights are needed.
 2. In **Install**, complete **Tools**, then select your base game and update in **Game files**. On Windows, Tools tries a second download source if the pinned Zig compiler download fails.
 3. Run **Build the game**. The first build takes around 30 minutes. On `fix-chore`, a new package import also serves as the game's playable asset folder.
-4. Create a Mii or import a saved `.charinfo` in **Mii profile**, then choose **Play solo**, **Play on Nextendo** or **Multiplayer**. Opening a saved profile with the parts library installed prepares missing game models automatically. If the 3D preview is unavailable, you can still edit and save using the numbered options.
+4. Create a Mii or import a saved `.charinfo` in **Mii profile**, then choose **Play solo**, **Play on Nextendo** or **Multiplayer**. Opening a saved profile with the parts library installed prepares missing game models automatically. If the game is already open, close it and reopen **Mii profile** to retry. If the 3D preview is unavailable, you can still edit and save using the numbered options.
 
 Adjust the analog stick dead zone under **Settings → Controls**.
 

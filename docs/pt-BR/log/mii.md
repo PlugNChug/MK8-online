@@ -6,6 +6,8 @@
 
 Com WebGL disponível, um perfil salvo e a biblioteca de peças instalada, tanto a v0.6.3 quanto a `fix-chore` em `05f7573` exibiram a prévia no editor, mas não geraram os modelos do jogo ao abrir a aba Mii. O launcher agora prepara os modelos ausentes na primeira visita. O conversor real gerou os seis arquivos ao abrir o perfil. Na mesma sequência de seleção de personagem, os oito retratos vazios na v0.6.3 passaram a exibir oito rostos com os modelos preparados.
 
+Na base 0.7.0 em `40defe28` e em `fix-chore` em `ca25810c`, abrir um perfil salvo com o jogo aberto pode deixar os modelos ausentes até o próximo início do launcher. Reabrir o perfil agora repete a preparação, e os downloads automático e manual da biblioteca respeitam a configuração que desativou os modelos. Nove testes do Chromium com a interface embutida passaram na candidata de `fix-chore`. Em um teste isolado no Windows, o launcher real recusou a geração durante a primeira sessão do jogo, e a grade de seleção Mii exibiu oito retratos vazios. Fechar o jogo e reabrir o perfil no mesmo launcher iniciou o conversor real, que gerou e habilitou seis arquivos verificados. No relançamento, a mesma grade exibiu os oito retratos. As duas sessões terminaram normalmente e o save de origem permaneceu intacto. Ainda falta confirmar a causa da #280 na instalação do relator.
+
 ## Miis invisíveis nas salas do Nextendo (#224)
 
 Com o mesmo runtime Windows, conta e save, a sala VS mundial mostrava votos sobre um globo vazio quando os modelos do jogo estavam desabilitados. Após habilitar os seis arquivos MiiModel verificados e reiniciar, o jogador viu Miis no globo e rostos ao lado dos nomes na lista da corrida seguinte. O log confirmou que o jogo abriu o arquivo de sistema `0100000000000802`.
