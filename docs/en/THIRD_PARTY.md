@@ -8,9 +8,23 @@
 
 The launcher sidebar uses the GitHub and Discord marks from Bootstrap Icons 1.11.3. [Project](https://github.com/twbs/icons/tree/v1.11.3) · [MIT license](../licenses/bootstrap-icons-MIT.txt)
 
+## Online service icons
+
+The launcher uses the supplied Steam and Nextendo service marks to identify the two Online selectors.
+
+## Mii creator
+
+Arian Kordi’s FFL.js draws the Mii head with the local AFL parts library. The body preview reads the model from the player’s prepared game. The parts download uses the Internet Archive copy of the Miitomo CDN described below. The launcher still serves the FFL.js AGPL-3.0 license at `/vendor/ffl/LICENSE`.
+
+## Start game typeface
+
+The launcher's main Play button uses the Orbitron Project Authors' Orbitron font. [Google Fonts snapshot](https://github.com/google/fonts/tree/8b0a1d0f5983c89bc2b93f1b5fb55f9e252744b5/ofl/orbitron) · [SIL Open Font License 1.1](../licenses/Orbitron-OFL.txt)
+
 ## In-game menu colors
 
 The Neon, Glacier and Ember palettes draw on the colors of Electrodrome, Mount Wario and Grumble Volcano. The launcher previews are captures of the local Windows build. [Nintendo course guide](https://www.nintendo.com/my/switch/aabp/course/index.html)
+
+The Play banner is decoded from the player's Mario Kart 8 Deluxe 4.0.1 title artwork. Its BC7 decoder uses Sergii Kudlai's bcdec from the pinned SMM2Recomp snapshot. The license is preserved in `upstream/smm2recomp/recomp/third_party/bcdec/LICENSE`.
 
 ## Nextendo account country
 

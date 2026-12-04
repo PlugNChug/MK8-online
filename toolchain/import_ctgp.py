@@ -12,7 +12,6 @@ import time
 from pathlib import Path
 
 import ctgp_pack
-from build import atomic_json
 from build_lock import exclusive_build
 from repair import cleanup_stale, is_link, remove_owned
 from storage import GIB, require_space
@@ -55,7 +54,6 @@ def import_pack(source, romfs, local, reinstall=False, layout='base'):
     if target.exists():
         remove_owned(target, folder)
     ctgp_pack.rename_folder(stage, target)
-    atomic_json(local / 'ctgp.json', {'enabled': True})
     if layout == 'added':
         print(f"CTGP Deluxe importado: {manifest['courses']} pistas em 16 copas novas (terceira e quarta páginas da "
               "tela de copas); as pistas originais continuam nas copas delas.", flush=True)

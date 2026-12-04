@@ -18,7 +18,7 @@
         {
           "key": "aspect",
           "label": "Proporção da imagem",
-          "default": "unlocked",
+          "default": "original",
           "kind": "select",
           "options": [
             ["unlocked", "Esticar"],
@@ -173,7 +173,7 @@
         {
           "key": "rumble_intensity",
           "label": "Intensidade da vibração",
-          "default": "100",
+          "default": "25",
           "kind": "percentage"
         },
         {
@@ -213,7 +213,7 @@
         {
           "key": "stick_deadzone",
           "label": "Zona morta dos analógicos (%)",
-          "default": "0",
+          "default": "10",
           "kind": "stick_deadzone"
         }
       ]

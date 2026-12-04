@@ -201,6 +201,62 @@ def prepare_host_sources(source, output):
     if text.count(old) != 1:
         raise ValueError('Diagnostic frame hook changed upstream')
     text = text.replace(old, (ROOT/'runtime/mk8/graphics/frame_capture.inc').read_text(encoding='utf-8')+'\n'+old+'\n    mk8_capture_frame(frame);')
+    fill = 'static void fill_state(Cpu *c, uint8_t *s, uint32_t id, bool single) {'
+    if text.count(fill) != 1:
+        raise ValueError('Camera input routing boundary changed upstream')
+    # The SDL thread owns controller handles. Publish each sideways assignment with its axes.
+    refresh = 'static void recompute_pad(void) {'
+    other = '    SDL_Gamepad *g = extra_pad[i];'
+    if text.count(refresh) != 1 or text.count(other) != 1:
+        raise ValueError('Camera controller assignment boundary changed upstream')
+    text = text.replace(refresh, '''static _Atomic bool camera_sideways[4];
+static bool camera_is_half(SDL_Gamepad *device, SDL_Gamepad *partner) {
+    if (!device || partner) return false;
+    SDL_GamepadType type = SDL_GetGamepadType(device);
+    Uint16 product = SDL_GetGamepadProduct(device);
+    return type == SDL_GAMEPAD_TYPE_NINTENDO_SWITCH_JOYCON_LEFT ||
+           type == SDL_GAMEPAD_TYPE_NINTENDO_SWITCH_JOYCON_RIGHT ||
+           (SDL_GetGamepadVendor(device) == 0x057e && (product == 0x2006 || product == 0x2007));
+}
+bool mk8_camera_sideways(unsigned seat) {
+    return seat < 4 && atomic_load(&camera_sideways[seat]);
+}
+''' + refresh + '\n    camera_sideways[0] = camera_is_half(pad, mk8_partner[0]);')
+    text = text.replace(other, other + '\n    camera_sideways[i+1] = camera_is_half(g, mk8_partner[i+1]);')
+    text = text.replace(fill, '''extern void mk8_driver_eye_input(unsigned, int32_t *, int32_t *, bool);
+extern bool mk8_camera_menu_move(unsigned, int, bool);
+static void camera_input(unsigned seat, uint64_t *buttons, int32_t *rx, int32_t *ry, bool captured) {
+    const uint64_t click = (1ull << BTN_LSTICK) | (1ull << BTN_RSTICK);
+    bool sideways = mk8_camera_sideways(seat);
+    int direction = abs(*rx) > 16000 && abs(*rx) > abs(*ry) ? (*rx > 0 ? 1 : -1) : 0;
+    if (sideways) direction = (*buttons & click) != 0;
+    if (mk8_camera_menu_move(seat, direction, captured)) {
+        if (sideways) *buttons &= ~click;
+        else *rx = 0;
+    }
+    mk8_driver_eye_input(seat, rx, ry, captured);
+}
+''' + fill)
+    for indent in ('        ', '    '):
+        boundary = '\n' + indent + 'if (lx < -16000) b |= 1ull << 16;'
+        if text.count(boundary) != 1:
+            raise ValueError('Camera input axes boundary changed upstream')
+        text = text.replace(boundary, '\n' + indent +
+            'camera_input(id, &b, &rx, &ry, menu || mk8_settings_page_active());' + boundary)
+    event = 'void input_handle_event(const SDL_Event *e) {'
+    if text.count(event) != 1:
+        raise ValueError('First-person toggle event boundary changed upstream')
+    text = text.replace(event, event + '''
+    if (e->type == SDL_EVENT_KEY_DOWN && !e->key.repeat && e->key.scancode == SDL_SCANCODE_F8) {
+        extern const char *mk8_switch_first_person(void);
+        const char *mode = mk8_switch_first_person();
+        if (mode) {
+            extern void menu_notice(const char *, double);
+            LOG("[camera] %s\\n", mode);
+            menu_notice(mode, 2.5);
+            return;
+        }
+    }''')
     input_source.write_text(text, encoding='utf-8')
     mii = runtime/'services/mii.c'
     text = mii.read_text(encoding='utf-8')
@@ -547,12 +603,12 @@ def prepare_host_sources(source, output):
     if (fstat(STDERR_FILENO, &log) == 0 &&
         (S_ISREG(log.st_mode) || S_ISFIFO(log.st_mode) || S_ISSOCK(log.st_mode))) return;'''),
                             encoding='utf-8')
-        main = runtime/'main.c'
-        text = main.read_text(encoding='utf-8')
-        boundary = 'int main(int argc, char **argv) {'
-        if text.count(boundary) != 1:
-            raise ValueError('Runtime entry boundary changed')
-        main.write_text(text.replace(boundary, boundary + '''
+    main = runtime/'main.c'
+    text = main.read_text(encoding='utf-8')
+    boundary = 'int main(int argc, char **argv) {'
+    if text.count(boundary) != 1:
+        raise ValueError('Runtime entry boundary changed')
+    main.write_text(text.replace(boundary, boundary + '''
     if (argc == 3 && !strcmp(argv[1], "--check-game-library")) {
         char why[256];
         if (setenv("LARECOMP_GAME_LIB", argv[2], 1) != 0) return 1;
@@ -621,7 +677,7 @@ def build_host(source, output, workers=None, game_library=None):
     if WINDOWS:
         for header in ['SDL3/SDL.h', 'vulkan/vulkan.h', 'shaderc/shaderc.h', 'libavcodec/avcodec.h']:
             if not (DEPS/'include'/header).is_file():
-                raise ValueError('Dependências do runtime ausentes: execute scripts/setup-runtime-deps.py')
+                raise ValueError('DependÃªncias do runtime ausentes: execute scripts/setup-runtime-deps.py')
     env = dict(compiler_env(), PYTHONUTF8='1')
     inc = output/'inc'; inc.mkdir(exist_ok=True)
     # The upstream Makefile replaces non-ASCII bytes in this legacy shader comment text.
@@ -638,7 +694,7 @@ def build_host(source, output, workers=None, game_library=None):
         exported = ['rt_dispatch', 'rt_svc', 'rt_brk', 'rt_udf', 'rt_ticks', 'fnprof_hit', 'g_fnprof DATA', 'mk8_no_mii_renderer', 'mk8_setjmp_arm', 'mk8_yaz0_loop', 'mk8_cup_entry', 'mk8_cup_select', 'mk8_cup_select_gp', 'mk8_cup_by_course', 'mk8_cup_by_slot', 'mk8_course_folder', 'mk8_cups_built', 'mk8_cup_page_id', 'mk8_cup_page_turn', 'mk8_cup_owned', 'mk8_cup_label', 'mk8_stream_path', 'mk8_course_pictures', 'mk8_course_picture_places', 'mk8_course_picture', 'mk8_panel_record', 'mk8_panel_picture', 'mk8_course_picture_id']
         exports = output/'exports.def'
         exported.append('mk8_split_race_full_speed')
-        exported.extend(['mk8_ultrawide_camera', 'mk8_driver_camera_distance', 'mk8_ultrawide_hud', 'mk8_settings_top_event',
+        exported.extend(['mk8_ultrawide_camera', 'mk8_driver_camera_distance', 'mk8_first_person_pose', 'mk8_driver_eye_hide_shape', 'mk8_driver_eye_hide_draw', 'mk8_ultrawide_hud', 'mk8_settings_top_event',
                          'mk8_settings_navigation', 'mk8_settings_shared_build', 'mk8_settings_fader_build', 'mk8_settings_page_frame',
                          'mk8_guest_lan_start', 'mk8_guest_lan_hide_boot_logo', 'mk8_guest_lan_hold_boot'])
         exports.write_text('LIBRARY mk8drecomp.exe\nEXPORTS\n'+'\n'.join(exported)+'\n', encoding='utf-8')
@@ -699,7 +755,7 @@ def build_host(source, output, workers=None, game_library=None):
     prebuilt = use_prebuilt(key, output) if WINDOWS else None
     if prebuilt:
         copy_runtime_dlls(output)
-        print('Runtime Windows pré-compilado do pacote: chave e hashes conferidos, sem recompilar.', flush=True)
+        print('Runtime Windows prÃ©-compilado do pacote: chave e hashes conferidos, sem recompilar.', flush=True)
         return prebuilt
 
     def compile_one(src):
@@ -747,7 +803,7 @@ def build_host(source, output, workers=None, game_library=None):
     run([DEFAULT_COMPILER, 'dlltool', '-m', 'i386:x86-64', '-d', exports, '-l', output/'mk8drecomp.dll.a'], output/'exports.log', env)
     copy_runtime_dlls(output)
     (output/'host-key.json').write_text(json.dumps({'key': key, 'files': {name: digest(output/name) for name in HOST_FILES}}, indent=2), encoding='utf-8')
-    print('Executável do runtime ligado; gameplay ainda não verificado.', flush=True)
+    print('ExecutÃ¡vel do runtime ligado; gameplay ainda nÃ£o verificado.', flush=True)
     return exe
 
 
@@ -843,7 +899,7 @@ def use_prebuilt(key, output):
         pending = output/(name+'.pending')
         shutil.copyfile(PREBUILT/name, pending)
         if digest(pending) != recorded['files'][name]:
-            raise ValueError('Runtime pré-compilado alterado durante a cópia: '+name)
+            raise ValueError('Runtime prÃ©-compilado alterado durante a cÃ³pia: '+name)
         os.replace(pending, output/name)
     (output/'host-key.json').write_text(json.dumps(recorded, indent=2), encoding='utf-8')
     return output/'mk8drecomp.exe'
@@ -879,7 +935,7 @@ def prepare_dll_link(output):
     source.write_text('int mk8_link_probe(void) { return 0; }\n', encoding='utf-8')
     run([DEFAULT_COMPILER, 'cc', '-target', 'x86_64-windows-gnu', '-shared', '-s',
          '-o', output/'probe.dll', source], output/'probe.log', compiler_env())
-    print('Ligação de DLL do Zig pronta.', flush=True)
+    print('LigaÃ§Ã£o de DLL do Zig pronta.', flush=True)
 
 
 def link_game(archive, output, source=None, modules=None):
@@ -945,7 +1001,7 @@ def link_game(archive, output, source=None, modules=None):
             files = [objects/module/(module+'_table.o')]
         rsp = output/(name+'.rsp')
         rsp.write_text('\n'.join('"'+str(p).replace('\\','/')+'"' for p in files), encoding='utf-8')
-        print('Ligando módulo '+module+'...', flush=True)
+        print('Ligando mÃ³dulo '+module+'...', flush=True)
         run([DEFAULT_COMPILER, 'cc', '-target', 'x86_64-windows-gnu', '-shared', '-s', '-o', output/(name+'.dll'),
              '@'+str(rsp), export_obj, diagnostics, output/'mk8drecomp.dll.a', *extra_imports], output/(name+'-link.log'), env)
         definition = output/(name+'.def')

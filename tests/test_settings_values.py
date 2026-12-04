@@ -133,7 +133,7 @@ int main(int argc,char **argv) {
         assert(strcmp(row.label,"Controllers start at P2") && strcmp(row.label,"Joy-Con mode"));
     }
     check_tips();
-    assert(!strcmp(find(0,"Aspect ratio").value,"Stretch"));
+    assert(!strcmp(find(0,"Aspect ratio").value,"Original 16:9"));
     // The launcher may read the INI while the overlay remains open. A drag
     // publishes its settled value, and an idle menu never rewrites the file.
     mk8_publish_settings(true,100);
@@ -197,9 +197,9 @@ int main(int argc,char **argv) {
     request(SETTINGS_STEP,cursor.id,1);
     assert(!g_settings.auto_hide_cursor && find(0,"Auto-hide cursor").current==0);
     Mk8Setting rumble=find(2,"Rumble intensity");
-    assert(rumble.id==MK8_MENU_RUMBLE_INTENSITY && rumble.kind==SETTING_NUMBER && !strcmp(rumble.value,"100%"));
+    assert(rumble.id==MK8_MENU_RUMBLE_INTENSITY && rumble.kind==SETTING_NUMBER && !strcmp(rumble.value,"25%"));
     request(SETTINGS_STEP,rumble.id,-1);
-    assert(g_settings.rumble_intensity==95);
+    assert(g_settings.rumble_intensity==20);
     assert(!mk8_settings_values_request(SETTINGS_SET,rumble.id,101));
     request(SETTINGS_SET,rumble.id,37);
     assert(g_settings.rumble_intensity==37 && !strcmp(find(2,"Rumble intensity").value,"37%"));
@@ -207,10 +207,10 @@ int main(int argc,char **argv) {
     assert(!g_settings.rumble_intensity && !strcmp(find(2,"Rumble intensity").value,"0%"));
     Mk8Setting deadzone=find(2,"Stick dead zone");
     assert(deadzone.id==MK8_MENU_STICK_DEADZONE && deadzone.kind==SETTING_NUMBER);
-    assert(deadzone.current==0 && deadzone.minimum==0 && deadzone.maximum==50);
+    assert(deadzone.current==10 && deadzone.minimum==0 && deadzone.maximum==50);
     assert(!mk8_settings_values_request(SETTINGS_SET,deadzone.id,51));
     request(SETTINGS_STEP,deadzone.id,1);
-    assert(mk8_stick_deadzone_percent()==1);
+    assert(mk8_stick_deadzone_percent()==11);
     request(SETTINGS_SET,deadzone.id,17);
     assert(!strcmp(find(2,"Stick dead zone").value,"17%"));
     int aspect=find(0,"Aspect ratio").id;
@@ -250,6 +250,7 @@ int main(int argc,char **argv) {
     assert(!mk8_settings_values_request(SETTINGS_SET,camera.id,151));
     request(SETTINGS_SET,camera.id,117);
     assert(mk8_settings_camera_distance()==117);
+    request(SETTINGS_STEP,aspect,-1); assert(g_settings.aspect==ASPECT_UNLOCKED);
     request(SETTINGS_STEP,aspect,1); assert(g_settings.aspect==ASPECT_ORIGINAL);
     request(SETTINGS_STEP,aspect,1); assert(g_settings.aspect==ASPECT_ULTRAWIDE);
     assert(find(0,"Aspect ratio").maximum==2 && !strcmp(find(0,"Aspect ratio").value,"Ultrawide (experimental)"));
@@ -366,7 +367,7 @@ int main(int argc,char **argv) {
                 probe.write_bytes(f'bloom = {value}\r\n'.encode())
                 subprocess.run([exe,probe,root/'missing/settings.ini',f'bloom:{expected}'],
                                env={**env,'LARECOMP_SETTINGS':str(probe)},check=True,timeout=25)
-            for value,expected in [('50  \t',50), ('51',0), ('-1',0), ('17.5',0), ('',0)]:
+            for value,expected in [('50  \t',50), ('51',10), ('-1',10), ('17.5',10), ('',10)]:
                 probe.write_bytes(f'stick_deadzone = {value}\r\n'.encode())
                 subprocess.run([exe,probe,root/'missing/settings.ini',f'deadzone:{expected}'],
                                env={**env,'LARECOMP_SETTINGS':str(probe)},check=True,timeout=25)

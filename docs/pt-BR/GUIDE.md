@@ -9,6 +9,7 @@ Este guia explica como instalar, configurar e jogar o MK8-online. No Linux, come
 - [Requisitos](#requisitos)
 - [Instalar e jogar](#instalar-e-jogar)
 - [Atualização, modo portátil e desinstalação](#atualização-modo-portátil-e-desinstalação)
+- [Importar saves](#importar-saves)
 - [Mii](#mii)
 - [Gráficos](#gráficos)
 - [Controles](#controles)
@@ -36,36 +37,49 @@ Este guia explica como instalar, configurar e jogar o MK8-online. No Linux, come
 ## Instalar e jogar
 
 1. Baixe `MK8-online-<versão>-setup.exe` em [Releases](https://github.com/Vnnc1/MK8-online/releases) e escolha as pastas do aplicativo e dos dados. A instalação é por usuário, sem administrador. O instalador pode abrir o launcher na mesma janela ao terminar.
-2. Abra **Instalar** e conclua **Ferramentas**.
-3. Em **Arquivos do jogo**, selecione o jogo base e a atualização 4.0.1. O launcher encontra as chaves junto do jogo, ou selecione as suas. Também é possível incluir aqui um NSP/NSZ opcional do Booster Course Pass.
-4. Rode **Build do jogo**. Uma build limpa leva cerca de 30 minutos; as seguintes reaproveitam o que já foi feito.
-5. Escolha **Jogar solo**.
+2. Em **Instalar → Arquivos do jogo**, selecione o jogo base e a atualização 4.0.1. O launcher encontra as chaves junto do jogo, ou selecione as suas. Também é possível incluir aqui um NSP/NSZ opcional do Booster Course Pass.
+3. Escolha **Preparar jogo**. O launcher baixa as ferramentas que faltam, compila o jogo e importa a DLC selecionada. Uma build limpa leva cerca de 30 minutos. Se a preparação for interrompida, **Tentar de novo** reaproveita o que já foi feito.
+4. Escolha **Jogar agora** e depois **Iniciar jogo**. O launcher tenta usar o Nextendo e conecta à Steam quando o cliente já está aberto. No primeiro uso do Nextendo, confirme a chave do servidor. Escolha **Iniciar offline** pela seta para iniciar sem integração online. Enquanto o jogo estiver aberto, **Parar jogo** solicita o encerramento normal. Nas próximas aberturas, o launcher vai direto para **Jogar** se a build estiver atualizada.
 
-**Pasta extraída:** precisa conter `exefs`, `romfs` e `control.nacp` (ou `control/control.nacp`). Use **Já tenho o jogo extraído numa pasta**. A importação direta de NSP/NSZ aceita duas variantes verificadas do programa base. O perfil ativo é o 4.0.1 AArch64; outras versões do jogo e importação de XCI/XCZ não foram validadas.
+**Pasta já extraída.** Selecione a pasta que contém `exefs`, `romfs` e `control.nacp` (ou `control/control.nacp`). Antes da build, o launcher mostra o que encontrou para o executável, `romfs/Course` e a versão lida em `control.nacp`. Extraia o jogo com a atualização 4.0.1 aplicada. O launcher usa as fontes do sistema quando nenhuma pasta de fontes do console foi configurada.
+
+**Pacotes do jogo.** Selecione o jogo base e a atualização 4.0.1, além de `prod.keys` se o launcher precisar delas. O launcher extrai os arquivos durante a preparação. A importação direta de NSP/NSZ aceita duas variantes verificadas do programa base. O perfil ativo é o 4.0.1 AArch64; outras versões do jogo e importação de XCI/XCZ não foram validadas.
 
 **Pasta de dados:** por padrão `%LOCALAPPDATA%\MK8-online`; sobrevive a atualizações e à desinstalação.
 
-**Idioma:** o launcher e o instalador oferecem English, Português (Brasil) e Español (**Language / Idioma**). O idioma do jogo é escolhido à parte, acima de **Jogar** ou em **Configurações**.
+**Idioma:** o launcher e o instalador oferecem English, Português (Brasil) e Español (**Language / Idioma**). O idioma do jogo é escolhido à parte, em **Jogar → Idioma**.
 
-A etapa **Ferramentas** prepara o Python privado diretamente, sem PowerShell nem carregamento de ZIP pelo .NET. O CPython vem do pacote oficial NuGet fixado, e o arquivo e as dependências são conferidos por hash. Mantenha o antivírus ativo.
+Em **Instalar → Preparar jogo → Ferramentas**, é possível acompanhar o progresso, consultar os logs e instalar as ferramentas separadamente. O CPython vem do pacote oficial NuGet fixado. O launcher verifica os hashes do pacote e das dependências e tenta outra fonte no Windows se o download da versão fixada do Zig falhar. Mantenha o antivírus ativo.
 
 ## Atualização, modo portátil e desinstalação
 
-**Atualizar:** use **Suporte → Atualizar agora**. A pasta de dados e os saves são mantidos. Se **Instalar** oferecer **Atualizar a build** ou abrir **Ferramentas**, conclua essas etapas: o jogo é recompilado com o runtime novo.
+**Atualizar:** use **Suporte → Atualizar agora** numa instalação comum. A pasta de dados e os saves são mantidos. Se **Preparar jogo** oferecer **Atualizar a build**, escolha essa opção para instalar as ferramentas que faltam e atualizar o runtime. Uma biblioteca de jogo compatível é reaproveitada. O launcher faz a preparação completa se a biblioteca ou o recibo de compilação estiver ausente ou incompatível. A preparação completa registra a compatibilidade para atualizações futuras.
 
 **Inicialização direta:** `Launcher.exe --play` abre o jogo solo já preparado sem a janela do launcher. Acrescente `--data-dir "D:\MK8\data"` para selecionar dados existentes. As validações de arquivos, Vulkan e bloqueios continuam; não instala ferramentas nem recompila. Erros retornam código de saída diferente de zero. Salas Steam continuam pelo launcher.
 
-**Pacote portátil:** extraia `MK8-online-<versão>-windows-x64-portable.zip` (`MK8-online-<versão>-portable.zip` até a 0.6.4) numa pasta gravável e mantenha `portable.txt` ao lado de `Launcher.exe`. Fontes, ferramentas e dados ficam na pasta `portable` ao lado. `--data-dir` muda só o local dos dados do jogo. Instalações existentes não são migradas automaticamente. Para atualizar, substitua o executável e mantenha `portable/`; o atualizador por instalador fica desativado nesse modo.
+**Começar com o ZIP portátil do Windows.** Extraia `MK8-online-<versão>-windows-x64-portable.zip` (`MK8-online-<versão>-portable.zip` até a 0.6.4) numa pasta gravável antes de abrir `Launcher.exe`. O arquivo `portable.txt` incluído ativa o modo portátil. Na primeira abertura, o launcher cria `portable/` ao lado do executável para os arquivos do launcher, ferramentas e dados do jogo. Por padrão, saves e ajustes ficam em `portable/data/`. Abra sempre o launcher na mesma pasta extraída. Uma instalação comum separada mantém seus próprios dados.
 
-**Mover uma cópia portátil:** abra a nova versão uma vez, feche o jogo e o launcher e copie ou mova a **pasta inteira**, incluindo `portable/`. Na próxima abertura, os caminhos internos e o ambiente Python são ajustados automaticamente; os metadados anteriores ficam em `portable/.relocation-backups/`. Saves e arquivos binários do jogo não são reescritos. Arquivos selecionados fora da pasta portátil continuam externos.
+**Atualizar uma cópia portátil.** Em **Suporte**, verifique se há atualizações e escolha **Baixar ZIP portátil**. O launcher confere o download com o SHA-256 da versão e mostra onde salvou o ZIP. Abra essa pasta, feche o jogo e o launcher e substitua apenas o `Launcher.exe` pelo arquivo do novo ZIP. Mantenha `portable.txt` e `portable/`. Reabra o launcher e escolha **Atualizar a build** se solicitado. Em versões antigas do launcher, baixe o ZIP portátil nos Releases do GitHub e siga os mesmos passos de substituição.
+
+**Mover ou fazer backup de uma cópia portátil.** Abra o launcher uma vez antes de movê-lo. Em **Suporte → Modo portátil**, escolha **Abrir pasta portátil**. Feche o jogo e o launcher e copie ou mova a pasta inteira, incluindo `Launcher.exe`, `portable.txt` e `portable/`. Abra a cópia no novo local para corrigir os caminhos internos e o ambiente Python. O launcher guarda os metadados anteriores em `portable/.relocation-backups/`. Aponte os atalhos da área de trabalho ou da Steam para o novo executável. Arquivos selecionados fora de `portable/` continuam nos caminhos originais. Se usar `--data-dir` fora da pasta portátil, faça backup dessa pasta separadamente e mantenha o atalho apontando para ela.
 
 **Espaço em disco no Windows.** Na `fix-chore`, uma nova importação do jogo base e da atualização 4.0.1 guarda os recursos usados pelo jogo em uma única pasta. No modo portátil com a pasta de dados padrão, ela fica em `portable/data/imports/mk8-4.0.1/extracted/romfs`. Uma instalação em NTFS ocupou **12,83 GiB em disco** após a preparação. A soma dos tamanhos dos arquivos por caminho foi **12,93 GiB**. A medição inclui o launcher, as ferramentas e os caches de compilação. Os pacotes de origem estavam em outra pasta e não havia DLC instalada. Reserve os 28 GiB livres indicados acima para a extração e a preparação.
 
 **Instalações existentes.** Você pode continuar jogando sem reimportar. Instalações antigas podem mostrar um RomFS em `imports` e outro em `game-data`. Na medição anterior, os dois caminhos compartilhavam 11,31 GiB de recursos do jogo por meio de links físicos do NTFS. Mantenha as duas pastas. Ao copiar uma instalação antiga para outra unidade, use uma ferramenta que preserve os links físicos para evitar a duplicação dos arquivos.
 
-Após uma atualização, conclua a etapa **Instalar → Ferramentas**. O launcher verifica as ferramentas ativas e remove as versões antigas que reconhece. Mantenha as ferramentas ativas para reparos e recompilações.
+Após uma atualização, conclua a etapa **Instalar → Preparar jogo → Ferramentas**. O launcher verifica as ferramentas ativas e remove as versões antigas que reconhece. Mantenha as ferramentas ativas para reparos e recompilações.
 
 **Desinstalar:** abra **Uninstall.exe** ao lado de **Launcher.exe**. Por padrão, saves, Miis, configurações e o jogo preparado são mantidos; escolha a mesma pasta de dados ao reinstalar para reutilizá-los. A remoção completa mostra a pasta de dados e pede confirmação.
+
+## Importar saves
+
+Feche o jogo e abra **Jogar → Saves → Importar save**. Escolha a pasta extraída do save de conta do Mario Kart 8 Deluxe 4.0.1 que contém `userdata.dat`. Se o backup estiver em ZIP, extraia antes. Escolha **Jogo normal** ou **CTGP Deluxe** e confirme. O launcher copia o arquivo de progresso validado e os arquivos compatíveis de índice de fantasmas, fantasmas e replays do MKTV presentes na pasta. O save anterior do modo escolhido é substituído por inteiro.
+
+Em **Jogar → Saves**, **Abrir saves ativos** abre os dados usados pelo jogo. **Abrir backups de importação** abre as cópias do save anterior quando uma importação substitui um save existente no modo escolhido.
+
+Se o modo já tiver um save, o launcher mostra o caminho do backup em `save-backups`, dentro da pasta de dados. Para restaurar um backup compatível, importe essa pasta no mesmo modo. Para recuperar manualmente, feche o jogo e o launcher, mova a pasta `save_0` atual para um local seguro e copie o backup com o nome `save_0`. Use `user-no-mii/save` no jogo normal ou `user-no-mii/save-ctgp` no CTGP.
+
+A importação aceita o formato de save da versão 4.0.1. Um emulador pode gravar outro formato quando executa uma versão anterior do jogo. Antes de exportar de um jogo na versão 4.0.1, confira se ele mostra o progresso que você quer importar.
 
 ## Mii
 
@@ -81,7 +95,7 @@ O solo, as salas Steam e o Nextendo usam o Mii ativo. Você pode ter vários Mii
 
 ## Gráficos
 
-Abra **Jogar → Gráficos** ou **Configurações → Vídeo e controles → Imagem**.
+Abra **Configurações → Configurações do jogo → Imagem**. Original 16:9 é o padrão. Selecione Tema do menu, Proporção da imagem ou Bloom para ver uma captura do jogo.
 
 **Ampliação:** escolha uma resolução interna menor, como **75%**, e um método:
 
@@ -94,13 +108,13 @@ Abra **Jogar → Gráficos** ou **Configurações → Vídeo e controles → Ima
 
 Os componentes opcionais são baixados do fabricante depois que você aceita os termos no launcher. O painel mostra o método e as dimensões informados pelo jogo; a resolução real pode ser arredondada para os alvos de renderização. Se um provedor for recusado, o jogo usa a ampliação integrada. No jogo, **F1 → Ajustes → Vídeo** mostra a mesma lista; reabra o jogo pelo launcher para carregar outro provedor temporal.
 
-No Linux, os ampliadores temporais e a geração de quadros FSR 3 são compilados no seu PC a partir do SDK do fabricante, na aba **FSR** do launcher, depois que você aceita a licença; os componentes opcionais do Windows não são usados.
+No Linux, os ampliadores temporais e a geração de quadros FSR 3 são compilados no seu PC a partir do SDK do fabricante, na aba **FSR** do launcher, depois que você aceita a licença. Abra essa aba pela barra lateral ou pelo atalho abaixo do seletor de ampliação nas configurações de vídeo e escolha a **Versão** em **Ampliação**. Para testar a ampliação temporal separadamente, desative a **Geração de quadros** e reinicie o jogo.
 
 **Proporção:** Original 16:9, Esticar ou **Ultrawide (experimental)**. No Windows, o ultrawide mostra mais da pista entre 16:9 e 32:9 e mantém o HUD proporcional. Funciona no Contra o Relógio, no Grand Prix, no VS local com ou sem equipes e nos cinco modos de batalha local com um jogador local, além do VS mundial do Nextendo. O modo espectador, a tela dividida e os replays mantêm o enquadramento em 16:9. Clique em **Salvar configurações** antes de iniciar o jogo.
 
 **Distância da câmera de pilotagem:** de 75% a 150% (100% é a original). Afasta ou aproxima as câmeras frontal e traseira nessas mesmas corridas. O close-up inicial mantém a distância original.
 
-**60 FPS em tela dividida:** com três ou quatro jogadores locais, tenta atualizar todas as vistas a cada quadro em vez de alterná-las. A taxa alcançada depende da GPU.
+**60 FPS em tela dividida:** desligado por padrão. Substitui o limite de 30 FPS para três ou quatro jogadores locais. Recomenda-se uma GPU potente.
 
 **Bloom:** ligado por padrão. Desligado, remove o halo em torno das superfícies luminosas; as próprias luzes continuam acesas.
 
@@ -130,7 +144,7 @@ Durante uma corrida solo, se o único controle atribuído for desconectado, voc�
 
 **Vibração HD:** no Pro Controller original do Switch, nos Joy-Con individuais e num par identificável de Joy-Con oficiais via Bluetooth. Os demais controles usam a vibração da SDL.
 
-**Intensidade da vibração** começa em 100% da saída calibrada de cada controle. Selecione 0% em **Controles** no menu F1 para parar a vibração de todos os jogadores. Também é possível usar o controle deslizante em **Configurações → Vídeo e controles → Controles** no launcher antes de iniciar o jogo. As opções anteriores ligado e desligado passam a 100% e 0%.
+A zona morta dos analógicos começa em 10%. A **intensidade da vibração** começa em 25% da saída calibrada de cada controle. Selecione 0% em **Controles** no menu F1 para parar a vibração de todos os jogadores. Também é possível usar o controle deslizante em **Configurações → Configurações do jogo → Controles** no launcher antes de iniciar o jogo. As opções anteriores ligado e desligado passam a 100% e 0%.
 
 **Direção por movimento:** conecte um controle que forneça giroscópio e acelerômetro à SDL. No menu de pausa da corrida, pressione **Y** para ativar os **controles por movimento** e segure o controle como um volante.
 
@@ -146,25 +160,27 @@ Pressione **F1** ou **Menos + Mais** para abrir o menu do jogo. **Jogar** volta 
 
 O botão **Info** do menu principal abre a janela local **How to Play**, com controles, drift, itens, assistências e modos. Feche com **Back to game** ou Esc.
 
-No launcher, **Configurações** reúne vídeo, áudio, idioma do jogo, ícones dos botões, ordem dos controles e mapeamento de teclado e controle. O arquivo `user-no-mii/mk8d.ini` é o mesmo do menu F1. **Idioma do jogo** oferece as opções Espanhol (Espanha), Espanhol (América Latina) e Português (Portugal). **Salvar configurações** aplica as alterações no próximo início. **Recarregar do jogo** lê os valores gravados pelo menu F1. Não é possível salvar enquanto o jogo ou uma preparação usa os dados.
+No launcher, **Configurações** reúne vídeo, áudio, ícones dos botões, ordem dos controles e mapeamento de teclado e controle. O arquivo `user-no-mii/mk8d.ini` é o mesmo do menu F1. **Jogar → Idioma** oferece as opções Espanhol (Espanha), Espanhol (América Latina) e Português (Portugal). **Salvar configurações** aplica as alterações no próximo início. **Recarregar do jogo** lê os valores gravados pelo menu F1. Não é possível salvar enquanto o jogo ou uma preparação usa os dados.
 
 **Vídeo → Ocultar cursor automaticamente** vem ativado. Em tela cheia, o ponteiro some após dois segundos de inatividade. Usar o mouse, abrir o menu F1 ou sair da tela cheia faz o ponteiro voltar.
+
+Para mudar um mapeamento, selecione o comando em **Configurações → Configurações do jogo → Controles** e pressione a tecla ou o botão no dispositivo correspondente. Em **Configurações do launcher**, você pode trocar a paleta ou ativar **Cantos arredondados**.
 
 ## Online com o Nextendo
 
 1. Confirme o e-mail da sua conta Nextendo e vincule o Discord a ela. [Gerenciar conta Nextendo](https://nextendo.network/account)
-2. Atualize a build se for solicitado e selecione **Jogar → Jogar no Nextendo**.
-3. No primeiro acesso, o launcher mostra a impressão digital da chave pública autoassinada do servidor de corrida e pergunta se você confia nela neste PC. Os demais serviços verificam a CA do Nextendo e o nome do servidor.
-4. Entre pelo navegador. Mantenha o launcher aberto: a autorização fica na memória enquanto a janela estiver aberta.
+2. Atualize a build se for solicitado e escolha **Online → Nextendo → Entrar no Nextendo**. No primeiro acesso, confira a impressão digital da chave pública do servidor de corrida, que usa um certificado autoassinado, e escolha **Confiar e entrar**. Conclua o login no navegador para ver a conta, a contagem de jogadores e as salas. Os demais serviços verificam a CA do Nextendo e o nome do servidor.
+3. Escolha **Jogar → Iniciar jogo**. Se você usar **Iniciar jogo** direto no primeiro acesso, o launcher mostra a mesma confirmação de chave.
+4. Mantenha o launcher aberto para reutilizar a autorização em memória. Para sair da conta em **Online → Nextendo**, feche o jogo primeiro.
 5. No Mario Kart, abra **Online Play → Mundial → Corrida**.
 
-As sessões Nextendo usam as pistas originais; o CTGP fica desativado na sessão. A reconexão é experimental. Se o Nextendo retornar `discord_unlinked`, vincule o Discord à mesma conta e selecione **Jogar no Nextendo** novamente.
+As sessões Nextendo usam as pistas originais; o CTGP fica desativado na sessão. A reconexão é experimental. Se o Nextendo retornar `discord_unlinked`, use **Online → Nextendo → Gerenciar conta** para vincular o Discord à mesma conta e tente **Iniciar jogo** novamente.
 
 ## Salas Steam com amigos
 
-Cada jogador precisa do próprio jogo preparado (mesma versão 4.0.1, mesmo estado de DLC e CTGP), de um Mii e da Steam aberta. Deixe o launcher aberto em **Multijogador**: a Steam o mostra como **Spacewar** (AppID 480, o aplicativo de testes da Steam), e é assim que os convites chegam.
+Cada jogador precisa do próprio jogo preparado (mesma versão 4.0.1, mesmo estado de DLC e CTGP), de um Mii e da Steam aberta. Abra **Online → Steam** para ver convites e salas. A Steam mostra o launcher como **Spacewar** (AppID 480, o aplicativo de testes da Steam). O launcher lista as salas de MK8-online de amigos conforme a presença deles na Steam fica disponível. Escolha **Entrar** ou aceite um convite para se conectar à sala Steam antes de o anfitrião aparecer na lista LAN do jogo.
 
-1. **Anfitrião:** **Multijogador → Criar sala**, depois **Convidar** ao lado do amigo (ou **Convidar pela Steam**). O jogo do anfitrião abre e cria a sala LAN.
+1. Como anfitrião, escolha **Online → Steam → Criar sala**, depois **Convidar** ao lado do amigo em **Amigos da Steam**, ou use **Convidar pela Steam**. O jogo do anfitrião abre e cria a sala LAN.
 2. **Amigo:** aceite o convite no launcher (**Aceitar**), no chat da Steam ou com **Entrar** na sala do amigo e escolha **um ou dois jogadores locais**. O jogo abre a lista de salas LAN e entra; com dois jogadores, o segundo se registra e escolhe o Mii antes.
 3. Todos escolhem personagem e kart; o anfitrião define as regras.
 
@@ -176,20 +192,20 @@ Se a entrada automática parar, continue à mão: no menu principal, segure **L 
 
 ## DLC Booster Course Pass
 
-Importe na preparação (**Arquivos do jogo**) ou depois em **Instalar → Conteúdo adicional**: selecione o NSP ou NSZ do Booster Course Pass v65536 (título `0100152000023001`) e, se necessário, suas chaves, e use **Importar DLC NSP/NSZ…**. O importador confere os hashes dos NCAs, o CNMT e os arquivos extraídos. Uma reinstalação com falha preserva a instalação anterior.
+Importe na preparação (**Arquivos do jogo**) ou depois em **Jogar → Conteúdo adicional → Booster Course Pass**: selecione o NSP ou NSZ do Booster Course Pass v65536 (título `0100152000023001`) e, se necessário, suas chaves, e use **Importar DLC NSP/NSZ…**. O importador confere os hashes dos NCAs, o CNMT e os arquivos extraídos. Uma reinstalação com falha preserva a instalação anterior.
 
-Ative ou desative em **Configurações → Conteúdo adicional → Ativar Booster Course Pass**. Desativar mantém os arquivos importados e os saves. **Reinstalar ou selecionar outro NSP/NSZ** permite escolher outro pacote; os arquivos só são substituídos após a validação.
+Em **Jogar → Conteúdo adicional → Booster Course Pass**, use o interruptor depois que o launcher verificar a instalação. Uma nova importação começa desativada. Desativar mantém os arquivos importados e os saves. **Reinstalar ou selecionar outro NSP/NSZ** permite escolher outro pacote. O launcher substitui os arquivos depois de validá-los.
 
 ## Pacote de pistas CTGP Deluxe
 
 O CTGP Deluxe 1.1.1 foi feito para o MK8 3.0.3. O MK8-online adapta seus recursos de pistas ao 4.0.1 sem executar o plugin original. A compatibilidade é incompleta: persistem bugs por pista, defeitos gráficos e quedas de desempenho.
 
 1. Baixe o CTGP Deluxe em [ctgpdx.com](https://www.ctgpdx.com/download) (uso pessoal) e extraia.
-2. **Instalar → Conteúdo adicional → CTGP Deluxe**: escolha a pasta extraída (a que tem `atmosphere/`) e clique em **Importar CTGP…**. No mesmo disco da pasta de dados leva segundos e não ocupa espaço extra (hardlinks). Escolha onde ficam as pistas:
+2. **Jogar → Conteúdo adicional → CTGP Deluxe**: escolha a pasta extraída (a que tem `atmosphere/`) e clique em **Importar CTGP…**. No mesmo disco da pasta de dados leva segundos e não ocupa espaço extra (hardlinks). Escolha onde ficam as pistas:
    - **Em 16 copas novas (padrão)** — as 64 pistas em mais duas páginas de copas (L/R), com nomes, imagens, músicas e ícones próprios.
    - **No lugar das copas do jogo base** — 48 pistas, +16 com o DLC.
    - **No lugar das copas do DLC** — 48 pistas ao lado das 48 originais; requer o Booster Course Pass.
-3. **Ativar CTGP Deluxe** liga o pacote; desligue para jogar o jogo original. Com o CTGP ligado, o jogo usa saves próprios, criados uma vez como cópia dos seus.
+3. Em **Jogar → Conteúdo adicional → CTGP Deluxe**, ligue o interruptor depois que o launcher verificar a importação. Uma nova importação começa desativada. Desligue o interruptor para jogar o jogo original. Com o CTGP ligado, o jogo usa saves próprios, criados uma vez como cópia dos seus.
 
 Nas salas Steam, todos precisam do mesmo estado de CTGP. Os menus próprios e o botão aleatório do CTGP não estão disponíveis; os fantasmas de staff são os da pista original; as sessões online usam as copas do jogo. O MK8-online não distribui o CTGP.
 
@@ -205,9 +221,9 @@ Por padrão, os diálogos usam fontes substitutas (Segoe UI antes de Arial no Wi
 
 1. Com homebrew funcionando, coloque o `.nro` dos [releases do SharedFontDumper](https://github.com/simontime/SharedFontDumper/releases) em `switch/` no SD e abra pelo Homebrew Menu. Pressione **A** para extrair TTFs individuais e **+** para sair.
 2. Copie a pasta `fonts` do SD para o PC.
-3. Em **Configurações → Fontes do jogo**, use **Importar pasta de fontes**. É necessário `FontStandard.ttf` ou `nintendo_udsg-r_std_003.ttf/.bfttf`; fontes regionais/de botões são opcionais.
+3. Em **Jogar → Conteúdo adicional → Fontes do jogo**, use **Importar pasta de fontes**. É necessário `FontStandard.ttf` ou `nintendo_udsg-r_std_003.ttf/.bfttf`; fontes regionais/de botões são opcionais.
 
-**Padrão do sistema** desativa as fontes importadas sem apagá-las; **Fontes do console importadas** reativa. As mudanças valem no próximo início. `shared_font.bin` e arquivos de firmware não são aceitos.
+O interruptor **Usar fontes importadas** seleciona as fontes do console. Desligue para usar a fonte do sistema e manter os arquivos importados. As mudanças valem no próximo início. `shared_font.bin` e arquivos de firmware não são aceitos.
 
 ## Relatar um problema
 
@@ -221,9 +237,9 @@ Se o jogo travar, deixe a janela aberta e volte ao launcher com **Alt+Tab**. Use
 
 | Sintoma | O que fazer |
 | --- | --- |
-| A build parou com a mensagem `MAX_PATH` do RomFS | Instale a 0.5.0 ou mais nova, mantenha a mesma pasta de dados e tente de novo em **Instalar → Build do jogo**. O trabalho concluído é reaproveitado. |
+| A build parou com a mensagem `MAX_PATH` do RomFS | Instale a 0.5.0 ou mais nova, mantenha a mesma pasta de dados e tente de novo em **Instalar → Preparar jogo**. O trabalho concluído é reaproveitado. |
 | O jogo fecha inesperadamente | O launcher mostra a última mensagem fatal do runtime e guarda um ZIP de diagnóstico em **Suporte**. Anexe-o a uma issue. |
-| Uma correção da versão nova não aparece | Recompile: **Instalar → Atualizar a build** (ou **Ferramentas → Build do jogo**). A maioria das correções do runtime exige recompilação. |
+| Uma correção da versão nova não aparece | Escolha **Atualizar a build** em **Instalar → Preparar jogo**. A maioria das correções do runtime exige recompilação. |
 | Engasgo na primeira vez que um efeito aparece | Esperado com cache de shaders frio; o cache em disco ajuda nas corridas seguintes. |
 | Lista de amigos Steam vazia ou falta `SteamAPI_SteamFriends_v017` | Veja [DLL Steam](#salas-steam-com-amigos). |
 | `discord_unlinked` no Nextendo | Vincule o Discord à mesma conta Nextendo e tente de novo. |

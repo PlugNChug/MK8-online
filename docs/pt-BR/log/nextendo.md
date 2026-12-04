@@ -132,3 +132,18 @@ Sequência recomendada: (1) aplicativo/contrato e laboratório local; (2) login 
 
 Nesta rodada não foram criadas contas/aplicativos, enviadas mensagens aos mantenedores, usados tokens, acionado matchmaking ou alterado o runtime. As páginas públicas e fontes locais sustentam a análise; não houve teste online. `gameplay_verified` permanece falso.
 
+## Login do launcher Windows após reiniciar
+
+O launcher 0.7.0 usa uma entrada por pasta de dados no Gerenciador de Credenciais do Windows. O runtime atualizado restaura o refresh token do MK8-online na sessão privada do launcher e atualiza o cofre assim que o Nextendo renova o token. Sair da conta remove a entrada. O launcher e o jogo serializam as operações de conta com o bloqueio já usado na pasta de dados. No Linux, a sessão continua em memória.
+
+Os testes Windows usaram regiões de memória distintas para verificar restauração, renovação e remoção com uma credencial sintética. Em um ensaio ao vivo, o mesmo perfil apareceu em um novo processo do launcher depois de encerrar o anterior, pela consulta de estado sem interação.
+
+## Login do launcher após reinício no Linux
+
+O runtime nativo carrega a libsecret quando disponível e usa a coleção padrão do Secret Service do ambiente gráfico. A entrada fica vinculada à pasta de dados canônica. O launcher e o jogo serializam as operações de conta com os mesmos bloqueios na pasta de dados. O token atualizado também vai para a região privada em memória para que a sessão do launcher funcione com o chaveiro indisponível. Ao sair da conta, o runtime verifica a remoção da entrada.
+
+No Ubuntu 24.04, o teste nativo usou uma sessão D-Bus privada e um GNOME Keyring real com credenciais sintéticas. Processos novos com regiões de memória novas restauraram o token e o substituto. Outra identidade de pasta de dados permaneceu isolada, a saída removeu o login e a sessão sem chaveiro manteve o token apenas em memória.
+
+O AppImage `0.7.0-preview.1` completou uma autorização real no Nextendo no Ubuntu 24.04 sob WSL. O ensaio usou as rotas de conta do launcher empacotado no modo headless e abriu o navegador pelo Windows para retornar ao callback no Linux. Um processo novo do launcher restaurou a mesma conta pelo GNOME Keyring sem pedir outra janela do navegador. A saída da conta continuou valendo após uma terceira abertura. O AppImage e o tarball também passaram pelos testes de inicialização e do importador embarcado. O ensaio cobriu login, reinício e logout.
+
+A compilação do pacote mostrou que a rota de exclusão de Mii dependia de um módulo exclusivo do Windows. A exclusão e as verificações de caminho agora compilam nas duas plataformas. A manutenção do instalador Windows permanece específica da plataforma.

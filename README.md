@@ -31,8 +31,9 @@ MK8-online is an experimental static recompilation of **Mario Kart 8 Deluxe 4.0.
 - **Native build:** the game runs as a native Windows or Linux executable, with no emulator.
 - **Guided launcher:** installation, game build, updates, uninstall and diagnostic reports, in English, Brazilian Portuguese and Spanish.
 - **Mii creator:** your Mii appears in game portraits, suits, the driver and the minimap.
-- **Online play:** native matchmaking through [Nextendo](https://nextendo.network/) shows your account's country flag in the race roster. Steam rooms support friend invites.
+- **Online play:** native matchmaking through [Nextendo](https://nextendo.network/) shows your account's country flag in the race roster. With the updated runtime, Nextendo sign-in survives a launcher restart on Windows and [Linux with a desktop keyring](docs/en/LINUX.md#nextendo-sign-in). Steam rooms support friend invites.
 - **Graphics:** internal resolution scaling with FSR 1/3/4 and DLSS, plus experimental ultrawide and frame generation. Camera distance and ultrawide framing also work in local Team VS, all five local battle modes and Nextendo Worldwide VS with one local driver. The scaled bloom correction also covers the tree lights in Vancouver Velocity. MKTV also keeps its theater lighting after returning from VS races.
+- **Camera selector:** Each local player starts in Third Person. Open kart stats or pause and tilt the right stick left or right to select Third Person, First Person (Vehicle), or First Person (Character). On a sideways Joy-Con, press the stick to advance to the next view. Clicking a player's Camera panel also advances that player's view.
 - **Fullscreen:** the idle mouse pointer hides by default. Change this in Video settings.
 - **Course music:** turn it off in Audio settings to mute track and Super Star music while keeping sound effects.
 - **Controllers:** SDL gamepads, keyboard, Switch Pro Controller and Joy-Cons, with HD Rumble, motion steering and local split-screen. See the [controller guide](docs/en/GUIDE.md#controllers) for motion steering with Steam Input on Windows. The 0.6.4 test build adds four native menu themes and L/R section switching.
@@ -58,16 +59,30 @@ To start Solo from a Steam Deck shortcut, see the [Distrobox launch command](doc
 
 ## Quick start
 
-1. Run the installer and choose the application and data folders. No administrator rights are needed.
-2. In **Install**, complete **Tools**, then select your base game and update in **Game files**. On Windows, Tools tries a second download source if the pinned Zig compiler download fails.
-3. Run **Build the game**. The first build takes around 30 minutes. On `fix-chore`, a new package import also serves as the game's playable asset folder.
-4. Create a Mii or import a saved `.charinfo` in **Mii profile**, then choose **Play solo**, **Play on Nextendo** or **Multiplayer**. Opening a saved profile with the parts library installed prepares missing game models automatically. If the 3D preview is unavailable, you can still edit and save using the numbered options.
+The launcher saves your package and key paths automatically in **Game files**.
 
-Adjust the analog stick dead zone under **Settings → Controls**.
+1. Run the installer and choose the application and data folders. No administrator rights are needed.
+2. In **Install → Game files**, choose **Game packages** to extract your base game and 4.0.1 update with your console keys, or **Already extracted folder** to use a folder the launcher checks for the executable, assets and 4.0.1 metadata.
+3. Choose **Prepare game**. It downloads any missing tools and builds the game in one operation. The first build takes around 30 minutes. A new package import also serves as the game's playable asset folder.
+4. Create a Mii or import a saved `.charinfo` in **Mii profile**, then choose **Start game** for Nextendo and Steam integration when its client is running. Use the arrow to **Start offline**, or open **Online** to sign in to Nextendo, review its racing server key on first use, and view live rooms or manage Steam rooms and invites. Opening a saved profile with the parts library installed prepares missing game models automatically. If the game was running during Mii model preparation, close it and reopen **Mii profile** to retry. If the 3D preview is unavailable, you can still edit and save using the numbered options.
+
+If you select an already extracted game folder, use one with the 4.0.1 update applied. The launcher checks its `control.nacp` before preparing the build.
+
+Under **Settings → In-game settings → Controls**, adjust the stick dead zone and rumble intensity or select a binding and press the new input.
+Under **Image**, preview bloom on N64 Rainbow Road and optionally enable 60 FPS for three- or four-player split-screen.
+Launcher game settings include short descriptions, lock while the game runs, and refresh from the game when it closes. To delete a saved Mii, select it in **Mii Profile** and confirm using the trash button.
+
+Bring existing 4.0.1 progress over with **Play → Saves → Import save**. Choose the regular game or CTGP Deluxe. [Save import guide](docs/en/GUIDE.md#importing-save-data)
+
+Use **Play → Additional Content** to import and enable Booster Course Pass or CTGP Deluxe, import console fonts, or open the RomFS mods folder.
+
+If an installed Booster Course Pass fails verification, turn it off under **Play → Additional Content** to play the base game while you repair the import.
 
 On `fix-chore`, **Settings → Audio → Movie audio** enables the soundtrack embedded in the base-game credits.
 
-**Upgrading?** Use **Support → Update now**, keep your data folder, then run **Update the build** if the launcher asks. If the wrench entry is missing with a custom CTGP menu, run **Install → Tools**. The [user guide](docs/en/GUIDE.md) covers graphics, controllers, online play, DLC, CTGP, portable mode and troubleshooting.
+**Using the Windows Portable ZIP?** Extract it into a writable folder and open `Launcher.exe`. Under **Support → Portable mode**, you can find the folder to move and see where your saves live. [Portable mode guide](docs/en/GUIDE.md#updating-portable-mode-and-uninstalling)
+
+**Upgrading?** Use **Support → Update now** for an installed copy or **Download portable ZIP** for a Windows portable copy. Keep your data folder, then run **Update the build** if the launcher asks. It reuses a compatible game library or runs a full build automatically. If the wrench entry is missing with a custom CTGP menu, open **Install → Prepare game → Tools**. The [user guide](docs/en/GUIDE.md) covers graphics, controllers, online play, DLC, CTGP, portable mode and troubleshooting.
 
 ## Project status
 

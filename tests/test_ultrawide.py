@@ -68,6 +68,16 @@ bool mk8_settings_page_active(void) { return settings_active; }
 bool mk8_ultrawide_hud_ready(bool intro) { return hud_ready && intro == hud_intro; }
 bool mk8_ultrawide_hud_handoff_ready(void) { return hud_ready && !hud_intro && hud_fade; }
 void mk8_ultrawide_camera(uint64_t);
+void mk8_first_person_pose(uint64_t);
+const char *mk8_switch_first_person(void);
+void mk8_driver_eye_input(unsigned, int32_t *, int32_t *, bool);
+bool mk8_driver_eye_hide_shape(uint64_t);
+bool mk8_driver_eye_hide_draw(uint64_t, unsigned);
+void mk8_camera_menu_publish(unsigned);
+bool mk8_camera_menu_enabled(void);
+unsigned mk8_camera_menu_choice(unsigned);
+void mk8_camera_menu_click(unsigned);
+bool mk8_camera_menu_move(unsigned, int, bool);
 double mk8_ultrawide_aspect(void);
 double mk8_ultrawide_present_mode(void);
 double mk8_ultrawide_take_present(void);
@@ -610,6 +620,445 @@ int main(int argc, char **argv) {
     assert(module==(void *)(uintptr_t)(MAIN_BASE+0x1350000));
     slot=module+0x8c70;
     setup();
+    if (!strcmp(argv[1],"first-person-default") || !strcmp(argv[1],"first-person-pause")) {
+        assert(mk8_camera_menu_enabled());
+        for (unsigned i=0; i<4; i++) assert(mk8_camera_menu_choice(i)==0);
+        w32(Q+8,1); w32(Q+0x188,2);
+        w32(W+0xb4,1); w32(W+0x58,1); w32(W+0x64,1);
+        w32(M+0x120,2); link(L+8,V+0x80);
+        link(M+0x960,K+0x610); link(M+0x980,K+0x7f0);
+        link(V+0xe8,K+0x610); link(V+0xf0,M+0x2f8);
+        w32(K+0x150,1); link(K+0x148,T+0x30);
+        const unsigned owners[]={O,0x12080};
+        const unsigned shapes[]={0x1c000,0x1c100};
+        link(T+0x20,owners[1]+8); link(K+0x3f8,owners[1]+8);
+        for (unsigned i=0; i<2; i++) {
+            unsigned racer=A+0x80*i, kart=0x14000+0x300*i, body=0x15000+0x300*i;
+            unsigned camera=owners[i], driver=0x16000+0x80*i, model=0x17000+0x200*i;
+            w64(camera,MAIN_BASE+0x11b9c30); w64(camera+8,MAIN_BASE+0x11b9c50);
+            w32(camera+0x10,1); arena[camera+0xc8]=1; link(camera+0xb0,racer);
+            w32(racer+0x40,i); link(racer+8,kart); link(racer+0x10,driver);
+            link(kart+0x28,body); w64(kart,MAIN_BASE+0x11bace0); w64(body,MAIN_BASE+0x11baee0);
+            wf(body+0x18,1); wf(body+0x28,1); wf(kart+0x2b0,30+10*i);
+            w64(driver,MAIN_BASE+0x11b90d0); link(driver+0x18,racer); link(driver+0x20,kart);
+            link(driver+0x40,model); w64(shapes[i],MAIN_BASE+0x12b59c8); link(shapes[i]+8,model);
+        }
+        run();
+        assert(!mk8_camera_menu_move(1,1,false));
+        assert(!mk8_camera_menu_move(1,0,false));
+        mk8_camera_menu_publish(2);
+        assert(mk8_camera_menu_choice(1)==0);
+        assert(!mk8_camera_menu_move(0,1,false)); // P1's assists are closed.
+        assert(!mk8_camera_menu_move(2,1,false)); // AI
+        assert(mk8_camera_menu_move(1,1,false));
+        assert(mk8_camera_menu_move(1,1,false)); // same held direction
+        assert(mk8_camera_menu_choice(1)==1);
+        run();
+        mk8_first_person_pose(ARENA+owners[0]); mk8_first_person_pose(ARENA+owners[1]);
+        assert(rf(owners[0]+0x1c)==0 && rf(owners[1]+0x1c)==52);
+        mk8_camera_menu_publish(3);
+        assert(mk8_camera_menu_choice(1)==1);
+        assert(mk8_camera_menu_move(0,-1,false));
+        assert(!mk8_camera_menu_move(1,0,false));
+        assert(mk8_camera_menu_move(1,1,false));
+        run();
+        assert(mk8_camera_menu_choice(1)==2);
+        assert(!mk8_driver_eye_hide_shape(ARENA+shapes[0]));
+        assert(mk8_driver_eye_hide_draw(ARENA+shapes[0],0));
+        assert(!mk8_driver_eye_hide_draw(ARENA+shapes[0],1));
+        assert(mk8_driver_eye_hide_draw(ARENA+shapes[1],1));
+        assert(!mk8_driver_eye_hide_draw(ARENA+shapes[1],0));
+        assert(!mk8_camera_menu_move(1,-1,true));
+        assert(mk8_camera_menu_choice(1)==2);
+        mk8_camera_menu_publish(15);
+        assert(mk8_camera_menu_move(3,1,false));
+        assert(mk8_camera_menu_choice(3)==1);
+        mk8_camera_menu_click(3);
+        assert(mk8_camera_menu_choice(3)==2);
+        mk8_camera_menu_click(3);
+        assert(mk8_camera_menu_choice(3)==0);
+        assert(mk8_camera_menu_choice(2)==0);
+        mk8_camera_menu_publish(0);
+        return 0;
+    }
+    if (!strncmp(argv[1],"first-person",12)) {
+        assert(!mk8_camera_menu_enabled());
+        const unsigned kart=0x14000, body=0x15000;
+        link(A+8,kart); link(kart+0x28,body); arena[O+0xc8]=1;
+        w64(kart,MAIN_BASE+0x11bace0); w64(body,MAIN_BASE+0x11baee0);
+        wf(kart+0x2a8,20); wf(kart+0x2ac,30); wf(kart+0x2b0,40);
+        wf(body+0x18,1); wf(body+0x28,1);
+        camera_percent=100; run();
+        memcpy(before,arena,SIZE);
+        mk8_first_person_pose(ARENA+O+8);
+        assert(!memcmp(before,arena,SIZE));
+        wf(body+0x28,0); mk8_first_person_pose(ARENA+O); wf(body+0x28,1);
+        assert(!memcmp(before,arena,SIZE));
+        mk8_first_person_pose(ARENA+O);
+        if (strcmp(argv[1],"first-person-off")) {
+            float expected[]={20,46,52,20,42,152,0,1,0};
+            memcpy(before+O+0x14,expected,sizeof expected);
+        }
+        assert(!memcmp(before,arena,SIZE));
+        const unsigned driver=0x16000, model=0x17000, res=0x18000, name=0x18102,
+                       skeleton=0x18200, resource=0x18300, world=0x18400;
+        link(A+0x10,driver); link(driver+0x18,A); link(driver+0x20,kart);
+        w64(driver,MAIN_BASE+0x11b90d0); link(driver+0x48,model);
+        w64(model,MAIN_BASE+0x12b53f0); link(model+0xc8,res); link(model+0x100,skeleton);
+        memcpy(arena+res,"FMDL",4); link(res+0x10,name); memcpy(arena+name,"\005\000Pupil",8);
+        link(skeleton,resource); link(res+0x20,resource); memcpy(arena+resource,"FSKL",4);
+        w32(skeleton+0x50,1);
+        link(skeleton+0x20,world); wf(world+4,2); wf(world+0x10,-2);
+        wf(model+0x40,24); wf(model+0x44,38); wf(model+0x48,47); wf(model+0x4c,2);
+        const unsigned anim=0x18500, slots=0x18600, clip=0x18800, clip_name=0x18902;
+        link(driver+0x38,anim); w64(anim,MAIN_BASE+0x12b5230);
+        w32(anim+0x38,2); link(anim+0x40,slots);
+        wf(slots+0xa8+0x10,1); link(slots+0xa8+0x80,clip);
+        memcpy(arena+clip,"FSKA",4); link(clip+0x10,clip_name);
+        memcpy(arena+clip_name,"\011\000KartJumpA",12);
+        memcpy(before,arena,SIZE);
+        mk8_first_person_pose(ARENA+O);
+        bool idle_comparison = !strcmp(argv[1],"first-person-eyes-idle");
+        bool eased = !strcmp(argv[1],"first-person-eyes-eased");
+        bool toggle = !strcmp(argv[1],"first-person-toggle");
+        bool raw = idle_comparison || !strcmp(argv[1],"first-person-eyes-raw");
+        if (toggle || eased || raw || !strcmp(argv[1],"first-person-eyes")) {
+            float expected[]={22,38,47,-78,38,47,0,1,0};
+            memcpy(before+O+0x14,expected,sizeof expected);
+        }
+        assert(!memcmp(before,arena,SIZE));
+        if (toggle) {
+            assert(!strcmp(mk8_switch_first_person(),"First Person (Vehicle)"));
+            run(); mk8_first_person_pose(ARENA+O);
+            assert(rf(O+0x14)==20 && rf(O+0x18)==46 && rf(O+0x1c)==52);
+            assert(!strcmp(mk8_switch_first_person(),"First Person (Character)"));
+            run(); mk8_first_person_pose(ARENA+O);
+            assert(rf(O+0x14)==22 && rf(O+0x18)==38 && rf(O+0x1c)==47);
+            return 0;
+        }
+        assert(!mk8_switch_first_person());
+        if (eased) {
+            // Look sideways and slightly up, with the head also rolled.
+            memcpy(arena+clip_name,"\011\000KartDrive",12);
+            wf(world+0x0,.72f); wf(world+4,.96f); wf(world+8,1.6f);
+            wf(world+0x10,-1.6f); wf(world+0x14,1.2f);
+            mk8_first_person_pose(ARENA+O);
+            assert(fabsf(rf(O+0x20)-rf(O+0x14)) < .001f);
+            assert(fabsf(rf(O+0x24)-rf(O+0x18)-60) < .001f);
+            assert(fabsf(rf(O+0x28)-rf(O+0x1c)-80) < .001f);
+            assert(fabsf(rf(O+0x2c)-.8f) < .001f && fabsf(rf(O+0x30)-.48f) < .001f);
+            // Bikes report a different rider vtable and a second wait clip.
+            w64(driver,MAIN_BASE+0x11b8fe0);
+            memcpy(arena+clip_name,"\012\000MBikeWait2",13);
+            mk8_first_person_pose(ARENA+O);
+            assert(fabsf(rf(O+0x20)-rf(O+0x14)) < .001f && rf(O+0x18)<40);
+            // A second clip blended into ordinary driving must not let yaw through.
+            const unsigned glance=0x18940, glance_name=0x18982;
+            memcpy(arena+glance,"FSKA",4); link(glance+0x10,glance_name);
+            memcpy(arena+glance_name,"\012\000KartLookAt",13);
+            link(slots+0x80,glance); wf(slots+0x10,.25f); wf(slots+0xa8+0x10,.75f);
+            for (unsigned flags=0; flags<=0x10; flags+=0x10) {
+                w32(kart+0x1cc,flags);
+                mk8_first_person_pose(ARENA+O);
+                assert(fabsf(rf(O+0x20)-rf(O+0x14)) < .001f);
+                assert(fabsf(rf(O+0x24)-rf(O+0x18)-60) < .001f);
+                assert(fabsf(rf(O+0x2c)-.8f) < .001f);
+            }
+            wf(slots+0x10,0); wf(slots+0xa8+0x10,1);
+            w32(kart+0x1cc,0);
+            run();
+            const unsigned bike_shape=0x19e00;
+            w64(bike_shape,MAIN_BASE+0x12b59c8); link(bike_shape+8,model);
+            assert(mk8_driver_eye_hide_shape(ARENA+bike_shape));
+            // The same head orientation is preserved during a trick.
+            w32(kart+0x1cc,0x20000); mk8_first_person_pose(ARENA+O);
+            assert(fabsf(rf(O+0x20)-rf(O+0x14)+80) < .001f);
+            const unsigned chassis=0x18c00, view=K+0x5b0;
+            link(kart+0x50,chassis); link(chassis+8,kart);
+            w64(chassis,MAIN_BASE+0x11b9c88); w64(view,MAIN_BASE+0x12afd40);
+            wf(chassis+0x70,1); wf(chassis+0x80,1); wf(chassis+0x90,1);
+            wf(chassis+0x94,20); wf(chassis+0x98,30); wf(chassis+0x9c,40);
+            w32(kart+0x1cc,0x10); // Glider, even while a wait animation is still active.
+            wf(world+0x0,0); wf(world+4,1); wf(world+8,0);
+            wf(world+0x10,0); wf(world+0x14,0); wf(world+0x18,1);
+            run(); assert(fabsf(rf(view+0x3c)-38)<.001f);
+            wf(model+0x44,38.4f); test_now+=16666667; run();
+            assert(rf(view+0x3c)>=38 && rf(view+0x3c)<38.1f);
+            // Verify the renderer also filters a gliding head turn.
+            wf(world+0x10,-1); wf(world+0x18,0);
+            test_now+=16666667; run();
+            assert(fabsf(rf(view+0x44)-rf(view+0x38)) < .001f);
+            assert(rf(view+0x4c)-rf(view+0x40)>99.9f);
+            // A sharp cannon turn and translation carry the eased mount immediately.
+            w32(kart+0x1cc,0x30);
+            wf(chassis+0x70,0); wf(chassis+0x78,-1);
+            wf(chassis+0x88,1); wf(chassis+0x90,0);
+            wf(chassis+0x94,68); wf(kart+0x2a8,68);
+            wf(model+0x40,75); wf(model+0x48,36);
+            wf(world+0x10,1); wf(world+0x18,0);
+            test_now+=16666667; run();
+            assert(fabsf(rf(view+0x38)-77)<.001f && fabsf(rf(view+0x40)-36)<.001f);
+            assert(rf(view+0x44)-rf(view+0x38)>99.9f);
+            wf(chassis+0x94,93); wf(kart+0x2a8,93);
+            test_now+=16666667; run(); // The head is still at its previous world position.
+            assert(fabsf(rf(view+0x38)-102)<.001f);
+            // A trick rotates the head relative to the chassis and should ease.
+            w32(kart+0x1cc,0x20000); wf(model+0x40,100);
+            wf(world+0x10,0); wf(world+0x18,1);
+            test_now+=16666667; run();
+            assert(rf(view+0x44)-rf(view+0x38)>30 && rf(view+0x4c)-rf(view+0x40)>15);
+            // The eye and its near plane must clear the drawn shell during a forward lean.
+            const unsigned group=0x1b000, list=0x1b100, shell=0x1b200, shell_res=0x1b400,
+                           shell_name=0x1b502, shell_skel=0x1b600, shell_layout=0x1b700,
+                           shell_world=0x1b800, shape=0x1b900, box=0x1ba00;
+            link(chassis+0x10,group); link(group+0x28,list); link(list,shell);
+            w64(shell,MAIN_BASE+0x12b53f0); link(shell+0xc8,shell_res); link(shell+0x100,shell_skel);
+            memcpy(arena+shell_res,"FMDL",4); link(shell_res+0x10,shell_name);
+            memcpy(arena+shell_name,"\011\000BodyK_QA0",12);
+            link(shell_skel,shell_layout); link(shell_res+0x20,shell_layout);
+            memcpy(arena+shell_layout,"FSKL",4); w32(shell_skel+0x50,1);
+            link(shell_skel+0x20,shell_world); link(shell_res+0x30,shape); w32(shell_res+0x68,1u<<16);
+            memcpy(arena+shape,"FSHP",4); link(shape+0x40,box);
+            wf(box+0x04,1.5f); wf(box+0x0c,7); wf(box+0x10,4); wf(box+0x14,14);
+            wf(shell_world,1); wf(shell_world+0x14,1); wf(shell_world+0x28,1);
+            wf(shell_world+0x30,20); wf(shell_world+0x34,30); wf(shell_world+0x38,40);
+            wf(chassis+0x70,1); wf(chassis+0x78,0); wf(chassis+0x88,0); wf(chassis+0x90,1);
+            wf(chassis+0x94,20); wf(kart+0x2a8,20); w32(kart+0x1cc,0);
+            memcpy(arena+clip_name,"\011\000KartDrive",12);
+            wf(model+0x40,20); wf(model+0x44,38); wf(model+0x48,44);
+            memset(arena+view+8,0,0x30);
+            wf(view+0x08,-1); wf(view+0x1c,1); wf(view+0x30,-1);
+            wf(view+0x38,20); wf(view+0x3c,38); wf(view+0x40,46);
+            wf(view+0x44,20); wf(view+0x48,38); wf(view+0x4c,146);
+            test_now+=120000000; run();
+            assert(fabsf(rf(view+0x3c)-38)<.001f);
+            wf(model+0x44,34);
+            test_now+=120000000; run();
+            assert(rf(view+0x3c)>36.5f && rf(view+0x3c)<36.6f);
+            assert(rf(view+0x4c)-rf(view+0x40)>99.9f && rf(view+0x48)==rf(view+0x3c));
+            wf(model+0x44,38);
+            test_now+=16666667; run();
+            assert(rf(view+0x3c)>36.6f && rf(view+0x3c)<38);
+            for (int frame=0;frame<60;frame++) { test_now+=16666667; run(); }
+            assert(fabsf(rf(view+0x3c)-38)<.001f);
+            // A driver with no Pupil mount can use the named Head matrix.
+            w32(kart+0x1cc,0x20000);
+            const unsigned bones=0x19c00, head_name=0x19d02;
+            w64(driver+0x48,0); link(driver+0x40,model);
+            w32(skeleton+0x50,2); w32(resource+0x3c,2);
+            link(skeleton+0x10,bones); link(resource+0x18,bones);
+            link(bones+0x50,head_name); memcpy(arena+head_name,"\004\000Head",7);
+            wf(world+0x40+4,1); wf(world+0x40+0x18,1);
+            wf(world+0x40+0x30,24); wf(world+0x40+0x34,38); wf(world+0x40+0x38,47);
+            mk8_first_person_pose(ARENA+O);
+            assert(rf(O+0x14)==24 && rf(O+0x18)==41 && rf(O+0x1c)==52);
+            // The head-only rig's eye offset must turn back with its heading.
+            w32(kart+0x1cc,0);
+            wf(world+0x40+0x10,-1); wf(world+0x40+0x18,0);
+            mk8_first_person_pose(ARENA+O);
+            assert(rf(O+0x14)==24 && rf(O+0x18)==41 && rf(O+0x1c)==52);
+            wf(world+0x40+0x10,0); wf(world+0x40+0x18,1);
+
+            // A cannon can advance the head while the pupil bounds still describe
+            // the preceding step. Both camera writers must use the current head.
+            const unsigned pupil=0x1bb00, pupil_res=0x1bc20, pupil_skel=0x1bd00,
+                           pupil_layout=0x1be00, pupil_world=0x1bf00;
+            link(driver+0x48,pupil);
+            w64(pupil,MAIN_BASE+0x12b53f0);
+            link(pupil+0xc8,pupil_res); link(pupil+0x100,pupil_skel);
+            memcpy(arena+pupil_res,"FMDL",4); link(pupil_res+0x10,name);
+            link(pupil_res+0x20,pupil_layout); link(pupil_skel,pupil_layout);
+            memcpy(arena+pupil_layout,"FSKL",4); w32(pupil_skel+0x50,1);
+            link(pupil_skel+0x20,pupil_world); wf(pupil_world+4,1); wf(pupil_world+0x18,1);
+            // A separate pupil model rotates around the same animated head pivot.
+            wf(pupil+0x40,21); wf(pupil+0x44,41); wf(pupil+0x48,47); wf(pupil+0x4c,2);
+            wf(pupil_world+0x10,-1); wf(pupil_world+0x18,0);
+            mk8_first_person_pose(ARENA+O);
+            assert(rf(O+0x14)==24 && rf(O+0x18)==41 && rf(O+0x1c)==52);
+            // King Boo has a pupil model but no named head bone.
+            arena[head_name+2]='x';
+            wf(pupil_world+0x30,24); wf(pupil_world+0x34,38); wf(pupil_world+0x38,47);
+            mk8_first_person_pose(ARENA+O);
+            assert(rf(O+0x14)==24 && rf(O+0x18)==41 && rf(O+0x1c)==52);
+            arena[head_name+2]='H';
+            wf(pupil_world+0x10,0); wf(pupil_world+0x18,1);
+            wf(pupil+0x40,24); wf(pupil+0x44,41); wf(pupil+0x48,22); wf(pupil+0x4c,2);
+            w32(kart+0x1cc,0x30);
+            mk8_first_person_pose(ARENA+O);
+            assert(rf(O+0x1c)==52);
+            test_now+=120000000; run();
+            assert(fabsf(rf(view+0x40)-52)<.001f);
+            w32(kart+0x1cc,0x10);
+            mk8_first_person_pose(ARENA+O);
+            assert(rf(O+0x1c)==24);
+
+            w64(driver+0x48,0);
+            arena[head_name+2]='x'; mk8_first_person_pose(ARENA+O);
+            assert(rf(O+0x14)==20 && rf(O+0x18)==46 && rf(O+0x1c)==52);
+            return 0;
+        }
+        if (raw) {
+            // A hop and an inverted head pose are visible before glider mode
+            // starts, even with no authored trick clip taking effect.
+            wf(slots+0xa8+0x10,0);
+            wf(model+0x44,38.5f); wf(world+4,-2);
+            mk8_first_person_pose(ARENA+O);
+            assert(rf(O+0x18)==38.5f && rf(O+0x20)-rf(O+0x14)==-100 && rf(O+0x30)==-1);
+            w32(kart+0x1cc,0x10);
+            memcpy(before,arena,SIZE);
+            mk8_first_person_pose(ARENA+O);
+            assert(!memcmp(before,arena,SIZE));
+            const unsigned view=K+0x5b0;
+            w64(view,MAIN_BASE+0x12afd40);
+            wf(view+0x08,1); wf(view+0x1c,1); wf(view+0x30,1);
+            wf(view+0x38,22); wf(view+0x3c,38); wf(view+0x40,47);
+            wf(view+0x44,22); wf(view+0x48,38); wf(view+0x4c,-53);
+            run();
+            assert(rf(view+0x3c)==38.5f && rf(view+0x48)==38.5f && rf(view+0x24)==-38.5f);
+            if (idle_comparison) {
+                const unsigned visual=0x18c00, hop=0x18d00, hop_name=0x18e02;
+                link(kart+0x50,visual); link(visual+8,kart); w64(visual,MAIN_BASE+0x11b9c88);
+                wf(visual+0x7c,0); wf(visual+0x80,1); wf(visual+0x84,0);
+                wf(visual+0x94,20); wf(visual+0x98,30); wf(visual+0x9c,40);
+                w32(kart+0x1cc,0);
+                arena[body+0x20c]=1;
+                memcpy(arena+clip_name,"\011\000KartDrive",12);
+                wf(slots+0xa8+0x10,1);
+                memcpy(arena+hop,"FSKA",4); link(hop+0x10,hop_name);
+                memcpy(arena+hop_name,"\007\000KartHop",10); link(slots+0x80,hop);
+                run();
+                wf(model+0x44,38.7f); wf(view+0x54,-1);
+                test_now+=16666667; run();
+                assert(rf(view+0x3c)>38.5f && rf(view+0x3c)<38.54f);
+                assert(rf(view+0x38)==22 && rf(view+0x40)==47 && rf(view+0x54)==-1);
+                // Even the first blend of a hop bypasses the filter while
+                // the ground contact byte still reports contact.
+                wf(slots+0x10,.001f); wf(model+0x44,38.9f);
+                test_now+=16666667; run();
+                assert(rf(view+0x3c)==38.9f && rf(view+0x54)==-1);
+                wf(slots+0x10,0); run();
+                arena[body+0x20c]=0;
+                wf(model+0x44,39.1f); test_now+=16666667; run();
+                assert(rf(view+0x3c)==39.1f);
+                arena[body+0x20c]=1; run();
+                wf(visual+0x9c,40.1f);
+                wf(model+0x44,39.3f); test_now+=16666667; run();
+                assert(rf(view+0x3c)==39.3f);
+            }
+        }
+        if (!strcmp(argv[1],"first-person-eyes")) {
+            // The skeleton is one simulation step behind a moving kart.
+            wf(kart+0x2a8,26); mk8_first_person_pose(ARENA+O); assert(rf(O+0x14)==28);
+            wf(kart+0x2a8,70); mk8_first_person_pose(ARENA+O); assert(rf(O+0x14)==22);
+            wf(kart+0x2a8,20); mk8_first_person_pose(ARENA+O); assert(rf(O+0x14)==22);
+            // The same sideways head pose must leave the camera facing the kart when
+            // the trick is still bound but its blend has finished.
+            wf(slots+0xa8+0x10,0); mk8_first_person_pose(ARENA+O);
+            assert(rf(O+0x20)==rf(O+0x14) && rf(O+0x28)-rf(O+0x1c)==100);
+            int32_t rx=32767, ry=0;
+            mk8_driver_eye_input(0,&rx,&ry,false);
+            assert(!rx && !ry);
+            test_now+=16666667; mk8_first_person_pose(ARENA+O);
+            assert(rf(O+0x20)-rf(O+0x14) < -20.f && rf(O+0x20)-rf(O+0x14) > -50.f);
+            for (int i=0;i<48;i++) { test_now+=16666667; mk8_first_person_pose(ARENA+O); }
+            assert(fabsf(rf(O+0x20)-rf(O+0x14)+100) < .001f);
+            assert(fabsf(rf(O+0x28)-rf(O+0x1c)) < .001f);
+            rx=16384; mk8_driver_eye_input(0,&rx,&ry,false);
+            for (int i=0;i<48;i++) { test_now+=16666667; mk8_first_person_pose(ARENA+O); }
+            assert(rf(O+0x20)-rf(O+0x14) < -20.f && rf(O+0x20)-rf(O+0x14) > -40.f);
+            ry=32767; mk8_driver_eye_input(0,&rx,&ry,false);
+            for (int i=0;i<48;i++) { test_now+=16666667; mk8_first_person_pose(ARENA+O); }
+            assert(fabsf(rf(O+0x24)-rf(O+0x18)-100) < .001f);
+            ry=32767; mk8_driver_eye_input(0,&rx,&ry,true);
+            for (int i=0;i<48;i++) { test_now+=16666667; mk8_first_person_pose(ARENA+O); }
+            assert(ry==32767 && rf(O+0x28)-rf(O+0x1c)==100);
+            const unsigned visual=0x18c00;
+            link(kart+0x50,visual); link(visual+8,kart); w64(visual,MAIN_BASE+0x11b9c88);
+            wf(visual+0x70,1); wf(visual+0x80,1); wf(visual+0x90,1);
+            wf(visual+0x94,20); wf(visual+0x98,28); wf(visual+0x9c,40);
+            mk8_first_person_pose(ARENA+O);
+            assert(fabsf(rf(O+0x18)-38) < .1f);
+            // Physics stays level while the visible chassis pitches up.
+            const float c=.70710678f;
+            wf(visual+0x80,c); wf(visual+0x84,-c); wf(visual+0x8c,c); wf(visual+0x90,c);
+            mk8_first_person_pose(ARENA+O);
+            assert(c*(rf(O+0x18)-28 - (rf(O+0x1c)-40)) > 7.f);
+            assert(rf(O+0x28)-rf(O+0x1c)==100);
+            wf(visual+0x80,1); wf(visual+0x84,0); wf(visual+0x8c,0); wf(visual+0x90,1);
+            const unsigned view=K+0x5b0;
+            w64(view,MAIN_BASE+0x12afd40);
+            wf(view+0x08,1); wf(view+0x1c,1); wf(view+0x30,1);
+            wf(view+0x38,24); wf(view+0x3c,37); wf(view+0x40,47);
+            wf(view+0x44,24); wf(view+0x48,37); wf(view+0x4c,-53); wf(view+0x54,1);
+            run();
+            assert(rf(view+0x3c)==38 && rf(view+0x40)==49);
+            assert(rf(view+0x48)==38 && rf(view+0x4c)==-51 && rf(view+0x54)==1);
+            assert(rf(view+0x14)==-24 && rf(view+0x24)==-38 && rf(view+0x34)==-49);
+            wf(view+0x08,0); wf(view+0x3c,37); run(); assert(rf(view+0x3c)==37);
+            w64(view,0);
+            w64(kart+0x50,0); mk8_first_person_pose(ARENA+O);
+            const unsigned rider=0x18a00, shape=0x18b00;
+            link(driver+0x40,rider);
+            w64(shape,MAIN_BASE+0x12b59c8); link(shape+8,rider);
+            run(); assert(mk8_driver_eye_hide_shape(ARENA+shape));
+            link(shape+8,model); assert(mk8_driver_eye_hide_shape(ARENA+shape));
+            link(shape+8,kart); assert(!mk8_driver_eye_hide_shape(ARENA+shape));
+            link(shape+8,rider+0x40); assert(!mk8_driver_eye_hide_shape(ARENA+shape));
+            const unsigned race=0x1a000, director=0x1a300, owners=0x1a400, held_owner=0x1a500,
+                           item=0x1a600, group=0x1a700, item_models=0x1a800, shell=0x1a900, trail=0x1aa00;
+            link(S+0x1b0,race); link(race+0x240,director);
+            w64(director,MAIN_BASE+0x11ad188); w32(director+0xe0,2); link(director+0xe8,owners);
+            link(owners,held_owner); w64(held_owner,MAIN_BASE+0x11b2b70);
+            link(held_owner+0x48,kart); link(held_owner+0x78,item);
+            link(item+0x48,kart); arena[item+0x71]=1; link(item+0x98,group);
+            w64(group,MAIN_BASE+0x12b51b0); w32(group+0x20,32); w32(group+0x9c,2); link(group+0x28,item_models);
+            link(item_models,shell); link(item_models+0x38,trail);
+            link(shape+8,shell); run(); assert(mk8_driver_eye_hide_shape(ARENA+shape));
+            link(shape+8,trail); assert(mk8_driver_eye_hide_shape(ARENA+shape));
+            link(shape+8,trail+0x10); assert(!mk8_driver_eye_hide_shape(ARENA+shape));
+            link(shape+8,shell); arena[item+0x71]=3;
+            run(); assert(!mk8_driver_eye_hide_shape(ARENA+shape));
+            arena[item+0x71]=2; link(item+0x48,rider);
+            run(); assert(!mk8_driver_eye_hide_shape(ARENA+shape));
+            link(item+0x48,kart); run(); assert(mk8_driver_eye_hide_shape(ARENA+shape));
+            // Orbiting items occupy a separate list with holes after a throw.
+            w64(held_owner+0x78,0); w32(held_owner+0xc0,3); link(held_owner+0x90,item);
+            arena[item+0x71]=6; run(); assert(mk8_driver_eye_hide_shape(ARENA+shape));
+            arena[item+0x71]=3; run(); assert(!mk8_driver_eye_hide_shape(ARENA+shape));
+            arena[item+0x71]=6; run(); assert(mk8_driver_eye_hide_shape(ARENA+shape));
+            link(K+0x3d8,O+0x40); link(K+0x3e8,O+0xca);
+            w64(O+0x40,MAIN_BASE+0x11b9c50); w32(O+0x48,1); arena[O+0xca]=1;
+            link(T,O+0x40); run();
+            assert(!mk8_driver_eye_hide_shape(ARENA+shape));
+            link(shape+8,rider); assert(!mk8_driver_eye_hide_shape(ARENA+shape));
+            rx=32767; ry=0; mk8_driver_eye_input(0,&rx,&ry,false); assert(rx==32767);
+            link(T,O+8); run();
+            float idle=rf(O+0x18); wf(model+0x44,38.3f); mk8_first_person_pose(ARENA+O);
+            assert(rf(O+0x18)==idle);
+            wf(model+0x44,38); wf(slots+0xa8+0x10,.5f); mk8_first_person_pose(ARENA+O);
+            assert(rf(O+0x20)<rf(O+0x14)-60 && rf(O+0x28)>rf(O+0x1c)+60);
+            wf(slots+0xa8+0x10,1); memcpy(arena+clip_name+2,"KartDrive",9);
+            mk8_first_person_pose(ARENA+O); assert(rf(O+0x20)==rf(O+0x14));
+            // A glider barrel roll can happen while the ordinary drive clip is
+            // active. Keep the head's roll without inheriting its sideways glance.
+            wf(world+4,-2); w32(kart+0x1cc,0x10);
+            mk8_first_person_pose(ARENA+O);
+            assert(rf(O+0x2c+4)==-1 && rf(O+0x28)-rf(O+0x1c)==100);
+            w32(kart+0x1cc,0);
+            memcpy(arena+clip_name+2,"KartJumpA",9); wf(slots+0xa8+0x10,.5f);
+            mk8_first_person_pose(ARENA+O);
+            assert(rf(O+0x30)==-1 && rf(O+0x18)>35);
+            wf(world+4,2);
+            // Missing eye geometry, an old transform from another kart, and invalid axes fall back.
+            arena[name+2]='x'; mk8_first_person_pose(ARENA+O); assert(rf(O+0x14)==20);
+            arena[name+2]='P'; wf(model+0x40,4000); mk8_first_person_pose(ARENA+O);
+            assert(rf(O+0x14)==20); wf(model+0x40,24);
+            wf(world+0x14,2); mk8_first_person_pose(ARENA+O); assert(rf(O+0x14)==20);
+        }
+        arena[S+0x234]=1; run(); wf(O+0x14,0);
+        mk8_first_person_pose(ARENA+O); assert(rf(O+0x14)==0);
+        return 0;
+    }
     if (!strcmp(argv[1],"course-depth")) { check_course_depth(); return 0; }
     if (!strcmp(argv[1],"distance")) { check_distance(); check_battle_driver(); check_online_driver(); return 0; }
     if (!strcmp(argv[1],"off")) {
@@ -841,8 +1290,14 @@ class UltrawideTests(unittest.TestCase):
     def test_driver_distance_requires_both_verified_camera_writers(self):
         functions = [f'void {name}(Cpu *c) {{\n{boundary}}}\n'
                      for name, boundary, _, _ in ultrawide.DISTANCE_SITES]
+        functions.append('void f_7000119524(Cpu *c) {\n' + ultrawide.FORWARD_WRITE + '}\n')
         original = ''.join(functions)
         adapted = ultrawide.patch_distance(original)
+        self.assertIn(ultrawide.FORWARD_WRITE + '    mk8_first_person_pose(c->x[19]);', adapted)
+        for bad in (original.replace(ultrawide.FORWARD_WRITE, ''),
+                    original.replace(ultrawide.FORWARD_WRITE, '') + ultrawide.FORWARD_WRITE):
+            with self.assertRaises(ValueError):
+                ultrawide.patch_distance(bad)
         self.assertEqual(adapted.count('= mk8_driver_camera_distance('), 2)
         for name, boundary, register, caller in ultrawide.DISTANCE_SITES:
             function = adapted.split(f'void {name}(Cpu *c) {{', 1)[1].split('\n}', 1)[0]
@@ -881,6 +1336,18 @@ class UltrawideTests(unittest.TestCase):
                        ultrawide.ENTRY+'\n}\nvoid other(Cpu *c) {\n'+ultrawide.BOUNDARY+'}\n'):
             with self.subTest(broken=broken[:60]), self.assertRaises(ValueError):
                 ultrawide.patch(broken)
+
+    def test_driver_eye_hook_preserves_draw_and_visibility_return_types(self):
+        original = ('void f_70006a60e0(Cpu *c) {\n    FN_ENTER(0x70006a60e0ull);\n}\n'
+                    'void f_70006a6360(Cpu *c) {\n    FN_ENTER(0x70006a6360ull);\n'
+                    '    c->x[30] = 0x70006a63a4ull; f_70006a1240(c);\n'
+                    '    if (((c->x[0] >> 0) & 1) == 0) { goto L_70006a650c; }\n}\n')
+        patched = ultrawide.patch_shapes(original)
+        self.assertIn('if (mk8_driver_eye_hide_shape(c->x[0])) { c->x[0] = 0; return; }', patched)
+        self.assertIn('if (mk8_driver_eye_hide_shape(c->x[0])) return;', patched)
+        self.assertIn('mk8_driver_eye_hide_draw(c->x[22], LD8(c->x[19]+0x20))', patched)
+        with self.assertRaises(ValueError):
+            ultrawide.patch_shapes(original.replace('FN_ENTER(0x70006a6360ull);', ''))
 
     def test_unit_hash_checked_before_writing(self):
         with tempfile.TemporaryDirectory() as folder:
@@ -946,13 +1413,34 @@ class UltrawideTests(unittest.TestCase):
                                      str(ROOT/'runtime/mk8/support/ultrawide.c'), '-o', str(exe)],
                                     env=compiler_env(), capture_output=True, timeout=120)
             self.assertEqual(result.returncode, 0, result.stderr.decode(errors='replace'))
-            for setting, mode in ((None, 'distance'), (None, 'course-depth'), (None, 'off'), ('', 'off'), ('0', 'off'), ('true', 'off'),
+            for setting, mode in ((None, 'first-person-on'), (None, 'first-person-off'), (None, 'first-person-eyes'),
+                                  (None, 'first-person-eyes-raw'), (None, 'first-person-eyes-idle'),
+                                  (None, 'first-person-eyes-eased'), (None, 'first-person-toggle'),
+                                  (None, 'first-person-default'), (None, 'first-person-pause'),
+                                  (None, 'distance'), (None, 'course-depth'), (None, 'off'), ('', 'off'), ('0', 'off'), ('true', 'off'),
                                   ('1', 'on'), ('1', 'api-error'), ('1', 'nonresident'),
                                   ('1', 'rear'), ('1', 'rear-api-error'), ('1', 'rear-nonresident'), ('1', 'ratios'),
                                   ('1', 'intro'), ('1', 'intro-api-error'), ('1', 'intro-nonresident'),
                                   ('1', 'handoff'), ('1', 'handoff-api-error'), ('1', 'handoff-nonresident')):
                 env = dict(os.environ)
                 env.pop('MK8_ULTRAWIDE_TEST', None)
+                env.pop('MK8_FIRST_PERSON', None)
+                if mode == 'first-person-on':
+                    env['MK8_FIRST_PERSON'] = '1'
+                elif mode == 'first-person-off':
+                    env['MK8_FIRST_PERSON'] = '0'
+                elif mode == 'first-person-eyes':
+                    env['MK8_FIRST_PERSON'] = 'eyes'
+                elif mode == 'first-person-eyes-raw':
+                    env['MK8_FIRST_PERSON'] = 'eyes-raw'
+                elif mode == 'first-person-eyes-idle':
+                    env['MK8_FIRST_PERSON'] = 'eyes-idle'
+                elif mode == 'first-person-eyes-eased':
+                    env['MK8_FIRST_PERSON'] = 'eyes-eased'
+                elif mode == 'first-person-toggle':
+                    env['MK8_FIRST_PERSON'] = 'toggle'
+                elif mode == 'first-person-pause':
+                    env['MK8_FIRST_PERSON'] = 'pause'
                 if setting is not None:
                     env['MK8_ULTRAWIDE_TEST'] = setting
                 result = subprocess.run([str(exe), mode], env=env,

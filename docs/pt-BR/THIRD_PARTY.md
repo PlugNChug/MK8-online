@@ -6,9 +6,23 @@
 
 Os ícones do GitHub e do Discord na barra lateral do launcher vêm do Bootstrap Icons 1.11.3. [Projeto](https://github.com/twbs/icons/tree/v1.11.3) · [Licença MIT](../licenses/bootstrap-icons-MIT.txt)
 
+## Ícones dos serviços online
+
+O launcher usa as marcas fornecidas da Steam e do Nextendo para identificar os dois seletores da página Online.
+
+## Criador de Miis
+
+O FFL.js de Arian Kordi desenha a cabeça do Mii com a biblioteca local de peças AFL. A prévia do corpo lê o modelo do jogo preparado pelo jogador. O download das peças usa a cópia do CDN do Miitomo no Internet Archive descrita abaixo. O launcher continua servindo a licença AGPL-3.0 do FFL.js em `/vendor/ffl/LICENSE`.
+
+## Fonte do botão Iniciar jogo
+
+O botão principal de Jogar usa a fonte Orbitron, dos autores do projeto Orbitron. [Snapshot do Google Fonts](https://github.com/google/fonts/tree/8b0a1d0f5983c89bc2b93f1b5fb55f9e252744b5/ofl/orbitron) · [Licença SIL Open Font License 1.1](../licenses/Orbitron-OFL.txt)
+
 ## Cores do menu do jogo
 
 As paletas Neon, Glacial e Brasa se inspiram nas cores das pistas Electrodrome, Mount Wario e Grumble Volcano. As prévias do launcher foram capturadas na build local para Windows. [Guia de pistas da Nintendo](https://www.nintendo.com/my/switch/aabp/course/index.html)
+
+O banner em Jogar é decodificado da arte da tela de título do Mario Kart 8 Deluxe 4.0.1 do jogador. O decodificador BC7 usa o bcdec de Sergii Kudlai do snapshot fixado do SMM2Recomp. A licença está preservada em `upstream/smm2recomp/recomp/third_party/bcdec/LICENSE`.
 
 ## País da conta Nextendo
 

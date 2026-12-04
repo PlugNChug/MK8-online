@@ -10,18 +10,130 @@ import struct
 import tempfile
 import time
 import unittest
+import zlib
 from playwright.sync_api import sync_playwright, expect
 
 ROOT=Path(__file__).resolve().parents[1]
 
 
 class LauncherTests(unittest.TestCase):
-    def test_nextendo_opt_in_button_and_backend_guard(self):
+    def test_play_default_and_offline_dropdown(self):
+        page = self.page()
+        token = page.locator('meta[name="mk8-token"]').get_attribute("content")
+        headers = {"X-MK8-Token": token}
+        status = page.request.get(self.urls[0] + "/api/status", headers=headers).json()["data"]
+        status.update(candidate=True, nextendo_supported=True, nextendo_trusted=False)
+        page.route("**/api/status", lambda route: route.fulfill(json={"ok": True, "data": status}))
+        page.route("**/api/mii/active", lambda route: route.fulfill(json={"ok": True, "data": "Piloto"}))
+        launches = []
+
+        def play(route):
+            launches.append(route.request.post_data_json)
+            route.fulfill(json={"ok": True, "data": {}})
+
+        def trust(route):
+            self.assertEqual(route.request.post_data_json, {"key": status["nextendo_game_key"]})
+            status["nextendo_trusted"] = True
+            route.fulfill(json={"ok": True, "data": {}})
+
+        page.route("**/api/play", play)
+        page.route("**/api/nextendo/trust", trust)
+        page.locator('[data-tab="play"]').click()
+        page.evaluate("refresh()")
+        page.locator("#language").select_option("en")
+        start = page.locator("#play-main")
+        expect(start).to_have_text("Start game")
+        expect(start).to_have_css("text-transform", "uppercase")
+        self.assertTrue(start.evaluate("""async node => {
+            const { fontFamily, fontSize } = getComputedStyle(node);
+            const [font] = await document.fonts.load('700 ' + fontSize + ' Orbitron');
+            return fontFamily.startsWith('Orbitron') && font?.status === 'loaded' &&
+                Math.abs(parseFloat(fontSize) / node.offsetHeight - 0.4) < 0.01;
+        }"""))
+        start.click()
+        expect(page.locator("#nextendo-consent")).to_be_visible()
+        page.locator("#nextendo-cancel").click()
+        self.assertEqual(launches, [])
+        selectors = page.locator("#play .play-shortcuts")
+        before = selectors.bounding_box()
+        toggle = page.locator("#play-options")
+        panel = page.locator("#play-options-panel")
+        offline = page.locator("#play-offline")
+        toggle.click()
+        expect(offline).to_be_focused()
+        expect(offline).to_have_text("Start offline")
+        expect(offline).to_have_css("text-transform", "none")
+        expect(panel).to_have_css("animation-name", "play-options-slide")
+        panel.evaluate("node => Promise.all(node.getAnimations().map(animation => animation.finished))")
+        self.assertEqual(selectors.bounding_box(), before)
+        start_box, offline_box = start.bounding_box(), offline.bounding_box()
+        self.assertAlmostEqual(offline_box["x"] - start_box["x"], 13.5, delta=1)
+        self.assertEqual(offline_box["x"] + offline_box["width"], start_box["x"] + start_box["width"])
+        self.assertEqual(offline_box["y"], start_box["y"] + start_box["height"])
+        self.assertGreater(offline_box["y"] + offline_box["height"], before["y"])
+        page.keyboard.press("Escape")
+        expect(toggle).to_be_focused()
+        expect(offline).to_be_hidden()
+        page.emulate_media(reduced_motion="reduce")
+        toggle.click()
+        expect(panel).to_have_css("animation-name", "none")
+        with page.expect_response("**/api/play"):
+            offline.click()
+        page.wait_for_function("() => !busy")
+        self.assertEqual(launches, [{"startup": "offline"}])
+        expect(page.locator("#nextendo-consent")).to_be_hidden()
+        start.click()
+        with page.expect_response("**/api/play"):
+            page.locator("#nextendo-accept").click()
+        self.assertEqual(launches[-1], {"startup": "auto"})
+        page.locator("#language").select_option("pt-BR")
+        page.close()
+
+    def test_play_feedback_prevents_duplicate_starts_and_stops_the_running_pid(self):
+        page = self.page()
+        page.locator("#language").select_option("en")
+        status = page.evaluate("api('status')")
+        status.update(candidate=True, candidate_stale=False, nextendo_supported=False)
+        page.route("**/api/status", lambda route: route.fulfill(json={"ok": True, "data": status}))
+        page.route("**/api/mii/active", lambda route: route.fulfill(json={"ok": True, "data": "Pilot"}))
+        launches = []
+        page.route("**/api/play", lambda route: launches.append(route))
+        stops = []
+        page.route("**/api/game/stop", lambda route: stops.append(route))
+        page.locator('[data-tab="play"]').click()
+        page.evaluate("refresh()")
+        button = page.locator("#play-main")
+        with page.expect_request("**/api/play"):
+            button.click()
+        expect(button).to_have_text("Starting game…")
+        expect(button).to_be_disabled()
+        button.evaluate("button => button.click()")
+        self.assertEqual(len(launches), 1)
+        status["game_pid"] = 8765
+        launches[0].fulfill(json={"ok": True, "data": {}})
+        expect(button).to_have_text("Stop game")
+        expect(page.locator("#play-options")).to_be_hidden()
+        with page.expect_request("**/api/game/stop"):
+            button.click()
+        expect(button).to_have_text("Stopping game…")
+        self.assertEqual(stops[0].request.post_data_json, {"pid": 8765})
+        stops[0].fulfill(json={"ok": True, "data": {}})
+        expect(button).to_be_disabled()
+        status["game_pid"] = None
+        page.evaluate("refresh()")
+        expect(button).to_have_text("Start game")
+        expect(button).to_be_enabled()
+        page.locator("#language").select_option("pt-BR")
+        page.close()
+
+    def test_nextendo_account_consent_and_backend_guard(self):
         page = self.page()
         try:
-            page.locator('[data-tab="play"]').click()
-            expect(page.locator('#play-nextendo')).to_be_visible()
-            expect(page.locator('#play-nextendo')).to_be_disabled()
+            page.locator('[data-tab="session"]').click()
+            login_button = page.locator('#nextendo-login')
+            expect(login_button).to_be_visible()
+            expect(login_button).to_be_disabled()
+            expect(page.locator('#play-nextendo')).to_have_count(0)
             token = page.locator('meta[name="mk8-token"]').get_attribute('content')
             headers = {'X-MK8-Token': token}
             refused = page.request.post(self.urls[0]+'/api/play', headers=headers,
@@ -30,51 +142,43 @@ class LauncherTests(unittest.TestCase):
             self.assertRegex(refused['error'], 'Mii|Nextendo')
             status = page.request.get(self.urls[0]+'/api/status', headers=headers).json()['data']
             key = status['nextendo_game_key']
-            self.assertFalse(status['nextendo_trusted'])
             invalid = page.request.post(self.urls[0]+'/api/nextendo/trust', headers=headers,
                                         data=json.dumps({'key':'0'*64})).json()
             self.assertFalse(invalid['ok'])
-            status.update(nextendo_supported=False, candidate=True, game_pid=None)
-            pending_status = []
-            hold_status = False
-            def send_status(route):
-                if hold_status:
-                    pending_status.append(route)
-                else:
-                    route.fulfill(json={'ok':True,'data':status})
-            page.route('**/api/status', send_status)
+            status.update(nextendo_supported=False, nextendo_trusted=False, candidate=True, game_pid=None)
+            state = dict(supported=False, signed_in=False, signing_in=False, can_change=True)
+            page.route('**/api/status', lambda route: route.fulfill(json={'ok': True, 'data': status}))
+            page.route('**/api/nextendo/state', lambda route: route.fulfill(json={'ok': True, 'data': state}))
             calls = []
-            page.route('**/api/mii/active', lambda route: route.fulfill(json={'ok':True,'data':'Piloto'}))
-            def play(route):
+
+            def login(route):
                 calls.append(route.request.post_data_json)
-                route.fulfill(json={'ok':True,'data':{'message':'Entre no Nextendo pelo navegador. No jogo, escolha Online Play. CTGP fica desativado nesta sessão.'}})
-            page.route('**/api/play', play)
+                state['signing_in'] = True
+                route.fulfill(json={'ok': True, 'data': {}})
+
+            page.route('**/api/nextendo/login', login)
             expect(page.locator('#nextendo-rebuild')).to_be_visible()
-            status['nextendo_supported'] = True
-            expect(page.locator('#play-nextendo')).to_be_enabled()
-            # A background status poll may take longer than cancelling and reopening consent.
-            hold_status = True
-            page.locator('#play-nextendo').click()
+            status['nextendo_supported'] = state['supported'] = True
+            expect(login_button).to_be_enabled()
+            login_button.click()
             expect(page.locator('#nextendo-key')).to_have_text(key)
             page.locator('#nextendo-cancel').click()
             self.assertFalse(calls)
-            page.locator('#play-nextendo').click()
+            login_button.click()
             expect(page.locator('#nextendo-consent')).to_be_visible()
-            with page.expect_response('**/api/play'):
+            with page.expect_response('**/api/nextendo/login'):
                 page.locator('#nextendo-accept').click()
-            self.assertEqual(calls, [{'online':False, 'nextendo':True}])
-            hold_status = False
-            for request in pending_status:
-                send_status(request)
+            self.assertEqual(calls, [{}])
             actual = page.request.get(self.urls[0]+'/api/status', headers=headers).json()['data']
             self.assertTrue(actual['nextendo_trusted'])
             status['nextendo_trusted'] = True
-            expect(page.locator('#notice')).to_contain_text('CTGP')
+            expect(page.locator('#nextendo-logout')).to_have_text('Cancelar login')
             page.locator('#language').select_option('en')
-            expect(page.locator('#play-nextendo')).to_have_text('Play on Nextendo')
+            expect(page.locator('#nextendo-manage')).to_have_text('Manage account')
+            state.update(signing_in=False, can_change=False)
             status['game_pid'] = 123
-            expect(page.locator('#play-nextendo')).to_be_disabled()
-            message = 'Nextendo refused online play for this account: link a Discord account at nextendo.network (account page) and try again.'
+            expect(login_button).to_be_disabled()
+            message = 'Link Discord under Online → Nextendo → Manage account, then try again.'
             status.update(game_pid=None, game_exit='exit code: 2', nextendo_refusal_message=message)
             expect(page.locator('#notice')).to_have_text(message)
             expect(page.locator('#game-state')).to_have_text(message)
@@ -93,9 +197,9 @@ class LauncherTests(unittest.TestCase):
             expect(page.locator('#steam-dlc-hint')).to_contain_text('mesma DLC')
             page.route('**/api/steam/friends', lambda route: route.fulfill(json={'ok':True,'data':{
                 'invites':[{'lobby':'123','friend':'Test host'}], 'friends':[], 'room':None}}))
-            error = 'A sala usa o Booster Course Pass. Importe e ative o DLC em Configurações para entrar.'
+            error = 'A sala usa o Booster Course Pass. Importe e ative o DLC em Jogar → Conteúdo adicional para entrar.'
             page.route('**/api/steam/join', lambda route: route.fulfill(status=400,json={'ok':False,'error':error}))
-            page.locator("#mp-social-rooms").click()
+            page.locator("#online-steam").click()
             page.get_by_role('button', name='Aceitar', exact=True).click()
             expect(page.locator('#notice')).to_have_text(error)
             page.locator('#language').select_option('en')
@@ -125,6 +229,8 @@ class LauncherTests(unittest.TestCase):
                 route.fulfill(json={'ok':True,'data':{'message':'Convite enviado pela Steam.'}})
             page.route('**/api/steam/invite',invite)
             page.locator('[data-tab="session"]').click()
+            page.locator('#online-steam').click()
+            page.locator('#steam-invite-friends summary').click()
             rows=page.locator('#steam-friends li')
             expect(rows).to_have_count(724)
             expect(rows.nth(0)).to_contain_text('Ocupado')
@@ -164,36 +270,37 @@ class LauncherTests(unittest.TestCase):
                 requests.append(route.request.post_data_json)
                 route.fulfill(json={'ok':True, 'data':{'message':'Preparando o jogo.'}})
             page.route('**/api/prepare', prepare)
-            page.locator('#flow-step-2').click()
+            page.locator('#flow-step-1').click()
             page.locator('#build').click()
             expect(page.locator('#notice')).to_have_text('Preparando o jogo.')
             page.wait_for_function('() => !busy')
             self.assertEqual(requests, [{'dlc_package':'optional-owned-dlc.nsp'}])
-            page.locator('#flow-step-1').click()
+            page.locator('#flow-step-0').click()
             page.locator('#prepare-dlc-package').fill('')
-            page.locator('#flow-step-2').click()
+            page.locator('#flow-step-1').click()
             page.locator('#build').click()
             page.wait_for_function('() => !busy')
             self.assertEqual(requests[-1], {'dlc_package':''})
+            page.route('**/api/mii/active', lambda route: route.fulfill(json={'ok':True,'data':'Piloto'}))
             page.locator('[data-tab="session"]').click()
             hosts = []
             def host(route):
                 hosts.append(route.request.post_data_json)
                 route.fulfill(json={'ok':True,'data':{}})
             page.route('**/api/steam/host', host)
-            page.locator('#mp-host-mode [value=manual]').check()
+            page.locator('#online-steam').click()
             page.locator('#steam-host-manual').click()
             page.wait_for_function('() => !busy')
-            page.locator('#mp-host-mode [value=automatic]').check()
             page.locator('#steam-host').click()
             page.wait_for_function('() => !busy')
             self.assertEqual(hosts, [{'automatic':False}, {'automatic':True}])
-            page.locator('#mp-social-rooms').click()
+            page.locator('#steam-options summary').click()
             page.locator('#steam-navigation').select_option('manual')
             expect(page.locator('#notice')).to_have_text('Preferência de convites salva neste computador.')
             page.reload()
             page.locator('[data-tab="session"]').click()
-            page.locator('#mp-social-rooms').click()
+            page.locator('#online-steam').click()
+            page.locator('#steam-options summary').click()
             expect(page.locator('#steam-navigation')).to_have_value('manual')
             page.locator('#steam-navigation').select_option('automatic')
             page.wait_for_function('() => !busy')
@@ -202,9 +309,12 @@ class LauncherTests(unittest.TestCase):
             self.assertTrue(page.evaluate('document.documentElement.scrollWidth <= innerWidth'))
             page.screenshot(path=str(ROOT/'local/screenshots/manual-room-mobile.png'),full_page=True)
             page.locator('[data-tab="play"]').click()
-            page.locator('#play-dlc-manage').click()
-            expect(page.locator('#install')).to_be_visible()
-            expect(page.locator('#dlc-card')).to_be_in_viewport()
+            page.locator('#play-content').click()
+            expect(page.locator('#play').locator('#dlc-card')).to_be_visible()
+            page.locator('[data-play-addon="ctgp"]').click()
+            expect(page.locator('#play').locator('#ctgp-card')).to_be_visible()
+            page.locator('[data-play-addon="mods"]').click()
+            expect(page.locator('#play-mods')).to_be_visible()
         finally:
             page.close()
 
@@ -331,13 +441,15 @@ class LauncherTests(unittest.TestCase):
         try:
             page.locator('#language').select_option('en')
             page.locator('[data-tab="settings"]').click()
-            page.locator('#config-tab-fonts').click()
-            expect(page.locator('#font-mode')).to_have_value('system')
-            expect(page.locator('#font-mode option[value="system"]')).to_have_text('System Default')
+            page.locator('[data-tab="play"]').click()
+            if page.locator('#play-content-panel').is_hidden():
+                page.locator('#play-content').click()
+            page.locator('[data-play-addon="fonts"]').click()
+            expect(page.locator('#font-mode')).not_to_be_checked()
             page.locator('#font-folder').fill(str(source))
             page.locator('#font-import').click()
-            expect(page.locator('#font-mode')).to_have_value('console')
-            expect(page.locator('#font-status')).to_have_text('Imported fonts available.')
+            expect(page.locator('#font-mode')).to_be_checked()
+            expect(page.locator('#font-status, #font-title')).to_have_count(0)
             imported=json.loads((local/'font-library.json').read_text())
             destination=Path(imported['files'][0]['path'])
             self.assertEqual(destination.read_bytes(),raw)
@@ -345,14 +457,17 @@ class LauncherTests(unittest.TestCase):
             page.locator('#font-import').click()
             expect(page.locator('#notice-popup')).to_have_class('error')
             self.assertEqual(json.loads((local/'font-library.json').read_text()),imported)
-            page.locator('#font-mode').select_option('system')
+            page.locator('#font-mode').uncheck()
             page.wait_for_function('() => !busy')
             page.reload()
             page.locator('[data-tab="settings"]').click()
-            page.locator('#config-tab-fonts').click()
-            expect(page.locator('#font-mode')).to_have_value('system')
+            page.locator('[data-tab="play"]').click()
+            if page.locator('#play-content-panel').is_hidden():
+                page.locator('#play-content').click()
+            page.locator('[data-play-addon="fonts"]').click()
+            expect(page.locator('#font-mode')).not_to_be_checked()
             self.assertTrue(destination.is_file())
-            page.locator('#font-mode').select_option('console')
+            page.locator('#font-mode').check()
             page.wait_for_function('() => !busy')
             self.assertTrue(json.loads((local/'font-library.json').read_text())['enabled'])
             self.assertEqual(save.read_bytes(),b'keep-save')
@@ -365,12 +480,8 @@ class LauncherTests(unittest.TestCase):
             expect(page.locator('#font-import')).to_be_disabled()
             page.unroute('**/api/status')
             page.locator('#language').select_option('es')
-            expect(page.locator('#font-title')).to_have_text('Fuentes del juego')
-            expect(page.locator('#font-mode option[value="system"]')).to_have_text('Predeterminada del sistema')
-            expect(page.locator('#font-mode option[value="console"]')).to_have_text('Fuentes de consola importadas')
-            expect(page.locator('#font-status')).to_have_text('Fuentes importadas disponibles.')
+            expect(page.locator('#font-mode')).to_have_accessible_name('Usar fuentes importadas')
             page.locator('#language').select_option('pt-BR')
-            expect(page.locator('#font-mode option[value="system"]')).to_have_text('Padrão do sistema')
             page.screenshot(path=str(ROOT/'local/graphics-diagnostics-work/font-import-ui.png'),full_page=True)
         finally:
             page.locator('#language').select_option('pt-BR')
@@ -399,7 +510,7 @@ class LauncherTests(unittest.TestCase):
             route.fulfill(response=response,json=body)
         page.route('**/api/status',status)
         page.evaluate('() => refresh()')
-        page.locator('#flow-step-1').click()
+        page.locator('#flow-step-0').click()
 
     def prepare_error(self,page,index=0):
         token=page.locator('meta[name="mk8-token"]').get_attribute('content')
@@ -445,6 +556,15 @@ class LauncherTests(unittest.TestCase):
             close.click()
             page.locator("#language").select_option("pt-BR")
             expect(popup).to_be_hidden()
+            page.clock.install()
+            page.evaluate("notice('Aviso com prazo')")
+            page.clock.fast_forward(9000)
+            expect(popup).to_be_visible()
+            page.evaluate("notice('Novo aviso')")
+            page.clock.fast_forward(2000)
+            expect(popup).to_be_visible()
+            page.clock.fast_forward(8000)
+            expect(popup).to_be_hidden()
         finally:
             page.close()
 
@@ -474,7 +594,6 @@ class LauncherTests(unittest.TestCase):
             expect(volume).to_be_disabled()
             expect(fps).to_be_disabled()
             expect(page.locator("#settings-save")).to_be_disabled()
-            expect(page.locator("#settings-reload")).to_be_disabled()
             page.wait_for_timeout(2300)
             expect(volume).to_be_disabled()
             self.assertEqual(len(held_post), 1)
@@ -484,7 +603,6 @@ class LauncherTests(unittest.TestCase):
             self.assertEqual(len(held_get), 1)
             expect(volume).to_be_disabled()
             expect(fps).to_be_disabled()
-            expect(page.locator("#settings-reload")).to_be_disabled()
             phase[0] = "pass"
             held_get[0][0].fulfill(response=held_get[0][1])
             expect(volume).to_be_enabled()
@@ -615,7 +733,6 @@ class LauncherTests(unittest.TestCase):
             expect(volume).to_be_enabled()
             expect(volume).to_have_value("70")
             expect(page.locator("#settings-save")).to_be_enabled()
-            expect(page.locator("#settings-reload")).to_be_enabled()
             expect(page.locator("#settings-pending")).to_have_text("Alterações não salvas.")
             self.assertEqual(ini.read_text(), "volume = 1\n")
             page.unroute("**/api/settings", fail)
@@ -644,9 +761,11 @@ class LauncherTests(unittest.TestCase):
             page.locator("#config-sub-controls").click()
             expect(page.locator("[data-key=pads_from_p2], [data-key=joycon_mode]")).to_have_count(0)
             page.get_by_text("Mapeamento do teclado", exact=True).click()
-            page.locator("#settings select[data-key=bind_key_a]").select_option("J")
+            page.locator("#config-field-bind_key_a-binding").click()
+            page.keyboard.press("j")
             expect(page.locator("#settings select[data-key=bind_key_b]")).to_have_value("K")
-            page.locator("#settings select[data-key=bind_key_a]").select_option("Space")
+            page.locator("#config-field-bind_key_a-binding").click()
+            page.keyboard.press("Space")
             page.locator("#settings-save").click()
             expect(page.locator("#notice")).to_contain_text("Configurações salvas.")
             self.assertIn(legacy, ini.read_bytes())
@@ -661,8 +780,10 @@ class LauncherTests(unittest.TestCase):
             ini.write_text(ini.read_text() + "show_fps = 1\n", encoding="utf-8")
             expect(page.locator("#settings input[data-key=show_fps]")).to_be_checked(timeout=5000)
             page.locator("#settings details[open] summary").click()
-            page.locator("#config-tab-content").click()
-            expect(page.locator("#settings #dlc-enabled")).to_be_visible()
+            page.locator('[data-tab="play"]').click()
+            if page.locator('#play-content-panel').is_hidden():
+                page.locator('#play-content').click()
+            expect(page.locator("#play #dlc-enabled")).to_be_visible()
             self.assertEqual(page.locator("#install #dlc-enabled").count(), 0)
             page.locator("#language").select_option("en")
             expect(page.locator("#settings")).to_contain_text("Settings")
@@ -682,37 +803,88 @@ class LauncherTests(unittest.TestCase):
         token = page.locator('meta[name="mk8-token"]').get_attribute('content')
         api = lambda path, body=None: (page.request.get(self.urls[0]+"/api/"+path, headers={"X-MK8-Token":token}) if body is None
                                        else page.request.post(self.urls[0]+"/api/"+path, headers={"X-MK8-Token":token}, data=json.dumps(body))).json()
-        page.get_by_role("button", name="Multijogador", exact=True).click()
+        page.locator('[data-tab="session"]').click()
+        page.locator('#online-steam').click()
         # Only Steam rooms are offered; the other transports stay for scripts behind the API.
         for removed in ("#host", "#host-internet", "#invite-input", "#scan-rooms", "#username", "#invite", "#endpoint"):
             expect(page.locator(removed)).to_have_count(0)
         expect(page.get_by_role("button", name="Criar sala", exact=True)).to_be_visible()
-        # Without a Mii the tab asks for one, and rooms are refused.
-        expect(page.locator("#mp-mii-text")).to_have_text("Crie seu Mii para abrir ou entrar em salas.")
+        # Without a Mii the backend refuses rooms and the launcher opens the Mii editor.
         refused = api("steam/host", {})
         self.assertFalse(refused["ok"])
         self.assertIn("Mii", refused["error"])
         self.assertIn("Mii", api("steam/join", {"lobby": "123"})["error"])
         self.assertFalse(api("steam/join", {"lobby": "12a"})["ok"])
-        page.get_by_role("button", name="Criar Mii agora", exact=True).click()
+        page.route('**/api/steam/host', lambda route: route.fulfill(json={'ok':True,'data':{}}))
+        page.locator('#steam-host').click()
         expect(page.locator("#miis")).to_be_visible()
         page.locator("#mii-name").fill("João")
         page.locator("#mii-continue").click()
-        expect(page.locator("#mii-saved .mii-saved-item")).to_have_text(["João"])
-        page.get_by_role("button", name="Multijogador", exact=True).click()
-        expect(page.locator("#mp-mii-text")).to_have_text("Você entra nas salas como João.")
-        expect(page.get_by_role("button", name="Trocar Mii", exact=True)).to_be_visible()
-        self.assertTrue(api("mii")["ok"])
+        expect(page.locator("#mii-saved option")).to_have_text(["João"])
+        page.locator("#mii-save").click()
+        expect(page.locator("#online-steam-panel")).to_be_visible()
+        self.assertEqual(api("mii")["data"]["active"]["appearance"]["name"], "João")
+        page.close()
+
+    def test_online_services_show_account_and_multiple_friend_rooms(self):
+        page = self.page()
+        status = page.evaluate("api('status')")
+        status['nextendo_trusted'] = True
+        page.route("**/api/status", lambda route: route.fulfill(json={"ok": True, "data": status}))
+        state = dict(supported=True, signed_in=False, signing_in=False, can_change=True, rooms=None)
+        page.route("**/api/nextendo/state", lambda route: route.fulfill(json={"ok": True, "data": state}))
+
+        def login(route):
+            state.update(signing_in=True)
+            route.fulfill(json={"ok": True, "data": {}})
+
+        def logout(route):
+            state.update(signed_in=False, username="", rooms=None)
+            route.fulfill(json={"ok": True, "data": {}})
+
+        page.route("**/api/nextendo/login", login)
+        page.route("**/api/nextendo/logout", logout)
+        steam = {"invites": [], "room": None, "friends": [
+            {"id": "1", "name": "Ana", "room": "100", "presence": "online"},
+            {"id": "2", "name": "Ben", "room": "200", "presence": "online"},
+        ]}
+        page.route("**/api/steam/friends", lambda route: route.fulfill(json={"ok": True, "data": steam}))
+        page.locator('[data-tab="session"]').click()
+        expect(page.locator("#online-steam-panel")).to_be_hidden()
+        page.wait_for_function("() => ['online-nextendo', 'online-steam'].every(id => $(id).querySelector('img').naturalWidth > 0)")
+        expect(page.locator("#nextendo-manage")).to_have_attribute("href", "https://nextendo.network/account")
+        page.evaluate("refresh()")
+        page.locator("#nextendo-login").click()
+        expect(page.locator("#nextendo-logout")).to_have_text("Cancelar login")
+        state.update(signed_in=True, signing_in=False, username="Ana", players=7,
+                     rooms=[{"mode": "Worldwide", "state": "waiting", "players": 7, "capacity": 12}])
+        expect(page.locator("#nextendo-profile")).to_have_text("Jogando como: Ana")
+        expect(page.locator("#nextendo-register")).to_be_hidden()
+        expect(page.locator("#nextendo-count")).to_have_text("7 jogadores online")
+        expect(page.locator("#nextendo-rooms li")).to_have_text("Worldwide7/12")
+        page.locator("#nextendo-logout").click()
+        expect(page.locator("#nextendo-login")).to_be_visible()
+        expect(page.locator("#nextendo-rooms li")).to_have_count(0)
+        page.locator("#online-steam").click()
+        expect(page.locator("#steam-state")).to_have_text("Steam em execução.")
+        expect(page.locator("#steam-rooms li")).to_have_count(2)
+        expect(page.locator("#steam-invites li")).to_have_count(0)
         page.close()
 
     def test_01_preparation_missing_files_and_disabled_play(self):
         page=self.page();errors=[];page.on("pageerror",lambda e:errors.append(str(e)))
         expect(page.get_by_role("heading",name="Instalação",exact=True)).to_be_visible()
-        expect(page.locator('#flow-step-2')).to_be_disabled()
-        self.assertIn('NPDM indisponível', self.prepare_error(page))
-        page.get_by_role("button",name="Jogar",exact=True).click()
-        expect(page.get_by_role("button",name="Jogar solo",exact=True)).to_be_disabled()
-        expect(page.locator('#game-log')).to_contain_text('Nenhum teste iniciado')
+        expect(page.locator('#flow-step-2')).to_have_count(0)
+        self.assertIn('Selecione os pacotes do jogo', self.prepare_error(page))
+        page.locator('[data-tab="play"]').click()
+        expect(page.locator("#play-main")).to_be_disabled()
+        expect(page.locator("#play-banner")).to_be_hidden()
+        expect(page.locator("#play-prepare")).to_be_visible()
+        expect(page.locator("#play #game-log")).to_have_count(0)
+        self.assertEqual(page.request.get(self.urls[0] + "/api/play/art").status, 403)
+        token = page.locator('meta[name="mk8-token"]').get_attribute("content")
+        self.assertEqual(page.request.get(self.urls[0] + "/api/play/art", headers={"X-MK8-Token": token}).status, 404)
+        expect(page.locator('#support #game-log')).to_contain_text('Nenhum teste iniciado')
         page.get_by_role("button",name="Instalar",exact=True).click()
         (ROOT/"local/screenshots").mkdir(parents=True,exist_ok=True)
         page.screenshot(path=str(ROOT/"local/screenshots/launcher-desktop.png"),full_page=True)
@@ -742,9 +914,13 @@ class LauncherTests(unittest.TestCase):
         for gone in ('RomFS extraído', 'Pasta ExeFS do MK8', 'Metadados NACP'):
             expect(page.get_by_label(gone, exact=True)).to_have_count(0)
         self.show_files(page)
-        page.get_by_label('Jogo base', exact=True).fill('updated-base.nsz')
-        page.get_by_label('Jogo base', exact=True).press('Tab')
-        expect(page.locator('#notice')).to_contain_text('Arquivos salvos')
+        page.locator("#source-packages").check()
+        with page.expect_response(lambda response: response.url == endpoint
+                and response.request.method == 'POST'
+                and response.request.post_data_json.get('base_package') == 'updated-base.nsz') as saved:
+            page.get_by_label('Jogo base', exact=True).fill('updated-base.nsz')
+            page.get_by_label('Jogo base', exact=True).press('Tab')
+        self.assertTrue(saved.value.json()['ok'])
         stored = page.request.get(endpoint, headers=headers).json()['data']
         self.assertEqual(stored['base_package'], 'updated-base.nsz')
         self.assertEqual({key: stored[key] for key in legacy}, legacy)
@@ -792,7 +968,7 @@ class LauncherTests(unittest.TestCase):
         self.assertTrue(api(client, 1, "session/join", {"invite": invite})["ok"])
         self.assertTrue(connected(client, 1))
         # The tab shows the room in progress (the host's own transport is not a guest).
-        host.get_by_role("button", name="Multijogador", exact=True).click()
+        host.locator('[data-tab="session"]').click()
         expect(host.locator("#steam-room")).to_be_visible(timeout=10000)
         expect(host.locator("#network-state")).to_have_text("Na sala", timeout=10000)
         host.screenshot(path=str(ROOT/"local/screenshots/launcher-session.png"),full_page=True)
@@ -804,7 +980,7 @@ class LauncherTests(unittest.TestCase):
     def test_internet_code_and_bidirectional_udp(self):
         host, guest = self.page(), self.page(1)
         for page in (host, guest):
-            page.get_by_role("button", name="Multijogador", exact=True).click()
+            page.locator('[data-tab="session"]').click()
         host_token = host.locator('meta[name="mk8-token"]').get_attribute("content")
         code = host.request.post(self.urls[0]+"/api/session/host-internet", headers={"X-MK8-Token":host_token}, data="{}").json()["data"]["code"]
         self.assertRegex(code, r"^MK8-[A-Za-z0-9_-]{22}$")
@@ -846,8 +1022,8 @@ class LauncherTests(unittest.TestCase):
     def test_04_mobile_no_horizontal_overflow(self):
         page=self.page(viewport={"width":390,"height":844})
         self.assertTrue(page.evaluate("document.documentElement.scrollWidth <= innerWidth"))
-        page.get_by_role("button",name="Multijogador",exact=True).click()
-        expect(page.get_by_role("heading",name="Multijogador",exact=True)).to_be_visible()
+        page.locator('[data-tab="session"]').click()
+        expect(page.get_by_role("heading",name="Online",exact=True)).to_be_visible()
         self.assertTrue(page.evaluate("document.documentElement.scrollWidth <= innerWidth"))
         page.screenshot(path=str(ROOT/"local/screenshots/launcher-mobile.png"),full_page=True)
         page.close()
@@ -864,16 +1040,78 @@ class LauncherTests(unittest.TestCase):
         (folder/'exefs/main.npdm').write_bytes(raw)
         page=self.page()
         self.show_files(page)
-        page.get_by_text('Já tenho o jogo extraído numa pasta', exact=True).click()
+        page.locator("#source-folder").check()
         page.get_by_label('Pasta do jogo extraído', exact=True).fill(str(folder))
         page.locator('#game-folder').blur()
         page.wait_for_function('() => !busy')
         expect(page.locator('#architecture-state')).to_contain_text('AArch32')
-        expect(page.locator('#flow-step-2')).to_be_disabled()
+        expect(page.locator('#flow-step-2')).to_have_count(0)
         page.reload()
         # Reopened in folder mode, with the reason next to the folder.
         expect(page.locator('#architecture-state')).to_contain_text('AArch32')
-        expect(page.locator('#files-state')).to_have_text('Pasta incompleta')
+        expect(page.locator('#files-state')).to_have_text('Confira a pasta')
+        page.close()
+
+    def test_06_extracted_game_version_before_generation(self):
+        folder = Path(self.temporary.name) / "aarch64"
+        (folder / "exefs").mkdir(parents=True)
+        raw = bytearray(0xc0)
+        raw[:4] = b"META"
+        raw[0xc] = 1
+        struct.pack_into("<II", raw, 0x70, 0x80, 0x40)
+        raw[0x80:0x84] = b"ACI0"
+        struct.pack_into("<Q", raw, 0x90, 0x0100152000022000)
+        (folder / "exefs/main.npdm").write_bytes(raw)
+        for name in ("main", "sdk", "subsdk0"):
+            (folder / "exefs" / name).touch()
+        metadata = bytearray(0x4000)
+        metadata[0x3060:0x3065] = b"1.0.0"
+        nacp = folder / "control.nacp"
+        nacp.write_bytes(metadata)
+
+        page = self.page()
+        self.show_files(page)
+        packages = page.locator("#source-packages")
+        extracted = page.locator("#source-folder")
+        expect(packages).to_be_visible()
+        expect(extracted).to_be_visible()
+        packages.check()
+        expect(page.get_by_label("Jogo base", exact=True)).to_be_visible()
+        extracted.check()
+        expect(page.get_by_label("Jogo base", exact=True)).to_be_hidden()
+        expect(page.get_by_label("Arquivo prod.keys", exact=True)).to_be_hidden()
+        field = page.get_by_label("Pasta do jogo extraído", exact=True)
+        field.fill(str(folder))
+        field.blur()
+        expect(page.locator("#architecture-state")).to_contain_text("AArch64")
+        expect(page.locator("#romfs-state")).to_have_text("romfs/Course não encontrada.")
+        expect(page.locator("#build")).to_be_disabled()
+        self.assertIn("romfs/Course", self.prepare_error(page))
+        (folder / "romfs/Course").mkdir(parents=True)
+        page.evaluate("() => refresh()")
+        expect(page.locator("#romfs-state")).to_have_text("romfs/Course encontrada.")
+        hint = page.locator("#folder-version-state")
+        expect(hint).to_contain_text("Versão 1.0.0 detectada")
+        expect(page.locator("#build")).to_be_disabled()
+        self.assertIn("Versão 1.0.0 detectada", self.prepare_error(page))
+        page.locator("#language").select_option("en")
+        expect(hint).to_contain_text("Detected version 1.0.0")
+        page.locator("#language").select_option("es")
+        expect(hint).to_contain_text("Se detectó la versión 1.0.0")
+
+        metadata[0x3060:0x3065] = b"4.0.1"
+        nacp.write_bytes(metadata[:0x3065])
+        page.evaluate("() => refresh()")
+        expect(hint).to_contain_text("No se pudo leer la versión")
+        nacp.write_bytes(metadata)
+        page.evaluate("() => refresh()")
+        expect(hint).to_contain_text("Se encontraron los metadatos de MK8 Deluxe 4.0.1.")
+        expect(page.locator("#folder-version-state").locator("..")).to_have_attribute("data-ok", "true")
+        page.locator("#prepare-dlc-package").fill(str(folder / "optional-dlc.nsp"))
+        expect(page.locator("#prod_keys")).to_be_visible()
+        page.locator("#prepare-dlc-package").fill("")
+        expect(page.locator("#prod_keys")).to_be_hidden()
+        page.locator("#language").select_option("pt-BR")
         page.close()
 
 
@@ -885,20 +1123,47 @@ class LauncherTests(unittest.TestCase):
         base.touch()
         patch.touch()
         self.show_files(page, 1)
-        page.get_by_label("Jogo base", exact=True).fill(str(base))
-        page.get_by_label("Jogo base", exact=True).blur()
+        with page.expect_response(
+            lambda response: response.url.endswith("/api/config") and response.request.method == "POST"
+        ) as base_save:
+            page.get_by_label("Jogo base", exact=True).fill(str(base))
+            page.get_by_label("Jogo base", exact=True).blur()
+        self.assertTrue(base_save.value.json()["ok"])
         page.wait_for_function('() => !busy')
         self.assertIn('Selecione dois arquivos',self.prepare_error(page,1))
+
+        # Hold the update save until the keys field has fired its change event.
+        update_saves = []
+        page.route("**/api/config", lambda route: update_saves.append(route), times=1)
         page.get_by_label("Atualização 4.0.1", exact=True).fill(str(patch))
-        page.get_by_label("Arquivo prod.keys", exact=True).fill(str(source / "missing.keys"))
-        page.get_by_label("Arquivo prod.keys", exact=True).blur()
+        keys = page.get_by_label("Arquivo prod.keys", exact=True)
+        missing = source / "missing.keys"
+        keys.fill(str(missing))
+        keys.blur()
+        self.assertEqual(len(update_saves), 1)
+        update_save = update_saves[0]
+        self.assertEqual(update_save.request.post_data_json["update_package"], str(patch))
+        self.assertNotEqual(update_save.request.post_data_json["prod_keys"], str(missing))
+        update_save.continue_()
         page.wait_for_function('() => !busy')
+        token = page.locator('meta[name="mk8-token"]').get_attribute("content")
+        saved = page.request.get(
+            self.urls[1] + "/api/config", headers={"X-MK8-Token": token}
+        ).json()["data"]
+        self.assertEqual(saved["prod_keys"], str(missing))
         self.assertIn('prod.keys não encontrado',self.prepare_error(page,1))
-        expect(page.locator('#flow-step-2')).to_be_disabled()
+        expect(page.locator("#build")).to_be_disabled()
         # Two of the three files exist: the step counts them and is not ready.
         expect(page.locator("#files-state")).to_have_text("2 de 3")
         expect(page.locator("#tile-base")).to_have_attribute("data-ok", "true")
         expect(page.locator("#tile-keys")).to_have_attribute("data-ok", "false")
+
+        available = source / "available.keys"
+        available.touch()
+        keys.fill(str(available))
+        keys.blur()
+        page.wait_for_function('() => !busy')
+        expect(page.locator("#build")).to_be_enabled()
         page.close()
 
     def test_10_guided_install_steps_without_false_success(self):
@@ -914,16 +1179,19 @@ class LauncherTests(unittest.TestCase):
             expect(page.locator('#setup-start')).to_be_hidden()
         else:
             expect(page.locator('#tools-state')).to_have_text('Pendente')
+            page.locator('#flow-step-1').click()
+            page.locator('#prepare-tools summary').click()
             expect(page.get_by_role('button',name='Baixar ferramentas',exact=True)).to_be_visible()
         # Empty data dir: no files, no build -> nothing is reported as ready.
         expect(page.locator('#files-state')).not_to_have_text(re.compile('Prontos|Extraídos'))
         expect(page.locator('#stage-files')).to_have_attribute('data-state','pending')
         expect(page.locator('#prepare-state')).to_have_text('Pendente')
-        expect(page.locator('#play-state')).to_have_text('Bloqueado')
+        expect(page.locator('#play-main')).to_be_disabled()
         self.assertEqual(status['files']['ready'],False)
-        # Incomplete prerequisites keep the build locked; file selection follows tools.
-        expect(page.locator('#flow-step-2')).to_be_disabled()
+        # Incomplete files keep Prepare disabled without blocking file selection.
+        expect(page.locator('#build')).to_be_disabled()
         self.show_files(page)
+        page.locator("#source-packages").check()
         for label in ('Jogo base','Atualização 4.0.1','Arquivo prod.keys'):
             expect(page.get_by_label(label, exact=True)).to_be_visible()
         expect(page.locator('#build-live')).to_be_hidden()
@@ -995,21 +1263,16 @@ class LauncherTests(unittest.TestCase):
             route.fulfill(json={'ok':True,'data':data})
         page.route('**/api/status',status)
         page.reload()
-        expect(page.locator('#flow-step-0')).to_have_attribute('aria-current', 'step')
-        expect(page.locator('#flow-step-2')).to_be_disabled()
-        tools_installed = True
-        expect(page.locator('#flow-step-2')).to_have_attribute('aria-current', 'step')
+        expect(page.locator('#flow-step-1')).to_have_attribute('aria-current', 'step')
         expect(page.locator('#build-stale')).to_be_visible()
         expect(page.locator('#build-stale')).to_contain_text('versão 0.1.2')
-        expect(page.get_by_role('button',name='Atualizar a build',exact=True)).to_be_visible()
+        expect(page.get_by_role('button',name='Atualizar a build',exact=True)).to_be_enabled()
         expect(page.locator('#prepare-state')).to_have_text('Atualizar')
         expect(page.locator('#build-done')).to_be_hidden()
         tools_installed = files_ready = False
         page.reload()
-        expect(page.locator('#flow-step-0')).to_have_attribute('aria-current', 'step')
-        tools_installed = True
         expect(page.locator('#flow-step-1')).to_have_attribute('aria-current', 'step')
-        expect(page.locator('#flow-step-2')).to_be_disabled()
+        expect(page.locator('#build')).to_be_disabled()
         self.assertFalse(errors);page.close()
 
     def test_mii_resource_stream_finishes_before_wasm_request(self):
@@ -1058,11 +1321,11 @@ class LauncherTests(unittest.TestCase):
         page.route('**/api/status',status)
         page.reload();page.locator('[data-tab="play"]').click()
         expect(page.locator('#mii-preparation-state')).to_contain_text('Preparando os modelos Mii')
-        expect(page.locator('#play-solo')).to_be_disabled()
+        expect(page.locator('#play-main')).to_be_disabled()
         expect(page.locator('#play-online')).to_be_disabled()
         page.evaluate("notice('Aguarde a conversão Mii terminar.', true)")
         state.update(state='done',detail='Pronto')
-        expect(page.locator('#play-solo')).to_be_enabled(timeout=5000)
+        expect(page.locator('#play-main')).to_be_enabled(timeout=5000)
         expect(page.locator('#play-online')).to_be_enabled()
         expect(page.locator('#notice')).to_have_text('Modelos Mii prontos. Você já pode jogar.')
         expect(page.locator('#notice')).not_to_have_class(re.compile(r'error'))
@@ -1071,7 +1334,7 @@ class LauncherTests(unittest.TestCase):
         expect(page.locator('#notice')).to_have_text('Outro erro importante')
         state.update(state='running')
         page.evaluate('refresh()')
-        expect(page.locator('#play-solo')).to_be_disabled()
+        expect(page.locator('#play-main')).to_be_disabled()
         page.evaluate("notice('Aguarde a conversão Mii terminar.', true)")
         state.update(state='failed',detail='Falha de teste na conversão')
         page.evaluate('refresh()')
@@ -1109,6 +1372,111 @@ class LauncherTests(unittest.TestCase):
             expect(page.get_by_role('button',name='Atualizar agora',exact=True)).to_be_disabled()
         page.screenshot(path=str(ROOT/"local/screenshots/launcher-support.png"),full_page=True)
         self.assertFalse(errors);page.close()
+
+    def test_save_import_validates_then_backs_up_the_selected_target(self):
+        page = self.page(1, viewport={"width": 420, "height": 680})
+        local = Path(self.temporary.name) / "1"
+        source = Path(self.temporary.name) / "extracted save"
+        source.mkdir()
+        userdata = bytearray(80_736)
+        userdata[:4] = b"SUTC"
+        userdata[0x195c] = 37
+        struct.pack_into("<I", userdata, 0x38, zlib.crc32(userdata) ^ 0xb33778cd)
+        (source / "userdata.dat").write_bytes(userdata)
+        users = local / "user-no-mii"
+        regular = users / "save/save_0"
+        ctgp = users / "save-ctgp/save_0"
+        for folder, previous in ((regular, b"regular progress"), (ctgp, b"CTGP progress")):
+            folder.mkdir(parents=True, exist_ok=True)
+            (folder / "userdata.dat").write_bytes(previous)
+
+        page.locator('[data-tab="play"]').click()
+        page.locator("#language").select_option("en")
+        expect(page.locator("#save-import-form")).to_be_hidden()
+        page.locator("#play-saves").click()
+        form = page.locator("#save-import-form")
+        submit = form.get_by_role("button", name="Import save")
+        submit.click()
+        expect(page.locator("#notice")).to_have_text("Please fill the missing field(s).")
+        expect(form.locator("#save-import-source")).to_have_attribute("aria-invalid", "true")
+        expect(form.locator("#save-import-target")).to_have_attribute("aria-invalid", "true")
+        page.locator("#notice-close").click()
+        form.get_by_role("textbox", name="Folder containing userdata.dat", exact=True).fill(str(source))
+        expect(form.locator("#save-import-source")).not_to_have_attribute("aria-invalid", "true")
+        form.get_by_label("Destination").select_option("ctgp")
+
+        page.once("dialog", lambda dialog: dialog.dismiss())
+        submit.click()
+        self.assertEqual((ctgp / "userdata.dat").read_bytes(), b"CTGP progress")
+
+        def confirm_ctgp(dialog):
+            self.assertIn("CTGP Deluxe", dialog.message)
+            dialog.accept()
+
+        page.once("dialog", confirm_ctgp)
+        with page.expect_response("**/api/save/import"):
+            submit.click()
+        expect(page.locator("#notice")).to_have_text("Save imported.")
+        backup = Path(page.locator("#save-import-backup").text_content())
+        self.assertEqual(backup.parent, local / "save-backups")
+        self.assertEqual((backup / "userdata.dat").read_bytes(), b"CTGP progress")
+        self.assertEqual((ctgp / "userdata.dat").read_bytes(), userdata)
+        self.assertEqual((regular / "userdata.dat").read_bytes(), b"regular progress")
+
+        userdata[0x38] ^= 1
+        (source / "userdata.dat").write_bytes(userdata)
+        form.get_by_label("Destination").select_option("regular")
+        page.once("dialog", lambda dialog: dialog.accept())
+        with page.expect_response("**/api/save/import"):
+            submit.click()
+        expect(page.locator("#notice")).to_have_text("The userdata.dat checksum is invalid.")
+        self.assertEqual((regular / "userdata.dat").read_bytes(), b"regular progress")
+        self.assertEqual(list((local / "save-backups").iterdir()), [backup])
+
+    def test_portable_storage_and_update_controls(self):
+        page = self.page(viewport={"width": 420, "height": 680})
+        page.locator('[data-tab="support"]').click()
+        expect(page.locator("#portable-storage")).to_be_hidden()
+        expect(page.locator("#update-install")).to_be_visible()
+
+        folder = r"C:\Games\MK8 Portable"
+        archive = folder + r"\portable\data\updates\MK8-online-0.7.0-windows-x64-portable.zip"
+        status = {"folder": folder, "external_data": False, "zip_updates": True}
+
+        def portable_status(route):
+            response = route.fetch()
+            body = response.json()
+            body["data"]["portable"] = status
+            route.fulfill(response=response, json=body)
+
+        page.route("**/api/status", portable_status)
+        page.route("**/api/update/check", lambda route: route.fulfill(json={"ok": True, "data": {
+            "available": True, "installable": False, "portable_zip": True, "managed": False,
+            "message": "Versão v0.7.0 disponível.",
+        }}))
+        page.route("**/api/update/portable", lambda route: route.fulfill(json={"ok": True, "data": {
+            "path": archive, "message": "ZIP portátil baixado e verificado.",
+        }}))
+
+        expect(page.locator("#portable-dir")).to_have_text(folder)
+        expect(page.locator("#portable-storage")).to_be_visible()
+        expect(page.locator("#portable-external-data")).to_be_hidden()
+        expect(page.locator("#open-portable")).to_be_hidden()
+        expect(page.locator("#update-install")).to_be_hidden()
+        expect(page.locator("#update-portable")).to_be_disabled()
+        page.locator("#update-check").click()
+        page.locator("#language").select_option("en")
+        expect(page.locator("#update-portable")).to_have_text("Download portable ZIP")
+        expect(page.locator("#update-state")).to_have_text("Version v0.7.0 is available.")
+        page.locator("#update-portable").click()
+        expect(page.locator("#portable-update-path")).to_have_text(archive)
+        expect(page.locator("#notice")).to_have_text("Portable ZIP downloaded and verified.")
+
+        status["external_data"] = True
+        expect(page.locator("#portable-external-data")).to_contain_text("contains your saves")
+        page.locator("#language").select_option("es")
+        expect(page.locator("#update-portable")).to_have_text("Descargar ZIP portátil")
+        expect(page.locator("#portable-update-path")).to_have_text(archive)
 
     @unittest.skipUnless(os.name=="nt","WebView2 window is Windows-only")
     def test_11_native_window_opens_install_screen(self):
@@ -1155,9 +1523,11 @@ class LauncherTests(unittest.TestCase):
             page.get_by_role('button',name='Play',exact=True).click()
             expect(page.get_by_role('heading',name='Play',exact=True)).to_be_visible()
             page.locator('[data-tab="settings"]').click()
-            page.locator('#config-tab-fonts').click()
-            expect(page.locator('#font-mode')).to_be_enabled()
-            expect(page.locator('#font-mode option[value="system"]')).to_have_text('System Default')
+            page.locator('[data-tab="play"]').click()
+            if page.locator('#play-content-panel').is_hidden():
+                page.locator('#play-content').click()
+            page.locator('[data-play-addon="fonts"]').click()
+            expect(page.locator('#font-folder')).to_be_enabled()
             expect(page.locator('[data-browse="font-folder"]')).to_be_visible()
             # The window refuses to navigate away from the local launcher.
             page.evaluate("location.href='https://example.invalid/'")

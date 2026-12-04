@@ -4,19 +4,35 @@
 
 This page is the current summary. Dated investigations, measurements and per-issue evidence are kept in the [technical log](log/README.md). Open work is tracked in the [roadmap](ROADMAP.md).
 
+The launcher setup candidate for 0.7.0 starts with game files. One **Prepare game** action installs any missing tools and builds the game. An extracted 4.0.1 folder can use the default system fonts. **Update the build** reuses a verified compatible game library and falls back to full preparation when compatibility cannot be established. [Launcher log](log/launcher-install.md#game-files-first-in-the-launcher)
+
+In portable mode, **Support** shows the folder to move and flags data stored outside it. On Windows, **Download portable ZIP** verifies the archive and shows where it was saved for manual replacement of `Launcher.exe`. [Launcher log](log/launcher-install.md#windows-portable-mode-in-support)
+
+**Play → Saves → Import save** validates an extracted 4.0.1 account save, backs up the selected destination, and replaces the Regular or CTGP save. [Save import guide](GUIDE.md#importing-save-data)
+
+The Game files step offers packages and an already extracted folder as separate choices. It shows the executable, game assets and detected metadata version for the selected folder before preparation. Install has two steps, Game files and Prepare game. Later add-on installs and updates are under Play.
+**Start game** attempts Nextendo and connects to Steam if its client is running. The arrow opens **Start offline** over the Play page. Saves, Language, and Additional Content expand on demand. The scrollbar overlays the main panel, and the sidebar stays in place as you scroll. Additional Content groups DLC, CTGP, RomFS mods and game fonts. The DLC and CTGP switches unlock after verification and default to Disabled on a new import. The N64 Rainbow Road title banner comes from the prepared game's 4.0.1 files and is cached locally. Multiplayer includes Steam rooms and Nextendo.
+
+The **Online** page separates the Nextendo account and live MK8 Deluxe rooms from Steam status, invites and friends' rooms. The updated runtime keeps Nextendo sign-in across restarts in Windows Credential Manager or the Linux desktop keyring. **Sign out** removes the saved grant. Linux can keep a session in memory when the keyring is unavailable. The launcher shows the last room sample while the game holds the session. First-time sign-in asks the player to confirm the racing server key. Live rows show mode and occupancy.
+
+**Mii Profile** uses a dropdown for saved profiles and a confirmation dialog to delete the selected profile. **Settings** separates in-game controls from the launcher color scheme and corner style. First-run defaults are Original 16:9, 10% stick dead zone, 25% rumble intensity, and the original 30 FPS cap in three- and four-player split-screen. The Bloom setting previews N64 Rainbow Road in 16:9.
+
+Game settings use a fixed save bar, a single volume slider and controller diagrams for button icons and gamepad binding. The launcher locks these settings while the game runs and reads the saved values when it closes or the game process changes.
+
 ## Qualification
 
 `gameplay_verified` and `multiplayer_verified` are both `false`. Qualification needs, together: menu, a full race, restart/save, image, audio, controller and clock speed. Multiplayer needs separate validation on two machines. The milestones below are observations, not a completion percentage.
 
 | Area | Current progress | Next checkpoint |
 | --- | --- | --- |
-| Launcher | Native window, guided preparation with a fallback Zig download on Windows, installer, updates, uninstall, reports, GitHub and community Discord links, direct use of newly imported game assets; English, Brazilian Portuguese, Spanish | Upgrades from earlier versions on more PCs |
+| Launcher | Native window, guided preparation with a fallback Zig download on Windows, installer, updates, uninstall, reports, GitHub and community Discord links, direct use of newly imported game assets, deferred saves for rapid edits to game file paths; English, Brazilian Portuguese, Spanish | Upgrades from earlier versions on more PCs |
 | In-game menu | Native, Neon, Glacier and Ember with matching notifications and gamepad navigation | Physical-controller retest |
 | Diagnostics | Support ZIPs capture launch failure context, recent Vulkan submissions on device loss, and guest thread snapshots from a running game | Reports from affected hardware |
 | Solo racing | Full Mushroom Cup with replays and cup progress persisting across a restart; battles, MKTV and Time Trial reached; all 160 courses (48 base, 48 DLC, 64 CTGP) loaded in Time Trial | Full image, audio, controller and restart/save qualification |
-| Mii | Creator with numbered options when the 3D preview is unavailable, automatic game-model preparation when opening a saved profile, transferable `.charinfo` profiles and the game's own Mii renderer (portraits, suits, driver, minimap) | Mii in LAN lobbies, comparison with console resources |
+| Mii | Creator with numbered options when the 3D preview is unavailable, automatic game-model preparation and retry when reopening a saved profile, transferable `.charinfo` profiles and the game's own Mii renderer (portraits, suits, driver, minimap) | Mii in LAN lobbies, comparison with console resources |
 | Multiplayer | Nextendo Worldwide VS race completed. Camera distance and ultrawide follow the local driver in Worldwide VS. The account country flag was verified in the pre-race roster. Steam rooms support invites and local LAN tests have run. | A full Steam race between two PCs |
-| Graphics | Vulkan runtime with scaled bloom correction for Vancouver Velocity and verified MKTV lighting after VS races; FSR 1, FSR 3.1.6 (run on RX 580), FSR 4 / DLSS (capability-tested only); experimental ultrawide (also with frame generation), with driving camera support for local Team VS and all five local battle modes and frame generation | DLSS on RTX, FSR 4 on RDNA 4; more courses and GPUs |
+| Graphics | Vulkan runtime with scaled bloom correction for Vancouver Velocity and verified MKTV lighting after VS races; FSR 1, FSR 3.1.6 (run on RX 580), FSR 4 / DLSS (capability-tested only); experimental ultrawide with frame generation. The 0.7.0 preview extends the single-driver camera to local Team VS and all five local battle modes and preserves the original framing in two-player split-screen. | DLSS on RTX, FSR 4 on RDNA 4; more courses and GPUs |
+| Camera selector | Normal launches start each local player in Third Person. Open kart stats or pause to change each player's view using the stick or their Camera panel. Physical controller checks cover solo, two-player split-screen, and the sideways Joy-Con shortcut. The rebuilt 4.0.1 guest provides the camera and input hooks. | Physical checks with three or four players and additional track combinations |
 | Performance | Around 60 FPS in measured race windows on the test PC | VRAM stability over repeated cups, cold-cache stutters, more hardware |
 | Controllers | SDL motion steering and experimental automatic motion reading for a single Bluetooth Switch Pro Controller with Steam Input on Windows | [Controller verification](log/controllers.md#switch-pro-controller-motion-with-steam-input-164) |
 | Linux | AppImage/tar.gz tested on Ubuntu 24.04, rendering on Intel Iris Xe, and direct Solo confirmed in Game Mode on a Legion Go with the #232 test AppImage | Full race on a physical Steam Deck ([#232](https://github.com/Vnnc1/MK8-online/issues/232)) |
@@ -29,6 +45,7 @@ The installer on `fix-chore` includes the changes since the public 0.6.3 release
 
 - After 0.6.4: the DLC importer accepts repacked Booster Course Pass dumps (#250 #251 #225 #185), the setup window scrolls and resizes at large display scaling (#253), and the FSR 4 version query names the GPU so RDNA 4 can list 4.1.2 (#248). The Course music option silences tracks and Super Star music (#236). Reconverted base and update dumps are accepted after checking every extracted file (#144). Each release now carries RecompLauncher's `recomplauncher.json` (#207). [New issues after 0.6.4](log/integration.md#new-issues-after-064-248-250253)
 - The base-game credits player receives the embedded soundtrack and feeds audio and video to the decoders in timestamp order.
+- In 0.7.0, players can turn off damaged Booster Course Pass installations under **Play → Additional Content** so the base game can start while they repair the DLC. [DLC recovery test](log/ctgp-dlc.md#disabling-damaged-booster-course-pass-files)
 - Fullscreen hides the idle mouse pointer by default. The preference is shared by the launcher and the in-game Video settings. [Fullscreen cursor auto-hide](log/graphics.md#fullscreen-cursor-auto-hide)
 
 ## 0.6.3 release
@@ -48,6 +65,7 @@ The installer on `fix-chore` includes the changes since the public 0.6.3 release
 
 ## Latest local validation
 
+- The launcher checks the metadata version as soon as an extracted game folder is selected. If it does not contain 4.0.1 metadata, preparation directs the user to an updated folder or the base and update packages. [Extracted folder check](log/launcher-install.md#checking-extracted-game-folders-269)
 - The launcher and F1 Controls menu share an adjustable 0–50% dead zone for both analog sticks. The default preserves the previous stick response. [Controller log](log/controllers.md#adjustable-stick-dead-zone)
 - Clean build with game, update, DLC and keys at once: 26.7 min, DLC imported in about 20 s, race opened from the launcher at 60 FPS.
 - RX 580 2048SP: Mario Kart Stadium at 60 FPS with an empty cache; Twisted Mansion at 2x (4K internal) without running out of VRAM in 3 of 3 races (before, 3 of 4 ran out); 32:9 ultrawide with 120 of 120 generated frames.

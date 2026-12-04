@@ -131,3 +131,19 @@ Points to resolve before activating:
 Recommended sequence: (1) application/contract and local lab; (2) login through the browser, logout and renewal with protected storage; (3) local account/DNS/TLS/NEX test and diagnosis of the online menu in MK8; (4) authorized private Nextendo lobby between two clients; (5) full race, result, restart and save on two machines/networks; (6) interoperability with a supported Nextendo client, reconnection/NAT and friends. Leave cloud save synchronization out of the first prototype. Future changes stay in launcher, runtime/mk8 and toolchain; upstream remains intact.
 
 In this round no accounts/applications were created, no messages were sent to the maintainers, no tokens were used, no matchmaking was triggered and the runtime was not changed. The public pages and local sources support the analysis; there was no online test. `gameplay_verified` remains false.
+
+## Windows launcher sign-in across restarts
+
+The 0.7.0 launcher addresses a per-data-folder entry in Windows Credential Manager. The updated runtime restores MK8-online's refresh token into the private launcher slot and updates the vault immediately when Nextendo rotates it. Explicit sign-out removes that entry. The launcher and game serialize account operations with their existing data-folder lock. Linux keeps its existing in-memory session.
+
+The Windows tests used separate launcher mappings to verify restore, rotation and removal with a synthetic credential. A live check restored the same account in a new launcher process after a full exit, through the non-interactive status path.
+
+## Linux launcher sign-in across restarts
+
+The native runtime loads libsecret when available and uses the desktop's default Secret Service collection. The keyring entry is scoped by the canonical data folder. The launcher and game serialize account operations through the same data-folder locks. Updated tokens also go into the private memory slot so the current launcher session works when the keyring is unavailable. Explicit sign-out checks that the entry was removed.
+
+On Ubuntu 24.04, the native test used a private D-Bus session and an actual GNOME Keyring with synthetic credentials. New processes with fresh memory slots restored the token and its replacement. A second data-folder identity stayed separate, sign-out removed the token, and a session without a keyring kept the token only in memory.
+
+The `0.7.0-preview.1` AppImage completed a live Nextendo authorization on Ubuntu 24.04 under WSL. The live test used the packaged launcher's account endpoints in headless mode and routed the OAuth browser launch through Windows to the Linux callback. A new launcher process restored the same account through GNOME Keyring without requesting a second browser window. Sign-out stayed in effect after a third launch. The AppImage and tarball also passed their startup and embedded importer checks. The test covered account sign-in, restart, and sign-out.
+
+The package build exposed that the Mii delete endpoint depended on a Windows-only module. Mii deletion and its path checks now compile on both platforms. Windows installer maintenance stays platform-specific.

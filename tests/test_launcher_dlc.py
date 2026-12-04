@@ -47,7 +47,7 @@ class LauncherDlcTests(unittest.TestCase):
 
     def test_unprepared_import_is_disabled_and_api_refuses_enable(self):
         page = self.page()
-        expect(page.locator("#flow-step-3")).to_be_disabled()
+        expect(page.locator("#flow-step-2")).to_have_count(0)
         expect(page.locator("#dlc-import")).to_be_disabled()
         expect(page.locator("#dlc-enabled")).to_be_disabled()
         token = page.locator('meta[name="mk8-token"]').get_attribute("content")
@@ -67,13 +67,15 @@ class LauncherDlcTests(unittest.TestCase):
         state.update(tools_ready=True, candidate=True, candidate_stale=False)
         page.route('**/api/status',lambda route:route.fulfill(json={'ok':True,'data':state}))
         page.evaluate('() => refresh()')
-        page.locator('#flow-step-3').click()
+        page.locator('[data-tab="play"]').click()
+        if page.locator('#play-content-panel').is_hidden():
+            page.locator('#play-content').click()
         page.locator("#dlc-package").fill(str(package))
         page.locator("#dlc-keys").fill(str(keys))
         expect(page.locator("#tile-dlc-package")).to_have_attribute("data-ok", "true")
         expect(page.locator("#tile-dlc-keys")).to_have_attribute("data-ok", "true")
-        self.assertEqual(page.locator("#tile-dlc-package .ft-icon").evaluate(
-            "el => getComputedStyle(el, '::after').content"), '"✓"')
+        self.assertIn("data:image/svg+xml", page.locator("#tile-dlc-package .ft-icon").evaluate(
+            "el => getComputedStyle(el, '::after').maskImage"))
         held = []
         def delay_old_path(route):
             if route.request.post_data_json["package"] == str(package):
@@ -110,12 +112,28 @@ class LauncherDlcTests(unittest.TestCase):
             route.fulfill(json={"ok":True,"data":{}})
         page.route("**/api/dlc/import", run)
         page.reload()
+        page.locator('[data-tab="play"]').click()
+        page.locator('#play-content').click()
+        expect(page.locator("#play-content-panel #dlc-enabled")).to_be_enabled()
+        change = page.locator("#dlc-change")
+        package = page.locator("#dlc-package")
+        change.click()
+        expect(package).to_be_focused()
+        expect(change).to_have_attribute("aria-expanded", "true")
+        package.fill("D:/Switch/Other DLC.nsp")
+        change.click()
+        expect(change).to_be_focused()
+        expect(change).to_have_attribute("aria-expanded", "false")
+        expect(package).to_be_hidden()
+        self.assertEqual(imports, [])
         page.locator('[data-tab="install"]').click()
-        page.locator('#flow-step-3').click()
+        page.locator('[data-tab="play"]').click()
+        if page.locator('#play-content-panel').is_hidden():
+            page.locator('#play-content').click()
         expect(page.locator("#dlc-files")).to_be_hidden()
         expect(page.locator("#dlc-change")).to_be_visible()
         page.locator("#dlc-change").click()
-        page.locator("#dlc-package").fill("D:/Switch/Other DLC.nsp")
+        expect(package).to_have_value("D:/Switch/Other DLC.nsp")
         page.locator("#dlc-keys").fill("D:/Switch/prod.keys")
         page.locator("#dlc-import").click()
         expect(page.locator("#dlc-import")).to_be_disabled()
@@ -126,7 +144,9 @@ class LauncherDlcTests(unittest.TestCase):
         page.set_viewport_size({"width":390, "height":844})
         self.assertTrue(page.evaluate("document.documentElement.scrollWidth <= innerWidth"))
         page.locator('[data-tab="settings"]').click()
-        page.locator('#config-tab-content').click()
+        page.locator('[data-tab="play"]').click()
+        if page.locator('#play-content-panel').is_hidden():
+            page.locator('#play-content').click()
         expect(page.locator("#dlc-enabled")).not_to_be_checked()
 
     def test_controls_translate_toggle_report_errors_and_lock_during_operations(self):
@@ -151,14 +171,18 @@ class LauncherDlcTests(unittest.TestCase):
         page.route("**/api/dlc/toggle", toggle)
         page.reload()
         page.locator('[data-tab="settings"]').click()
-        page.locator('#config-tab-content').click()
-        expect(page.locator("#dlc-enabled")).to_be_checked()
-        page.locator("#dlc-enabled").uncheck()
-        expect(page.locator("#dlc-state")).to_have_text("Desativado")
+        page.locator('[data-tab="play"]').click()
+        if page.locator('#play-content-panel').is_hidden():
+            page.locator('#play-content').click()
+        preference = page.locator("#dlc-enabled")
+        expect(preference).to_be_checked()
+        preference.uncheck()
+        expect(preference).to_be_enabled()
         self.assertEqual(calls, [{"enabled": False}])
         page.locator("#language").select_option("en")
-        expect(page.locator("#dlc-card")).to_contain_text("Additional content")
-        expect(page.locator("#dlc-state")).to_have_text("Disabled")
+        expect(page.get_by_role("switch", name="Booster Course Pass")).to_be_visible()
+        expect(page.locator("#play-content-panel #dlc-enabled")).to_be_visible()
+        expect(preference).not_to_be_checked()
         screenshots = ROOT / "local/screenshots"
         screenshots.mkdir(parents=True, exist_ok=True)
         page.screenshot(path=str(screenshots / "dlc-launcher-desktop.png"), full_page=True)
@@ -168,15 +192,24 @@ class LauncherDlcTests(unittest.TestCase):
         expect(page.locator("#dlc-import")).to_be_disabled()
         state["game_pid"] = None
         state["dlc_import"]["state"] = "running"
-        expect(page.locator("#play-solo")).to_be_disabled()
+        expect(page.locator("#play-main")).to_be_disabled()
         expect(page.locator("#dlc-enabled")).to_be_disabled()
         state["dlc_import"]["state"] = "failed"
         state["dlc_import"]["detail"] = "DLC: pacote incompatível."
         expect(page.locator("#dlc-detail")).to_contain_text("DLC: pacote incompatível.", timeout=5000)
-        state["dlc"]["state"] = "invalid"
-        state["dlc"]["installed"] = False
+        state["dlc"].update(state="invalid", installed=False, enabled=True)
+        expect(preference).to_be_enabled(timeout=5000)
+        expect(preference).to_be_checked()
+        expect(preference).to_have_attribute("data-saved-value", "true")
+        preference.uncheck()
+        expect(preference).to_have_attribute("data-saved-value", "false")
+        expect(preference).to_be_disabled()
+        expect(preference).not_to_be_checked()
+        self.assertEqual(calls, [{"enabled": False}, {"enabled": False}])
         page.locator('[data-tab="install"]').click()
-        page.locator('#flow-step-3').click()
+        page.locator('[data-tab="play"]').click()
+        if page.locator('#play-content-panel').is_hidden():
+            page.locator('#play-content').click()
         expect(page.locator("#dlc-import")).to_have_text("Repair import…", timeout=5000)
         imports = []
         def import_package(route):
@@ -196,6 +229,8 @@ class LauncherDlcTests(unittest.TestCase):
         state["dlc"]["state"] = "unsupported"
         expect(page.locator("#dlc-import")).to_be_disabled()
         expect(page.locator("#dlc-hint")).to_have_text("Update the build to use DLC.", timeout=5000)
-        expect(page.locator("#flow-step-3")).to_be_disabled()
+        expect(page.locator("#flow-step-2")).to_have_count(0)
+        page.locator('[data-tab="install"]').click()
+        page.locator('#flow-step-1').click()
         expect(page.locator("#build-idle")).to_be_visible()
         expect(page.locator("#build")).to_have_text("Update build")

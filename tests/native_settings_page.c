@@ -171,6 +171,7 @@ bool mk8_settings_values_request(int op,int id,int value) {
     }
     assert(0); return false;
 }
+static unsigned value_sounds;
 void guest_call(Cpu *c,uint64_t address) {
     if(address==0x70008ad8e8ull) {
         const char *name=(void *)(uintptr_t)LD64(c->x[1]+8); unsigned row;
@@ -191,11 +192,11 @@ void guest_call(Cpu *c,uint64_t address) {
         else assert(0);
     } else if(address==0x70008ade74ull) {
         assert((c->x[0]>=HEAP_BASE+12000 && c->x[0]<HEAP_BASE+19100) ||
-               (c->x[0]>=HEAP_BASE+26000 && c->x[0]<HEAP_BASE+27000));
+               (c->x[0]>=HEAP_BASE+26000 && c->x[0]<HEAP_BASE+28240));
         ST8(c->x[0]+0x58,(LD8(c->x[0]+0x58)&~1)|c->x[1]);
     } else if(address==0x70008ade34ull) {
         assert(c->x[0]==HEAP_BASE+11700 || c->x[0]==HEAP_BASE+12064 || c->x[0]==HEAP_BASE+12200 || c->x[0]==HEAP_BASE+15100 || c->x[0]==HEAP_BASE+3500 || c->x[0]==HEAP_BASE+3700 ||
-               (c->x[0]>=HEAP_BASE+26000 && c->x[0]<HEAP_BASE+27000) || c->x[0]==HEAP_BASE+14680 ||
+               (c->x[0]>=HEAP_BASE+26000 && c->x[0]<HEAP_BASE+28240) || c->x[0]==HEAP_BASE+14680 ||
                (c->x[0]>=HEAP_BASE+1256 && c->x[0]<=HEAP_BASE+2280 && (c->x[0]-HEAP_BASE-1000)%256==0) ||
                (c->x[0]>=HEAP_BASE+2256 && c->x[0]<=HEAP_BASE+3280 && (c->x[0]-HEAP_BASE-2000)%256==0) ||
                (c->x[0]>=HEAP_BASE+16256 && c->x[0]<HEAP_BASE+19100) || (c->x[0]>=HEAP_BASE+14400 && c->x[0]<=HEAP_BASE+14600) ||
@@ -264,7 +265,8 @@ void guest_call(Cpu *c,uint64_t address) {
         else if(c->x[0]==0x7000ed87a1ull)select_sounds++;
         else if(c->x[0]==0x7000ed87bfull)decide_sounds++;
         else if(c->x[0]==0x7000ed87cfull)cancel_sounds++;
-        else assert(c->x[0]==0x7000ee9492ull || c->x[0]==0x7000ee94acull);
+        else if(c->x[0]==0x7000ee94acull)value_sounds++;
+        else assert(c->x[0]==0x7000ee9492ull);
     }
     else if(address==0x700044ed20ull || address==0x700044ee50ull) {}
     else if(address==0x70008adc54ull) {
@@ -305,10 +307,91 @@ void guest_call(Cpu *c,uint64_t address) {
     } else assert(0);
     c->pc=address; c->nzcv=0x12345678; c->v[1]=0x1234;
 }
+static bool camera_menu_enabled;
+static unsigned camera_rows;
+bool mk8_camera_menu_enabled(void) { return camera_menu_enabled; }
+void mk8_camera_menu_publish(unsigned visible) { camera_rows=visible; }
+static unsigned camera_mode[4], camera_clicks[4];
+unsigned mk8_camera_menu_choice(unsigned seat) { return camera_mode[seat]; }
+void mk8_camera_menu_click(unsigned seat) { camera_clicks[seat]++; camera_mode[seat]=(camera_mode[seat]+1)%3; }
+static bool camera_sideways;
+bool mk8_camera_sideways(unsigned seat) { return camera_sideways; }
 #include "settings_page.c"
 static float pane_float(uint64_t pane,unsigned offset) {
     float value; memcpy(&value,(void *)(uintptr_t)(pane+offset),sizeof value); return value;
 }
+static void link_camera_child(uint64_t parent,uint64_t child,uint64_t previous,uint64_t next,const char *name) {
+    ST64(child+8,previous);
+    ST64(child+0x10,next);
+    ST64(child+0x18,parent);
+    memcpy((void *)(uintptr_t)(child+0xb8),name,strlen(name)+1);
+}
+
+static void check_camera_feedback(void) {
+    const uint64_t root=HEAP_BASE+26000, card=HEAP_BASE+26256;
+    const uint64_t mode=HEAP_BASE+26512, frame=HEAP_BASE+26768, label=HEAP_BASE+27024;
+    const uint64_t click=HEAP_BASE+27280, blur=HEAP_BASE+27536;
+    const uint64_t left=HEAP_BASE+27792, right=HEAP_BASE+28048;
+    ST64(root+0x28,card+8);
+    ST64(card+0x28,mode+8);
+    link_camera_child(root,card,root+0x20,root+0x20,"L_CameraMode_00");
+    link_camera_child(card,mode,card+0x20,frame+8,"T_CameraMode");
+    link_camera_child(card,frame,mode+8,label+8,"N_CameraFrame");
+    link_camera_child(card,label,frame+8,click+8,"T_CameraStick");
+    link_camera_child(card,click,label+8,left+8,"P_CameraClick");
+    link_camera_child(card,left,click+8,right+8,"P_CameraArrowL");
+    link_camera_child(card,right,left+8,card+0x20,"P_CameraArrowR");
+    ST64(frame+0x28,blur+8);
+    link_camera_child(frame,blur,frame+0x20,frame+0x20,"W_Blur_01");
+    ST8(card+0x58,0);
+    const CameraRect rows[4]={{320,250,320,48,255}};
+    unsigned sounds=value_sounds;
+    assert(camera_native_rows(root,rows,1,HEAP_BASE+HEAP_MAX)==0 && LD8(card+0x59)==0);
+    now+=65000000;
+    assert(camera_native_rows(root,rows,1,HEAP_BASE+HEAP_MAX)==1 && LD8(card+0x59)==128);
+    now+=65000000;
+    assert(camera_native_rows(root,rows,1,HEAP_BASE+HEAP_MAX)==1);
+    assert((LD8(card+0x58)&3)==3 && LD8(card+0x59)==255);
+    assert(pane_float(card,0x48)==1 && value_sounds==sounds);
+    assert(pane_float(frame,0x48)==.5f && pane_float(frame,0x4c)==.5f);
+    assert(pane_float(blur,0x50)==640 && pane_float(blur,0x54)==96);
+    assert((LD8(label+0x58)&1) && !(LD8(click+0x58)&1));
+    assert((LD8(left+0x58)&1) && (LD8(right+0x58)&1));
+    camera_sideways=true;
+    assert(camera_native_rows(root,rows,1,HEAP_BASE+HEAP_MAX)==1);
+    assert(!(LD8(label+0x58)&1) && (LD8(click+0x58)&1));
+    assert(!(LD8(left+0x58)&1) && !(LD8(right+0x58)&1));
+    assert(pane_float(click,0x30)==pane_float(label,0x30));
+    assert(pane_float(click,0x34)==6 && pane_float(label,0x34)==2);
+    camera_sideways=false;
+    assert(camera_native_rows(root,rows,1,HEAP_BASE+HEAP_MAX)==1);
+    assert((LD8(left+0x58)&1) && (LD8(right+0x58)&1));
+    // The coordinate mapper feeds these logical game pixels. A click targets the
+    // visible seat, without requiring that player's controller to be active.
+    atomic_store(&camera_hit_boxes[1], 750ull | (250ull<<11) | (1070ull<<21) | (298ull<<32));
+    assert(mk8_controller_pointer(900,270,1) && mk8_controller_pointer(900,270,2));
+    assert(camera_clicks[1]==1 && camera_clicks[0]==0);
+    assert(mk8_controller_pointer(520,270,1) && mk8_controller_pointer(900,270,0));
+    assert(mk8_controller_pointer(900,270,2) && camera_clicks[1]==1 && camera_clicks[0]==0);
+    assert(mk8_controller_pointer(520,270,1) && mk8_controller_pointer(520,270,2));
+    assert(camera_clicks[1]==1 && camera_clicks[0]==1);
+    camera_hide_pointer(1);
+    camera_mode[0]=2;
+    assert(camera_native_rows(root,rows,1,HEAP_BASE+HEAP_MAX)==1);
+    assert(pane_float(card,0x48)>1 && value_sounds==sounds+1);
+    now+=150000000;
+    assert(camera_native_rows(root,rows,1,HEAP_BASE+HEAP_MAX)==1);
+    assert(pane_float(card,0x48)==1 && value_sounds==sounds+1);
+    assert(camera_native_rows(root,rows,0,HEAP_BASE+HEAP_MAX)==0);
+    assert((LD8(card+0x58)&1) && !atomic_load(&camera_hit_boxes[0]));
+    now+=65000000;
+    assert(camera_native_rows(root,rows,0,HEAP_BASE+HEAP_MAX)==0 && LD8(card+0x59)==128);
+    now+=65000000;
+    assert(camera_native_rows(root,rows,0,HEAP_BASE+HEAP_MAX)==0);
+    assert(!(LD8(card+0x58)&1));
+    camera_mode[0]=0;
+}
+
 static void check_keycap(unsigned i,const char *key,const char *action) {
     assert(!strcmp(key_strings[i],key) && !strcmp(action_strings[i],action));
     assert((LD8(panes->keycaps[i]+0x58)&1) && (LD8(panes->key_labels[i]+0x58)&1) && (LD8(panes->action_labels[i]+0x58)&1));
@@ -648,6 +731,20 @@ static void check_shared_race(uint64_t manager) {
     // Split play stays active until the shared standings actually take over, even after an individual finish.
     uint64_t pages=LD64(manager+0xb58), first_page=LD64(pages), hud=HEAP_BASE+28160, standings=HEAP_BASE+28576;
     ST64(manager+0xb58,pages); ST64(pages,hud); ST64(pages+8,standings);
+    uint64_t registry=HEAP_BASE+31520;
+    ST64(manager+0x30,registry); ST64(registry+8*111,hud);
+    ST64(hud,MAIN_BASE+0x1288638); ST64(hud+0x20,manager);
+    ST32(hud+0xa0,111); ST32(hud+0xe8,111); ST32(hud+0x120,4);
+    ST32(manager+0xb50,1); ST32(rules+8,1);
+    ST32(scene+0x234,1); ST32(scene+0x238,1); ST32(scene+0x240,3);
+    camera_menu_enabled=true;
+    // A registered pause page without its native assist layout must not capture input.
+    mk8_settings_page_frame(manager); assert(camera_rows==0);
+    ST32(hud+0x124,1); mk8_settings_page_frame(manager); assert(camera_rows==0);
+    ST32(hud+0x124,0); ST32(rules+8,3);
+    mk8_settings_page_frame(manager); assert(camera_rows==0);
+    ST32(scene+0x234,0); ST32(scene+0x238,0); ST32(scene+0x240,0);
+    camera_menu_enabled=false;
     ST32(rules+8,3); ST32(manager+0xb50,1);
     ST32(hud+0x120,4); ST32(hud+0xe8,0x70);
     mk8_settings_page_frame(manager); assert(mk8_settings_shared_race());
@@ -711,6 +808,38 @@ static void register_page(uint64_t manager,uint64_t page,uint64_t vtable,unsigne
     const uint64_t registry=HEAP_BASE+31520;
     ST64(manager+0x30,registry); ST64(registry+8*id,page);
     ST64(page,MAIN_BASE+vtable); ST64(page+0x20,manager); ST32(page+0xe8,id);
+}
+static void check_compact_pause(uint64_t manager) {
+    const uint64_t end=HEAP_BASE+HEAP_MAX, page=HEAP_BASE+28672, layout=page+0x200;
+    const uint64_t root=layout+0x100, content=HEAP_BASE+26000, card=content+0x100;
+    const uint64_t all=root+0x100, assists=all+0x100, pages=assists+0x100;
+    memset((void *)(uintptr_t)page,0,pages+8-page);
+    register_page(manager,page,0x1288638,111);
+    ST32(page+0xa0,111); ST32(page+0x120,4); ST64(page+0x28,layout);
+    ST32(manager+0xb50,1); ST64(manager+0xb58,pages); ST64(pages,page);
+    ST64(layout+0x18,root); ST64(root+0x28,content+8);
+    link_camera_child(root,content,root+0x20,root+0x20,"rc_Pause_Cmn_00");
+    link_camera_child(content,all,content+0x20,card+8,"N_All_00");
+    ST64(content+0x28,all+8); ST64(card+8,all+8);
+    link_camera_child(all,assists,all+0x20,all+0x20,"L_ChangeBtns_00");
+    ST64(all+0x28,assists+8);
+    const float transform[]={1,1,260,112}, y=286;
+    memcpy((void *)(uintptr_t)(assists+0x48),transform,sizeof transform);
+    memcpy((void *)(uintptr_t)(assists+0x34),&y,sizeof y);
+    ST32(content+0x30,0); ST32(content+0x34,0);
+    pane_scale(all,1); pane_scale(content,1); pane_scale(root,1);
+    ST8(all+0x58,1); ST8(all+0x59,255);
+    ST8(assists+0x58,1); ST8(assists+0x59,230);
+
+    assert(!update_camera_menu(manager,2,end));
+    assert(update_camera_menu(manager,1,end));
+    now+=130000000;
+    assert(update_camera_menu(manager,1,end) && camera_rows==1);
+    assert(camera_presentations[0].row.left==510 && camera_presentations[0].row.top==134);
+    assert(camera_presentations[0].row.width==260 && LD8(card+0x59)==230);
+    ST8(assists+0x58,0);
+    assert(update_camera_menu(manager,1,end) && camera_rows==0);
+    assert(!atomic_load(&camera_hit_boxes[0]));
 }
 static void check_controller_footer(uint64_t manager) {
     int opens=open_sounds, moves=select_sounds, confirms=decide_sounds, cancels=cancel_sounds;
@@ -1427,4 +1556,6 @@ int main(void) {
     assert(requested && overlay_opens==overlays);
     loading_layout=false; missing_layout=true; mk8_settings_page_frame(manager); mk8_settings_page_frame(manager);
     assert(!requested && overlay_opens==overlays+1);
+    check_camera_feedback();
+    check_compact_pause(manager);
 }

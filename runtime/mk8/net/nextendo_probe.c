@@ -10,6 +10,8 @@
 
 extern void game_net_config_set(const char *, const char *);
 extern bool mk8_nextendo_enabled(void);
+extern void mk8_nextendo_launcher_snapshot(void);
+extern void mk8_nextendo_use_account_only(void);
 
 static bool open_login(bool open_browser) {
     char url[1024];
@@ -22,6 +24,33 @@ static bool open_login(bool open_browser) {
     if (open_browser && !strncmp(url, "https://", 8))
         SDL_OpenURL(url);  // (portable: Windows and Linux)
     return true;
+}
+
+// Before game initialization. The launcher owns the private refresh-token slot.
+int mk8_nextendo_launcher_probe(bool login) {
+    if (!mk8_nextendo_enabled()) return 1;
+#ifdef __linux__
+    const char *forget=getenv("MK8_NEXTENDO_FORGET_SAVED");
+    if (!login && forget && !strcmp(forget,"1")) {
+        extern bool mk8_nextendo_forget_saved(void);
+        return mk8_nextendo_forget_saved() ? 0 : 1;
+    }
+#endif
+    mk8_nextendo_use_account_only();
+    bool signed_in = nextendo_signed_in();
+    if (login && !signed_in) {
+        if (!open_login(!getenv("RECOMP_NEXTENDO_API"))) return 1;
+        for (int i = 0; i < 3100; ++i) {
+            NxStatus status;
+            nextendo_status(&status);
+            if (status.state == NX_SIGNED_IN) break;
+            if (status.state == NX_ERROR || status.state == NX_SIGNED_OUT) return 1;
+            SDL_Delay(100);
+        }
+        if (!nextendo_signed_in()) return 1;
+    }
+    mk8_nextendo_launcher_snapshot();
+    return 0;
 }
 
 // CLI probe runs before data-path/game initialization and never reads game files.

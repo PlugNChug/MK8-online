@@ -2,6 +2,54 @@
 
 [Index](README.md) · [Português](../../pt-BR/log/launcher-install.md)
 
+## Install, support and launcher appearance
+
+Install keeps Game files and Prepare game. Later add-on imports and switches live under Play. Support shows the live issue preview, diagnostics, and the button that opens the data folder. The sidebar shows the launcher version. Rounded corners are optional and leave the joins between adjacent tabs square.
+
+## Start and stop, settings and screen polish
+
+Start game shows progress immediately and becomes Stop game after launch. In-game settings show captures for menu theme, aspect ratio and bloom. The launcher updates keyboard and controller bindings by detecting input from the chosen device. Install and Support use the same flat styling as Play. Aspect ratio and bloom use Mario Kart Stadium Time Trial captures from a 1680 × 720 window under the start-area overpass. The same route and settings were used for each capture apart from the selected aspect ratio or bloom.
+
+## Online, Mii Profile and Settings
+
+Online shows the service icons. The Nextendo account owns first-use trust, with the same prompt available from Start game. The room list shows mode and player count. The Mii and Settings layouts reuse the flat tab styling and keep their edit, preview and save flows.
+
+## Game files first in the launcher
+
+The installation view opens with the game file selectors even when tools are missing. **Prepare game** calls the existing `/api/prepare` endpoint. The same screen shows tool download and build progress, cancellation, and logs. Retry uses the saved game paths and the pipeline's existing reuse checks. Manual tool installation is under **Install → Prepare game → Tools**.
+
+When preparation finishes, **Play now** opens the Play tab. The launcher opens a current prepared install directly in that tab on restart. DLC and CTGP can still be managed in **Additional content**.
+
+A clean test with an extracted game folder found that the file readiness check required a custom font path. The fallback to system fonts now satisfies that check. An explicitly selected font directory is still checked for existence.
+
+Game files offers packages and an already extracted folder as separate choices. The extracted folder shows checks for the executable modules, `romfs/Course` and the version in `control.nacp`. Preparation uses those same checks before starting. The build pipeline still verifies the executable profile.
+
+## Play controls and additional content
+
+**Start game** and its arrow share one clipped outline. **Start offline** slides down over the page with a shadow and aligns with the main segment. Reduced-motion mode opens it immediately. Flat selectors open Saves, Language and Additional Content without leaving Play. The additional-content forms share their inputs with Install and Settings. Cancel closes the DLC reinstall fields while preserving the entered paths, and CTGP puts its layout and download details behind a disclosure.
+
+The main panel scrolls separately from navigation. Its themed scrollbar overlays the content and keeps the panel width stable. The DLC and CTGP Enabled/Disabled selectors depend on verified content. The DLC check verifies installation records and hashes. CTGP checks the manifest, file sizes and the overlay inventory. First imports default to disabled, and reimports preserve the existing preference.
+
+## Online page and launcher notices
+
+The Online page puts Nextendo account controls and live room summaries on one tab, with Steam status, invites, friends' rooms and hosting on the other. The launcher reads room advertisements from multiple Steam friends before joining any lobby. Notices expire after ten seconds and have a close button. Missing required fields use the same notification area and stay outlined until filled.
+
+## Runtime-only launcher updates
+
+**Update the build** checks the guest build receipt, the current game inputs, the target, the toolchain and shared headers, and the linked game files. It prepares the destination runtime from the current launcher sources in a separate directory, links the verified guest files there, and runs the runtime's game-library loader before publishing the new manifest. A missing or incompatible receipt, changed game files, or a rejected library triggers full preparation. The first upgrade from a build without a compatibility receipt uses the full path. Deliberate rebuilds also use that path.
+
+## Windows portable mode in Support
+
+Support identifies the portable folder to copy or move and shows the actual data folder. If a data override points outside the portable tree, Support calls out that the saves stay there. The Windows portable update check selects a Windows x64 ZIP. It downloads and checks the SHA-256 before saving the ZIP under the data folder's `updates` directory. The player replaces `Launcher.exe` after closing the game and launcher. RecompLauncher still manages copies launched through it.
+
+On Windows, a packaged test launcher with a local release feed selected the correct ZIP, rejected a damaged download and downloaded the verified 0.6.5 archive. After renaming the portable folder to a path with spaces and accents, the launcher repaired an internal input path and retained the external input path, save and language. Replacing the executable with the one from the 0.6.5 ZIP reopened the same data folder. The test also checked an external data override and the installer asset selection for a regular installation. A browser regression exercises Support in Portuguese, English and Spanish.
+
+## Importing extracted 4.0.1 saves (#239)
+
+The launcher checks the length, SUTC signature and CRC of `userdata.dat`. It stages the account folder with supported ghosts and MKTV replays, checks their headers, then moves the previous account folder to `save-backups` before publishing the import. Regular and CTGP use separate destinations. The launcher uses its existing game and preparation locks. If it is interrupted after moving the previous save and before publishing the import, the next launch or import restores the previous save.
+
+Independent Windows tests identified the same 80,736-byte account save in Ryubing Canary 1.3.354, Eden 0.2.1 and the recomp with MK8 Deluxe 4.0.1. Eden with older game code wrote a smaller file. The checksum layout was checked against a published editor and confirmed against the two emulator saves. [MK8DX Save Editor source](https://github.com/Nolar-Hack/MK8DX-Save-Editor/tree/main/MK8D-Editors/js) · [Ghost file observations](https://github.com/Dinostraw/MK8Leaderboards/wiki/Ghost-Data-%28Deluxe%29)
+
 ## Installer controls in short windows
 
 Setup scrolls when its contents exceed the available height. The native window can be resized or maximized, and each wizard step opens at the top. A browser regression at 640 × 440 verifies that scrolling reaches both Get Started and Install (#253).
@@ -275,6 +323,10 @@ Validation: real PowerShell test with the download replaced by the local officia
 
 Packaging completed: `target/portable/Launcher.exe`, SHA-256 `597fea0f079c0c17d985f8bb20eda672ce131cdc605fe78f8263431500ee19f8`, with `MK8_UPDATE_REPO=Vnnc1/MK8-online`. Bootstrap in the payload checked byte by byte against the sources. The bootstrap test and four tools tests passed; `git diff --check` without errors. No publication, new setup or test on the reporter's PC.
 
+## Saving game file paths during another save
+
+Rapid edits to the base game, update and key paths now schedule a follow-up save if the launcher is busy. The browser regression holds the update save while changing the key path, checks that the latest path reaches the server and verifies the missing-key warning.
+
 ## Native launcher
 
 `target/release/Launcher.exe` (package `mk8-online`, binary `Launcher`) starts the same `tiny_http` server in a thread and opens a Tauri 2 window pointing to it. The `/api/*` API, the token, the Host/Origin verification and the CSP remain in the server; the remote page has no Tauri IPC (no `capability`). The window only navigates on the local origin and refuses popups. `--headless` (old alias `--no-browser`) dispenses with the window. New routes: `/api/setup`, `/api/setup/cancel`, `/api/setup/check`, `/api/setup/log` and `/api/browse` (native picker in its own thread; refused without a window). The GUI subsystem has no console: before opening the game (a console executable) or canceling the build, the launcher allocates a hidden console, inherited by the children. Pending: in development mode the project path is fixed at compile time; there is no single instance (two windows would compete for the same data folder); closing the window does not interrupt a build or game in progress.
@@ -337,3 +389,19 @@ Earlier measurements:
 The host can be updated without recompiling the game modules, using the README command. Changes to ABI, generator or guest patches require the corresponding consumers. Dependency and generated sources are verified; own adaptations are applied to the private copies.
 
 Reuse `native-optimized` and `host-optimized`. The pipeline verifies a minimum reserve of 4 GiB. The user already cleaned the old cache; do not repeat the previously blocked deletion. There is no automatic build collector. Keeping only the test build and one replacement during a validated update is the intended policy; do not delete saves, inputs or junction targets. At the current review there were approximately 32 GiB free on C:.
+
+## Checking extracted game folders (#269)
+
+The 0.6.5 portable launcher accepted a synthetic folder with an AArch64 NPDM and base-game 1.0.0 metadata. The launcher now checks the NACP display version before preparing an extracted folder. The 4.0.1 check covers the metadata; the build still verifies the executable modules against its supported profile.
+
+## Play layout for 0.7.0
+
+Play starts the solo game. Saves, game language, and add-on controls open below the option bar. Nextendo and room actions are on Multiplayer, and the game log is on Support. The launcher decodes the N64 Rainbow Road title texture from verified 4.0.1 RomFS after preparation and caches the resulting PNG in its private data folder.
+
+The split Play button attempts Nextendo after the existing trust confirmation and initializes Steam only when its client is running. Play offline starts a local game with online integration disabled. The Play controls use original angled CSS shapes, and the Saves form sits directly on the page.
+
+The 16:9 Bloom previews use two 1280 × 720 Time Trial captures supplied by the player. Both show Toadette at the N64 Rainbow Road starting line with the same camera framing and no ghost label. The bright rails and arches show the change in glow. The separate aspect-ratio previews show Mario Kart Stadium in a 21:9 window.
+
+The launcher adapts Gohanlevi7’s controller diagrams, single volume slider and sticky desktop preview from [PR #277](https://github.com/Vnnc1/MK8-online/pull/277). The volume slider has 1% steps and keeps the exact saved volume when saving an unrelated setting. The save bar occupies its own space below the scrolling settings. On game exit or restart, the launcher reloads the saved values and retains drafts for settings the game did not change.
+
+Game settings have short descriptions and each bindings group explains how to capture input. Play uses the same heading style for the three add-on switches. The Mii selector confirms deletion by name. Deleting the active Mii selects the first remaining saved profile or opens creation when the library is empty. The operation validates the target profile folder and leaves game saves and shared Mii resources in place.

@@ -426,6 +426,86 @@ class RuntimeDependencyManifestTests(unittest.TestCase):
             self.assertTrue(candidate['dlc_supported'])
             self.assertTrue(candidate['pack_supported'])  # (runtime/mk8/support/romfs_overlay.c)
 
+    def test_update_requires_a_matching_receipt_unchanged_game_and_a_working_loader(self):
+        from host import GAME_NAME, HOST_NAME, WINDOWS
+
+        with tempfile.TemporaryDirectory(prefix='mk8-update-') as temporary:
+            local = Path(temporary).resolve()
+            manifest = local / 'candidate.json'
+            data = local / 'data'
+            romfs = data / 'extracted/romfs'
+            romfs.mkdir(parents=True)
+            original_romfs = local / 'source-romfs'
+            original_romfs.mkdir()
+            (original_romfs / 'asset').write_bytes(b'game asset')
+            os.link(original_romfs / 'asset', romfs / 'asset')
+            old_host = local / 'host'
+            old_host.mkdir()
+            modules = ('main', 'sdk', 'subsdk0')
+            installed_files = {'gamelib': GAME_NAME, 'gamelib-id': GAME_NAME + '.id', 'nacp': 'control.nacp',
+                               'main': 'main', 'sdk': 'sdk', 'subsdk0': 'subsdk0', 'npdm': 'main.npdm'}
+            if WINDOWS:
+                installed_files.update({f'mk8d-code-{module}.dll': f'mk8d-code-{module}.dll' for module in modules})
+            records = {}
+            for key, name in installed_files.items():
+                path = old_host / name
+                path.write_bytes(name.encode())
+                records[key] = pipeline.file_record(path)
+            old_exe = old_host / HOST_NAME
+            old_exe.write_bytes(b'current host')
+            candidate = {'schema': 2, 'profile': 'mk8d-smm2-experimental', 'gameplay_verified': False,
+                         'data_root': str(data), 'files': records, 'executable': pipeline.file_record(old_exe)}
+            config = {'romfs': str(original_romfs), 'nacp': records['nacp']['path']}
+
+            def attempt():
+                return pipeline.try_runtime_update(config, local, 'compatible', Path('profile'), Path('upstream'), modules)
+
+            pipeline.atomic_json(manifest, candidate)
+            self.assertFalse(attempt())  # Earlier installations have no proof of their guest inputs.
+            candidate['guest_build'] = {'key': 'other', 'romfs': str(original_romfs)}
+            pipeline.atomic_json(manifest, candidate)
+            self.assertFalse(attempt())
+            candidate['guest_build']['key'] = 'compatible'
+            pipeline.atomic_json(manifest, candidate)
+            previous = manifest.read_bytes()
+            game = Path(records['gamelib']['path'])
+            game.write_bytes(b'tampered')
+            self.assertFalse(attempt())
+            game.write_bytes(GAME_NAME.encode())
+            (romfs / 'asset').unlink()
+            (romfs / 'asset').write_bytes(b'asset from a different tree')
+            self.assertFalse(attempt())
+            (romfs / 'asset').unlink()
+            os.link(original_romfs / 'asset', romfs / 'asset')
+
+            with (patch.object(pipeline, 'prepare_runtime', return_value=Path('new-runtime')) as prepare,
+                  patch.object(pipeline, 'update_runtime', side_effect=pipeline.GameLibraryMismatch('ABI changed')) as update):
+                self.assertFalse(attempt())
+                self.assertEqual(manifest.read_bytes(), previous)
+                self.assertEqual(old_exe.read_bytes(), b'current host')
+                self.assertEqual(game.read_bytes(), GAME_NAME.encode())
+                self.assertEqual(list((local / 'builds').iterdir()), [])
+
+                def publish(local_path, next_candidate, source, output, identity, *, check_library):
+                    self.assertEqual(source, Path('new-runtime'))
+                    self.assertTrue(check_library)
+                    self.assertEqual(identity, 'compatible')
+                    self.assertEqual(manifest.read_bytes(), previous)
+                    linked = Path(next_candidate['files']['gamelib']['path'])
+                    self.assertEqual(linked.parent, output)
+                    self.assertTrue(game.samefile(linked))
+                    new_host = output / HOST_NAME
+                    new_host.write_bytes(b'new host')
+                    next_candidate['executable'] = pipeline.file_record(new_host)
+                    pipeline.atomic_json(local_path / 'candidate.json', next_candidate)
+
+                update.side_effect = publish
+                self.assertTrue(attempt())
+                self.assertEqual(prepare.call_count, 2)
+            after = json.loads(manifest.read_text())
+            self.assertEqual(after['files']['gamelib']['sha256'], records['gamelib']['sha256'])
+            self.assertEqual(old_exe.read_bytes(), b'current host')
+
 
 if __name__=="__main__":
     unittest.main()

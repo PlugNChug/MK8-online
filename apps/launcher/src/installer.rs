@@ -583,7 +583,7 @@ fn install_steps(options: &Options, progress: &Mutex<Progress>) -> Result<(), Er
     report(progress, 5.0, "Preparando a instalação");
     let uninstaller = app.join("Uninstall.exe");
     for part in uninstaller.ancestors() {
-        crate::python_setup::no_link(part)?;
+        crate::managed::no_link(part)?;
     }
     if uninstaller.exists()
         && !(reg_query(UNINSTALL_KEY, "InstallLocation").is_some_and(|p| same_dir(&p, app))
@@ -706,7 +706,7 @@ pub(crate) fn uninstall(app: &Path, purge: bool) -> Result<(), Error> {
         return Err("Esta pasta não corresponde à instalação registrada.".into());
     }
     for part in app.ancestors() {
-        crate::python_setup::no_link(part)?;
+        crate::managed::no_link(part)?;
     }
     let receipt: Value = serde_json::from_slice(&fs::read(app.join("mk8-online.json"))?)?;
     if receipt["home"].as_str().map(Path::new) != Some(Path::new(&data)) {

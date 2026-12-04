@@ -6,6 +6,14 @@ MK8-online is **experimental**: it reaches the menu, completes races and has run
 
 Legend: **[blocker]** prevents normal use · **[visible]** gets in the way but can be tested · **[validation]** works in testing, still needs proof in real use.
 
+## Proposed 0.7.0
+
+- **Launcher setup.** Start with game files, then use one action to install missing tools and prepare the game. **Update the build** checks whether the game library can be reused. Validate both update paths with release packages.
+- **Portable mode.** Show which folder to move, flag external data, and offer a verified Windows portable ZIP from Support. [Portable mode guide](GUIDE.md#updating-portable-mode-and-uninstalling)
+- **Save import.** Import compatible 4.0.1 account saves into Regular or CTGP with an automatic backup. [Save import guide](GUIDE.md#importing-save-data)
+- **Camera coverage.** The local 0.7.0 preview includes [PR #240](https://github.com/Vnnc1/MK8-online/pull/240). The Windows preview preserves Battle HUD proportions and the original framing in a two-player battle. Upstream integration, online Battle, and three- and four-player framing checks are pending.
+- **First person.** The per-player selector is available in normal launches and starts every player in Third Person. A packaged Windows build passed kart selection and pause in two-player split-screen.
+
 ## After 0.5.0
 
 - Validate on a physical Steam Deck: Desktop Mode preparation, a full race, audio, controls and save reload. The amd64 AppImage and Ubuntu dependency list are in the [Linux guide](LINUX.md).
@@ -18,7 +26,7 @@ Legend: **[blocker]** prevents normal use · **[visible]** gets in the way but c
 - **Automated verification done:** native/browser regressions, Rust/format/Clippy, host/guest build with consumers checked, and independent review. The new candidate ran Stadium through Water Park and persisted a Settings preference across two real processes. Human qualification of audio/controls/clock and reload of new progress is still pending; manual evidence from the earlier combination does not replace this retest. Keep the 16:9 fallback on paths without demonstrated support.
 - **Time Trial extension:** the opening close-up was reproduced in 16:9 and included with its own identity/mode/flag; native regressions and rebuild done, with close-up/race/Settings exercised at 21:9 and 32:9. Keep the fallback on other unknown paths; full qualification pending.
 - **Future validation:** every course/effect, paint equivalence, MKTV/replays, Battle, team VS, other online modes and split-screen; another GPU and a physical ultrawide monitor. Frame generation keeps the wide camera since 0.6.0 (Vulkan interpolates the final image); a retest on a real 32:9 monitor is still pending. Do not extrapolate one race's evidence to every mode.
-- **Driving camera distance** is available. The 75% to 150% setting acts on the local driving camera in Time Trials, Grand Prix, local VS with or without teams, and all five local battle modes, as well as Nextendo Worldwide VS, after the close-up and keeps the field of view. Visual tests covered wall approaches, rear view, boost, water, glider, anti-gravity and rescue on the courses listed in the technical log. First person remains a future investigation.
+- **Driving camera distance** is available. The 75% to 150% setting acts on the local driving camera in Time Trials, Grand Prix, local VS with or without teams, and all five local battle modes, as well as Nextendo Worldwide VS, after the close-up and keeps the field of view. Visual tests covered wall approaches, rear view, boost, water, glider, anti-gravity and rescue on the courses listed in the technical log. A separate first-person preview adds per-player character and vehicle modes in kart selection and pause. The preview now uses the game’s assist panel artwork, sound and right-stick input. The previous layout was verified manually in solo and two-player split-screen. The revised inputs and the remaining controller layouts need a physical retest.
 - **Motion:** extend motion-steering testing to other controllers after physical validation of the Switch Pro Controller and Joy-Con.
 - **Multiplayer deferred by the maintainer:** the laptop has the game but lacks a separate Steam account. Require compatible versions/DLC/CTGP, two accounts, a full race with results and reconnection on two PCs, with sanitized logs. Does not block the experimental solo release.
 - **Motion steering and HD Rumble:** in a race, the driver confirmed motion steering and gliding with the Switch Pro Controller over Bluetooth. Two sideways Joy-Cons also steered independently by motion in the same race. Physical tests covered side separation, frequency changes and stopping vibration.

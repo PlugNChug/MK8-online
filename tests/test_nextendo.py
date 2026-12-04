@@ -3,9 +3,11 @@ import base64
 import hashlib
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
+import mmap
 import os
 from pathlib import Path
 import queue
+import secrets
 import subprocess
 import tempfile
 import threading
@@ -19,6 +21,59 @@ ROOT = Path(__file__).resolve().parents[1]
 
 @unittest.skipUnless(os.name == 'nt', 'Windows runtime required')
 class NextendoTests(unittest.TestCase):
+    def test_launcher_account_snapshot(self):
+        self.run_flow('launcher_snapshot')
+
+    def test_windows_credential_outlives_launcher_slot(self):
+        import sys
+        sys.path.insert(0, str(ROOT / 'toolchain'))
+        from native import DEFAULT_COMPILER, compiler_env
+        from host import DEPS
+        with tempfile.TemporaryDirectory(prefix='mk8-nextendo-vault-') as tmp:
+            folder = Path(tmp)
+            source = folder / 'vault.c'
+            exe = folder / 'vault.exe'
+            source.write_text(r'''
+#include <assert.h>
+#include <string.h>
+#include "net/secure_store.h"
+int main(int argc,char **argv) {
+    assert(argc>=2);
+    char value[600];
+    if (!strcmp(argv[1],"set")) assert(argc==3 && secure_set("refresh_token",argv[2]));
+    else if (!strcmp(argv[1],"get")) {
+        assert(argc==3 && secure_get("refresh_token",value,sizeof value));
+        assert(!strcmp(value,argv[2]));
+    } else if (!strcmp(argv[1],"clear")) secure_del("refresh_token");
+    else assert(!secure_get("refresh_token",value,sizeof value));
+}
+''', encoding='utf-8')
+            env = compiler_env()
+            env.pop('RECOMP_NEXTENDO_API', None)
+            env['MK8_NEXTENDO_CREDENTIAL'] = 'MK8-online/Nextendo/v1/' + secrets.token_hex(32)
+            subprocess.run([
+                str(DEFAULT_COMPILER), 'cc', '-target', 'x86_64-windows-gnu', '-O1', '-UNDEBUG',
+                '-I' + str(ROOT / 'upstream/smm2recomp/recomp/runtime'), '-L' + str(DEPS / 'lib'),
+                str(source), str(ROOT / 'runtime/mk8/net/nextendo_session.c'),
+                '-lwinpthread', '-ladvapi32', '-o', str(exe),
+            ], check=True, env=env)
+
+            def fresh_launcher(*args):
+                name = 'Local\\MK8-Nextendo-' + secrets.token_hex(16)
+                with mmap.mmap(-1, 600, tagname=name) as slot:
+                    subprocess.run([exe, *args], cwd=folder,
+                                   env=dict(env, MK8_NEXTENDO_SESSION=name), check=True, timeout=10)
+                    return slot[0]
+
+            try:
+                fresh_launcher('set', 'synthetic-initial')
+                self.assertEqual(fresh_launcher('get', 'synthetic-initial'), ord('s'))
+                fresh_launcher('set', 'synthetic-replacement')
+                self.assertEqual(fresh_launcher('get', 'synthetic-replacement'), ord('s'))
+            finally:
+                fresh_launcher('clear')
+            self.assertEqual(fresh_launcher('absent'), 0)
+
     def run_flow(self, scenario, login_play=False):
         exe = os.environ.get('MK8_NEXTENDO_TEST_EXE')
         if not exe:
@@ -47,7 +102,7 @@ class NextendoTests(unittest.TestCase):
                     if scenario == 'country_denied':
                         self.send_response(403); self.end_headers(); return
                     country = {'country_unset':'', 'country_invalid':'USA'}.get(scenario, 'BR')
-                    payload = json.dumps({'account':{'country':country}}).encode()
+                    payload = json.dumps({'account':{'country':country, 'username':'Player "One"'}}).encode()
                 elif self.path == '/api/friends?images=0':
                     if scenario == 'social_denied':
                         self.send_response(403); self.end_headers(); return
@@ -81,7 +136,13 @@ class NextendoTests(unittest.TestCase):
                     del env['MK8_MENU_PROTOTYPE']
                     env['MK8_NEXTENDO_SOCIAL_TEST'] = '1'
                 if scenario == 'disabled': env['MK8_NEXTENDO_TEST'] = '0'
-                proc = subprocess.Popen([exe, '--nextendo-login-play' if login_play else '--nextendo-auth-test'], cwd=folder, env=env,
+                if scenario == 'launcher_snapshot':
+                    env['MK8_NEXTENDO_SESSION'] = 'Local\\MK8-Nextendo-' + secrets.token_hex(16)
+                    slot = mmap.mmap(-1, 600, tagname=env['MK8_NEXTENDO_SESSION'])
+                    self.addCleanup(slot.close)
+                command = ('--nextendo-launcher-login' if scenario == 'launcher_snapshot'
+                           else '--nextendo-login-play' if login_play else '--nextendo-auth-test')
+                proc = subprocess.Popen([exe, command], cwd=folder, env=env,
                     stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, creationflags=subprocess.CREATE_NO_WINDOW)
                 try:
                     if scenario == 'disabled':
@@ -112,6 +173,24 @@ class NextendoTests(unittest.TestCase):
                     except HTTPError as error:
                         self.assertEqual(error.code, 400)
                     output, errors = proc.communicate(timeout=25)
+                    if scenario == 'launcher_snapshot':
+                        self.assertEqual(proc.returncode, 0, errors)
+                        line = next(line for line in output.splitlines() if line.startswith('MK8 Nextendo snapshot '))
+                        account = json.loads(line.removeprefix('MK8 Nextendo snapshot '))
+                        self.assertEqual(account['username'], 'Player "One"')
+                        self.assertTrue(account['signed_in'])
+                        self.assertEqual(account['players'], 2)
+                        self.assertEqual(account['rooms'][0], {'mode':'Worldwide race', 'state':'waiting', 'players':2, 'capacity':12})
+                        self.assertNotIn('synthetic-access', output + errors)
+                        self.assertEqual(slot[:600].split(b'\0', 1)[0], b'synthetic-refresh')
+                        refreshed = subprocess.run([exe, '--nextendo-launcher-status'], cwd=folder, env=env,
+                                                   capture_output=True, text=True, timeout=20, check=True,
+                                                   creationflags=subprocess.CREATE_NO_WINDOW)
+                        self.assertIn('"players":2', refreshed.stdout)
+                        self.assertTrue(any(isinstance(entry, dict) and entry.get('grant_type') == ['refresh_token']
+                                            for _, entry in calls))
+                        self.assertFalse(any(path == '/api/nex-token' for path, _ in calls))
+                        return
                     succeeded = scenario in ('success', 'legacy_token_path', 'social_success') or scenario.startswith('country_')
                     self.assertEqual(proc.returncode, 0 if succeeded else 2 if scenario == 'no_nex' or scenario.startswith('social_') else 1, errors)
                     if scenario.startswith('social_'):

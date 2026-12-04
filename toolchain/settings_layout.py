@@ -683,6 +683,13 @@ def prepare(romfs, output):
     result=pack_entries([(k,v) for k,_,v in entries(result)]+[('mn_L_SetBtn_00.szs',settings_icon_button(original_button,icons))])
     target.parent.mkdir(parents=True, exist_ok=True)
     temp = target.with_suffix('.tmp')
+    race = original.with_name('race.sarc')
+    if race.is_file():
+        from camera_layout import prepare as prepare_camera
+        result, race_layout = prepare_camera(result, common, race)
+        temporary = target.with_name('race.tmp')
+        temporary.write_bytes(race_layout)
+        temporary.replace(target.with_name('race.sarc'))
     temp.write_bytes(result)
     temp.replace(target)
     common_parts = {k: v for k, _, v in entries(common)}
@@ -749,3 +756,6 @@ if __name__ == '__main__':
     temporary.write_bytes(result)
     temporary.replace(target)
     shutil.copyfile(common, target.with_name('common.sarc'))
+    race = common.with_name('race.sarc')
+    if race.is_file():
+        shutil.copyfile(race, target.with_name('race.sarc'))

@@ -1,10 +1,55 @@
 "use strict";
 const $ = (id) => document.getElementById(id);
 const token = document.querySelector('meta[name="mk8-token"]').content;
-// Only the three files of step 2 are edited here; the other paths (ExeFS, RomFS, fonts…) are found by the launcher.
+
+const main = $("launcher-main");
+const scrollTrack = $("main-scrollbar");
+const scrollThumb = $("main-scroll-thumb");
+let scrollGrabOffset = 0;
+function drawMainScrollbar() {
+  const range = main.scrollHeight - main.clientHeight;
+  scrollTrack.hidden = range <= 0;
+  if (scrollTrack.hidden) return;
+  const trackHeight = scrollTrack.clientHeight;
+  const thumbHeight = Math.min(trackHeight, Math.max(28, trackHeight * main.clientHeight / main.scrollHeight));
+  scrollThumb.style.height = `${thumbHeight}px`;
+  scrollThumb.style.transform = `translateY(${(trackHeight - thumbHeight) * main.scrollTop / range}px)`;
+}
+function dragMainScrollbar(event) {
+  const travel = scrollTrack.clientHeight - scrollThumb.offsetHeight;
+  if (travel <= 0) return;
+  const position = event.clientY - scrollTrack.getBoundingClientRect().top - scrollGrabOffset;
+  main.scrollTop = position / travel * (main.scrollHeight - main.clientHeight);
+}
+scrollTrack.addEventListener("pointerdown", event => {
+  if (event.button !== 0) return;
+  event.preventDefault();
+  scrollGrabOffset = event.target === scrollThumb
+    ? event.clientY - scrollThumb.getBoundingClientRect().top
+    : scrollThumb.offsetHeight / 2;
+  scrollTrack.setPointerCapture(event.pointerId);
+  dragMainScrollbar(event);
+});
+scrollTrack.addEventListener("pointermove", event => {
+  if (scrollTrack.hasPointerCapture(event.pointerId)) dragMainScrollbar(event);
+});
+scrollTrack.addEventListener("wheel", event => {
+  if (event.ctrlKey) return;
+  const unit = event.deltaMode === WheelEvent.DOM_DELTA_PAGE ? main.clientHeight
+    : event.deltaMode === WheelEvent.DOM_DELTA_LINE ? 16 : 1;
+  main.scrollTop += event.deltaY * unit;
+  event.preventDefault();
+}, { passive: false });
+main.addEventListener("scroll", drawMainScrollbar, { passive: true });
+const scrollObserver = new ResizeObserver(drawMainScrollbar);
+scrollObserver.observe(main);
+for (const section of main.children) scrollObserver.observe(section);
+
+// Only package and key paths are edited here; the other paths (ExeFS, RomFS, fonts…) are found by the launcher.
 const fieldNames = ["base_package", "update_package", "prod_keys"];
 let savedConfig = {};
 let installationFilesDirty = false;
+let pendingGameFileSave = false;
 let busy = false;
 async function api(path, body) {
   const response = await fetch("/api/" + path, {
@@ -16,7 +61,9 @@ async function api(path, body) {
   if (!value.ok) throw Error(value.error || "Falha na operação");
   return value.data;
 }
+let noticeTimer;
 function notice(text, error = false) {
+  clearTimeout(noticeTimer);
   $("notice").dataset.message = text;
   const popup = $("notice-popup");
   popup.getAnimations().forEach((animation) => animation.cancel());
@@ -24,6 +71,7 @@ function notice(text, error = false) {
   i18n.text($("notice"), text);
   $("notice").classList.toggle("error", error);
   popup.classList.toggle("error", error);
+  if (text) noticeTimer = setTimeout(() => notice(""), 10000);
   if (text && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
     popup.animate([
       { opacity: 0, transform: "translate(-50%, -24px)" },
@@ -32,6 +80,30 @@ function notice(text, error = false) {
   }
 }
 $("notice-close").onclick = () => notice("");
+let firstMissingField;
+document.addEventListener("invalid", event => {
+  const field = event.target;
+  if (!field.validity.valueMissing) return;
+  event.preventDefault();
+  field.classList.add("missing-field");
+  field.setAttribute("aria-invalid", "true");
+  if (firstMissingField) return;
+  firstMissingField = field;
+  setTimeout(() => {
+    const missing = firstMissingField;
+    firstMissingField = null;
+    notice("Preencha os campos obrigatórios.", true);
+    missing.focus();
+  }, 0);
+}, true);
+for (const event of ["input", "change"]) {
+  document.addEventListener(event, ({target}) => {
+    if (target.classList.contains("missing-field") && !target.validity.valueMissing) {
+      target.classList.remove("missing-field");
+      target.removeAttribute("aria-invalid");
+    }
+  });
+}
 const viewOnly = Symbol("viewOnly");
 async function action(fn) {
   if (busy) return;
@@ -44,6 +116,7 @@ async function action(fn) {
     notice(error.message, true);
   } finally {
     busy = false;
+    if (pendingGameFileSave) saveChangedGameFiles();
   }
 }
 
@@ -89,6 +162,7 @@ async function saveGameFileConfig() {
   return result;
 }
 function showTab(name) {
+  if ($(name).hidden) main.scrollTop = 0;
   document.querySelectorAll("[data-tab]").forEach((item) => {
     const selected = item.dataset.tab === name;
     item.classList.toggle("active", selected);
@@ -96,9 +170,20 @@ function showTab(name) {
     $(item.dataset.tab).hidden = !selected;
   });
   window.dispatchEvent(new CustomEvent('launchertabchange', {detail:name}));
-  if (name === "settings") return Promise.all([loadGameSettings(), loadFontSettings(), loadGraphics()])
+  if (name === "settings") return Promise.all([loadGameSettings(), loadGraphics()])
     .catch((error) => notice(error.message, true));
 }
+document.querySelectorAll("#play .play-shortcuts button").forEach(button => {
+  button.onclick = () => {
+    const section = button.getAttribute("aria-controls");
+    const expand = $(section).hidden;
+    for (const option of document.querySelectorAll("#play .play-shortcuts button")) {
+      const visible = expand && option === button;
+      option.setAttribute("aria-expanded", String(visible));
+      $(option.getAttribute("aria-controls")).hidden = !visible;
+    }
+  };
+});
 document
   .querySelectorAll("[data-tab]")
   .forEach((button) =>
@@ -115,7 +200,7 @@ document
     }
   }));
 
-/* ---------- Instalação: três passos ---------- */
+/* ---------- Instalação ---------- */
 let graphicsCaps, graphicsBusy = false, graphicsTimer = 0, graphicsRequest = 0;
 let graphicsTermsVendor = "", graphicsReadVendor = "", graphicsResult = "";
 const vendorModes = {fsr3: "amd", fsr4: "amd", dlss: "nvidia"};
@@ -141,6 +226,7 @@ async function loadGraphics() {
 function updateGraphics() {
   const scaler = document.querySelector('[data-key="upscaler"]'), panel = $("graphics-components");
   if (!panel || !scaler) return;
+  $("graphics-linux-fsr").hidden = window.mk8Platform !== "linux";
   if (window.mk8Platform === "linux") {
     for (const option of scaler.options) if (vendorModes[option.value]) option.hidden = option.disabled = true;
     panel.hidden = true;
@@ -176,16 +262,14 @@ let settingsRequest = 0;
 let settingsDirty = false;
 let settingsBlocked = false;
 let settingsSaving = false;
+let settingsSyncPending = false;
 let settingsBaseline = {};
 let fontsLoaded = false;
 let fontsSaving = false;
 async function loadFontSettings() {
   const data = await api("fonts");
-  i18n.text($("font-mode").querySelector('[value="system"]'), "Padrão do sistema");
-  i18n.text($("font-mode").querySelector('[value="console"]'), "Fontes do console importadas");
-  $("font-mode").querySelector('[value="console"]').disabled = !data.imported;
-  $("font-mode").value = data.enabled ? "console" : "system";
-  i18n.text($("font-status"), data.imported ? "Fontes importadas disponíveis." : "Nenhuma fonte do console importada.");
+  $("font-mode").disabled = !data.imported;
+  $("font-mode").checked = data.enabled;
   fontsLoaded = true;
   updateSettingsLock();
 }
@@ -199,15 +283,23 @@ async function saveFonts(body) {
   }
 }
 $("font-import").onclick = () => action(() => saveFonts({directory: $("font-folder").value.trim()}));
-$("font-mode").onchange = () => action(() => saveFonts({enabled: $("font-mode").value === "console"}));
+$("font-mode").onchange = () => action(() => saveFonts({enabled: $("font-mode").checked}));
+function settingsLocked() {
+  return settingsBlocked || settingsSaving || settingsSyncPending || Boolean(gamePid || launchPending);
+}
 function updateSettingsLock() {
   $("font-fields").disabled = settingsBlocked || fontsSaving || !fontsLoaded;
-  const locked = settingsBlocked || settingsSaving;
-  $("settings-fields").disabled = locked || !settingsLoaded;
+  const locked = settingsLocked();
+  const fields = $("settings-fields");
+  const disabled = locked || !settingsLoaded;
+  if (fields.disabled !== disabled) fields.disabled = disabled;
   const mode = document.querySelector('[data-key="upscaler"]')?.value;
   const pendingProvider = mode && mode !== settingsBaseline.upscaler && !graphicsReady(mode);
   $("settings-save").disabled = locked || !settingsLoaded || !settingsDirty || pendingProvider;
-  $("settings-reload").disabled = locked;
+  const pending = gamePid ? "Encerre o jogo para alterar as configurações."
+    : settingsSyncPending ? "Sincronizando configurações…"
+    : settingsDirty ? "Alterações não salvas." : "";
+  if ($("settings-pending").textContent !== i18n.t(pending)) i18n.text($("settings-pending"), pending);
 }
 function updateRangeValue(input) {
   const percentage = input.value + "%";
@@ -218,14 +310,32 @@ function updateRangeValue(input) {
 function markSettingsDirty() {
   settingsDirty = true;
   updateSettingsLock();
-  i18n.text($("settings-pending"), "Alterações não salvas.");
+}
+function changedGameSettings() {
+  const patch = {};
+  for (const input of $("settings-groups").querySelectorAll("[data-key]")) {
+    const { key, kind } = input.dataset;
+    const previous = settingsBaseline[key];
+    if (kind === "volume") {
+      if (Number(input.value) !== Math.round(Number(previous) * 100))
+        patch[key] = String(Number(input.value) / 100);
+      continue;
+    }
+    const value = input.type === "checkbox" ? input.checked ? "1" : "0"
+      : input.type === "number" ? String(input.valueAsNumber) : input.value;
+    if (value !== previous) patch[key] = value;
+  }
+  return patch;
 }
 async function loadGameSettings(force = false) {
-  if ((settingsDirty || settingsSaving) && !force) return;
+  const syncing = settingsSyncPending && !force;
+  if (!force && (settingsSaving || (settingsLoaded && !syncing && (settingsDirty || gamePid)))) return;
   const request = ++settingsRequest;
+  const loadedForPid = gamePid;
   const data = await api("settings");
-  if (request !== settingsRequest) return;
-  if ((settingsDirty || settingsSaving) && !force) return;
+  if (request !== settingsRequest || loadedForPid !== gamePid) return;
+  if (!force && (settingsSaving || (!syncing && settingsDirty))) return;
+  const drafts = syncing && settingsDirty ? changedGameSettings() : {};
   if (!settingsLoaded) {
     for (const group of data.groups) {
       const card = document.createElement(group.binding ? "details" : "article");
@@ -273,6 +383,7 @@ async function loadGameSettings(force = false) {
             input.dataset.previous = input.value;
           }
           markSettingsDirty();
+          window.dispatchEvent(new Event("gamesettingsloaded"));
         };
         card.append(reset);
       }
@@ -297,9 +408,9 @@ async function loadGameSettings(force = false) {
         } else if (field.kind === "bool") {
           input.type = "checkbox";
           label.className = "settings-check";
-        } else if (field.kind === "percentage") {
+        } else if (field.kind === "percentage" || field.kind === "volume") {
           input.type = "range";
-          input.min = "0"; input.max = "100"; input.step = "1";
+          input.min = "0"; input.max = field.kind === "volume" ? "200" : "100"; input.step = "1";
         } else if (field.kind === "camera_distance") {
           input.type = "number";
           input.min = "75"; input.max = "150"; input.step = "1";
@@ -308,12 +419,6 @@ async function loadGameSettings(force = false) {
           input.type = "number";
           input.min = "0"; input.max = "50"; input.step = "1";
           input.required = true;
-        } else {
-          input.type = "number";
-          input.min = "0"; input.max = "200"; input.step = "5";
-          const hint = document.createElement("small");
-          i18n.text(hint, "Volume em porcentagem, de 0% a 200%.");
-          label.append(hint);
         }
         input.oninput = () => {
           if (input.type === "range") updateRangeValue(input);
@@ -370,6 +475,14 @@ async function loadGameSettings(force = false) {
           grid.append(label);
         }
         if (field.key === "upscaler") {
+          const linuxFsr = document.createElement("button");
+          linuxFsr.id = "graphics-linux-fsr";
+          linuxFsr.type = "button";
+          linuxFsr.className = "graphics-components link";
+          linuxFsr.hidden = true;
+          i18n.text(linuxFsr, "Configurar FSR 3 ou FSR 4 na página FSR");
+          linuxFsr.onclick = () => showTab("fsr");
+          grid.append(linuxFsr);
           const panel = document.createElement("div");
           panel.id = "graphics-components"; panel.className = "graphics-components";
           i18n.html(panel, `<small id="graphics-gpu"></small><small id="graphics-active" role="status"></small>
@@ -402,6 +515,7 @@ async function loadGameSettings(force = false) {
     }
     settingsLoaded = true;
   }
+  const previousSettings = settingsBaseline;
   settingsBaseline = data.values;
   const splitUnsupported = data.split_screen_60fps_supported === false;
   $("video-runtime-upgrade").hidden = !splitUnsupported;
@@ -413,12 +527,17 @@ async function loadGameSettings(force = false) {
   const musicUnsupported = data.course_music_supported === false;
   const musicUpgrade = $("music-runtime-upgrade");
   if (musicUpgrade) musicUpgrade.hidden = !musicUnsupported;
+  let keptDraft = false;
   for (const input of $("settings-groups").querySelectorAll("[data-key]")) {
     if (input.dataset.key === "split_screen_60fps") input.disabled = splitUnsupported;
     else if (input.dataset.key === "bloom") input.disabled = bloomUnsupported;
     else if (input.dataset.key === "rumble_intensity") input.disabled = vibrationUnsupported;
     else if (input.dataset.key === "course_music") input.disabled = musicUnsupported;
     const value = data.values[input.dataset.key];
+    if (!input.disabled && input.dataset.key in drafts && value === previousSettings[input.dataset.key]) {
+      keptDraft = true;
+      continue;
+    }
     if (input.type === "checkbox") input.checked = value !== "0";
     else {
       if (input.tagName === "SELECT" && !Array.from(input.options).some((option) => option.value === value)) {
@@ -431,24 +550,17 @@ async function loadGameSettings(force = false) {
       if (input.type === "range") updateRangeValue(input);
     }
   }
-  settingsDirty = false;
+  settingsDirty = keptDraft;
+  if (syncing) settingsSyncPending = false;
   updateGraphics();
   updateSettingsLock();
-  i18n.text($("settings-pending"), "");
   window.dispatchEvent(new Event("gamesettingsloaded"));
 }
 $("game-settings").onsubmit = (event) => {
   event.preventDefault();
+  if (!settingsLoaded || settingsLocked()) return;
   action(async () => {
-    const patch = {};
-    for (const input of $("settings-groups").querySelectorAll("[data-key]")) {
-      const value = input.type === "checkbox" ? input.checked ? "1" : "0"
-        : input.dataset.kind === "volume" ? String(Number(input.value) / 100)
-        : input.type === "number" ? String(input.valueAsNumber) : input.value;
-      const previous = settingsBaseline[input.dataset.key];
-      if (input.dataset.kind === "volume" ? Number(value) !== Number(previous) : value !== previous)
-        patch[input.dataset.key] = value;
-    }
+    const patch = changedGameSettings();
     settingsSaving = true;
     updateSettingsLock();
     try {
@@ -461,10 +573,6 @@ $("game-settings").onsubmit = (event) => {
     }
   });
 };
-$("settings-reload").onclick = () => action(async () => {
-  if (settingsDirty && !confirm(i18n.t("Descartar alterações não salvas?"))) return;
-  await loadGameSettings(true);
-});
 const steps = ["step-tools", "step-files", "step-build"];
 const userOpened = new Set();
 function openStep(id, open) {
@@ -518,20 +626,40 @@ function minutes(seconds) {
 
 $("setup-start").onclick = () => action(() => api("setup", {}));
 $("setup-cancel").onclick = () => action(() => api("setup/cancel", {}));
-fieldNames.forEach((key) => {
-  $(key).addEventListener("change", () =>
-    action(async () => {
-  await i18n.ready;
-      await saveGameFileConfig();
-      return { message: "Arquivos salvos." };
-    }),
-  );
-});
-[...fieldNames, "game-folder"].forEach(key => $(key).addEventListener("input", () => {
+function saveChangedGameFiles() {
+  pendingGameFileSave = busy;
+  return action(async () => {
+    await i18n.ready;
+    if (usingFolder()) {
+      return $("game-folder").value.trim() ? selectGameFolder() : viewOnly;
+    }
+    await saveGameFileConfig();
+    return { message: "Arquivos salvos." };
+  });
+}
+function gameFilesEdited() {
   installationFilesDirty = true;
+  $("folder-checks").hidden = true;
   window.dispatchEvent(new Event("installationfileschange"));
-}));
-$("game-folder").addEventListener("change", () => action(selectGameFolder));
+}
+function showGameSource() {
+  const folder = usingFolder();
+  $("package-files").hidden = folder;
+  $("folder-mode").hidden = !folder;
+  $("tile-keys").hidden = folder && !$("prepare-dlc-package").value.trim();
+}
+for (const key of [...fieldNames, "game-folder"]) {
+  $(key).addEventListener("change", saveChangedGameFiles);
+  $(key).addEventListener("input", gameFilesEdited);
+}
+for (const key of ["source-packages", "source-folder"]) {
+  $(key).addEventListener("change", () => {
+    showGameSource();
+    gameFilesEdited();
+    saveChangedGameFiles();
+  });
+}
+$("prepare-dlc-package").addEventListener("input", showGameSource);
 document.querySelectorAll("[data-browse]").forEach((button) => {
   button.onclick = () =>
     action(async () => {
@@ -544,6 +672,7 @@ document.querySelectorAll("[data-browse]").forEach((button) => {
       });
       if (!result.path) return { message: "Nenhum arquivo selecionado." };
       input.value = result.path;
+      if (input.id === "save-import-source") return { message: "Pasta selecionada." };
       if (input.id === "font-folder") return { message: "Pasta selecionada." };
       if (input.id === "game-folder") return selectGameFolder();
       if (input.id.startsWith("dlc-")) {
@@ -551,23 +680,59 @@ document.querySelectorAll("[data-browse]").forEach((button) => {
         return { message: "Arquivo selecionado." };
       }
       if (input.id === "ctgp-source") return { message: "Pasta selecionada." };
-      if (input.id === "prepare-dlc-package") return { message: "Arquivo selecionado." };
+      if (input.id === "prepare-dlc-package") {
+        showGameSource();
+        return { message: "Arquivo selecionado." };
+      }
       if (input.id === "fsr-provider" || input.id === "fsr-dxc") {
         return await window.mk8Fsr.afterBrowse(input.id);
       }
-      await saveGameFileConfig();
+      if (usingFolder()) await selectGameFolder();
+      else await saveGameFileConfig();
       return { message: "Arquivo selecionado." };
     });
 });
 async function selectGameFolder() {
-  const result = await api("game-folder", { path: $("game-folder").value.trim() });
+  const path = $("game-folder").value.trim();
+  if (!path) return viewOnly;
+  const keys = $("prepare-dlc-package").value.trim() ? $("prod_keys").value.trim() : undefined;
+  const result = await api("game-folder", { path, prod_keys: keys });
   savedConfig = result.config;
-  installationFilesDirty = false;
-  fieldNames.forEach((key) => ($(key).value = savedConfig[key] || ""));
+  if (usingFolder() && $("game-folder").value.trim() === path &&
+      (keys === undefined || $("prod_keys").value.trim() === keys)) installationFilesDirty = false;
   return result;
 }
 function usingFolder() {
-  return $("folder-mode").open && $("game-folder").value.trim() !== "";
+  return $("source-folder").checked;
+}
+function gameFilesReady(status) {
+  if (installationFilesDirty) return false;
+  return usingFolder()
+    ? Boolean($("game-folder").value.trim() && status.files.folder && status.checks.every(check => check.ok))
+    : status.files.ready;
+}
+function renderFolderChecks(status) {
+  const panel = $("folder-checks");
+  panel.hidden = !usingFolder() || !status.files.folder || installationFilesDirty;
+  if (panel.hidden) return;
+
+  const byName = (name) => status.checks.find(check => check.name === name);
+  const architecture = byName("Arquitetura do executável");
+  const missingModules = status.checks
+    .filter(check => !check.ok && check.name.startsWith("ExeFS / "))
+    .map(check => check.name.slice("ExeFS / ".length));
+  const executable = architecture?.ok && missingModules.length
+    ? { ok: false, detail: "Arquivos ausentes em exefs: " + missingModules.join(", ") + "." }
+    : architecture;
+  for (const [name, check] of [
+    ["architecture-state", executable],
+    ["romfs-state", byName("RomFS extraído")],
+    ["folder-version-state", byName("Versão do jogo extraído")],
+  ]) {
+    const field = $(name);
+    field.parentElement.dataset.ok = String(Boolean(check?.ok));
+    i18n.text(field, check?.detail || "");
+  }
 }
 $("build").onclick = () =>
   action(async () => {
@@ -579,6 +744,7 @@ $("build").onclick = () =>
     const result = await api("prepare", { dlc_package: $("prepare-dlc-package").value.trim() });
     userOpened.delete("step-build");
     openStep("step-build", true);
+    window.dispatchEvent(new Event("installationpreparing"));
     return result;
   });
 $("cancel").onclick = () =>
@@ -587,6 +753,17 @@ $("cancel").onclick = () =>
     return api("build/cancel", {});
   });
 $("go-play").onclick = () => showTab("play");
+const addonTabs = [...document.querySelectorAll("[data-play-addon]")];
+for (const button of addonTabs) {
+  button.onclick = () => {
+    for (const tab of addonTabs) {
+      const selected = tab === button;
+      tab.setAttribute("aria-pressed", String(selected));
+      $(tab.getAttribute("aria-controls")).hidden = !selected;
+    }
+    if (button.dataset.playAddon === "fonts") loadFontSettings().catch(error => notice(error.message, true));
+  };
+}
 let dlcReplace = false;
 let lastDlcImport = "idle";
 let dlcFilesVersion = 0;
@@ -613,7 +790,10 @@ for (const id of ["dlc-package", "dlc-keys"]) {
   });
 }
 $("dlc-change").onclick = () => action(async () => {
-  dlcReplace = true;
+  dlcReplace = !dlcReplace;
+  await refresh();
+  $(dlcReplace ? "dlc-package" : "dlc-change").focus();
+  return viewOnly;
 });
 $("dlc-import").onclick = () => action(async () => {
   const result = await api("dlc/import", {
@@ -630,23 +810,35 @@ $("ctgp-import").onclick = () => action(async () => {
   lastCtgpImport = "running";
   return result;
 });
-$("ctgp-enabled").onchange = () => action(async () => {
-  try {
-    return await api("ctgp/toggle", { enabled: $("ctgp-enabled").checked });
-  } finally {
-    await refresh();
-  }
-});
 let lastCtgp = null;
 $("ctgp-layout").addEventListener("change", () => { $("ctgp-layout").dataset.touched = "1"; });
 let lastCtgpImport = "idle";
-$("dlc-enabled").onchange = () => action(async () => {
-  try {
-    return await api("dlc/toggle", { enabled: $("dlc-enabled").checked });
-  } finally {
-    await refresh();
-  }
-});
+for (const pack of ["dlc", "ctgp"]) {
+  const select = $(`${pack}-enabled`);
+  select.onchange = async () => {
+    if (busy) { select.checked = select.dataset.savedValue === "true"; return; }
+    select.disabled = true;
+    select.dataset.saving = "";
+    await action(async () => {
+      const result = await api(`${pack}/toggle`, { enabled: select.checked });
+      notice(result.message);
+      return viewOnly;
+    });
+    delete select.dataset.saving;
+    await refresh().catch(error => notice(error.message, true));
+  };
+}
+
+function renderContentPreference(id, content, busyNow) {
+  const select = $(id);
+  if ("saving" in select.dataset) return;
+  const ready = content.state === "ready" && content.installed;
+  const canDisableDamagedDlc = id === "dlc-enabled" && content.state === "invalid" && content.enabled;
+  const canToggle = ready || canDisableDamagedDlc;
+  select.checked = canToggle && content.enabled;
+  select.dataset.savedValue = String(select.checked);
+  select.disabled = busyNow || !canToggle;
+}
 
 // CTGP Deluxe: an optional course pack, imported from the player's own copy and switched on or off here.
 function renderCtgp(status, busyNow, running) {
@@ -654,19 +846,15 @@ function renderCtgp(status, busyNow, running) {
   lastCtgp = ctgp;
   if (lastCtgpImport === "running" && status.ctgp_import?.state === "done") $("ctgp-source").value = "";
   lastCtgpImport = status.ctgp_import?.state || "idle";
-  $("ctgp-enabled").checked = ctgp.enabled;
-  $("ctgp-enabled").disabled = busyNow || !ctgp.installed;
+  renderContentPreference("ctgp-enabled", ctgp, busyNow);
   $("ctgp-source").disabled = busyNow;
   $("ctgp-layout").disabled = busyNow || ctgp.state === "unprepared" || ctgp.state === "unsupported";
   if (ctgp.installed && ctgp.layout && document.activeElement !== $("ctgp-layout") && !$("ctgp-layout").dataset.touched)
     $("ctgp-layout").value = ctgp.layout;
-  const dlcOn = !!status.dlc?.enabled;
+  const dlcOn = status.dlc?.installed && status.dlc.enabled;
   $("ctgp-import").disabled = busyNow || ctgp.state === "unprepared" || ctgp.state === "unsupported";
   i18n.text($("ctgp-import"), ctgp.state === "ready" ? "Importar novamente…"
     : ctgp.state === "invalid" ? "Reparar importação…" : "Importar CTGP…");
-  i18n.text($("ctgp-state"), running ? "Importando…"
-    : ctgp.state === "invalid" || ctgp.state === "unsupported" ? "Requer atenção"
-    : ctgp.installed ? ctgp.enabled ? "Ativado" : "Desativado" : "Não instalado");
   i18n.text($("ctgp-hint"), status.game_pid ? "Feche o jogo para alterar o CTGP."
     : running ? "Montando o pacote de pistas. Aguarde."
     : ctgp.state === "unsupported" ? "Atualize a build para usar o CTGP."
@@ -719,35 +907,28 @@ function renderInstall(status) {
   const build = status.build;
   const files = status.files;
   const setupRunning = setup.state === "running";
+  const setupInterrupted = setup.state === "failed" || setup.state === "cancelled";
   const buildRunning = build.state === "running";
   const dlcRunning = status.dlc_import?.state === "running";
   const ctgpRunning = status.ctgp_import?.state === "running";
-  const busyNow = setupRunning || buildRunning || dlcRunning || ctgpRunning || !!status.game_pid || status.session.steam_active;
+  const busyNow = setupRunning || buildRunning || dlcRunning || ctgpRunning || !!status.game_pid || !!status.session.steam_active;
   settingsBlocked = busyNow;
   const dlc = status.dlc || { state: "unprepared", installed: false, enabled: false };
   if (lastDlcImport === "running" && status.dlc_import?.state === "done") dlcReplace = false;
   lastDlcImport = status.dlc_import?.state || "idle";
-  $("dlc-enabled").checked = dlc.enabled;
-  $("dlc-enabled").disabled = busyNow || !dlc.installed;
+  renderContentPreference("dlc-enabled", dlc, busyNow);
   updateSettingsLock();
   $("dlc-import").disabled = busyNow || !(status.candidate || status.installed) || dlc.state === "unsupported";
   $("dlc-import").hidden = dlc.state === "ready" && !dlcReplace;
-  $("dlc-change").hidden = dlc.state !== "ready" || dlcReplace;
+  $("dlc-change").hidden = dlc.state !== "ready";
   $("dlc-change").disabled = busyNow;
+  $("dlc-change").setAttribute("aria-expanded", String(dlcReplace && dlc.state === "ready"));
+  i18n.text($("dlc-change"), dlcReplace ? "Cancelar" : "Reinstalar ou selecionar outro NSP/NSZ");
   i18n.text($("dlc-import"), dlc.state === "ready" ? "Reinstalar DLC…"
     : dlc.state === "invalid" ? "Reparar importação…" : "Importar DLC NSP/NSZ…");
   $("dlc-files").hidden = dlc.state === "ready" && !dlcReplace;
   for (const id of ["dlc-package", "dlc-keys"]) $(id).disabled = busyNow;
   document.querySelectorAll("[data-browse]").forEach((button) => (button.disabled = busyNow));
-  i18n.text($("dlc-state"), dlcRunning ? "Importando…"
-    : dlc.state === "invalid" ? "Requer atenção"
-    : dlc.installed ? dlc.enabled ? "Ativado" : "Desativado" : "Não instalado");
-  i18n.text($("settings-dlc-state"), dlcRunning ? "Importando…"
-    : dlc.state === "invalid" || dlc.state === "unsupported" ? "Requer atenção"
-    : dlc.installed ? dlc.enabled ? "Ativado" : "Desativado" : "Não instalado");
-  i18n.text($("settings-dlc-hint"), status.game_pid ? "Feche o jogo para alterar o conteúdo adicional."
-    : dlc.state === "unsupported" ? "Atualize a build para usar DLC."
-    : dlc.detail || "A preferência vale ao iniciar o jogo. Desativar mantém os arquivos e os saves.");
   i18n.text($("dlc-hint"), status.game_pid ? "Feche o jogo para alterar o conteúdo adicional."
     : dlcRunning ? "Verificando e importando o DLC. Aguarde."
     : setupRunning || buildRunning ? "Aguarde a operação atual terminar."
@@ -773,10 +954,11 @@ function renderInstall(status) {
     $("tools-bar").style.width = pct + "%";
     setStep("stage-tools", "tools-state", "running", "Baixando " + percentText(pct));
     toolsState = "running";
-  } else if (setup.state === "failed") {
+  } else if (setupInterrupted) {
     $("tools-meter").hidden = true;
-    setStep("stage-tools", "tools-state", "failed", "Requer atenção");
-    toolsState = "failed";
+    const failed = setup.state === "failed";
+    setStep("stage-tools", "tools-state", setup.state, failed ? "Requer atenção" : "Cancelado");
+    toolsState = setup.state;
   } else if (status.tools_ready) {
     $("tools-meter").hidden = true;
     setStep("stage-tools", "tools-state", "done", "Prontas");
@@ -792,16 +974,15 @@ function renderInstall(status) {
       : toolsState === "running"
         ? setup.steps.find((step) => step.state === "running")?.name || "Preparando…"
         : "Compilador e bibliotecas, baixados uma única vez.");
-  i18n.text($("setup-detail"), setup.state === "failed" ? setup.detail : "", { translateFields: true });
+  i18n.text($("setup-detail"), setupInterrupted ? setup.detail : "", { translateFields: true });
   $("setup-detail").classList.toggle("error", setup.state === "failed");
   $("setup-start").hidden = setupRunning || toolsState === "done";
-  i18n.text($("setup-start"), setup.state === "failed" ? "Tentar de novo" : "Baixar ferramentas");
   $("setup-start").disabled = busyNow;
   $("setup-cancel").hidden = !setupRunning;
 
   // 2. Arquivos do jogo
-  const folderReady = files.folder && status.checks.every((c) => c.ok);
-  const filesReady = files.ready || folderReady;
+  const folderMode = usingFolder();
+  const filesReady = gameFilesReady(status);
   $("tile-base").dataset.ok = String(files.base_ok);
   $("tile-update").dataset.ok = String(files.update_ok);
   $("tile-keys").dataset.ok = String(files.keys_ok);
@@ -810,45 +991,49 @@ function renderInstall(status) {
     : files.keys_ok
       ? "Chaves do seu console"
       : "Encontrado sozinho ao lado do jogo ou em %USERPROFILE%\\.switch");
-  if (files.imported)
+  if (!folderMode && files.imported)
     setStep("stage-files", "files-state", "done", "Extraídos e verificados");
   else if (filesReady) setStep("stage-files", "files-state", "done", "Prontos");
   else {
     const count = [files.base_ok, files.update_ok, files.keys_ok].filter(Boolean).length;
-    setStep("stage-files", "files-state", "pending", files.folder ? "Pasta incompleta" : count + " de 3");
+    const folderState = $("game-folder").value.trim() ? "Confira a pasta" : "Pendente";
+    setStep("stage-files", "files-state", "pending", folderMode ? folderState : count + " de 3");
   }
   $("step-files").dataset.state = filesReady ? "done" : "pending";
-  i18n.text($("files-summary"), files.imported
-    ? "Arquivos extraídos e verificados."
-    : filesReady
-      ? files.folder
-        ? "Pasta do jogo extraído."
-        : "Jogo base, atualização e chaves selecionados."
-      : "Jogo base, atualização 4.0.1 e chaves do seu console.");
+  const filesSummary = folderMode ? "Pasta do jogo extraído."
+    : files.imported ? "Arquivos extraídos e verificados."
+    : filesReady ? "Jogo base, atualização e chaves selecionados."
+    : "Jogo base, atualização 4.0.1 e chaves do seu console.";
+  i18n.text($("files-summary"), filesSummary);
   [...fieldNames, "prepare-dlc-package", "game-folder"].forEach((key) => ($(key).disabled = busyNow));
+  $("source-packages").disabled = $("source-folder").disabled = busyNow;
   document.querySelectorAll('#step-files [data-browse]').forEach(button => { button.disabled = busyNow; });
-  const architecture = status.checks.find((c) => c.name === "Arquitetura do executável");
-  i18n.text($("architecture-state"), files.folder ? architecture?.detail || "" : "");
+  renderFolderChecks(status);
 
   // 3. Build
   // (a game built by an earlier launcher version: its runtime lacks this version's fixes until it is rebuilt)
   const dlcUpgrade = status.candidate && dlc.state === "unsupported";
   const stale = (!!status.candidate_stale || dlcUpgrade) && build.state !== "running";
-  const done = !stale && !dlcRunning && (build.state === "candidate" || (status.candidate && !["running", "failed", "cancelled"].includes(build.state)));
+  const done = !stale && !setupRunning && !dlcRunning && (build.state === "candidate" ||
+    ((status.candidate || status.installed) && !["running", "failed", "cancelled"].includes(build.state)));
   $("build-stale").hidden = !stale;
   if (stale)
     i18n.text($("build-stale"), dlcUpgrade ? "Atualize a build para usar DLC." :
       status.candidate_version === status.version ? "Atualize a build do jogo para usar os recursos desta edição do launcher." :
       "O jogo deste computador foi preparado por " + (status.candidate_version ? "a versão " + status.candidate_version : "uma versão anterior") +
       " do launcher. Atualize a build para aplicar as correções da versão " + status.version +
-      ": o que já foi feito é reaproveitado e leva poucos minutos.");
-  $("build-idle").hidden = buildRunning || done;
-  $("build-live").hidden = !buildRunning && !(build.state === "failed" && build.started_ms);
+      ". A biblioteca do jogo será reaproveitada se for compatível.");
+  $("build-idle").hidden = setupRunning || buildRunning || dlcRunning || done;
+  $("build-live").hidden = setupRunning || (!buildRunning && !(build.state === "failed" && build.started_ms));
   $("build-done").hidden = !done || buildRunning;
-  $("build-actions").hidden = buildRunning;
+  $("build-actions").hidden = setupRunning || buildRunning || dlcRunning;
   $("go-play").hidden = !done;
-  i18n.text($("build"), build.state === "failed" || build.state === "cancelled" ? "Tentar de novo" : stale ? "Atualizar a build" : done ? "Recompilar jogo" : "Iniciar build");
+  i18n.text($("build"), done ? "Recompilar jogo" : setupInterrupted || build.state === "failed" || build.state === "cancelled"
+    ? "Tentar de novo" : stale ? "Atualizar a build" : "Preparar jogo");
+  $("build").classList.toggle("primary", !done);
+  $("build").classList.toggle("ghost", done);
   $("build").disabled = busyNow;
+  $("build").dataset.busy = String(busyNow);
   $("cancel").disabled = !buildRunning;
   $("cancel").hidden = !buildRunning;
   if (buildRunning || build.state === "failed") {
@@ -873,7 +1058,8 @@ function renderInstall(status) {
   i18n.text($("build-took"), build.duration_s && build.state === "candidate"
     ? "Concluída em " + clock(build.duration_s) + ". Gameplay ainda experimental."
     : "Build experimental; gameplay ainda em validação.");
-  i18n.text($("build-detail"), dlcRunning ? status.dlc_import.detail : build.state === "failed" || build.state === "cancelled" ? build.detail : "", { translateFields: true });
+  i18n.text($("build-detail"), dlcRunning || status.dlc_import?.state === "failed" ? status.dlc_import.detail
+    : !setupRunning && (build.state === "failed" || build.state === "cancelled") ? build.detail : "", { translateFields: true });
   $("build-detail").classList.toggle("error", build.state === "failed");
   let buildStep = "pending";
   if (dlcRunning) {
@@ -907,9 +1093,6 @@ function renderInstall(status) {
   if (toolsState !== "done" && !filesReady) open.add("step-files"); // (files can be chosen while tools download)
   steps.forEach((id) => openStep(id, open.has(id)));
 
-  if (status.installed) setStep(null, "play-state", "done", "Disponível");
-  else if (status.candidate) setStep(null, "play-state", "partial", "Build experimental");
-  else setStep(null, "play-state", "pending", "Bloqueado");
   window.dispatchEvent(new CustomEvent("installationstatus", {detail: status}));
 }
 
@@ -918,6 +1101,67 @@ let roomMenu = 0;
 let previousSession = null;
 let lastSteamError = null;
 let steamData = null;
+let onlineService = "nextendo";
+function chooseOnline(service) {
+  onlineService = service;
+  for (const name of ["nextendo", "steam"]) {
+    const selected = name === service;
+    $(`online-${name}`).setAttribute("aria-pressed", String(selected));
+    $(`online-${name}-panel`).hidden = !selected;
+  }
+  if (service === "steam") loadSteam();
+  else loadNextendo();
+}
+$("online-nextendo").onclick = () => chooseOnline("nextendo");
+$("online-steam").onclick = () => chooseOnline("steam");
+window.addEventListener("launchertabchange", ({detail}) => {
+  if (detail === "session") chooseOnline(onlineService);
+});
+
+let nextendoLoading = false;
+async function loadNextendo() {
+  if ($("session").hidden || onlineService !== "nextendo" || nextendoLoading) return;
+  nextendoLoading = true;
+  try {
+    const info = await api("nextendo/state");
+    const {supported, signed_in: signedIn, signing_in: signingIn, can_change: canChange} = info;
+    $("nextendo-login").hidden = signedIn || signingIn;
+    $("nextendo-register").hidden = signedIn || signingIn;
+    $("nextendo-login").disabled = !supported || !canChange;
+    $("nextendo-logout").hidden = !signedIn && !signingIn;
+    $("nextendo-logout").disabled = !canChange;
+    i18n.text($("nextendo-logout"), signingIn ? "Cancelar login" : "Sair do Nextendo");
+    const profile = $("nextendo-profile");
+    if (signingIn) i18n.text(profile, "Conclua o login no navegador.");
+    else if (signedIn && info.username) i18n.text(profile, `Jogando como: ${info.username}`);
+    else i18n.text(profile, signedIn ? "Conta conectada. Nome indisponível."
+      : info.login_failed ? "O login não foi concluído. Tente novamente."
+      : supported ? "Você não entrou no Nextendo." : "Prepare ou atualize a build para entrar no Nextendo.");
+    const count = $("nextendo-count");
+    if (signedIn && Number.isInteger(info.players)) {
+      i18n.text(count, info.stale ? `${info.players} jogadores na última atualização.` : `${info.players} jogadores online`);
+    } else i18n.text(count, signedIn ? "Dados das salas indisponíveis." : "Entre no Nextendo para ver jogadores e salas.");
+    if (signedIn && Array.isArray(info.rooms)) {
+      $("nextendo-rooms").replaceChildren(...info.rooms.map(room => {
+        const occupancy = document.createElement("span");
+        occupancy.textContent = `${room.players}/${room.capacity}`;
+        return listItem(room.mode || i18n.t("Modo não informado"), [occupancy]);
+      }));
+    } else $("nextendo-rooms").replaceChildren();
+  } catch (_) {
+    i18n.text($("nextendo-profile"), "Não foi possível consultar o Nextendo.");
+  } finally {
+    nextendoLoading = false;
+  }
+}
+async function changeNextendoAccount(command) {
+  await api(`nextendo/${command}`, {});
+  await loadNextendo();
+  return viewOnly;
+}
+$("nextendo-login").onclick = () => action(() => nextendoTrusted
+  ? changeNextendoAccount("login") : confirmNextendo(() => changeNextendoAccount("login")));
+$("nextendo-logout").onclick = () => action(() => changeNextendoAccount("logout"));
 function listItem(text, buttons) {
   const row = document.createElement("li");
   const label = document.createElement("span");
@@ -948,10 +1192,12 @@ function renderSteam() {
       ...steamJoinButtons(invite.lobby, "Aceitar"),
       steamButton("Recusar", () => api("steam/dismiss", { lobby: invite.lobby })),
     ])));
-  const rooms = (data?.friends ?? []).filter((friend) => friend.room && friend.room !== data.room);
+  const rooms = [...new Map((data?.friends ?? [])
+    .filter(friend => friend.room && friend.room !== data.room)
+    .map(friend => [friend.room, friend])).values()];
   $("steam-rooms").replaceChildren(...rooms.map((friend) =>
     listItem(i18n.t("Sala de {0}").replace("{0}", friend.name), steamJoinButtons(friend.room))));
-  $("steam-empty").hidden = !!(data?.invites?.length || rooms.length);
+  $("steam-empty").hidden = !data || !!(data.invites?.length || rooms.length);
   const filter = $("friend-filter").value.trim().toLowerCase();
   const friends = (data?.friends ?? []).filter((friend) => friend.name.toLowerCase().includes(filter));
   $("steam-friends").replaceChildren(...friends.map((friend) => {
@@ -970,20 +1216,16 @@ function renderSteam() {
   }
 }
 async function loadSteam() {
-  if ($("session").hidden) return;
-  try {
-    const mii = await api("mii");
-    const name = mii.active?.appearance?.name;
-    i18n.text($("mp-mii-text"), name ? `Você entra nas salas como ${name}.` : "Crie seu Mii para abrir ou entrar em salas.");
-    i18n.text($("mp-mii-edit"), name ? "Trocar Mii" : "Criar Mii agora");
-    window.miiIcon?.($("mp-mii"));
-  } catch (_) {}
+  if ($("session").hidden || onlineService !== "steam") return;
   try {
     steamData = await api("steam/friends");
-    i18n.text($("steam-state"), steamData.persona ? `Conectado à Steam como ${steamData.persona}.` : "Conectado à Steam.");
+    i18n.text($("steam-state"), "Steam em execução.");
+    $("steam-detail").hidden = true;
   } catch (error) {
     steamData = null;
-    i18n.text($("steam-state"), error.message);
+    i18n.text($("steam-state"), "Steam desconectada.");
+    i18n.text($("steam-detail"), error.message);
+    $("steam-detail").hidden = false;
   }
   renderSteam();
 }
@@ -998,19 +1240,107 @@ $("steam-navigation").onchange = () => action(() => api("steam/navigation", {
 $("steam-overlay").onclick = () => action(() => api("session/steam-overlay-invite", {}));
 $("friend-filter").oninput = renderSteam;
 $("leave").onclick = () => action(() => api("session/stop", {}));
-document.querySelector('[data-tab="session"]').addEventListener("click", () => loadSteam());
-setInterval(() => loadSteam(), 5000);
+setInterval(loadSteam, 5000);
+setInterval(loadNextendo, 2000);
 
 /* ---------- Jogar e suporte ---------- */
 const playSolo = () => api("play", { online: false });
-$("play-solo").onclick = () => action(() => withPilot("play", playSolo));
-$("play-online").onclick = () => action(() => withPilot("play", () => api("play", { online: true })));
-const playNextendo = () => api("play", { online: false, nextendo: true });
-$("play-nextendo").onclick = () => action(() => withPilot("play", () => {
-  if ($("play-nextendo").dataset.trusted === "true") return playNextendo();
+const playAuto = () => api("play", { startup: "auto" });
+const playOffline = () => api("play", { startup: "offline" });
+const optionsPanel = $("play-options-panel");
+const optionsToggle = $("play-options");
+const playSplit = optionsPanel.parentElement;
+function showPlayOptions(open) {
+  optionsPanel.hidden = !open;
+  optionsToggle.setAttribute("aria-expanded", String(open));
+}
+optionsToggle.onclick = () => {
+  showPlayOptions(optionsPanel.hidden);
+  if (!optionsPanel.hidden) $("play-offline").focus();
+};
+document.addEventListener("click", event => {
+  if (!event.target.closest(".play-split")) showPlayOptions(false);
+});
+playSplit.addEventListener("focusout", event => {
+  if (event.relatedTarget && !playSplit.contains(event.relatedTarget)) showPlayOptions(false);
+});
+playSplit.addEventListener("keydown", event => {
+  if (event.key === "Escape" && !optionsPanel.hidden) {
+    showPlayOptions(false);
+    optionsToggle.focus();
+  }
+});
+window.addEventListener("launchertabchange", () => showPlayOptions(false));
+let gamePid = null;
+let launchPending = "";
+let stopRequested = null;
+let canStartGame = false;
+
+function renderStartButton() {
+  const stopping = stopRequested?.pid === gamePid && stopRequested.until > Date.now();
+  const text = launchPending || (stopping ? "Encerrando jogo…" : gamePid ? "Parar jogo" : "Iniciar jogo");
+  const start = $("play-main");
+  i18n.text(start, text);
+  start.disabled = !!launchPending || stopping || (!gamePid && !canStartGame);
+  playSplit.dataset.running = String(!!gamePid);
+  playSplit.setAttribute("aria-busy", String(!!launchPending || stopping));
+  const optionsDisabled = !canStartGame || !!gamePid || !!launchPending;
+  optionsToggle.hidden = !!gamePid;
+  optionsToggle.disabled = $("play-offline").disabled = optionsDisabled;
+  if (optionsDisabled) showPlayOptions(false);
+  updateSettingsLock();
+}
+
+async function playAction(label, fn) {
+  if (busy || launchPending) return;
+  launchPending = label;
+  renderStartButton();
+  try { await action(fn); }
+  finally {
+    launchPending = "";
+    renderStartButton();
+  }
+}
+
+$("play-main").onclick = () => {
+  showPlayOptions(false);
+  if (gamePid) {
+    const pid = gamePid;
+    return playAction("Encerrando jogo…", async () => {
+      await api("game/stop", { pid });
+      stopRequested = { pid, until: Date.now() + 5000 };
+    });
+  }
+  return playAction("Iniciando jogo…", () => withPilot("play", () => {
+    if (nextendoSupported && !nextendoTrusted) return confirmNextendo(startAutoWithFeedback);
+    return playAuto();
+  }));
+};
+$("play-offline").onclick = () => {
+  showPlayOptions(false);
+  return playAction("Iniciando jogo…", () => withPilot("play", playOffline));
+};
+async function startAutoWithFeedback() {
+  launchPending = "Iniciando jogo…";
+  renderStartButton();
+  try {
+    const result = await playAuto();
+    await refresh();
+    return result;
+  } finally {
+    launchPending = "";
+    renderStartButton();
+  }
+}
+$("play-online").onclick = () => action(() => withPilot("session", () => api("play", { online: true })));
+let nextendoSupported = false;
+let nextendoTrusted = false;
+let nextendoAfterConsent;
+function confirmNextendo(start) {
+  nextendoAfterConsent = start;
   $("nextendo-consent").showModal();
   return viewOnly;
-}));
+}
 $("nextendo-cancel").onclick = () => $("nextendo-consent").close();
 $("community-links").onclick = event => {
   const link = event.target.closest("a");
@@ -1028,7 +1358,8 @@ $("nextendo-accept").onclick = () => action(async () => {
   const key = $("nextendo-key").textContent;
   $("nextendo-consent").close();
   await api("nextendo/trust", { key });
-  return playNextendo();
+  nextendoTrusted = true;
+  return nextendoAfterConsent();
 });
 let lastReport = null, lastRefusal = null;
 let update = null;
@@ -1036,10 +1367,11 @@ function renderUpdate(result) {
   update = result;
   i18n.text($("update-state"), result.message);
   $("update-install").disabled = !(result.available && result.installable);
+  $("update-portable").disabled = !(result.available && result.portable_zip && !result.managed);
   $("update-chip").hidden = !result.available;
   if (result.available && result.managed)
     i18n.append($("update-state"), " O RecompLauncher gerencia esta instalação: atualize por ele.");
-  else if (result.available && !result.installable)
+  else if (result.available && !result.installable && !result.portable_zip)
     i18n.append($("update-state"), " Esta é uma edição de desenvolvimento: atualize pelo git.");
 }
 $("update-check").onclick = () =>
@@ -1055,6 +1387,13 @@ $("update-install").onclick = () =>
       return { message: "Atualização adiada." };
     return api("update/install", {});
   });
+$("update-portable").onclick = () =>
+  action(async () => {
+    const result = await api("update/portable", {});
+    $("portable-update-path").textContent = result.path;
+    $("portable-update-saved").hidden = false;
+    return result;
+  });
 $("report").onclick = () =>
   action(async () => {
     const result = await api("report", {});
@@ -1063,12 +1402,65 @@ $("report").onclick = () =>
     return result;
   });
 $("open-reports").onclick = () => action(() => api("open", { what: "reports" }));
-$("open-data").onclick = () => action(() => api("open", { what: "data" }));
+for (const folder of ["data", "saves", "save-backups", "mods"]) {
+  $("open-" + folder).onclick = () => action(() => api("open", { what: folder }));
+}
+$("open-portable").onclick = () => action(() => api("open", { what: "portable" }));
+$("open-updates").onclick = () => action(() => api("open", { what: "updates" }));
+$("save-import-form").onsubmit = event => {
+  event.preventDefault();
+  action(async () => {
+    const source = $("save-import-source").value.trim();
+    const choice = $("save-import-target");
+    const target = choice.value;
+    if (!source || !target) return viewOnly;
+    if (!confirm(i18n.t(`Importar o save para ${choice.selectedOptions[0].textContent}? Se já houver um save, o launcher fará um backup antes de substituí-lo.`))) return viewOnly;
+    const result = await api("save/import", { source, target });
+    $("save-import-backup").textContent = result.backup ?? "";
+    $("save-import-backed-up").hidden = !result.backup;
+    return result;
+  });
+};
+
+let bannerPending = false;
+let bannerUnavailable = false;
+let bannerReady = false;
+async function updatePlayBanner(ready) {
+  const banner = $("play-banner");
+  bannerReady = ready;
+  if (!ready) {
+    banner.hidden = true;
+    bannerUnavailable = false;
+    return;
+  }
+  if ($("play").hidden || !banner.hidden || bannerPending || bannerUnavailable) return;
+  bannerPending = true;
+  try {
+    const response = await fetch("/api/play/art", { headers: { "X-MK8-Token": token } });
+    if (response.status === 202) return;
+    if (!response.ok) { bannerUnavailable = true; return; }
+    const img = $("play-banner-image");
+    const previous = img.src;
+    img.src = URL.createObjectURL(await response.blob());
+    if (previous) URL.revokeObjectURL(previous);
+    await img.decode();
+    banner.hidden = !bannerReady;
+  } catch {
+    bannerUnavailable = true;
+  } finally {
+    bannerPending = false;
+  }
+}
 
 async function refresh() {
   const status = await api("status");
+  const nextGamePid = status.game_pid || null;
+  if (gamePid && gamePid !== nextGamePid) settingsSyncPending = true;
+  gamePid = nextGamePid;
   // Windows installs the verified AMD/NVIDIA components (Graphics); Linux builds them on the FSR page.
+  const platformChanged = window.mk8Platform !== status.platform;
   window.mk8Platform = status.platform;
+  if (platformChanged) updateGraphics();
   const fsrTab = document.querySelector('[data-tab="fsr"]');
   if (fsrTab) fsrTab.hidden = status.platform !== "linux";
   if (status.steam_join_after_mii && !busy) {
@@ -1078,14 +1470,27 @@ async function refresh() {
   const dlcBusy = status.dlc_import?.state === "running" || status.ctgp_import?.state === "running";
   if (status.room_menu !== roomMenu) {
     roomMenu = status.room_menu;
+    onlineService = "steam";
     showTab("session");
-    loadSteam();
   }
   const running = status.build.state === "running";
+  $("save-import-fields").disabled = running || status.setup?.state === "running" || dlcBusy
+    || !!status.game_pid || status.session.hosting || status.session.connected || status.session.steam_active;
   i18n.text($("version"), "v" + status.version);
   $("open-reports").hidden = !status.windowed;
-  $("open-data").hidden = !status.windowed;
-  $("data-dir").textContent = status.data_dir;
+  for (const folder of ["data", "saves", "save-backups", "mods"]) {
+    $("open-" + folder).hidden = !status.windowed;
+  }
+  const portable = status.portable;
+  $("portable-storage").hidden = !portable;
+  $("portable-dir").textContent = portable?.folder ?? "";
+  $("open-portable").hidden = !(portable && status.windowed);
+  $("portable-external-data").hidden = !portable?.external_data;
+  $("update-install").hidden = Boolean(portable?.zip_updates);
+  $("update-portable").hidden = !portable?.zip_updates;
+  $("update-help").hidden = Boolean(portable?.zip_updates);
+  $("portable-update-help").hidden = !portable?.zip_updates;
+  $("open-updates").hidden = !(status.windowed && $("portable-update-path").textContent);
   const refusal = status.nextendo_refusal_message;
   if (refusal && refusal !== lastRefusal && lastReport !== null) notice(refusal, true);
   lastRefusal = refusal;
@@ -1094,26 +1499,17 @@ async function refresh() {
     lastReport = status.last_report;
     $("report-path").textContent = status.last_report;
   } else if (lastReport === null) lastReport = "";
-  i18n.text($("build-state"), {
-      idle: status.candidate ? "Pronto" : "Aguardando",
-      running: "Build em andamento",
-      failed: "Requer atenção",
-      candidate: "Pronto para jogar",
-      cancelled: "Cancelado",
-    }[status.build.state] || status.build.state);
   renderInstall(status);
-  if (!$("dlc-files").hidden) await refreshDlcFiles();
-  if ((!$("settings").hidden || !$("play").hidden) && !settingsDirty) await loadGameSettings();
-  i18n.text($("installation-state"), status.installed
-    ? "Instalação local disponível; compatibilidade de gameplay em validação."
-    : "Nenhuma instalação de jogo ativada.");
-  i18n.text($("game-state"), status.game_pid
-    ? "Processo do jogo em execução."
-    : status.game_exit
-      ? refusal || "Processo encerrado: " + status.game_exit
-      : status.candidate
-        ? "Build experimental disponível para teste."
-        : "Prepare o jogo para habilitar a execução.");
+  if (!$("play").hidden && !$("play-content-panel").hidden && !$("dlc-card").hidden && !$("dlc-files").hidden) await refreshDlcFiles();
+  if (settingsSyncPending || !$("settings").hidden || !$("play").hidden) await loadGameSettings();
+  const playReady = Boolean(status.installed || status.candidate);
+  const gameText = status.game_pid ? "Jogo em execução"
+    : status.game_exit && status.game_exit !== "exit code: 0" && status.game_exit !== "exit status: 0"
+      ? refusal || "Processo encerrado: " + status.game_exit : "";
+  $("game-state").hidden = !gameText;
+  i18n.text($("game-state"), gameText);
+  $("play-prepare").hidden = playReady || running || status.setup.state === "running";
+  updatePlayBanner(playReady);
   const miiJobs = Object.values(status.mii_preparation || {});
   const miiBusy = miiJobs.some(job => job.state === "running");
   const miiFailure = miiJobs.find(job => job.state === "failed");
@@ -1125,15 +1521,17 @@ async function refresh() {
   if (!miiBusy && $("notice").dataset.message === "Aguarde a conversão Mii terminar.") {
     notice(miiText, !!miiFailure);
   }
-  $("play-solo").disabled =
-    !(status.installed || status.candidate) || !!status.game_pid || running || status.setup.state === "running" || miiBusy || status.dlc_import?.state === "running";
-  $("play-online").disabled = $("play-solo").disabled || !status.session.connected;
-  $("play-nextendo").dataset.trusted = String(status.nextendo_trusted);
+  canStartGame = playReady && !running && status.setup.state !== "running" && !miiBusy && !dlcBusy;
+  if (stopRequested?.pid !== gamePid) stopRequested = null;
+  renderStartButton();
+  $("play-online").hidden = !status.session.connected;
+  $("play-online").disabled = !canStartGame || !!gamePid || !status.session.connected;
+  nextendoSupported = Boolean(status.nextendo_supported);
+  nextendoTrusted = Boolean(status.nextendo_trusted);
   $("community-links").dataset.native = String(status.windowed);
   $("nextendo-account-links").dataset.native = String(status.windowed);
   $("nextendo-key").textContent = status.nextendo_game_key;
   $("nextendo-rebuild").hidden = !(status.candidate || status.installed) || status.nextendo_supported;
-  $("play-nextendo").disabled = $("play-solo").disabled || !status.nextendo_supported;
   const session = status.session;
   const active = session.hosting || session.slot !== null;
   for (const id of ["steam-host", "steam-host-manual"]) {
@@ -1145,7 +1543,6 @@ async function refresh() {
   }
   $("steam-room").hidden = !active;
   $("leave").disabled = !!status.game_pid;
-  i18n.text($("network-state"), session.connected ? "Na sala" : active ? "Conectando" : "Sem sala");
   const guests = Math.max(0, session.participants - (session.connected ? 1 : 0));
   i18n.text($("peers"), session.pending_play
     ? "Abrindo o jogo na sala…"
@@ -1204,9 +1601,10 @@ async function refresh() {
     savedConfig = await api("config");
     fieldNames.forEach((key) => ($(key).value = savedConfig[key] || ""));
     if (!savedConfig.base_package && !savedConfig.update_package && savedConfig.exefs) {
-      $("folder-mode").open = true;
+      $("source-folder").checked = true;
       $("game-folder").value = savedConfig.exefs.replace(/[\\/]exefs[\\/]?$/i, "");
     }
+    showGameSource();
     const status = await refresh();
     const linkedTab = location.hash.slice(1);
     if (linkedTab === "create-mii-to-play") {
@@ -1214,19 +1612,23 @@ async function refresh() {
       await withPilot("play", playSolo);
     }
     else if (["install", "settings", "play", "miis", "session", "support", "fsr"].includes(linkedTab)) showTab(linkedTab);
-    else if (!pendingPilotPlay && status.tools_ready && (status.candidate || status.installed) && !status.candidate_stale) showTab("play");
+    else if (!pendingPilotPlay && $("step-build").dataset.state === "done") showTab("play");
     i18n.text($("update-state"), "Versão instalada: " + status.version);
     if (status.updates.configured) api("update/check", {}).then(renderUpdate).catch(() => {});
     else i18n.append($("update-state"), ". Atualizações automáticas não configuradas nesta edição.");
   } catch (error) {
     notice(error.message, true);
   }
-  setInterval(() => refresh().catch((error) => notice("Launcher indisponível: " + error.message, true)), 2000);
+  let lastRefreshFailure;
+  setInterval(async () => {
+    try {
+      await refresh();
+      lastRefreshFailure = undefined;
+    } catch (error) {
+      if (lastRefreshFailure !== error.message) notice("Launcher indisponível: " + error.message, true);
+      lastRefreshFailure = error.message;
+    }
+  }, 2000);
 })();
 
 window.addEventListener("languagechange", () => refresh().catch((error) => notice(error.message, true)));
-
-$("play-dlc-manage").onclick = () => {
-  showTab("install");
-  $("dlc-card").scrollIntoView({ block: "center" });
-};

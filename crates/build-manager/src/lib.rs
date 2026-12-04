@@ -59,6 +59,7 @@ pub fn progress(log: &str) -> (f64, String) {
     let mut percent: f64 = 0.0;
     let mut phase = "Iniciando".to_string();
     let mut modules: Vec<(String, f64)> = Vec::new();
+    let mut runtime_update = false;
     let fraction = |text: &str| -> Option<(f64, f64)> {
         let (a, b) = text.split_whitespace().next()?.split_once('/')?;
         Some((a.parse().ok()?, b.parse::<f64>().ok()?.max(1.0)))
@@ -69,7 +70,27 @@ pub fn progress(log: &str) -> (f64, String) {
             percent = percent.max(p);
             phase = name.into();
         };
-        if line.starts_with("Importação: reconstruindo") {
+        if line.starts_with("Etapa: verificar compatibilidade da biblioteca do jogo") {
+            set(8.0, "Verificando a biblioteca do jogo");
+        } else if line.starts_with("Etapa: atualizar apenas o runtime") {
+            runtime_update = true;
+            set(10.0, "Atualizando apenas o runtime");
+        } else if let Some(rest) = line
+            .strip_prefix("Runtime x86_64-")
+            .filter(|_| runtime_update)
+        {
+            if let Some((done, total)) =
+                rest.split_once(": ").and_then(|(_, value)| fraction(value))
+            {
+                set(
+                    10.0 + 75.0 * (done / total).min(1.0),
+                    "Atualizando apenas o runtime",
+                );
+            }
+        } else if line.starts_with("Preparação completa:") {
+            runtime_update = false;
+            phase = "Preparando a build completa".into();
+        } else if line.starts_with("Importação: reconstruindo") {
             set(1.0, "Lendo os pacotes do jogo");
         } else if line.starts_with("Importação: aplicando") {
             set(3.0, "Extraindo e verificando os arquivos do jogo");
@@ -116,6 +137,7 @@ pub fn progress(log: &str) -> (f64, String) {
             set(90.0, "Preparando os dados do jogo");
         } else if line.starts_with("Build experimental integrada")
             || line.starts_with("Runtime e ligação:")
+            || line.starts_with("Runtime atualizado; biblioteca do jogo preservada.")
         {
             set(100.0, "Concluído");
         }
@@ -287,7 +309,13 @@ impl Manager {
         }
         self.status.clone()
     }
-    pub fn start(&mut self, root: &Path, config: &Path, local: &Path) -> Result<()> {
+    pub fn start(
+        &mut self,
+        root: &Path,
+        config: &Path,
+        local: &Path,
+        prefer_runtime_update: bool,
+    ) -> Result<()> {
         self.poll();
         if self.child.is_some() {
             return Err("Já existe uma preparação em andamento.".into());
@@ -317,6 +345,9 @@ impl Manager {
             .stdin(Stdio::null())
             .stdout(Stdio::from(log.try_clone().map_err(|e| e.to_string())?))
             .stderr(Stdio::from(log));
+        if prefer_runtime_update {
+            cmd.arg("--prefer-runtime-update");
+        }
         #[cfg(windows)]
         {
             use std::os::windows::process::CommandExt;
@@ -472,6 +503,28 @@ mod tests {
         assert_eq!(progress(&log), (90.0, "Preparando os dados do jogo".into()));
         log += "Build experimental integrada. Use Testar solo experimental.\n";
         assert_eq!(progress(&log), (100.0, "Concluído".into()));
+    }
+
+    #[test]
+    fn progress_reports_runtime_update_and_full_fallback() {
+        let update = "Etapa: verificar compatibilidade da biblioteca do jogo.\n\
+                      Etapa: atualizar apenas o runtime.\n\
+                      Runtime x86_64-windows-gnu: 2/4 unidades\n";
+        assert_eq!(
+            progress(update),
+            (47.5, "Atualizando apenas o runtime".into())
+        );
+        assert_eq!(
+            progress(&format!("{update}Preparação completa: incompatível.\n")).1,
+            "Preparando a build completa"
+        );
+        assert_eq!(
+            progress(&format!(
+                "{update}Runtime atualizado; biblioteca do jogo preservada."
+            ))
+            .0,
+            100.0
+        );
     }
 
     #[test]
