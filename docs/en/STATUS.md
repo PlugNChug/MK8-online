@@ -19,7 +19,7 @@ The **Online** page separates the Nextendo account and live MK8 Deluxe rooms fro
 
 Game settings use a fixed save bar, a single volume slider and controller diagrams for button icons and gamepad binding. The launcher locks these settings while the game runs and reads the saved values when it closes or the game process changes.
 
-The [native Nextendo friends service](log/nextendo.md) has been exercised locally. Joining a room by name still requires two-machine verification.
+Two Windows instances with separate Nextendo accounts verified the [native friends list and room entry by ID](log/nextendo.md#live-friends-test-with-two-windows-instances). The friend card's Join button stayed disabled when MK8-online hosted the room.
 
 ## Qualification
 
