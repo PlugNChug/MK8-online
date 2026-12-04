@@ -145,7 +145,9 @@ def _camera_button(archive, control, back, donors, name, color):
         tables[txl] = tables[txl].replace(old, replacement)
     stick_parts, stick_texture = _art_resources(control)
     arrow_parts, arrow_texture = _art_resources(back)
-    icon = _picture(stick_parts, 'P_Stick_00', 'P_CameraStick', 83, 25, 36)
+    control_x = -104
+    camera_x = 104
+    icon = _picture(stick_parts, 'P_Stick_00', 'P_CameraStick', control_x, 25, 36)
     mi = next(i for i, s in enumerate(tables) if s[:4] == b'mat1')
     mats = _materials(tables[mi])
     donor_pane = 'P_Arrow_Base_00'
@@ -157,8 +159,8 @@ def _camera_button(archive, control, back, donors, name, color):
         raise ValueError('Back button arrow material changed')
     # The left and mirrored right arrow use the same private texture slot.
     struct.pack_into('<H', material, 44, 3)
-    left = _picture(arrow_parts, donor_pane, 'P_CameraArrowL', 53, 19, len(mats))
-    right = _picture(arrow_parts, donor_pane, 'P_CameraArrowR', 113, 19, len(mats))
+    left = _picture(arrow_parts, donor_pane, 'P_CameraArrowL', control_x-30, 19, len(mats))
+    right = _picture(arrow_parts, donor_pane, 'P_CameraArrowR', control_x+30, 19, len(mats))
     for offset in range(104, 136, 8):
         u, = struct.unpack_from('<f', right, offset)
         struct.pack_into('<f', right, offset, 1-u)
@@ -166,7 +168,7 @@ def _camera_button(archive, control, back, donors, name, color):
     for sprite in (icon,left,right):
         struct.pack_into('<f', sprite, 48, 20)
         sprite[84:100] = bytes((*color, 255))*4
-    letter = _text(template, 'T_CameraStick', 'R', 83, 20, 32, 14)
+    letter = _text(template, 'T_CameraStick', 'R', control_x, 20, 32, 14)
     letter[104:112] = bytes((*color, 255))*2
     mode_icons, mode_textures = [], []
     for spec, arc in zip(MODE_ART, donors):
@@ -178,7 +180,7 @@ def _camera_button(archive, control, back, donors, name, color):
         mat = bytearray(source_mats[source_index])
         struct.pack_into('<H', mat, 44, tex_index)
         header = pane_name == 'P_CameraTitle'
-        pic = _picture(donor_parts, donor_name, pane_name, -82 if header else 60, 27, len(mats))
+        pic = _picture(donor_parts, donor_name, pane_name, camera_x if header else 60, 27, len(mats))
         pic[84:100] = bytes([255])*16
         if header:
             struct.pack_into('<2f', pic, 76, 34, 26)
@@ -198,8 +200,8 @@ def _camera_button(archive, control, back, donors, name, color):
     # and their animations belong to the original button and are left out.
     panes = [parts[root], BEGIN, *parts[blur:_children_end(parts, blur)+1],
              *parts[face:face_end+1],
-             _text(template, 'T_CameraTitle', 'Camera', -82, 23, 140, 22),
-             _text(template, 'T_CameraHint', '', 83, 23, 148, 19),
+             _text(template, 'T_CameraTitle', 'Camera', camera_x, 23, 100, 22),
+             _text(template, 'T_CameraHint', '', -75, 23, 148, 19),
              left, right, icon, letter, *mode_icons,
              _text(template, 'T_CameraMode', '3rd person', 0, -20, 284, 26), END]
     files = [(key, value) for key, value in src.items() if value[:4] == b'BNTX']
