@@ -81,12 +81,14 @@ class LauncherTests(unittest.TestCase):
         page.locator("#language").select_option("pt-BR")
         page.close()
 
-    def test_nextendo_opt_in_button_and_backend_guard(self):
+    def test_nextendo_account_consent_and_backend_guard(self):
         page = self.page()
         try:
             page.locator('[data-tab="session"]').click()
-            expect(page.locator('#play-nextendo')).to_be_visible()
-            expect(page.locator('#play-nextendo')).to_be_disabled()
+            login_button = page.locator('#nextendo-login')
+            expect(login_button).to_be_visible()
+            expect(login_button).to_be_disabled()
+            expect(page.locator('#play-nextendo')).to_have_count(0)
             token = page.locator('meta[name="mk8-token"]').get_attribute('content')
             headers = {'X-MK8-Token': token}
             refused = page.request.post(self.urls[0]+'/api/play', headers=headers,
@@ -95,51 +97,43 @@ class LauncherTests(unittest.TestCase):
             self.assertRegex(refused['error'], 'Mii|Nextendo')
             status = page.request.get(self.urls[0]+'/api/status', headers=headers).json()['data']
             key = status['nextendo_game_key']
-            self.assertFalse(status['nextendo_trusted'])
             invalid = page.request.post(self.urls[0]+'/api/nextendo/trust', headers=headers,
                                         data=json.dumps({'key':'0'*64})).json()
             self.assertFalse(invalid['ok'])
-            status.update(nextendo_supported=False, candidate=True, game_pid=None)
-            pending_status = []
-            hold_status = False
-            def send_status(route):
-                if hold_status:
-                    pending_status.append(route)
-                else:
-                    route.fulfill(json={'ok':True,'data':status})
-            page.route('**/api/status', send_status)
+            status.update(nextendo_supported=False, nextendo_trusted=False, candidate=True, game_pid=None)
+            state = dict(supported=False, signed_in=False, signing_in=False, can_change=True)
+            page.route('**/api/status', lambda route: route.fulfill(json={'ok': True, 'data': status}))
+            page.route('**/api/nextendo/state', lambda route: route.fulfill(json={'ok': True, 'data': state}))
             calls = []
-            page.route('**/api/mii/active', lambda route: route.fulfill(json={'ok':True,'data':'Piloto'}))
-            def play(route):
+
+            def login(route):
                 calls.append(route.request.post_data_json)
-                route.fulfill(json={'ok':True,'data':{'message':'Entre no Nextendo pelo navegador. No jogo, escolha Online Play. CTGP fica desativado nesta sessão.'}})
-            page.route('**/api/play', play)
+                state['signing_in'] = True
+                route.fulfill(json={'ok': True, 'data': {}})
+
+            page.route('**/api/nextendo/login', login)
             expect(page.locator('#nextendo-rebuild')).to_be_visible()
-            status['nextendo_supported'] = True
-            expect(page.locator('#play-nextendo')).to_be_enabled()
-            # A background status poll may take longer than cancelling and reopening consent.
-            hold_status = True
-            page.locator('#play-nextendo').click()
+            status['nextendo_supported'] = state['supported'] = True
+            expect(login_button).to_be_enabled()
+            login_button.click()
             expect(page.locator('#nextendo-key')).to_have_text(key)
             page.locator('#nextendo-cancel').click()
             self.assertFalse(calls)
-            page.locator('#play-nextendo').click()
+            login_button.click()
             expect(page.locator('#nextendo-consent')).to_be_visible()
-            with page.expect_response('**/api/play'):
+            with page.expect_response('**/api/nextendo/login'):
                 page.locator('#nextendo-accept').click()
-            self.assertEqual(calls, [{'online':False, 'nextendo':True}])
-            hold_status = False
-            for request in pending_status:
-                send_status(request)
+            self.assertEqual(calls, [{}])
             actual = page.request.get(self.urls[0]+'/api/status', headers=headers).json()['data']
             self.assertTrue(actual['nextendo_trusted'])
             status['nextendo_trusted'] = True
-            expect(page.locator('#notice')).to_contain_text('CTGP')
+            expect(page.locator('#nextendo-logout')).to_have_text('Cancelar login')
             page.locator('#language').select_option('en')
-            expect(page.locator('#play-nextendo')).to_have_text('Play on Nextendo')
+            expect(page.locator('#nextendo-manage')).to_have_text('Manage account')
+            state.update(signing_in=False, can_change=False)
             status['game_pid'] = 123
-            expect(page.locator('#play-nextendo')).to_be_disabled()
-            message = 'Nextendo refused online play for this account: link a Discord account at nextendo.network (account page) and try again.'
+            expect(login_button).to_be_disabled()
+            message = 'Link Discord under Online → Nextendo → Manage account, then try again.'
             status.update(game_pid=None, game_exit='exit code: 2', nextendo_refusal_message=message)
             expect(page.locator('#notice')).to_have_text(message)
             expect(page.locator('#game-state')).to_have_text(message)
@@ -787,6 +781,9 @@ class LauncherTests(unittest.TestCase):
 
     def test_online_services_show_account_and_multiple_friend_rooms(self):
         page = self.page()
+        status = page.evaluate("api('status')")
+        status['nextendo_trusted'] = True
+        page.route("**/api/status", lambda route: route.fulfill(json={"ok": True, "data": status}))
         state = dict(supported=True, signed_in=False, signing_in=False, can_change=True, rooms=None)
         page.route("**/api/nextendo/state", lambda route: route.fulfill(json={"ok": True, "data": state}))
 
@@ -807,6 +804,9 @@ class LauncherTests(unittest.TestCase):
         page.route("**/api/steam/friends", lambda route: route.fulfill(json={"ok": True, "data": steam}))
         page.locator('[data-tab="session"]').click()
         expect(page.locator("#online-steam-panel")).to_be_hidden()
+        page.wait_for_function("() => ['online-nextendo', 'online-steam'].every(id => $(id).querySelector('img').naturalWidth > 0)")
+        expect(page.locator("#nextendo-manage")).to_have_attribute("href", "https://nextendo.network/account")
+        page.evaluate("refresh()")
         page.locator("#nextendo-login").click()
         expect(page.locator("#nextendo-logout")).to_have_text("Cancelar login")
         state.update(signed_in=True, signing_in=False, username="Ana", players=7,
@@ -814,7 +814,7 @@ class LauncherTests(unittest.TestCase):
         expect(page.locator("#nextendo-profile")).to_have_text("Jogando como: Ana")
         expect(page.locator("#nextendo-register")).to_be_hidden()
         expect(page.locator("#nextendo-count")).to_have_text("7 jogadores online")
-        expect(page.locator("#nextendo-rooms")).to_contain_text("7/12")
+        expect(page.locator("#nextendo-rooms li")).to_have_text("Worldwide7/12")
         page.locator("#nextendo-logout").click()
         expect(page.locator("#nextendo-login")).to_be_visible()
         expect(page.locator("#nextendo-rooms li")).to_have_count(0)

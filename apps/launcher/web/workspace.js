@@ -14,9 +14,9 @@
   const nav = document.createElement('nav');
   nav.className = 'config-modules'; nav.setAttribute('role', 'tablist'); nav.setAttribute('aria-label', 'Módulos de configuração');
   i18n.html(nav, `
-    <button type="button" id="config-tab-video" role="tab" data-config-module="video" aria-controls="config-panel-video"><span class="config-module-icon" aria-hidden="true">▣</span><span>Vídeo e controles<small>Imagem, áudio e comandos</small></span></button>
-    <button type="button" id="config-tab-fonts" role="tab" data-config-module="fonts" aria-controls="config-panel-fonts"><span class="config-module-icon config-type-icon" aria-hidden="true">Aa</span><span>Fontes do jogo<small>Leitura e biblioteca de fontes</small></span></button>
-    <button type="button" id="config-tab-content" role="tab" data-config-module="content" aria-controls="config-panel-content"><span class="config-module-icon" aria-hidden="true">⊞</span><span>Conteúdo adicional<small>Booster Course Pass e CTGP</small></span></button>`);
+    <button type="button" id="config-tab-video" role="tab" data-config-module="video" aria-controls="config-panel-video"><span>Vídeo e controles</span><small hidden>Alterações não salvas</small></button>
+    <button type="button" id="config-tab-fonts" role="tab" data-config-module="fonts" aria-controls="config-panel-fonts">Fontes do jogo</button>
+    <button type="button" id="config-tab-content" role="tab" data-config-module="content" aria-controls="config-panel-content">Conteúdo adicional</button>`);
   originalNav.after(nav);
   const modules = {};
   for (const name of ['video', 'fonts', 'content']) {
@@ -98,15 +98,12 @@
   const fontWorkspace = document.createElement('div'); fontWorkspace.className = 'config-workspace';
   fontWorkspace.append(fontArticle); modules.fonts.append(fontWorkspace);
   const specimen = document.createElement('aside'); specimen.className = 'config-preview config-font-preview';
-  i18n.html(specimen, `<header><span class="config-preview-label">Prévia de leitura</span><h2>Uma fonte, muitas situações</h2><p id="config-font-kind">Fonte do sistema</p></header>
+  i18n.html(specimen, `<header><h2>Prévia de leitura</h2><p id="config-font-kind">Fonte do sistema</p></header>
     <div class="config-type-specimen"><span class="config-specimen-letter" aria-hidden="true">Aa</span><strong id="config-font-sample">Mario Kart 8 Deluxe</strong><span>Á É Í Ó Ú · ç ã õ · Ñ</span><span class="config-font-numbers">0123456789</span><div class="config-font-menu"><b>Grande Prêmio</b><span>Selecionar personagem</span><span>Melhor tempo · 01:32.450</span></div></div>
     <label>Texto para experimentar<input id="config-font-text" maxlength="70" value="Mario Kart 8 Deluxe"></label>
     <p id="config-font-note" class="config-preview-description">Exemplo com a fonte do sistema disponível no navegador.</p><p class="config-preview-note">A importação usa a biblioteca privada. A fonte do console será aplicada dentro do jogo.</p>`);
   fontWorkspace.append(specimen);
   byId('config-font-text').addEventListener('input', event => { text('config-font-sample', event.target.value || 'Mario Kart 8 Deluxe'); });
-  const fontHelp = document.createElement('div'); fontHelp.className = 'config-module-intro';
-  i18n.html(fontHelp, '<h2>Escolha como ler o jogo</h2><p>Use as fontes do sistema ou importe a biblioteca extraída do seu console. Você pode mudar de opção sem excluir a biblioteca.</p>');
-  modules.fonts.prepend(fontHelp);
 
   const dlcArticle = byId('settings-dlc-title').closest('article'), ctgpArticle = byId('ctgp-card');
   i18n.text(ctgpArticle.querySelector(':scope > .hint'), 'Importe sua cópia do CTGP Deluxe e escolha entre copas próprias ou a substituição das existentes. Desative para voltar ao jogo original.');
@@ -117,15 +114,13 @@
   const contentWorkspace = document.createElement('div'); contentWorkspace.className = 'config-workspace';
   const packageForms = document.createElement('div'); packageForms.className = 'config-package-forms'; packageForms.append(dlcArticle, ctgpArticle);
   const contentPreview = document.createElement('aside'); contentPreview.className = 'config-preview';
-  i18n.html(contentPreview, `<header><span class="config-preview-label">Organização das copas</span><h2 id="config-content-title">Mais pistas para correr</h2></header>
+  i18n.html(contentPreview, `<header><h2 id="config-content-title">Organização das copas</h2></header>
     <div id="config-cups" class="config-cups"></div><label id="config-layout-explorer">Explorar disposição na prévia<select id="config-layout-preview"></select></label>
     <p id="config-content-description" class="config-preview-description"></p><p class="config-preview-note">O diagrama é ilustrativo. A opção à esquerda controla a importação; explorar este exemplo não altera o pacote.</p>`);
   contentWorkspace.append(packageForms, contentPreview); modules.content.append(contentNav, contentWorkspace);
   for (const option of byId('ctgp-layout').options) byId('config-layout-preview').append(option.cloneNode(true));
-  const help = document.createElement('p'); help.className = 'config-isolation-note'; i18n.text(help, 'Trocar de módulo mantém as alterações ainda não salvas. Salve para aplicar ao jogo.');
-  nav.after(help);
   const lastHint = panel.querySelector(':scope > p:last-of-type');
-  if (lastHint && lastHint !== help && lastHint.id !== 'settings-hint') lastHint.hidden = true;
+  if (lastHint && lastHint.id !== 'settings-hint') lastHint.hidden = true;
 
   let module = 'video', sub = 'image', content = 'dlc', focusKey = 'theme', exploredLayout = null;
   const explanations = {
@@ -224,8 +219,7 @@
     const themePreview = sub === 'image' && focusKey === 'theme';
     const original = value('aspect') === 'original';
     const widePreview = ultrawide && !original;
-    i18n.text(byId('config-tab-video').querySelector('small'), settingsDirty ? 'Alterações não salvas' : 'Imagem, áudio e comandos');
-    byId('config-tab-video').classList.toggle('config-has-changes', settingsDirty);
+    byId('config-tab-video').querySelector('small').hidden = !settingsDirty;
     const title = input.labels[0].querySelector('.config-option-name')?.textContent || focusKey;
     text('config-preview-title', title);
     text('config-preview-value', input.type === 'checkbox' ? input.checked ? 'Ativado' : 'Desativado' : input.type === 'number' ? `${input.value}%` : selectedText(focusKey));
@@ -309,7 +303,7 @@
   keyboardTabs(nav, 'data-config-module', name => selectModule(name)); keyboardTabs(subnav, 'data-config-sub', selectSub); keyboardTabs(contentNav, 'data-config-content', selectContent);
   for (const name of ['focusin', 'input', 'change']) form.addEventListener(name, event => {
     const target = event.target.closest('[data-key]');
-    if (target) { if (focusKey !== target.dataset.key || name !== 'focusin') preview.scrollTop = 0; focusKey = target.dataset.key; }
+    if (target) { if (focusKey !== target.dataset.key || name !== 'focusin') focusKey = target.dataset.key; }
     updatePreview();
   });
   byId('config-layout-preview').onchange = event => { exploredLayout = event.target.value; updateContent(); };
@@ -439,38 +433,36 @@
   let step = 'name', lastFace = 'face';
   const head = root.querySelector('.mii-head-row');
   i18n.text(head.querySelector('h1'), 'Perfil Mii');
-  const intro = document.createElement('p'); intro.className = 'muted';
-  i18n.text(intro, 'Dê um nome ao seu piloto e personalize cada detalhe.'); head.after(intro);
   const saved = document.createElement('section'); saved.className = 'mii-profile-shelf';
-  i18n.html(saved, '<h2>Seus Miis</h2><p id="mii-empty-shelf">Seu primeiro Mii começa aqui.</p>');
-  saved.append(get('mii-saved')); intro.after(saved);
+  i18n.html(saved, '<h2>Seus Miis</h2>');
+  saved.append(get('mii-saved')); head.after(saved);
   const steps = document.createElement('nav'); steps.className = 'mii-creation-steps'; steps.setAttribute('aria-label', 'Criação do Mii');
-  i18n.html(steps, '<button type="button" id="mii-step-name"><b>1</b><span>Nome do piloto<small>Identifique seu perfil</small></span></button><span aria-hidden="true">→</span><button type="button" id="mii-step-customize" disabled><b>2</b><span>Personalizar Mii<small>Rosto e corpo</small></span></button>');
+  i18n.html(steps, '<button type="button" id="mii-step-name">Nome do piloto</button><button type="button" id="mii-step-customize" disabled>Personalizar Mii</button>');
   saved.after(steps);
   const identity = document.createElement('form'); identity.id = 'mii-identity-form'; identity.className = 'mii-identity';
-  i18n.html(identity, `<div class="mii-identity-copy"><span class="config-preview-label">Seu piloto, do seu jeito</span><h2>Como seu Mii vai se chamar?</h2><p>Comece pelo nome. Em seguida, escolha o rosto, combine os detalhes e ajuste o corpo.</p><div id="mii-name-slot"></div><p class="hint" id="mii-name-hint">Obrigatório · de 1 a 10 caracteres.</p><button type="submit" class="primary" id="mii-continue" disabled>Criar e personalizar</button><p class="fine">Você poderá editar o nome e a aparência depois.</p></div><div class="mii-identity-art" aria-hidden="true"><svg viewBox="0 0 300 280" fill="none"><circle cx="150" cy="130" r="104" stroke="currentColor" stroke-opacity=".15"/><path d="M67 255v-25c0-42 37-65 83-65s83 23 83 65v25" fill="currentColor" fill-opacity=".1" stroke="currentColor" stroke-opacity=".4" stroke-width="2"/><path d="M103 112c0-38 20-60 47-60s47 22 47 60v27c0 29-21 52-47 52s-47-23-47-52Z" fill="#252528" stroke="currentColor" stroke-width="2"/><path d="M103 106c17-5 30-20 37-35 13 19 35 30 57 31" stroke="currentColor" stroke-width="2"/><path d="M132 145q18 17 36 0" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><circle cx="131" cy="123" r="4" fill="currentColor"/><circle cx="169" cy="123" r="4" fill="currentColor"/><path d="M233 48v24m-12-12h24M63 165v16m-8-8h16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span>Nome → Rosto → Corpo</span></div>`);
+  i18n.html(identity, '<div id="mii-name-slot"></div><p class="hint" id="mii-name-hint">Obrigatório · de 1 a 10 caracteres.</p><button type="submit" class="primary" id="mii-continue" disabled>Criar e personalizar</button>');
   steps.after(identity);
   get('mii-name-slot').append(root.querySelector('.mii-name'));
   const name = get('mii-name'); name.setAttribute('aria-describedby', 'mii-name-hint'); name.placeholder = 'Nome do seu piloto'; i18n.register(name); name.autocomplete = 'off';
   const workshop = document.createElement('section'); workshop.id = 'mii-workshop'; workshop.hidden = true;
-  i18n.html(workshop, '<div class="mii-workshop-head"><div><h2 id="mii-workshop-title">Personalize seu Mii</h2><p>Escolha uma parte e veja as alterações na prévia.</p></div><button type="button" id="mii-edit-name" class="ghost">Editar nome</button></div>');
+  i18n.html(workshop, '<div class="mii-workshop-head"><h2 id="mii-workshop-title">Personalize seu Mii</h2><button type="button" id="mii-edit-name" class="ghost">Editar nome</button></div>');
   identity.after(workshop);
   const creator = root.querySelector('.mii-creator'), stage = root.querySelector('.mii-stage'), options = root.querySelector('.mii-panel');
   workshop.append(get('mii-library'), creator);
   const figure = document.createElement('div'); figure.className = 'mii-figure';
   stage.prepend(figure); figure.append(get('mii-stage'));
   const missing = document.createElement('div'); missing.id = 'mii-preview-unavailable';
-  i18n.html(missing, '<strong>Prévia 3D indisponível</strong><p>A biblioteca de peças desenha o rosto. O corpo é carregado do jogo preparado neste PC.</p><small>Enquanto isso, você pode ajustar e salvar as opções numeradas.</small>');
+  i18n.html(missing, '<strong>Prévia 3D indisponível</strong><p>Enquanto isso, você pode ajustar e salvar as opções numeradas.</p>');
   figure.append(missing);
   const stageHint = document.createElement('p'); stageHint.className = 'mii-stage-hint'; i18n.text(stageHint, 'Arraste para girar · use a roda para aproximar'); stage.append(stageHint);
   const groups = document.createElement('nav'); groups.className = 'mii-area-tabs'; groups.setAttribute('aria-label', 'Área do Mii');
-  i18n.html(groups, '<button type="button" id="mii-area-face"><strong>Rosto</strong><small>Traços, cabelo e acessórios</small></button><button type="button" id="mii-area-body"><strong>Corpo</strong><small>Tipo, altura, porte e cor</small></button>');
+  i18n.html(groups, '<button type="button" id="mii-area-face">Rosto</button><button type="button" id="mii-area-body">Corpo</button>');
   options.prepend(groups);
   const help = document.createElement('div'); help.className = 'mii-category-help';
   i18n.html(help, '<h3 id="mii-category-title"></h3><p id="mii-category-description"></p>');
   get('mii-tabs').after(help);
   const footer = document.createElement('div'); footer.className = 'mii-workshop-footer';
-  i18n.html(footer, '<span id="mii-draft-state">As alterações aparecem na prévia. Salve para manter.</span><button type="button" id="mii-next-area" class="ghost">Ajustar corpo</button>');
+  i18n.html(footer, '<span id="mii-draft-state" role="status"></span><button type="button" id="mii-next-area" class="ghost">Ajustar corpo</button>');
   footer.append(get('mii-save')); workshop.append(footer);
   const feedback = get('mii-status'); workshop.after(feedback); feedback.classList.add('mii-workflow-status');
   const guides = {
@@ -495,7 +487,7 @@
     get('mii-step-name').setAttribute('aria-current', step === 'name' ? 'step' : 'false');
     get('mii-step-customize').setAttribute('aria-current', step === 'customize' ? 'step' : 'false');
     get('mii-step-customize').disabled = !state.hasData;
-    get('mii-empty-shelf').hidden = !!get('mii-saved').children.length;
+    saved.hidden = !get('mii-saved').children.length;
     const saving = get('mii-save').disabled;
     get('mii-continue').disabled = !state.loaded || saving;
     i18n.text(get('mii-continue'), state.hasData ? 'Continuar personalizando' : 'Criar e personalizar');
@@ -509,7 +501,7 @@
     for (const button of get('mii-tabs').children) { button.hidden = button.dataset.part === 'body'; button.tabIndex = button.dataset.part === state.tab ? 0 : -1; }
     const guide = guides[state.tab] || guides.face;
     i18n.text(get('mii-category-title'), guide[0]); i18n.text(get('mii-category-description'), guide[1]);
-    i18n.text(get('mii-draft-state'), state.dirty ? 'Alterações não salvas. Salve para usar na próxima abertura.' : 'Você pode voltar a qualquer categoria e editar depois.');
+    i18n.text(get('mii-draft-state'), state.dirty ? 'Alterações não salvas.' : '');
     i18n.text(get('mii-next-area'), body ? 'Revisar rosto' : 'Ajustar corpo');
     missing.hidden = get('mii-stage').dataset.head === 'true';
   }
@@ -591,7 +583,7 @@
   window.addEventListener('gamesettingsloaded', sync);
   window.addEventListener('languagechange', sync);
   document.addEventListener('click', event => {
-    if (saving && event.target.closest('#play-main, #play-offline, #play-online, #play-nextendo')) {
+    if (saving && event.target.closest('#play-main, #play-offline, #play-online')) {
       event.stopImmediatePropagation(); event.preventDefault(); notice('Aguarde o idioma terminar de salvar.');
     }
   }, true);

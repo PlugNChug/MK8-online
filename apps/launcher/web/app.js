@@ -1113,7 +1113,7 @@ async function loadNextendo() {
       $("nextendo-rooms").replaceChildren(...info.rooms.map(room => {
         const occupancy = document.createElement("span");
         occupancy.textContent = `${room.players}/${room.capacity}`;
-        return listItem([room.mode, room.state].filter(Boolean).join(" · "), [occupancy]);
+        return listItem(room.mode || i18n.t("Modo não informado"), [occupancy]);
       }));
     } else $("nextendo-rooms").replaceChildren();
   } catch (_) {
@@ -1122,13 +1122,14 @@ async function loadNextendo() {
     nextendoLoading = false;
   }
 }
-for (const command of ["login", "logout"]) {
-  $(`nextendo-${command}`).onclick = () => action(async () => {
-    await api(`nextendo/${command}`, {});
-    await loadNextendo();
-    return viewOnly;
-  });
+async function changeNextendoAccount(command) {
+  await api(`nextendo/${command}`, {});
+  await loadNextendo();
+  return viewOnly;
 }
+$("nextendo-login").onclick = () => action(() => nextendoTrusted
+  ? changeNextendoAccount("login") : confirmNextendo(() => changeNextendoAccount("login")));
+$("nextendo-logout").onclick = () => action(() => changeNextendoAccount("logout"));
 function listItem(text, buttons) {
   const row = document.createElement("li");
   const label = document.createElement("span");
@@ -1250,7 +1251,6 @@ $("play-offline").onclick = () => {
   action(() => withPilot("play", playOffline));
 };
 $("play-online").onclick = () => action(() => withPilot("session", () => api("play", { online: true })));
-const playNextendo = () => api("play", { online: false, nextendo: true });
 let nextendoSupported = false;
 let nextendoTrusted = false;
 let nextendoAfterConsent;
@@ -1259,8 +1259,6 @@ function confirmNextendo(start) {
   $("nextendo-consent").showModal();
   return viewOnly;
 }
-$("play-nextendo").onclick = () => action(() => withPilot("session", () =>
-  nextendoTrusted ? playNextendo() : confirmNextendo(playNextendo)));
 $("nextendo-cancel").onclick = () => $("nextendo-consent").close();
 $("community-links").onclick = event => {
   const link = event.target.closest("a");
@@ -1457,7 +1455,6 @@ async function refresh() {
   $("nextendo-account-links").dataset.native = String(status.windowed);
   $("nextendo-key").textContent = status.nextendo_game_key;
   $("nextendo-rebuild").hidden = !(status.candidate || status.installed) || status.nextendo_supported;
-  $("play-nextendo").disabled = playDisabled || !nextendoSupported;
   const session = status.session;
   const active = session.hosting || session.slot !== null;
   for (const id of ["steam-host", "steam-host-manual"]) {

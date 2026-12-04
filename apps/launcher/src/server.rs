@@ -2521,6 +2521,14 @@ pub fn serve(mut app: App, server: Server, authority: String, url: String, token
         }
         if method == Method::Get {
             let asset: Option<(&[u8], &str)> = match path.as_str() {
+                "/service-icons/nextendo.png" => Some((
+                    include_bytes!("../web/service-icons/nextendo.png"),
+                    "image/png",
+                )),
+                "/service-icons/steam.svg" => Some((
+                    include_bytes!("../web/service-icons/steam.svg"),
+                    "image/svg+xml",
+                )),
                 "/menu-themes/neon.webp" => {
                     Some((include_bytes!("../web/menu-themes/neon.webp"), "image/webp"))
                 }

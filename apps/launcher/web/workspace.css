@@ -1,24 +1,36 @@
 /* Freely accessible settings modules; the original inputs retain their handlers. */
 .config-modular { gap: 1rem; }
 .config-modular #settings-hint { font-size: .78rem; margin-top: .4rem; }
-.config-modules { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .75rem; }
-.config-modules button { display: flex; align-items: center; gap: 1rem; text-align: left; padding: 1.2rem; background: transparent; border: 1px solid var(--line); border-radius: 12px; font-size: 1rem; }
-.config-modules button[aria-selected=true] { background: var(--surface); border-color: var(--accent); }
-.config-module-icon { color: var(--muted); font: 400 1.8rem var(--heading); width: 2.1rem; flex: none; }
-.config-modules button[aria-selected=true] .config-module-icon { color: var(--accent); }
-.config-type-icon { letter-spacing: -.12em; }
-.config-modules small { display: block; color: var(--muted); font-size: .76rem; font-weight: 400; margin-top: .35rem; }
-.config-modules .config-has-changes small { color: var(--accent); }
-.config-isolation-note { font-size: .76rem; color: var(--muted); margin: 0; }
-.config-subnav { display: flex; gap: .3rem; padding: .5rem 0 1rem; border-bottom: 1px solid var(--line); margin-bottom: 1.2rem; }
-.config-subnav button { background: transparent; border: 0; padding: .65rem 1.1rem; color: var(--muted); font-weight: 550; }
-.config-subnav button[aria-selected=true] { background: var(--surface-2); color: var(--text); }
-.config-workspace { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(300px, .9fr); gap: 1.5rem; align-items: stretch; height: clamp(320px, calc(100dvh - 610px), 680px); }
-.config-modular .config-fields-scroll { height: 100%; min-height: 0; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--line-2) transparent; padding-right: .5rem !important; }
+.config-modules, .config-module-panel { width: min(100%, 64rem); margin-inline: auto; }
+.config-modules { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.config-subnav { display: flex; margin-bottom: 1.1rem; }
+.config-subnav button { flex: 1; }
+:is(.config-modules, .config-subnav, .mii-creation-steps, .mii-area-tabs) button {
+  min-width: 0;
+  margin: 0;
+  border: 0;
+  padding: .75rem .8rem;
+  border-radius: 0;
+  background: var(--surface);
+  color: var(--text);
+  font-weight: 550;
+}
+:is(.config-modules, .config-subnav, .mii-creation-steps, .mii-area-tabs) button + button { border-inline-start: 1px solid var(--line); }
+:is(.config-modules, .config-subnav, .mii-creation-steps, .mii-area-tabs) button:hover:not(:disabled) { background: var(--surface-2); }
+:is(.config-modules, .config-subnav, .mii-creation-steps, .mii-area-tabs) :is([aria-selected=true], [aria-current=step], [aria-pressed=true]) {
+  background: var(--surface-2);
+  box-shadow: inset 0 -2px var(--accent);
+  color: var(--accent);
+}
+.config-modules small { display: block; color: var(--accent); font-size: .75rem; font-weight: 400; margin-top: .2rem; }
+.config-module-panel { padding-inline: clamp(.6rem, 1.2vw, 1rem); }
+.config-modular :is(button,input,select) { border-radius: 0; }
+.config-workspace { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(275px, .85fr); gap: 1.5rem; align-items: start; }
+.config-modular .config-fields-scroll { min-width: 0; }
 .config-modular .settings-group { margin: 0 0 1rem; padding: 0 0 1rem; }
 .config-modular .settings-group > h2 { font-size: 1.15rem; margin: 0 0 .6rem; }
 .config-modular .settings-grid { display: flex; flex-direction: column; gap: 0; }
-.config-modular .settings-grid .config-option { display: grid; grid-template-columns: minmax(0, 1fr) minmax(130px, .85fr); align-items: center; gap: 1rem; padding: 1rem .75rem; border-bottom: 1px solid var(--line); border-left: 2px solid transparent; border-radius: 0; transition: background 120ms; }
+.config-modular .settings-grid .config-option { display: grid; grid-template-columns: minmax(0, 1fr) minmax(130px, .85fr); align-items: center; gap: .8rem; padding: .75rem .55rem; border-bottom: 1px solid var(--line); border-left: 2px solid transparent; border-radius: 0; transition: background 120ms; }
 .config-modular .config-option:hover, .config-modular .config-option:focus-within { background: var(--surface); }
 .config-modular .settings-grid .config-option-active { border-left-color: var(--accent); background: var(--surface); }
 .config-option-copy { display: block; min-width: 0; }
@@ -30,17 +42,17 @@
 .config-option-copy small { display: block; color: var(--muted); font-size: .75rem; line-height: 1.5; margin-top: .35rem; }
 .config-switch { display: flex; align-items: center; justify-content: flex-end; gap: .65rem; }
 .config-switch-state { font-size: .72rem; color: var(--muted); }
-.config-modular .settings-grid .config-toggle-row input { appearance: none; display: inline-block; flex: none; width: 40px; height: 23px; border-radius: 20px; border: 1px solid var(--line-2); background: var(--line); position: relative; padding: 0; margin: 0; cursor: pointer; }
-.config-modular .config-toggle-row input::before { content: ''; display: block; position: absolute; width: 15px; height: 15px; background: var(--muted); border-radius: 50%; top: 3px; left: 3px; transition: transform 140ms; }
+.config-modular .settings-grid .config-toggle-row input { appearance: none; display: inline-block; flex: none; width: 40px; height: 23px; border: 1px solid var(--line-2); background: var(--line); position: relative; padding: 0; margin: 0; cursor: pointer; }
+.config-modular .config-toggle-row input::before { content: ''; display: block; position: absolute; width: 15px; height: 15px; background: var(--muted); top: 3px; left: 3px; transition: transform 140ms; }
 .config-modular .config-toggle-row input:checked { background: var(--accent); border-color: var(--accent); }
 .config-modular .config-toggle-row input:checked::before { background: var(--accent-ink); transform: translateX(17px); }
 .config-modular .config-toggle-row input:disabled { opacity: .4; cursor: not-allowed; }
 .config-modular .config-toggle-row input:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
-.config-modular .settings-actions { position: static; margin: 1.2rem 0 0; }
+.config-modular .settings-actions { bottom: 0; margin: 1.2rem 0 0; padding: .65rem 0; border: 0; border-top: 1px solid var(--line); border-radius: 0; background: var(--bg); }
 .config-volume-range { padding: 1rem .75rem; }
 .config-volume-range input { width: 100%; padding: 0; accent-color: var(--accent); }
 .config-volume-range > div { display: flex; justify-content: space-between; color: var(--muted); font-size: .7rem; margin-top: .35rem; }
-.config-preview { min-width: 0; min-height: 0; height: 100%; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--line-2) transparent; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 1.2rem; }
+.config-preview { min-width: 0; border-inline-start: 1px solid var(--line); padding-inline-start: 1.2rem; }
 #config-theme-screenshot { display: block; width: 100%; height: auto; margin-top: 1rem; }
 .config-preview-label { color: var(--accent); font-size: .75rem; }
 .config-preview h2 { font: 600 1.5rem/1.15 var(--heading); letter-spacing: -.025em; margin: .6rem 0 .4rem; }
@@ -86,9 +98,6 @@
 .config-keyboard-example > div { display: flex; gap: .4rem; justify-content: center; margin: .4rem; }
 .config-keyboard-example kbd { display: inline-grid; place-items: center; min-width: 40px; height: 38px; padding: .4rem; border: 1px solid var(--line-2); border-bottom-width: 3px; border-radius: 7px; background: var(--bg); }
 #config-key-selected { border-color: var(--accent); color: var(--accent); }
-.config-module-intro { margin: .8rem 0 1.4rem; }
-.config-module-intro h2 { font-size: 1.3rem; }
-.config-module-intro p { color: var(--muted); font-size: .88rem; max-width: 80ch; }
 .config-font-preview .config-type-specimen { margin: 1.2rem 0; padding: 1.2rem; background: var(--bg); border-radius: 10px; display: flex; flex-direction: column; gap: .65rem; overflow: hidden; }
 .config-specimen-letter { font: 300 5rem/1.05 "Segoe UI", sans-serif; color: var(--accent); letter-spacing: -.06em; }
 #config-font-sample { font-size: 1.4rem; font-weight: 500; overflow-wrap: anywhere; }
@@ -99,9 +108,9 @@
 .config-font-menu span { color: var(--muted); }
 .config-modular #font-fields .settings-grid { margin-bottom: 1rem; }
 .config-modular #font-import { margin: .75rem 0; }
-.config-modular [aria-labelledby=font-title] { padding: 1.4rem; margin: 0; height: 100%; overflow-y: auto; scrollbar-width: thin; }
-.config-package-forms { min-width: 0; min-height: 0; height: 100%; overflow-y: auto; padding-right: .5rem; scrollbar-width: thin; scrollbar-color: var(--line-2) transparent; }
-.config-package-forms article { margin: 0; padding: 1.25rem; }
+.config-modular .card { background: transparent; border-radius: 0; }
+.config-modular [aria-labelledby=font-title], .config-package-forms article { padding: 0; margin: 0; }
+.config-package-forms { min-width: 0; }
 .config-package-forms .file-tile { grid-template-columns: auto minmax(0, 1fr) auto; }
 .config-package-forms .file-tile input { grid-column: 1 / -1; }
 .config-modular .settings-dlc .row { margin-top: 0; }
@@ -118,27 +127,19 @@
 #config-layout-preview { font-size: .8rem; }
 @media (max-width: 1150px) {
   .config-workspace { grid-template-columns: minmax(0, 1fr) minmax(260px, .85fr); gap: 1rem; }
-  .config-modules button { gap: .6rem; padding: .85rem; font-size: .9rem; }
-  .config-modules small { font-size: .68rem; }
-  .config-module-icon { font-size: 1.45rem; width: 1.5rem; }
+  .config-modules button { font-size: .9rem; }
   .config-modular .settings-grid .config-option { grid-template-columns: 1fr; gap: .65rem; }
   .config-modular .settings-grid .config-toggle-row { grid-template-columns: minmax(0, 1fr) auto; }
   .config-switch-state { display: none; }
-  .config-preview { padding: 1rem; }
   .config-desktop { padding: .6rem; min-height: 175px; }
 }
 @media (max-width: 820px) {
-  .config-workspace { grid-template-columns: minmax(0, 1fr); height: auto; }
-  .config-modular .config-fields-scroll { height: auto; max-height: 480px; min-height: 0; }
-  .config-preview { height: auto; }
-  .config-modules { gap: .4rem; }
-  .config-modules button { flex-direction: column; align-items: flex-start; gap: .5rem; font-size: .8rem; }
-  .config-modules small { display: none; }
-  .config-modules .config-has-changes small { display: block; font-size: .65rem; }
+  .config-workspace { grid-template-columns: minmax(0, 1fr); }
+  .config-preview { border-inline-start: 0; border-top: 1px solid var(--line); padding: 1rem 0 0; }
+  .config-modules button { padding-inline: .35rem; font-size: .8rem; }
   .config-modular .settings-grid .config-option:not(.config-toggle-row) { grid-template-columns: minmax(0, 1fr) minmax(110px, .85fr); }
   .config-modular .settings-actions { flex-wrap: wrap; }
   .config-modular .settings-actions button { font-size: .8rem; padding: .65rem; }
-  .config-package-forms { height: auto; max-height: 540px; }
   .config-desktop { min-height: 210px; }
 }
 
@@ -183,71 +184,53 @@
 }
 
 
-.mii-guided { gap: 0; }
-.mii-guided .mii-head-row { justify-content: space-between; margin-bottom: .3rem; }
-.mii-guided .mii-head-row + p { margin: 0 0 1.5rem; }
-.mii-profile-shelf { display: flex; align-items: center; gap: 1rem; padding: .9rem 0; border-block: 1px solid var(--line); }
+.mii-guided { gap: 1rem; }
+.mii-guided .mii-head-row { gap: .6rem; margin-bottom: 0; }
+.mii-guided .mii-head-row h1 { margin-inline-end: auto; }
+.mii-guided :is(button,input,select,canvas) { border-radius: 0; }
+.mii-guided > :is(.mii-profile-shelf,.mii-creation-steps,.mii-identity,#mii-workshop,.mii-workflow-status) { width: min(100%, 60rem); margin-inline: auto; }
+.mii-profile-shelf { display: flex; align-items: center; gap: .8rem; padding: .35rem 0 .65rem; border-bottom: 1px solid var(--line); }
 .mii-profile-shelf h2 { font-size: .82rem; color: var(--muted); margin: 0; font-weight: 500; white-space: nowrap; }
-.mii-profile-shelf p { color: var(--muted); margin: 0; font-size: .8rem; }
-.mii-creation-steps { display: flex; align-items: center; gap: 1rem; margin: 1.5rem 0; }
-.mii-creation-steps > span { color: var(--muted); }
-.mii-creation-steps button { display: flex; align-items: center; gap: .8rem; background: transparent; border-color: transparent; text-align: left; padding: .7rem 1rem; }
-.mii-creation-steps b { display: grid; place-items: center; width: 30px; height: 30px; border: 1px solid var(--line-2); border-radius: 50%; font-size: .85rem; }
-.mii-creation-steps small { display: block; margin-top: .2rem; font-size: .72rem; color: var(--muted); font-weight: 400; }
-.mii-creation-steps [aria-current=step] { background: var(--surface); border-color: var(--line); }
-.mii-creation-steps [aria-current=step] b { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
-.mii-identity { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(220px, .8fr); gap: 3rem; padding: clamp(1.5rem, 4vw, 3.2rem); background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
-.mii-identity h2 { font-size: clamp(1.6rem, 2.4vw, 2.4rem); line-height: 1.15; letter-spacing: -.035em; margin: .7rem 0 1rem; max-width: 430px; }
-.mii-identity-copy > p { max-width: 470px; color: var(--muted); }
-.mii-identity .mii-name { max-width: 370px; margin-top: 1.8rem; font-size: .85rem; }
-.mii-identity input { margin-top: .4rem; font-size: 1.1rem; padding: .8rem; }
-.mii-identity .primary { margin-top: .7rem; }
-.mii-identity-art { align-self: center; color: var(--accent); text-align: center; }
-.mii-identity-art svg { width: 100%; max-width: 300px; }
-.mii-identity-art span { display: block; color: var(--muted); font-size: .8rem; margin-top: .75rem; }
-.mii-workshop-head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 1.25rem; }
-.mii-workshop-head h2 { font-size: 1.35rem; margin: 0 0 .3rem; }
-.mii-workshop-head p { color: var(--muted); font-size: .85rem; margin: 0; }
-.mii-guided .mii-library { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 1rem; padding: 1rem; margin-bottom: 1rem; }
+.mii-creation-steps, .mii-area-tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.mii-identity, #mii-workshop { padding-inline: clamp(.6rem, 1.2vw, 1rem); }
+.mii-identity .mii-name { max-width: 24rem; font-size: .85rem; }
+.mii-identity input { margin-top: .25rem; }
+.mii-identity .primary { margin-top: .65rem; }
+.mii-workshop-head { display: flex; align-items: center; justify-content: space-between; gap: .8rem; margin-bottom: 1rem; }
+.mii-workshop-head h2 { font-size: 1.2rem; margin: 0; overflow-wrap: anywhere; }
+.mii-guided .mii-library { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: .85rem; padding: 0 0 .8rem; margin-bottom: 1rem; background: transparent; border-bottom: 1px solid var(--line); border-radius: 0; }
 .mii-guided .mii-library > p { grid-column: 1; font-size: .78rem; margin: 0 0 .4rem; }
 .mii-guided #mii-library-download { grid-column: 2; grid-row: 1 / 3; font-size: .8rem; }
 .mii-guided .mii-library > details { grid-column: 1 / -1; font-size: .78rem; }
 .mii-guided .mii-creator { grid-template-columns: minmax(240px, .7fr) minmax(0, 1.3fr); gap: 1.5rem; }
 .mii-guided .mii-stage { top: 90px; gap: .7rem; }
-.mii-figure { position: relative; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; background: #303033; }
+.mii-figure { position: relative; border: 1px solid var(--line); overflow: hidden; background: var(--surface); }
 .mii-guided #mii-stage { max-height: 460px; width: 100%; object-fit: contain; }
-#mii-preview-unavailable { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center; padding: 2rem; text-align: center; background: #252528; }
+#mii-preview-unavailable { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center; padding: 1.3rem; text-align: center; background: var(--surface); }
 #mii-preview-unavailable strong { font-size: 1.05rem; }
-#mii-preview-unavailable p, #mii-preview-unavailable small { color: var(--muted); font-size: .8rem; line-height: 1.6; }
+#mii-preview-unavailable p { color: var(--muted); font-size: .8rem; line-height: 1.6; }
 .mii-stage-hint { color: var(--muted); font-size: .75rem; text-align: center; margin: 0; }
 .mii-guided .mii-view { justify-content: center; }
 .mii-guided .mii-view button { padding: .5rem .8rem; font-size: .8rem; }
 .mii-guided .mii-panel { padding: 0; background: transparent; }
-.mii-area-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: .7rem; margin-bottom: 1rem; }
-.mii-area-tabs button { text-align: left; background: transparent; padding: .9rem 1rem; }
-.mii-area-tabs strong { font-size: 1rem; }
-.mii-area-tabs small { display: block; font-weight: 400; font-size: .73rem; color: var(--muted); margin-top: .35rem; }
-.mii-area-tabs [aria-pressed=true] { border-color: var(--accent); background: var(--surface); }
-.mii-guided .mii-tabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: thin; padding: .2rem 0 .7rem; margin: 0; }
-.mii-guided .mii-tabs button { border-radius: 7px; flex: 0 0 auto; font-size: .8rem; padding: .5rem .7rem; }
-.mii-category-help { padding: 1rem 0; border-bottom: 1px solid var(--line); margin-bottom: 1rem; }
+.mii-area-tabs { margin-bottom: .6rem; }
+.mii-guided .mii-tabs { flex-wrap: nowrap; gap: 0; overflow-x: auto; scrollbar-width: thin; padding: 0; margin: 0; }
+.mii-guided .mii-tabs button { flex: 0 0 auto; font-size: .8rem; padding: .5rem .7rem; border: 0; background: transparent; }
+.mii-guided .mii-tabs button[aria-selected=true] { background: var(--surface-2); color: var(--accent); box-shadow: inset 0 -2px var(--accent); }
+.mii-category-help { padding: .7rem 0; border-bottom: 1px solid var(--line); margin-bottom: .75rem; }
 .mii-category-help h3 { font-size: 1.1rem; margin: 0 0 .35rem; }
 .mii-category-help p { color: var(--muted); font-size: .8rem; margin: 0; line-height: 1.5; }
 .mii-guided .mii-options { max-height: 370px; scrollbar-width: thin; padding: .2rem .6rem .3rem .2rem; }
 .mii-guided .mii-field { margin-bottom: 1.5rem; }
 .mii-guided .mii-field h3 { color: var(--text); font-size: .85rem; }
 .mii-guided .mii-grid { grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); gap: .55rem; }
-.mii-workshop-footer { display: flex; align-items: center; gap: .75rem; padding: 1rem; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; margin-top: 1.25rem; }
+.mii-workshop-footer { display: flex; align-items: center; gap: .75rem; padding: .75rem 0 0; border-top: 1px solid var(--line); margin-top: 1rem; }
 .mii-workshop-footer span { flex: 1; color: var(--muted); font-size: .8rem; }
-.mii-workflow-status { margin: 1rem 0; font-size: .82rem; }
+.mii-workflow-status { margin-block: 0; font-size: .82rem; }
+.mii-workflow-status:empty { display: none; }
 @media (max-width: 850px) {
-  .mii-identity { grid-template-columns: 1fr; gap: 1rem; }
-  .mii-identity-art { display: none; }
+  .mii-guided .mii-head-row h1 { flex-basis: 100%; }
   .mii-profile-shelf { flex-wrap: wrap; }
-  .mii-creation-steps { gap: .4rem; }
-  .mii-creation-steps button { padding: .6rem; gap: .5rem; font-size: .8rem; }
-  .mii-creation-steps small { display: none; }
-  .mii-creation-steps b { width: 24px; height: 24px; }
   .mii-guided .mii-creator { grid-template-columns: minmax(0, 1fr); }
   .mii-guided .mii-stage { position: static; }
   .mii-guided .mii-library { display: block; }

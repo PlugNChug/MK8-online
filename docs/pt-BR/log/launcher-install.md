@@ -2,6 +2,10 @@
 
 [Índice](README.md) · [English](../../en/log/launcher-install.md)
 
+## Online, Perfil Mii e Configurações
+
+O painel Online mostra os ícones dos serviços. O primeiro login no Nextendo confirma a chave do servidor de corrida. A mesma confirmação pode aparecer em Iniciar jogo. A lista de salas mostra a modalidade e a quantidade de jogadores. Perfil Mii e Configurações usam abas planas e mantêm os fluxos de edição, prévia e salvamento.
+
 ## Arquivos do jogo primeiro no launcher
 
 A instalação abre com os seletores de arquivos do jogo mesmo quando faltam ferramentas. **Preparar jogo** chama o endpoint existente `/api/prepare`. A mesma tela mostra os downloads e a compilação, com opção de cancelar e consultar os logs. Uma nova tentativa usa os caminhos salvos e as verificações de reaproveitamento do pipeline. A instalação manual de ferramentas fica em **Instalar → Preparar jogo → Ferramentas**.

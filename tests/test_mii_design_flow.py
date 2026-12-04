@@ -54,7 +54,7 @@ class MiiDesignFlowTests(unittest.TestCase):
     def export(self):
         return self.page.request.get(self.url+'/api/mii/export', headers={'X-MK8-Token':self.token}).json()['data']['data']
 
-    def test_play_modes_wait_for_customization_and_resume_selected_nextendo(self):
+    def test_play_modes_wait_for_customization_and_resume_default_start(self):
         page = self.page
         for route, body in [('play', {}), ('play', {'online':True}), ('play', {'nextendo':True}),
                             ('steam/host', {}), ('steam/join', {'lobby':'123'})]:
@@ -76,12 +76,13 @@ class MiiDesignFlowTests(unittest.TestCase):
         page.locator('#mii-play-cancel').click()
         expect(page.locator('#play')).to_be_visible()
         page.locator('[data-tab="session"]').click()
+        page.locator('#online-steam').click()
         page.locator('#steam-host').click()
         expect(page.locator('#mii-play-prompt')).to_be_visible()
         page.locator('#mii-play-cancel').click()
         expect(page.locator('#session')).to_be_visible()
-        page.locator('[data-tab="session"]').click()
-        page.locator('#play-nextendo').click()
+        page.locator('[data-tab="play"]').click()
+        page.locator('#play-main').click()
         expect(page.locator('#nextendo-consent')).to_be_hidden()
         page.locator('#mii-name').fill('Piloto')
         page.locator('#mii-continue').click()
@@ -92,7 +93,7 @@ class MiiDesignFlowTests(unittest.TestCase):
         expect(page.locator('#nextendo-consent')).to_be_visible()
         page.locator('#nextendo-accept').click()
         page.wait_for_function('() => !busy')
-        self.assertEqual(calls, [{'online':False, 'nextendo':True}])
+        self.assertEqual(calls, [{'startup':'auto'}])
         page.locator('[data-tab="play"]').click()
         page.locator('#play-options').click()
         page.locator('#play-offline').click()
@@ -262,7 +263,7 @@ class MiiDesignFlowTests(unittest.TestCase):
             };
         """)
         page.reload()
-        expect(page.locator('#mii-identity-form h2')).to_have_text('¿Cómo se llamará tu Mii?')
+        expect(page.locator('#mii-name')).to_have_accessible_name('Nombre')
         expect(page.locator('#mii-continue')).to_be_enabled()
         page.locator('#mii-name').fill('Piloto')
         page.locator('#mii-continue').click()

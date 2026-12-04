@@ -2,6 +2,10 @@
 
 [Index](README.md) · [Português](../../pt-BR/log/launcher-install.md)
 
+## Online, Mii Profile and Settings
+
+Online shows the service icons. The Nextendo account owns first-use trust, with the same prompt available from Start game. The room list shows mode and player count. The Mii and Settings layouts reuse the flat tab styling and keep their edit, preview and save flows.
+
 ## Game files first in the launcher
 
 The installation view opens with the game file selectors even when tools are missing. **Prepare game** calls the existing `/api/prepare` endpoint. The same screen shows tool download and build progress, cancellation, and logs. Retry uses the saved game paths and the pipeline's existing reuse checks. Manual tool installation is under **Install → Prepare game → Tools**.

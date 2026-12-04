@@ -498,20 +498,20 @@
         <section id="session" class="panel" hidden>
           <h1>Online</h1>
           <div class="play-shortcuts online-services" role="group" aria-label="Serviços online">
-            <button id="online-nextendo" type="button" aria-pressed="true" aria-controls="online-nextendo-panel"><span>Nextendo</span></button>
-            <button id="online-steam" type="button" aria-pressed="false" aria-controls="online-steam-panel"><span>Steam</span></button>
+            <button id="online-nextendo" type="button" aria-pressed="true" aria-controls="online-nextendo-panel"><img src="/service-icons/nextendo.png" alt="" width="24" height="24"><span>Nextendo</span></button>
+            <button id="online-steam" type="button" aria-pressed="false" aria-controls="online-steam-panel"><img src="/service-icons/steam.svg" alt="" width="24" height="24"><span>Steam</span></button>
           </div>
           <section id="online-nextendo-panel" class="online-panel" aria-labelledby="online-nextendo">
             <div class="online-block">
               <h2>Conta Nextendo</h2>
               <p id="nextendo-profile" role="status"></p>
-              <div class="row">
+              <div class="row online-account-links" id="nextendo-account-links">
                 <button id="nextendo-login" type="button" disabled>Entrar no Nextendo</button>
                 <button id="nextendo-logout" type="button" hidden>Sair do Nextendo</button>
-                <button id="play-nextendo" type="button" disabled>Jogar no Nextendo</button>
+                <a id="nextendo-manage" href="https://nextendo.network/account" target="_blank" rel="noopener noreferrer">Gerenciar conta</a>
+                <a id="nextendo-register" href="https://nextendo.network/register" target="_blank" rel="noopener noreferrer">Criar conta Nextendo</a>
               </div>
               <p class="hint" id="nextendo-rebuild" hidden>Atualize a build do jogo para usar o Nextendo.</p>
-              <div class="online-account-links" id="nextendo-account-links"><a id="nextendo-register" href="https://nextendo.network/register" target="_blank" rel="noopener noreferrer">Criar conta Nextendo</a> <a href="https://nextendo.network/account" target="_blank" rel="noopener noreferrer">Gerenciar conta e Discord</a></div>
             </div>
             <div class="online-block">
               <h2>Salas de Mario Kart 8 Deluxe</h2>

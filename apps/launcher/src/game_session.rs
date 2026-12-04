@@ -289,9 +289,9 @@ pub fn nextendo_message(reason: &str, language: &str) -> String {
     let pick = |pt, en, es| crate::language::pick(language, pt, en, es);
     match reason {
         "discord_unlinked" => pick(
-            "O Nextendo recusou o jogo online desta conta: vincule uma conta do Discord em nextendo.network (página da conta) e tente de novo.",
-            "Nextendo refused online play for this account: link a Discord account at nextendo.network (account page) and try again.",
-            "Nextendo rechazó el juego en línea de esta cuenta: vincula una cuenta de Discord en nextendo.network (página de la cuenta) e inténtalo de nuevo.",
+            "Vincule o Discord em Online → Nextendo → Gerenciar conta e tente novamente.",
+            "Link Discord under Online → Nextendo → Manage account, then try again.",
+            "Vincula Discord en En línea → Nextendo → Gestionar cuenta y vuelve a intentarlo.",
         ),
         "unverified" => pick(
             "O Nextendo recusou o jogo online desta conta: confirme o e-mail pela mensagem do Nextendo ou em nextendo.network.",
@@ -554,13 +554,13 @@ mod tests {
                    BAAS adapter unavailable or online access refused.\n";
         assert!(nextendo_refusal(log, "en")
             .unwrap()
-            .contains("link a Discord account"));
+            .contains("Online → Nextendo → Manage account"));
         assert!(nextendo_refusal(log, "pt-BR")
             .unwrap()
-            .contains("vincule uma conta do Discord"));
+            .contains("Online → Nextendo → Gerenciar conta"));
         assert!(nextendo_refusal(log, "es")
             .unwrap()
-            .contains("vincula una cuenta de Discord"));
+            .contains("En línea → Nextendo → Gestionar cuenta"));
         let unverified = "[nextendo] online status: refused: unverified\n";
         assert!(nextendo_refusal(unverified, "en")
             .unwrap()

@@ -498,11 +498,15 @@ main > footer { text-align: center; color: var(--muted); font-size: 0.78rem; pad
 /* Online */
 .online-services { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 #session button, #session select, #session input { border-radius: 0; }
-#session .online-services button { text-align: center; padding: .8rem; }
+#session .online-services button { display:flex; align-items:center; justify-content:center; gap:.55rem; text-align:center; padding:.7rem .8rem; }
+#session .online-services img { flex:none; object-fit:contain; }
 .online-panel { display: grid; gap: 1.15rem; padding-inline: clamp(.6rem, 1.6vw, 1.15rem); }
 .online-block + .online-block { padding-top: 1.15rem; border-top: 1px solid var(--line); }
 .online-block h2 { margin-bottom: .4rem; }
-.online-account-links { display:flex; flex-wrap:wrap; gap:.5rem 1rem; margin-top:.7rem; font-size:.8rem; }
+.online-account-links #nextendo-manage { padding:.65rem 1.1rem; border:1px solid var(--line-2); background:var(--surface-2); color:var(--text); text-decoration:none; font-weight:550; }
+.online-account-links #nextendo-manage:is(:hover,:focus-visible) { border-color:var(--accent); }
+.online-account-links #nextendo-register { margin-inline-start:.35rem; font-size:.85rem; }
+#nextendo-rooms { padding-inline-start:.9rem; }
 .online-block details { margin-top:.85rem; }
 .online-block summary { cursor:pointer; color:var(--muted); }
 .online-block details label { margin-top:.65rem; }
