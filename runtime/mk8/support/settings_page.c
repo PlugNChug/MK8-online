@@ -109,22 +109,37 @@ void mk8_settings_top_forget(void);
 void input_reset(void);
 void mk8_input_race_players(unsigned players);
 void mk8_camera_menu_publish(unsigned visible);
-const char *mk8_camera_menu_view(unsigned seat);
+unsigned mk8_camera_menu_choice(unsigned seat);
+void mk8_camera_menu_click(unsigned seat);
 bool mk8_camera_sideways(unsigned seat);
 
 typedef struct { float left, top, width, height; } CameraRect;
 typedef struct {
     uint64_t pane, pulse;
-    const char *mode;
+    unsigned mode;
     bool sideways;
 } CameraPresentation;
 
 static CameraPresentation camera_presentations[4];
+static _Atomic uint64_t camera_hit_boxes[4];
+// 0 = idle, negative = consume the release without activating, 1–4 = pressed seat.
+static _Atomic int camera_pressed;
+
+static void camera_hide_pointer(unsigned seat) {
+    atomic_store(&camera_hit_boxes[seat],0);
+    int pressed=seat+1;
+    atomic_compare_exchange_strong(&camera_pressed,&pressed,-1);
+}
+
+static void camera_hide_pointers(void) {
+    for (unsigned seat=0;seat<4;seat++) camera_hide_pointer(seat);
+}
 static unsigned camera_native_rows(uint64_t content, const CameraRect *rows, unsigned visible, uint64_t end);
 bool mk8_camera_menu_enabled(void);
 
 RT_ON_RESET(settings_page_reset) {
     mk8_camera_menu_publish(0);
+    camera_hide_pointers();
     memset(camera_presentations,0,sizeof camera_presentations);
     memset(&selector_panes,0,sizeof selector_panes); memset(&fader_panes,0,sizeof fader_panes);
     panes=&selector_panes; selector_absent=restore_menu_cursors=false;
@@ -1051,7 +1066,12 @@ void mk8_controller_applet_result(int min,int max,int players) {
 
 bool mk8_controller_layout_active(void) { return !controller_detached && (controller_preview || controller_visible); }
 bool mk8_controller_join_visible(void) { return controller_required && controller_visible && !controller_detached; }
-bool mk8_controller_pointer_available(void) { return controller_entry_players || controller_mouse_down || mk8_controller_layout_active(); }
+bool mk8_controller_pointer_available(void) {
+    if (controller_entry_players || controller_mouse_down || mk8_controller_layout_active() || camera_pressed) return true;
+    for (unsigned seat=0;seat<4;seat++)
+        if (atomic_load(&camera_hit_boxes[seat])) return true;
+    return false;
+}
 
 static bool controller_can_open(void) {
     return controller_entry_players && controller_focused && !requested && !active &&
@@ -1063,12 +1083,42 @@ static void controller_request_editor(void) {
     controller_preview=true;
 }
 
+static int camera_pointer_seat(int x,int y) {
+    if (x<0 || y<0 || active || menu_input_captured() || mk8_controller_layout_active()) return 0;
+    for (unsigned seat=0;seat<4;seat++) {
+        uint64_t box=atomic_load(&camera_hit_boxes[seat]);
+        if (!box) continue;
+        int left=box&2047, top=(box>>11)&1023, right=(box>>21)&2047, bottom=(box>>32)&1023;
+        if (x>=left && x<right && y>=top && y<bottom) return seat+1;
+    }
+    return 0;
+}
+
+static bool camera_pointer(int x,int y,int action) {
+    int hit=camera_pointer_seat(x,y);
+    int pressed=atomic_load(&camera_pressed);
+    if (action==1 && hit && !pressed) {
+        atomic_store(&camera_pressed,hit);
+        return true;
+    }
+    if (!pressed) return false;
+    if (action==0 && pressed>0 && hit!=pressed) {
+        atomic_compare_exchange_strong(&camera_pressed,&pressed,-1);
+    } else if (action==2) {
+        pressed=atomic_exchange(&camera_pressed,0);
+        if (pressed>0 && pressed==hit) mk8_camera_menu_click(pressed-1);
+    }
+    return true;
+}
+
 bool mk8_controller_pointer(int x,int y,int action) {
     if (action==3 || action==4) {
+        camera_pressed=0;
         controller_focused=action==4; controller_resync=true;
         controller_armed=controller_click=-1; controller_hover=-1;
         return false;
     }
+    if (camera_pointer(x,y,action)) return true;
     if (!mk8_controller_layout_active()) {
         // B_MP_00 in the local CharaParts layout: 260 x 64 at 0.8 scale, centered at (640,643).
         bool hit=x>=536 && x<744 && y>=618 && y<=668;
@@ -1114,7 +1164,10 @@ static void controller_place(Cpu *c, uint64_t pane, float x,float y) {
 // Draw through the guest layout engine. The new part lives in its original menu's pane tree.
 static unsigned camera_native_rows(uint64_t content, const CameraRect *rows, unsigned visible, uint64_t end) {
     Cpu *c=kernel_current_cpu();
-    if (!c || c->sp<GUEST_LO+512 || c->sp>=GUEST_HI) return 0;
+    if (!c || c->sp<GUEST_LO+512 || c->sp>=GUEST_HI) {
+        camera_hide_pointers();
+        return 0;
+    }
     Cpu saved=*c;
     c->sp-=512;
     uint64_t now=plat_now_ns();
@@ -1126,23 +1179,32 @@ static unsigned camera_native_rows(uint64_t content, const CameraRect *rows, uns
         CameraPresentation *presentation=&camera_presentations[seat];
         if (!card) {
             *presentation=(CameraPresentation){0};
+            camera_hide_pointer(seat);
             continue;
         }
         uint64_t mode=camera_pane(card,"T_CameraMode",end), hint=camera_pane(card,"T_CameraHint",end);
         uint64_t title=camera_pane(card,"T_CameraTitle",end);
+        uint64_t title_icon=camera_pane(card,"P_CameraTitle",end);
+        uint64_t kart=camera_pane(card,"P_CameraKart",end), driver=camera_pane(card,"P_CameraDriver",end);
         uint64_t stick=camera_pane(card,"P_CameraStick",end), stick_label=camera_pane(card,"T_CameraStick",end);
         uint64_t left=camera_pane(card,"P_CameraArrowL",end), right=camera_pane(card,"P_CameraArrowR",end);
         const uint64_t controls[]={stick,stick_label,left,right};
         if (!mode || !hint || !title || !(visible&(1u<<seat))) {
             if (LD8(card+0x58)&1) call(c,0x70008ade74ull,card,0,0,0,0);
             *presentation=(CameraPresentation){0};
+            camera_hide_pointer(seat);
             continue;
         }
         bool initial=presentation->pane!=card;
-        const char *choice=mk8_camera_menu_view(seat);
+        unsigned choice=mk8_camera_menu_choice(seat);
         bool sideways=mk8_camera_sideways(seat);
+        bool mode_icon=(choice==1 && kart) || (choice==2 && driver);
         if (initial || presentation->mode!=choice) {
-            text(c,mode,choice);
+            const char *label=choice==0 ? "3rd person" : mode_icon ? "1st person" :
+                choice==1 ? "1st person (Kart)" : "1st person (Driver)";
+            text(c,mode,label);
+            if (kart) call(c,0x70008ade74ull,kart,choice==1,0,0,0);
+            if (driver) call(c,0x70008ade74ull,driver,choice==2,0,0,0);
             if (!initial) {
                 menu_sound(c,0x7000ee94acull);  // Native Settings value change.
                 presentation->pulse=now;
@@ -1155,6 +1217,8 @@ static unsigned camera_native_rows(uint64_t content, const CameraRect *rows, uns
                 if (controls[i]) call(c,0x70008ade74ull,controls[i],icon,0,0,0);
         }
         if (initial) {
+            camera_hide_pointer(seat);
+            if (title_icon) call(c,0x70008ade74ull,title,0,0,0,0);
             presentation->pane=card;
             presentation->pulse=0;
             call(c,0x70008ade74ull,card,1,0,0,0);
@@ -1175,7 +1239,10 @@ static unsigned camera_native_rows(uint64_t content, const CameraRect *rows, uns
         float glyph_scale=row->width<235 ? .72f : .86f;
         sx=glyph_scale / scale_x;
         sy=glyph_scale / scale_y;
-        const uint64_t elements[]={title,hint,mode,stick,stick_label,left,right};
+        controller_place(c,mode,mode_icon ? -15*sx : 0,-20);
+        if (kart) controller_place(c,kart,61*sx,-20);
+        if (driver) controller_place(c,driver,61*sx,-20);
+        const uint64_t elements[]={title,title_icon,hint,mode,kart,driver,stick,stick_label,left,right};
         for (unsigned i=0;i<sizeof elements/sizeof *elements;i++) {
             uint64_t elem=elements[i];
             if (!elem) continue;
@@ -1183,6 +1250,9 @@ static unsigned camera_native_rows(uint64_t content, const CameraRect *rows, uns
             memcpy((void *)(uintptr_t)(elem+0x4c),&sy,sizeof sy);
             ST8(elem+0x58,LD8(elem+0x58)|0x10);
         }
+        uint64_t box=(uint64_t)row->left | ((uint64_t)row->top<<11) |
+            ((uint64_t)(row->left+row->width)<<21) | ((uint64_t)(row->top+row->height)<<32);
+        atomic_store(&camera_hit_boxes[seat],box);
         ready|=1u<<seat;
     }
     *c=saved;
@@ -2211,8 +2281,10 @@ void mk8_settings_page_frame(uint64_t manager) {
     mk8_title_input_phase(title_input);
     bool camera_supported=false;
     unsigned players=race_scene_players(manager,&camera_supported);
-    if (mk8_camera_menu_enabled() && !update_camera_menu(manager,camera_supported ? players : 0,end))
+    if (mk8_camera_menu_enabled() && !update_camera_menu(manager,camera_supported ? players : 0,end)) {
         mk8_camera_menu_publish(0);
+        camera_hide_pointers();
+    }
     bool shared_race=players >= 2;
     if (players != race_players) {
         mk8_input_race_players(shared_race ? players : 0);

@@ -311,8 +311,9 @@ static bool camera_menu_enabled;
 static unsigned camera_rows;
 bool mk8_camera_menu_enabled(void) { return camera_menu_enabled; }
 void mk8_camera_menu_publish(unsigned visible) { camera_rows=visible; }
-static const char *camera_mode="Third Person";
-const char *mk8_camera_menu_view(unsigned seat) { return camera_mode; }
+static unsigned camera_mode[4], camera_clicks[4];
+unsigned mk8_camera_menu_choice(unsigned seat) { return camera_mode[seat]; }
+void mk8_camera_menu_click(unsigned seat) { camera_clicks[seat]++; camera_mode[seat]=(camera_mode[seat]+1)%3; }
 bool mk8_camera_sideways(unsigned seat) { return false; }
 #include "settings_page.c"
 static float pane_float(uint64_t pane,unsigned offset) {
@@ -340,7 +341,17 @@ static void check_camera_feedback(void) {
     assert(camera_native_rows(root,rows,1,HEAP_BASE+HEAP_MAX)==1);
     assert(LD8(card+0x58)&1);
     assert(pane_float(card,0x48)==1 && value_sounds==sounds);
-    camera_mode="First Person (Character)";
+    // The coordinate mapper feeds these logical game pixels. A click targets the
+    // visible seat, without requiring that player's controller to be active.
+    atomic_store(&camera_hit_boxes[1], 750ull | (250ull<<11) | (1070ull<<21) | (298ull<<32));
+    assert(mk8_controller_pointer(900,270,1) && mk8_controller_pointer(900,270,2));
+    assert(camera_clicks[1]==1 && camera_clicks[0]==0);
+    assert(mk8_controller_pointer(520,270,1) && mk8_controller_pointer(900,270,0));
+    assert(mk8_controller_pointer(900,270,2) && camera_clicks[1]==1 && camera_clicks[0]==0);
+    assert(mk8_controller_pointer(520,270,1) && mk8_controller_pointer(520,270,2));
+    assert(camera_clicks[1]==1 && camera_clicks[0]==1);
+    camera_hide_pointer(1);
+    camera_mode[0]=2;
     assert(camera_native_rows(root,rows,1,HEAP_BASE+HEAP_MAX)==1);
     assert(pane_float(card,0x48)>1 && value_sounds==sounds+1);
     now+=150000000;
@@ -348,7 +359,7 @@ static void check_camera_feedback(void) {
     assert(pane_float(card,0x48)==1 && value_sounds==sounds+1);
     assert(camera_native_rows(root,rows,0,HEAP_BASE+HEAP_MAX)==0);
     assert(!(LD8(card+0x58)&1));
-    camera_mode="Third Person";
+    camera_mode[0]=0;
 }
 
 static void check_keycap(unsigned i,const char *key,const char *action) {
