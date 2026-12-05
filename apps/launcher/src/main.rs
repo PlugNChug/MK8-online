@@ -25,6 +25,8 @@ mod nextendo_session;
 mod portable;
 #[cfg(windows)]
 mod python_setup;
+#[cfg(target_os = "linux")]
+mod python_standalone;
 mod relay;
 mod report;
 mod server;
@@ -196,6 +198,22 @@ fn main() {
         if let Err(error) = result {
             eprintln!("{error}");
             std::process::exit(1);
+        }
+        return;
+    }
+    // (#298) Linux without a system Python 3.12: install the pinned standalone interpreter.
+    #[cfg(target_os = "linux")]
+    if args.get(1).is_some_and(|arg| arg == "--setup-python") {
+        let result = args
+            .get(2)
+            .ok_or_else(|| "Raiz das ferramentas ausente".to_string())
+            .and_then(|root| python_standalone::install(Path::new(root)));
+        match result {
+            Ok(python) => println!("Python 3.12 local: {}", python.display()),
+            Err(error) => {
+                eprintln!("{error}");
+                std::process::exit(1);
+            }
         }
         return;
     }
