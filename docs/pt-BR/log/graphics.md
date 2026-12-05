@@ -2,6 +2,12 @@
 
 [Índice](README.md) · [English](../../en/log/graphics.md)
 
+## FSR no Linux parecia indisponível com geração de quadros ligada (#273)
+
+No Bazzite, com a 0.6.5 e uma Radeon 8060S, o relator compilou os provedores FSR e viu apenas Bilinear e FSR 1 nas Configurações. No Linux, essa lista sempre esconde FSR 3, FSR 4 e DLSS, e o botão ao lado leva à página FSR, onde a escolha é feita. O `game.log` mostrou a geração de quadros FSR 3 ativa e `MK8_FSR_FG is set: the FSR upscaler stays off`. Com a geração de quadros ligada, o runtime usa a imagem nativa e desliga a ampliação. A 8060S é RDNA 3.5, então o FSR 4 não estaria disponível de qualquer forma.
+
+A página FSR agora avisa isso quando a geração de quadros está pronta e uma ampliação FSR está escolhida. O texto foi traduzido para inglês e espanhol, e `fsr.js` passa na análise sintática. Os testes de catálogo de idiomas passaram, menos um que também falha no baseline por exigir o launcher compilado.
+
 ## Perda do dispositivo na largada em GPUs NVIDIA Maxwell (#157, #234, #246)
 
 A GTX 960 (`10de:1406`, #157 na 0.6.5), a GeForce 940MX (#234) e a GeForce 840M (#246) perdem o dispositivo Vulkan (`vkWaitSemaphores: -4`) ao carregar a primeira pista. Na #234, o rastreio sincronizado termina no desenho da máscara de sombra, e pular esse shader evita o fechamento. O desenho é o mesmo que a leitura antecipada de `textureSize` corrige na Pascal (#7, #114) e no Quadro M5000M (#165). Até aqui, a correção só valia para a Pascal e para o ID do M5000M.

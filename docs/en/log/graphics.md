@@ -2,6 +2,12 @@
 
 [Index](README.md) · [Português](../../pt-BR/log/graphics.md)
 
+## Linux FSR looked unavailable with frame generation on (#273)
+
+On Bazzite with 0.6.5 and a Radeon 8060S, the reporter built the FSR providers and saw only Bilinear and FSR 1 in Settings. On Linux that list always hides FSR 3, FSR 4 and DLSS, and the button next to it opens the FSR page, where the choice is made. `game.log` showed FSR 3 frame generation active and `MK8_FSR_FG is set: the FSR upscaler stays off`. With frame generation on, the runtime uses the native image and turns upscaling off. The 8060S is RDNA 3.5, so FSR 4 would not be available in any case.
+
+The FSR page now says so when frame generation is ready and an FSR upscaler is selected. The text is translated to English and Spanish, and `fsr.js` parses. The language catalog tests passed, except one that also fails on the baseline because it needs a built launcher.
+
 ## Device loss at race start on NVIDIA Maxwell GPUs (#157, #234, #246)
 
 The GTX 960 (`10de:1406`, #157 on 0.6.5), GeForce 940MX (#234) and GeForce 840M (#246) lose the Vulkan device (`vkWaitSemaphores: -4`) while the first course loads. In #234 the synchronized trace ends on the shadow-mask draw, and skipping that shader avoids the crash. It is the same draw that the early `textureSize` read fixes on Pascal (#7, #114) and on the Quadro M5000M (#165). Until now the fix applied only to Pascal and to the M5000M ID.

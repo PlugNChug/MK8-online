@@ -1408,6 +1408,7 @@
   "O provedor de frame generation ainda não está instalado.": "The frame-generation provider is not installed yet.",
   "Nenhum quadro intermediário é gerado.": "No intermediate frames are generated.",
   "Frame generation FSR 3 pronta para o jogo.": "FSR 3 frame generation is ready for the game.",
+  "Frame generation FSR 3 pronta para o jogo. Com ela ligada, o jogo usa a imagem nativa e a ampliação FSR fica desligada.": "FSR 3 frame generation is ready for the game. While it is on, the game uses the native image and FSR upscaling stays off.",
   "Termos aceitos. As DLLs assinadas da AMD ainda serão baixadas.": "Terms accepted. AMD's signed DLLs will still be downloaded.",
   "Termos aceitos. O SDK ainda será baixado e compilado.": "Terms accepted. The SDK will still be downloaded and built.",
   "Termos aceitos e SDK 2.4.0 conferido em cache. Pronto para compilar.": "Terms accepted and SDK 2.4.0 verified in cache. Ready to build.",

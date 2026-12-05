@@ -1408,6 +1408,7 @@
   "O provedor de frame generation ainda não está instalado.": "El proveedor de frame generation aún no está instalado.",
   "Nenhum quadro intermediário é gerado.": "No se genera ningún fotograma intermedio.",
   "Frame generation FSR 3 pronta para o jogo.": "Frame generation FSR 3 lista para el juego.",
+  "Frame generation FSR 3 pronta para o jogo. Com ela ligada, o jogo usa a imagem nativa e a ampliação FSR fica desligada.": "Frame generation FSR 3 lista para el juego. Mientras está activa, el juego usa la imagen nativa y el escalado FSR queda desactivado.",
   "Termos aceitos. As DLLs assinadas da AMD ainda serão baixadas.": "Términos aceptados. Las DLL firmadas de AMD aún se descargarán.",
   "Termos aceitos. O SDK ainda será baixado e compilado.": "Términos aceptados. El SDK aún se descargará y compilará.",
   "Termos aceitos e SDK 2.4.0 conferido em cache. Pronto para compilar.": "Términos aceptados y SDK 2.4.0 comprobado en caché. Listo para compilar.",
