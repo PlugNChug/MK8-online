@@ -88,6 +88,7 @@ def patch_friend_card(src, output, original):
 
 def guard_mii_transition_callbacks(text):
     # The paired transition callbacks load a model from the same optional slot.
+    text = text.replace('\r\n', '\n')
     load_model = ('    { uint64_t ea = c->x[0] + 0x30ull; '
                   'uint64_t v = LD64(ea); c->x[0] = (uint64_t)(v); }')
     for address, setter in (('7000429164', '70003f5f08'), ('700042916c', '70003f5f1c')):

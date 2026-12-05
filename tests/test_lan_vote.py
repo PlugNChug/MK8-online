@@ -59,7 +59,8 @@ int main(void) {
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
             prepared = root / 'friend-card-transition.c'
-            prepared.write_text(experimental.guard_mii_transition_callbacks(source), encoding='utf-8')
+            patched = experimental.guard_mii_transition_callbacks(source.replace('\n', '\r\n'))
+            prepared.write_text(patched, encoding='utf-8')
             exe = root / 'friend-card-transition.exe'
             subprocess.run([str(DEFAULT_COMPILER), 'cc', '-target', 'x86_64-windows-gnu',
                             '-O2', '-UNDEBUG', str(prepared), '-o', str(exe)], check=True)
