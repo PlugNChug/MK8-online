@@ -2,6 +2,14 @@
 
 [Index](README.md) · [Português](../../pt-BR/log/controllers.md)
 
+## 5–8 player local split screen, port of mk8dx-8p (#261) — 2026-12-05
+
+MK8 4.0.1 added 5–8 player split screen on Switch 2 only; on the Switch 1 path MK8-online recompiles, the 5–8 buttons show a "requires Switch 2" dialog. The community mod [mk8dx-8p](https://github.com/LorenzoMorelli/mk8dx-8p) (commit `87856f9`) unlocks it on Switch 1 for the same 4.0.1 main (BID `158C0C7399AABD7BF83795C2EF3484C7`). All 571 instruction words it checks match the imported main; its offsets are main offsets, as in `runtime/mk8/graphics/split_screen.c` (`main+0x86f154`).
+
+The mod's source is vendored in `runtime/mk8/eight_players` and runs inside the recompiled game: its install routine, run against the decompressed main by `tools/eight_players_sites.py`, gives 335 hook sites (185 inline, 150 function hooks, all at function entries) and 491 instruction words. `toolchain/eight_players_gen.py` emits them with the generator's own lifter in a second generation of main, and `toolchain/eight_players.py` merges only the changed lines into the units being compiled, after the other adapters (54 units on 4.0.1, all of them compiled here). On the host, players 2–8 get a controller each (`EXTRA_PADS` 7), with the seat arrays sized to match. `MK8_EIGHT_PLAYERS=1` turns the port on; off, every site runs the original instruction.
+
+Not yet run in the game: this branch waits for a Windows build and test with 5–8 controllers. The mod's licence (GPL-2.0) keeps the port out of public releases until its author agrees. [Port notes](../../../runtime/mk8/eight_players/README.md)
+
 ## Switch Pro Controller motion with Steam Input (#164)
 
 On Windows, the Steam-mapped SDL gamepad identified the Bluetooth Switch Pro Controller and delivered buttons and sticks, but exposed neither motion sensor. A desktop SDL process could read the physical accelerometer and gyroscope at the same time. The integration starts that reader through the [Windows desktop shell](https://learn.microsoft.com/en-us/windows/win32/shell/samples-execinexplorer) when Steam presents one eligible gamepad. It sends complete sensor pairs to the assigned player and clears them when input stops. The reader rediscovers the controller after disconnect and exits with the game.
