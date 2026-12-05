@@ -211,7 +211,7 @@ def prepare_host_sources(source, output):
     other = '    SDL_Gamepad *g = extra_pad[i];'
     if text.count(refresh) != 1 or text.count(other) != 1:
         raise ValueError('Camera controller assignment boundary changed upstream')
-    text = text.replace(refresh, '''static _Atomic bool camera_sideways[4];
+    text = text.replace(refresh, '''static _Atomic bool camera_sideways[1 + EXTRA_PADS];
 static bool camera_is_half(SDL_Gamepad *device, SDL_Gamepad *partner) {
     if (!device || partner) return false;
     SDL_GamepadType type = SDL_GetGamepadType(device);
@@ -221,7 +221,7 @@ static bool camera_is_half(SDL_Gamepad *device, SDL_Gamepad *partner) {
            (SDL_GetGamepadVendor(device) == 0x057e && (product == 0x2006 || product == 0x2007));
 }
 bool mk8_camera_sideways(unsigned seat) {
-    return seat < 4 && atomic_load(&camera_sideways[seat]);
+    return seat < SDL_arraysize(camera_sideways) && atomic_load(&camera_sideways[seat]);
 }
 ''' + refresh + '\n    camera_sideways[0] = camera_is_half(pad, mk8_partner[0]);')
     text = text.replace(other, other + '\n    camera_sideways[i+1] = camera_is_half(g, mk8_partner[i+1]);')

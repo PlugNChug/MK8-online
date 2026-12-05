@@ -694,6 +694,13 @@ static void check_live_editor(void) {
     assert(edit(MK8_EDIT_APPLY,0,0)==MK8_EDIT_APPLIED);
     assert(mk8_assigned_keyboard()==0 && SDL_GetGamepadID(pad)==ids[PAIR_L]);
     assert(mk8_assign_gamepads(NULL));
+    // Keep this device unassigned until the editor opens it, even with spare seats.
+    SDL_JoystickID assigned[1 + EXTRA_PADS][2] = {0};
+    for (unsigned seat = 0; seat <= EXTRA_PADS; ++seat) {
+        assigned[seat][0] = SDL_GetGamepadID(*mk8_primary_slot(seat));
+        assigned[seat][1] = SDL_GetGamepadID(mk8_partner[seat]);
+    }
+    assert(mk8_assign_gamepads(assigned));
     SDL_VirtualJoystickDesc d;
     SDL_INIT_INTERFACE(&d);
     d.type=SDL_JOYSTICK_TYPE_GAMEPAD; d.vendor_id=0x1209; d.product_id=1; d.name="Spare USB pad";
@@ -702,6 +709,7 @@ static void check_live_editor(void) {
     SDL_Joystick *usb=SDL_OpenJoystick(spare); assert(usb); pump();
     assert(!SDL_GetGamepadFromID(spare));
     check_tips(usb,spare);
+    assert(mk8_assign_gamepads(assigned));
     assert(edit(MK8_EDIT_BEGIN,2,0)==MK8_EDIT_READY);
     assert(SDL_GetGamepadFromID(spare));
     assert(edit(MK8_EDIT_CLEAR,1,0)==MK8_EDIT_READY);
@@ -963,6 +971,20 @@ void check_gameinput_title(SDL_JoystickID first, SDL_JoystickID second, uint32_t
     assert(mk8_assigned_keyboard()==0 && title_pad_seat(second)>0);
 }
 
+static void check_eighth_sideways_controller(void) {
+    const unsigned seat = 7;
+    _Static_assert(EXTRA_PADS >= 7, "the test needs an eighth seat");
+    attach(SOLO_L);
+    pump();
+    SDL_JoystickID slots[1 + EXTRA_PADS][2] = {0};
+    slots[seat][0] = ids[SOLO_L];
+    assert(mk8_assign_layout(slots, 0, false));
+    assert(mk8_camera_sideways(seat));
+    assert(!mk8_camera_sideways(seat + 1));
+    detach_title_pad(SOLO_L);
+    assert(!mk8_camera_sideways(seat));
+}
+
 int steam_gamepads_title_test(void);
 int main(int argc, char **argv) {
     style_events[nstyle_events++]=&style_event;
@@ -977,6 +999,9 @@ int main(int argc, char **argv) {
     SDL_JoystickID *physical = SDL_GetJoysticks(&count);
     assert(physical && !count);
     SDL_free(physical);
+    if (!strcmp(argv[2], "eighth-sideways")) {
+        check_eighth_sideways_controller(); SDL_Quit(); return 0;
+    }
     if (!strcmp(argv[2], "lan-claim")) {
         check_lan_claim(argv[1]); SDL_Quit(); return 0;
     }
@@ -1094,7 +1119,7 @@ int main(int argc, char **argv) {
         assert(!SDL_GetHintBoolean(SDL_HINT_JOYSTICK_HIDAPI_COMBINE_JOY_CONS,true));
         assert(SDL_GetGamepadID(pad) == ids[PRO]);
         assert(SDL_GetGamepadID(extra_pad[2]) == ids[SOLO_L]);
-        assert(!SDL_GetGamepadFromID(ids[SOLO_R]));
+        assert(SDL_GetGamepadID(extra_pad[3]) == ids[SOLO_R]);
         assert(mk8_assign_gamepads(layout));
     }
     assert(extra_connected(0) && extra_connected(1) && extra_connected(2));
