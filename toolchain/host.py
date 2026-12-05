@@ -682,7 +682,8 @@ def build_host(source, output, workers=None, game_library=None):
     sources = [runtime/p.relative_to(source/'runtime') if p.is_relative_to(source/'runtime') else p for p in sources]
     headers = {str(p.relative_to(source)): digest(p) for folder in ['runtime', 'third_party', 'games/mk8d'] for p in (source/folder).rglob('*.h')}
     headers.update(prepared_headers(runtime))
-    headers.update({str(p.relative_to(ROOT)): digest(p) for p in (ROOT/'runtime/mk8').rglob('*.h')})
+    headers.update({str(p.relative_to(ROOT)): digest(p) for pattern in ('*.h', '*.hpp', '*.inc')
+                    for p in (ROOT/'runtime/mk8').rglob(pattern)})  # (C++ and included sources too)
     # Linux uses the SDK/pkg-config headers, not the Windows ucrt64 tree, so record their versions and
     # the one header our overlay compiles against directly.
     dep_headers = ({str(p.relative_to(DEPS)): digest(p) for p in (DEPS/'include').rglob('*.h')}
