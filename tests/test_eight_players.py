@@ -28,8 +28,11 @@ class EightPlayerTests(unittest.TestCase):
                                 'SDL_JoystickID slots[1 + EXTRA_PADS][2], first, second;'):
                 self.assertIn(declaration, source)
             self.assertNotIn('SDL_JoystickID slots[4][2]', source)
+            self.assertIn('min > 1 + EXTRA_PADS', source)
+            self.assertIn('row > 1 + EXTRA_PADS', source)
             # The settings page draws four names; the copy is bounded to them.
             self.assertIn('memcpy(out, mk8_slot_names, 4 * sizeof mk8_slot_names[0]);', source)
+            self.assertIn('memcpy(names, mk8_mail.names, 4 * sizeof mk8_mail.names[0]);', source)
             self.assertIn('_Static_assert(1 + EXTRA_PADS <= MK8_MOTION_SLOTS', source)
 
     def test_boot_runs_before_main_constructors(self):

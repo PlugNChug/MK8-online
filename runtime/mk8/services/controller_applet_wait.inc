@@ -73,7 +73,7 @@ int mk8_lan_enroll_p2(bool active) {
 }
 
 int mk8_controller_applet_wait(int min, int max, int live) {
-    if (min != max || min < 2 || min > 4 || mk8_settings_shared_race() || input_user_blocked(NULL)) return live;
+    if (min != max || min < 2 || min > 1 + EXTRA_PADS || mk8_settings_shared_race() || input_user_blocked(NULL)) return live;
     unsigned seats = (1u << min) - 1;
     int gate=MK8_LAN_PENDING;
     if (min==2 && atomic_compare_exchange_strong(&mk8_lan_gate,&gate,MK8_LAN_WORKER)) {
