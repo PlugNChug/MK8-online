@@ -47,7 +47,7 @@ fn enabled(local: &Path) -> Result<bool> {
 }
 
 /// The manifest, or None without a pack. `full` also checks every recorded file (size) and that nothing extra
-/// was added: done before each launch, while status only reads the manifest.
+/// was added. Status, enabling and launch check the overlay itself.
 fn manifest(local: &Path, full: bool) -> Result<Option<Value>> {
     let root = pack(local);
     let path = root.join("manifest.json");
@@ -130,7 +130,7 @@ pub fn status(local: &Path, install: Option<&Installation>) -> Status {
         value.detail = "Atualize a build para usar o CTGP.".into();
         return value;
     }
-    match manifest(local, false).and_then(|m| Ok((m, enabled(local)?))) {
+    match manifest(local, true).and_then(|m| Ok((m, enabled(local)?))) {
         Ok((Some(m), preference)) => {
             value.installed = true;
             value.enabled = preference;
@@ -153,7 +153,7 @@ pub fn set_enabled(local: &Path, install: &Installation, value: bool) -> Result<
     if !install.pack_supported {
         return Err("Atualize a build para usar o CTGP.".into());
     }
-    if manifest(local, false)?.is_none() {
+    if manifest(local, value)?.is_none() {
         return Err("Importe o CTGP antes de ativar ou desativar.".into());
     }
     save(&local.join("ctgp.json"), &Preference { enabled: value })
@@ -165,7 +165,9 @@ pub fn launch_overlay(local: &Path, install: &Installation) -> Result<Option<Pat
         return Ok(None);
     }
     if !install.pack_supported {
-        return Err("Atualize a build para usar o CTGP ou desative-o em Configurações.".into());
+        return Err(
+            "Atualize a build para usar o CTGP ou desative-o em Jogar → Conteúdo adicional.".into(),
+        );
     }
     match manifest(local, true)? {
         Some(_) => Ok(Some(pack(local).join("romfs"))),
@@ -219,9 +221,9 @@ pub fn launch_identity(local: &Path, install: &Installation) -> Result<Option<St
 /// The save folder for a session with the pack on: `save-ctgp`, created once as a copy of `save` (the player's
 /// progress carries over; what is earned on CTGP courses stays there).
 pub fn save_folder(saves: &Path) -> Result<PathBuf> {
-    let target = saves.join("save-ctgp");
+    let target = crate::save_import::Target::Ctgp.folder(saves);
     if !target.try_exists().map_err(|e| e.to_string())? {
-        let source = saves.join("save");
+        let source = crate::save_import::Target::Regular.folder(saves);
         let pending = saves.join("save-ctgp.pending");
         if pending.try_exists().map_err(|e| e.to_string())? {
             fs::remove_dir_all(&pending).map_err(|e| e.to_string())?;
@@ -279,6 +281,7 @@ mod tests {
             temporal_upscaling_supported: false,
             romfs_long_paths_supported: false,
             nextendo_session_supported: false,
+            nextendo_launcher_supported: false,
             live_settings_supported: false,
             menu_themes_supported: false,
             menu_light_themes_supported: false,
@@ -350,6 +353,12 @@ mod tests {
         set_enabled(&local, &install, true).unwrap();
         let model = pack(&local).join("romfs/Course/Gu_FirstCircuit/course_model.szs");
         fs::write(&model, b"outro tamanho").unwrap();
+        let changed = status(&local, Some(&install));
+        assert_eq!(
+            (changed.state, changed.installed, changed.enabled),
+            ("invalid", false, false)
+        );
+        assert!(set_enabled(&local, &install, true).is_err());
         assert!(launch_overlay(&local, &install).is_err());
         fs::write(&model, b"modelo").unwrap();
         fs::write(pack(&local).join("romfs/extra.bin"), b"x").unwrap();

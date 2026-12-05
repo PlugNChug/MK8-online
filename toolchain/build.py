@@ -9,6 +9,7 @@ import struct
 from pathlib import Path
 import subprocess
 import sys
+import tempfile
 import time
 
 from repair import cleanup_stale, remove_owned, unlink_link, unlink_links_on_the_way, is_link
@@ -144,7 +145,7 @@ def game_data_root(config, local, identity):
     return local / 'game-data' / identity[:16]
 
 
-def build(config, local):
+def build(config, local, prefer_runtime_update=False):
     require_space(local)
     started = time.perf_counter()
     if config.get("base_package") or config.get("update_package"):
@@ -165,10 +166,17 @@ def build(config, local):
     for p in sorted((ROOT / "games/mk8d").rglob("*")):
         if p.is_file() and "__pycache__" not in p.parts:
             inputs[str(p.relative_to(ROOT))] = sha(p)
-    from native import TARGET, WINDOWS
-    if not WINDOWS:
-        inputs["target"] = TARGET
+    from native import TARGET
+    inputs["target"] = TARGET
+    # The guest compiler invokes patch helpers throughout the toolchain. Fingerprint them
+    # conservatively, along with the shared runtime headers and the guest diagnostics unit.
+    guest_sources = [*(ROOT / "toolchain").rglob("*.py"),
+                     *(ROOT / "runtime/mk8").rglob("*.h"),
+                     ROOT / "runtime/mk8/support/ubsan_report.c"]
+    inputs.update({p.relative_to(ROOT).as_posix(): sha(p) for p in guest_sources})
     identity = hashlib.sha256(json.dumps(inputs, sort_keys=True).encode()).hexdigest()
+    if prefer_runtime_update and try_runtime_update(config, local, identity, profile_path, upstream, profile["modules"]):
+        return
     if os.name == 'nt':
         validate_romfs_paths(config.get('romfs'), game_data_root(config, local, identity)/'extracted/romfs')
     job = local / "builds" / identity
@@ -188,17 +196,20 @@ def build(config, local):
     prepared = prepare_runtime(job, upstream, profile_path)
     from host import build_host, prepare_dll_link
     from native import compile_modules, default_workers
+    # An update can fall back to the same generation. Keep the previous linked artifacts
+    # until the new candidate is published, even if the existing object cache is reusable.
+    output = Path(tempfile.mkdtemp(prefix="host-update-", dir=job)) if prefer_runtime_update else job / "host-optimized"
 
     # The host only needs the prepared runtime. Start its cold C++/CRT link while guest code is compiling.
     with ThreadPoolExecutor(max_workers=2) as pool:
         host_workers = min(4, max(1, default_workers() // 3))
-        host = pool.submit(build_host, prepared, job / "host-optimized", workers=host_workers)
+        host = pool.submit(build_host, prepared, output, workers=host_workers)
         dll_link = pool.submit(prepare_dll_link, job / "linker-check")
         print("Etapa: traduzir AArch64 para C e preparar runtime em paralelo.", flush=True)
         subprocess.run([python_tool(), ROOT / "toolchain/recompiler/generate.py", "--source", prepared, "--exefs", imported, "--output", job / "generated", "--profile", profile_path], check=True)
         from eight_players import generate_variant  # (5-8 player sites; toolchain/eight_players.py)
         generate_variant(prepared, imported, job / "generated", profile, python_tool())
-        receipt = {"identity": identity, "inputs": inputs, "source": str(prepared), "generated": str(job / "generated"), "state": "generated", "gameplay_verified": False,
+        receipt = {"identity": identity, "guest_key": identity, "inputs": inputs, "source": str(prepared), "generated": str(job / "generated"), "state": "generated", "gameplay_verified": False,
                    "remaining": ["link native graphics and game code", "boot and complete a race"]}
         atomic_json(job / "generation-receipt.json", receipt)
         atomic_json(local / "generation.json", receipt)
@@ -389,7 +400,7 @@ def finish(config, local, executable=None):
         raise ValueError('RomFS do MK8 ausente ou incompleto')
     if not nacp.is_file() or nacp.read_bytes()[0x3060:0x3070].split(b'\0')[0] != b'4.0.1':
         raise ValueError('Esta build experimental exige NACP do MK8 4.0.1')
-    output = job/('host-debug' if native['optimization'] == '-O0' else 'host-optimized')
+    output = executable.parent if executable is not None else job/('host-debug' if native['optimization'] == '-O0' else 'host-optimized')
     # Old thin archives can still name objects at the portable tree's previous absolute location.
     if native.get('object_files'):
         from native import write_archive, DEFAULT_COMPILER
@@ -423,6 +434,9 @@ def finish(config, local, executable=None):
     files['nacp'] = file_record(nacp)
     files['settings-layout'] = file_record(settings_layout)
     files['settings-common-layout'] = file_record(settings_layout.with_name('common.sarc'))
+    race_layout = settings_layout.with_name('race.sarc')
+    if race_layout.is_file():
+        files['camera-pause-layout'] = file_record(race_layout)
     files['controller-layout'] = file_record(output/CONTROLLER_RELATIVE)
     files['star-music-voices'] = file_record(prepare_star_music(romfs, output))
     for name in ('main', 'sdk', 'subsdk0', 'main.npdm'):
@@ -437,10 +451,12 @@ def finish(config, local, executable=None):
                  'split_screen_60fps_supported': guest_has_split_screen_hook(files),
                  'pack_supported': True,  # runtime/mk8/support/romfs_overlay.c: MK8_ROMFS_OVERLAY
                  'nextendo_supported': True, 'cups_supported': True, 'temporal_upscaling_supported': True,
-                 'romfs_long_paths_supported': True, 'nextendo_session_supported': True, 'live_settings_supported': True,
+                 'romfs_long_paths_supported': True, 'nextendo_session_supported': True, 'nextendo_launcher_supported': True, 'live_settings_supported': True,
                  'direct_lan_guest_supported': guest_has_direct_lan(files), 'bloom_supported': True,
                  'controller_vibration_supported': True, 'rumble_intensity_supported': True, 'course_music_supported': True,
                  'menu_themes_supported': True, 'menu_light_themes_supported': False, 'native_menu_palettes': True}
+    if generated.get('guest_key') == generated['identity']:
+        candidate['guest_build'] = {'key': generated['guest_key'], 'romfs': str(romfs.resolve())}
     from import_dlc import attach
     attach(candidate, local)
     candidate['identity'] = hashlib.sha256(json.dumps({'generation': generated['identity'], 'files': files, 'exe': executable}, sort_keys=True).encode()).hexdigest()
@@ -448,32 +464,19 @@ def finish(config, local, executable=None):
     print('Build experimental integrada. Use Testar solo experimental; nenhuma corrida está qualificada.', flush=True)
 
 
-def refresh_runtime(local):
-    """Relink only host-side fixes; the generated code and ABI must remain unchanged."""
-    from host import GAME_NAME, build_host
+class GameLibraryMismatch(ValueError):
+    pass
+
+
+def update_runtime(local, candidate, source, output, identity, *, check_library=False):
+    from host import build_host
     from music_voices import prepare as prepare_star_music
-    from native import WINDOWS, compiler_path
-    generated = json.loads((local/'generation.json').read_text(encoding='utf-8'))
-    candidate = json.loads((local/'candidate.json').read_text(encoding='utf-8'))
-    source = compiler_path(generated['source'])
-    for rel, expected in json.loads((source.parent/'runtime-hashes.json').read_text(encoding='utf-8')).items():
-        if sha(source/rel) != expected:
-            raise ValueError('Runtime preparado alterado; use uma preparação completa: '+rel)
-    output = Path(candidate['executable']['path']).parent
-    if Path(candidate['files']['gamelib']['path']).name != GAME_NAME:
-        raise ValueError('Biblioteca de outra plataforma; execute Build.')
+    from native import WINDOWS
     from settings_layout import CONTROLLER_RELATIVE, prepare as prepare_settings_layout
-    # Derived layouts are private build data; old candidates can predate this entry.
-    candidate['files'].pop('settings-layout', None)
-    candidate['files'].pop('settings-common-layout', None)
-    candidate['files'].pop('controller-layout', None)
-    candidate['files'].pop('star-music-voices', None)
-    for file in candidate['files'].values():
-        if sha(file['path']) != file['sha256']:
-            raise ValueError('Biblioteca/dado alterado; use --finish: '+file['path'])
     romfs = Path(candidate['data_root'])/'extracted/romfs'
     settings_layout = prepare_settings_layout(romfs, output)
-    exe = build_host(source, output, game_library=None if WINDOWS else candidate["files"]["gamelib"]["path"])
+    library = candidate["files"]["gamelib"]["path"]
+    exe = build_host(source, output, game_library=None if WINDOWS or check_library else library)
     if WINDOWS:
         subprocess.run([python_tool(), ROOT/'scripts/runtime-dlls.py', output], check=True)
         candidate['files'] = {name: record for name, record in candidate['files'].items()
@@ -481,20 +484,29 @@ def refresh_runtime(local):
         for dll in output.glob('*.dll'):
             if dll.resolve() != Path(candidate['files']['gamelib']['path']).resolve():
                 candidate['files'][dll.name] = file_record(dll)
+    if check_library:
+        try:
+            subprocess.run([exe, "--check-game-library", library], check=True, timeout=60)
+        except (subprocess.CalledProcessError, subprocess.TimeoutExpired) as error:
+            raise GameLibraryMismatch("O novo runtime não aceitou a biblioteca do jogo.") from error
     candidate['executable'] = {'path': str(exe), 'sha256': sha(exe), 'bytes': exe.stat().st_size}
     candidate['files']['settings-layout'] = file_record(settings_layout)
     candidate['files']['settings-common-layout'] = file_record(settings_layout.with_name('common.sarc'))
+    race_layout = settings_layout.with_name('race.sarc')
+    if race_layout.is_file():
+        candidate['files']['camera-pause-layout'] = file_record(race_layout)
     candidate['files']['controller-layout'] = file_record(output/CONTROLLER_RELATIVE)
     candidate['files']['star-music-voices'] = file_record(prepare_star_music(romfs, output))
     from import_dlc import attach
     attach(candidate, local)
-    candidate['identity'] = hashlib.sha256(json.dumps({'generation': generated['identity'], 'files': candidate['files'], 'exe': candidate['executable']}, sort_keys=True).encode()).hexdigest()
+    candidate['identity'] = hashlib.sha256(json.dumps({'generation': identity, 'files': candidate['files'], 'exe': candidate['executable']}, sort_keys=True).encode()).hexdigest()
     candidate['dlc_supported'] = True
     candidate['pack_supported'] = True
     candidate['nextendo_supported'] = True
     candidate['temporal_upscaling_supported'] = True
     candidate['romfs_long_paths_supported'] = True
     candidate['nextendo_session_supported'] = True
+    candidate['nextendo_launcher_supported'] = True
     candidate['live_settings_supported'] = True
     candidate['menu_themes_supported'] = True
     candidate['menu_light_themes_supported'] = False
@@ -507,7 +519,110 @@ def refresh_runtime(local):
     candidate['direct_lan_guest_supported'] = guest_has_direct_lan(candidate['files'])
     candidate['cups_supported'] = candidate.get('cups_supported', False)  # (the game library's, kept as it was)
     atomic_json(local/'candidate.json', candidate)
+
+
+def refresh_runtime(local):
+    """Developer override using the prepared sources selected by the caller."""
+    from host import GAME_NAME
+    from native import compiler_path
+    generated = json.loads((local/'generation.json').read_text(encoding='utf-8'))
+    candidate = json.loads((local/'candidate.json').read_text(encoding='utf-8'))
+    source = compiler_path(generated['source'])
+    for rel, expected in json.loads((source.parent/'runtime-hashes.json').read_text(encoding='utf-8')).items():
+        if sha(source/rel) != expected:
+            raise ValueError('Runtime preparado alterado; use uma preparação completa: '+rel)
+    if Path(candidate['files']['gamelib']['path']).name != GAME_NAME:
+        raise ValueError('Biblioteca de outra plataforma; execute Build.')
+    for name in ('settings-layout', 'settings-common-layout', 'camera-pause-layout', 'controller-layout', 'star-music-voices'):
+        candidate['files'].pop(name, None)
+    for file in candidate['files'].values():
+        if sha(file['path']) != file['sha256']:
+            raise ValueError('Biblioteca/dado alterado; use --finish: '+file['path'])
+    update_runtime(local, candidate, source, Path(candidate['executable']['path']).parent, generated['identity'])
     print('Runtime atualizado; biblioteca do jogo preservada. Gameplay não qualificado.', flush=True)
+
+
+def same_romfs(source, prepared):
+    source, prepared = map(filesystem_path, (source, prepared))
+    if source.samefile(prepared):
+        return True
+
+    def files(root):
+        for folder, dirs, names in os.walk(root, onerror=walk_error, followlinks=False):
+            for name in (*dirs, *names):
+                if is_link(Path(folder) / name):
+                    raise ValueError("RomFS contém um link.")
+            for name in names:
+                yield (Path(folder) / name).relative_to(root)
+    original = set(files(source))
+    return original == set(files(prepared)) and all((source / p).samefile(prepared / p) for p in original)
+
+
+def try_runtime_update(config, local, identity, profile, upstream, modules):
+    from host import GAME_NAME
+    from native import WINDOWS
+    print("Etapa: verificar compatibilidade da biblioteca do jogo.", flush=True)
+    stage = None
+    try:
+        candidate = json.loads((local / "candidate.json").read_text(encoding="utf-8"))
+        romfs = Path(config["romfs"]).resolve()
+        if (candidate.get("profile") != "mk8d-smm2-experimental" or candidate.get("schema") != 2
+                or candidate.get("gameplay_verified") is not False
+                or candidate.get("guest_build") != {"key": identity, "romfs": str(romfs)}):
+            raise ValueError("Recibo da biblioteca ausente ou incompatível.")
+        data = Path(candidate["data_root"]).resolve()
+        if not data.is_relative_to(local) or not same_romfs(romfs, data / "extracted/romfs"):
+            raise ValueError("Os arquivos do jogo foram alterados.")
+        files = candidate["files"]
+        if sha(config["nacp"]) != files["nacp"]["sha256"]:
+            raise ValueError("Os metadados do jogo foram alterados.")
+        guest = {"gamelib": GAME_NAME, "gamelib-id": GAME_NAME + ".id"}
+        if WINDOWS:
+            guest.update({name: name for name in files
+                          if any(name == f"mk8d-code-{module}.dll" or
+                                 name in (f"mk8d-code-{module}-part0.dll", f"mk8d-code-{module}-part1.dll")
+                                 for module in modules)})
+            if not all(f"mk8d-code-{module}.dll" in guest for module in modules):
+                raise ValueError("Faltam módulos da biblioteca do jogo.")
+        retained = {name: files[name] for name in ("nacp", "main", "sdk", "subsdk0", "npdm", *guest)}
+        for name, record in retained.items():
+            path = Path(record["path"]).resolve()
+            if (not path.is_relative_to(local) and name != "nacp"
+                    or (name in guest and path.name != guest[name])
+                    or path.stat().st_size != record["bytes"] or sha(path) != record["sha256"]):
+                raise ValueError("Biblioteca ou arquivo do jogo alterado.")
+        jobs = local / "builds"
+        jobs.mkdir(exist_ok=True)
+        if jobs.resolve() != jobs or is_link(jobs):
+            raise ValueError("Pasta de builds redirecionada.")
+        stage = Path(tempfile.mkdtemp(prefix="runtime-update-", dir=jobs))
+        output = stage / "host"
+        output.mkdir()
+        for name, filename in guest.items():
+            path = output / filename
+            os.link(retained[name]["path"], path)
+            retained[name] = {**retained[name], "path": str(path)}
+    except (AttributeError, KeyError, OSError, TypeError, ValueError) as error:
+        if stage is not None:
+            remove_owned(stage, stage.parent)
+        print(f"Preparação completa: {error}", flush=True)
+        return False
+
+    print("Etapa: atualizar apenas o runtime.", flush=True)
+    try:
+        source = prepare_runtime(stage, upstream, profile)
+        prepare_system_data(config, local)
+        candidate["files"] = retained
+        update_runtime(local, candidate, source, output, identity, check_library=True)
+    except GameLibraryMismatch as error:
+        remove_owned(stage, stage.parent)
+        print(f"Preparação completa: {error}", flush=True)
+        return False
+    except Exception:
+        remove_owned(stage, stage.parent)
+        raise
+    print('Runtime atualizado; biblioteca do jogo preservada. Gameplay não qualificado.', flush=True)
+    return True
 
 
 if __name__ == "__main__":
@@ -517,6 +632,7 @@ if __name__ == "__main__":
     parser.add_argument("--check", action="store_true")
     parser.add_argument("--finish", action="store_true")
     parser.add_argument("--runtime-only", action="store_true")
+    parser.add_argument("--prefer-runtime-update", action="store_true")
     args = parser.parse_args()
     try:
         config = json.loads(args.config.read_text(encoding="utf-8-sig"))
@@ -531,7 +647,7 @@ if __name__ == "__main__":
             elif args.finish:
                 finish(config, args.local.resolve())
             else:
-                build(config, args.local.resolve())
+                build(config, args.local.resolve(), prefer_runtime_update=args.prefer_runtime_update)
     except OSError as error:
         print(describe_io_error(error), file=sys.stderr, flush=True)
         sys.exit(1)

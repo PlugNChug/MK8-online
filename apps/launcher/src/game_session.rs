@@ -28,8 +28,83 @@ pub struct Request {
     pub nextendo_session: Option<String>,
 }
 
-pub fn spawn(request: &Request) -> Result<Child> {
-    supervisor::spawn_request("--game-supervisor", request).inspect_err(|error| {
+#[cfg(windows)]
+pub fn request_close(pid: u32) -> Result<()> {
+    use windows_sys::Win32::{
+        Foundation::{CloseHandle, HWND, INVALID_HANDLE_VALUE, LPARAM},
+        System::Diagnostics::ToolHelp::{
+            CreateToolhelp32Snapshot, Process32FirstW, Process32NextW, PROCESSENTRY32W,
+            TH32CS_SNAPPROCESS,
+        },
+        UI::WindowsAndMessaging::{
+            EnumWindows, GetWindowThreadProcessId, IsWindowVisible, PostMessageW, WM_CLOSE,
+        },
+    };
+
+    struct Target {
+        pids: Vec<u32>,
+        posted: bool,
+    }
+
+    unsafe extern "system" fn close_window(hwnd: HWND, data: LPARAM) -> windows_sys::core::BOOL {
+        let target = unsafe { &mut *(data as *mut Target) };
+        let mut owner = 0;
+        unsafe {
+            GetWindowThreadProcessId(hwnd, &mut owner);
+            if target.pids.contains(&owner) && IsWindowVisible(hwnd) != 0 {
+                target.posted |= PostMessageW(hwnd, WM_CLOSE, 0, 0) != 0;
+            }
+        }
+        1
+    }
+
+    // Windows can relaunch the game executable as a child to reserve its address space.
+    let mut pids = vec![pid];
+    let snapshot = unsafe { CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0) };
+    if snapshot != INVALID_HANDLE_VALUE {
+        let mut names = Vec::new();
+        let mut entry = PROCESSENTRY32W {
+            dwSize: std::mem::size_of::<PROCESSENTRY32W>() as u32,
+            ..unsafe { std::mem::zeroed() }
+        };
+        let mut found = unsafe { Process32FirstW(snapshot, &mut entry) };
+        while found != 0 {
+            if entry.th32ProcessID == pid || entry.th32ParentProcessID == pid {
+                names.push((entry.th32ProcessID, entry.szExeFile));
+            }
+            found = unsafe { Process32NextW(snapshot, &mut entry) };
+        }
+        unsafe { CloseHandle(snapshot) };
+        if let Some((_, executable)) = names.iter().find(|(owner, _)| *owner == pid) {
+            pids.extend(names.iter().filter_map(|(owner, name)| {
+                (*owner != pid && name == executable).then_some(*owner)
+            }));
+        }
+    }
+    let mut target = Target {
+        pids,
+        posted: false,
+    };
+    unsafe { EnumWindows(Some(close_window), &mut target as *mut Target as LPARAM) };
+    if target.posted {
+        Ok(())
+    } else {
+        Err("A janela do jogo ainda não está disponível. Tente novamente.".into())
+    }
+}
+
+#[cfg(target_os = "linux")]
+pub fn request_close(pid: u32) -> Result<()> {
+    // SDL converts SIGINT to the same quit event as closing its window.
+    if unsafe { libc::kill(pid as libc::pid_t, libc::SIGINT) } == 0 {
+        Ok(())
+    } else {
+        Err(std::io::Error::last_os_error().to_string())
+    }
+}
+
+pub fn spawn(request: &Request) -> Result<(Child, u32)> {
+    supervisor::spawn_game(request).inspect_err(|error| {
         crate::report::record_launch_failure(
             &request.local,
             &request.install.executable.path,
@@ -47,9 +122,9 @@ pub fn run() -> Result<i32> {
     let _guards = acquire_game(&request.root, &request.local)
         .map_err(|e| format!("acquire game locks: {e}"))?;
     if request.candidate {
-        mk8_installer::validate_candidate(&request.install)
+        mk8_installer::validate_candidate(&request.install, &request.local)
     } else {
-        mk8_installer::validate_installation(&request.install)
+        mk8_installer::validate_installation(&request.install, &request.local)
     }
     .map_err(|e| format!("validate game installation: {e}"))?;
     crate::vulkan::check(&request.install, &request.local)
@@ -131,9 +206,16 @@ pub fn run() -> Result<i32> {
     if request.nextendo && (request.network.is_some() || request.auto_lan.is_some()) {
         return Err("validate game mode: Nextendo não pode usar uma sala LAN/Steam.".into());
     }
+    std::env::remove_var("MK8_NEXTENDO_CREDENTIAL");
     let mut game = if request.nextendo {
         if let Some(name) = request.nextendo_session.as_ref() {
             std::env::set_var("MK8_NEXTENDO_SESSION", name);
+            if !mk8_installer::nextendo_test_configured() {
+                std::env::set_var(
+                    "MK8_NEXTENDO_CREDENTIAL",
+                    crate::nextendo_session::credential_target(&request.local),
+                );
+            }
         } else {
             std::env::remove_var("MK8_NEXTENDO_SESSION");
         }
@@ -154,7 +236,7 @@ pub fn run() -> Result<i32> {
     }
     .map_err(|e| format!("start game: {e}"))?;
     // Once the game exists, a closed UI pipe must not kill it or release its locks.
-    let _ = supervisor::ready();
+    let _ = supervisor::game_ready(game.id());
     let exit = game.wait().map_err(|e| e.to_string())?;
     Ok(exit.code().unwrap_or(1))
 }
@@ -289,9 +371,9 @@ pub fn nextendo_message(reason: &str, language: &str) -> String {
     let pick = |pt, en, es| crate::language::pick(language, pt, en, es);
     match reason {
         "discord_unlinked" => pick(
-            "O Nextendo recusou o jogo online desta conta: vincule uma conta do Discord em nextendo.network (página da conta) e tente de novo.",
-            "Nextendo refused online play for this account: link a Discord account at nextendo.network (account page) and try again.",
-            "Nextendo rechazó el juego en línea de esta cuenta: vincula una cuenta de Discord en nextendo.network (página de la cuenta) e inténtalo de nuevo.",
+            "Vincule o Discord em Online → Nextendo → Gerenciar conta e tente novamente.",
+            "Link Discord under Online → Nextendo → Manage account, then try again.",
+            "Vincula Discord en En línea → Nextendo → Gestionar cuenta y vuelve a intentarlo.",
         ),
         "unverified" => pick(
             "O Nextendo recusou o jogo online desta conta: confirme o e-mail pela mensagem do Nextendo ou em nextendo.network.",
@@ -554,13 +636,13 @@ mod tests {
                    BAAS adapter unavailable or online access refused.\n";
         assert!(nextendo_refusal(log, "en")
             .unwrap()
-            .contains("link a Discord account"));
+            .contains("Online → Nextendo → Manage account"));
         assert!(nextendo_refusal(log, "pt-BR")
             .unwrap()
-            .contains("vincule uma conta do Discord"));
+            .contains("Online → Nextendo → Gerenciar conta"));
         assert!(nextendo_refusal(log, "es")
             .unwrap()
-            .contains("vincula una cuenta de Discord"));
+            .contains("En línea → Nextendo → Gestionar cuenta"));
         let unverified = "[nextendo] online status: refused: unverified\n";
         assert!(nextendo_refusal(unverified, "en")
             .unwrap()

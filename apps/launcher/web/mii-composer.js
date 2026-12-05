@@ -193,7 +193,9 @@ function openTab(key){
       const input=document.createElement('input');input.type='range';input.min=field.min;input.max=field.max;input.step=1;
       input.value=data[offset];input.dataset.offset=offset;input.setAttribute('aria-label',i18n.t(label));
       const minus=document.createElement('button'),plus=document.createElement('button');minus.type=plus.type='button';
-      minus.textContent='−';plus.textContent='+';minus.setAttribute('aria-label','−');plus.setAttribute('aria-label','+');
+      minus.innerHTML='<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10"/></svg>';
+      plus.innerHTML='<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10M8 3v10"/></svg>';
+      minus.setAttribute('aria-label','−');plus.setAttribute('aria-label','+');
       const set=v=>{v=Math.max(field.min,Math.min(field.max,v));input.value=v;setValue(offset,v);};
       input.oninput=()=>set(Number(input.value));minus.onclick=()=>set(data[offset]-1);plus.onclick=()=>set(data[offset]+1);
       row.append(minus,input,plus);section.append(row);
@@ -242,13 +244,20 @@ function setName(bytes,name){
   [...name].slice(0,10).forEach((c,i)=>{const u=c.charCodeAt(0);bytes[16+2*i]=u&255;bytes[17+2*i]=u>>8;});
 }
 function listProfiles(){
-  const box=el('mii-saved');box.replaceChildren();
-  for(const p of profiles){
-    const b=document.createElement('button');b.type='button';b.className='mii-saved-item';b.setAttribute('role','listitem');
-    b.textContent=p.appearance.name;b.setAttribute('aria-pressed',String(!creating&&active&&hex(p.id)===hex(active.id)));
-    b.onclick=()=>switchTo(p);box.append(b);
-  }
+  const box=el('mii-saved');
+  const options=profiles.map(profile=>new Option(profile.appearance.name,hex(profile.id)));
+  if(creating)options.unshift(new Option(i18n.t('Novo Mii'),'',true,true));
+  box.replaceChildren(...options);
+  box.value=!creating&&active?hex(active.id):'';
 }
+el('mii-saved').onchange=async event=>{
+  const box=event.currentTarget;
+  const next=profiles.find(profile=>hex(profile.id)===box.value);
+  if(el('mii-save').disabled)return;
+  el('mii-save').disabled=true;
+  try{if(next)await switchTo(next);}
+  finally{listProfiles();el('mii-save').disabled=false;}
+};
 async function load(){
   const info=await api('mii');
   profiles=info.profiles;active=info.active;
@@ -269,6 +278,30 @@ async function switchTo(p){
   if(dirty&&!confirm(i18n.t('Descartar as alterações não salvas?')))return;
   try{await api('mii/select',{id:hex(p.id)});await load();status('');}catch(e){status(e.message);}
 }
+const deleteDialog=el('mii-delete-dialog'), confirmDelete=el('mii-delete-confirm');
+el('mii-delete').onclick=()=>{
+  const selected=profiles.find(profile=>hex(profile.id)===el('mii-saved').value);
+  if(!selected||el('mii-save').disabled)return;
+  deleteDialog.dataset.profileId=hex(selected.id);
+  i18n.text(el('mii-delete-warning'), `Tem certeza de que deseja excluir ${selected.appearance.name}? Isso não pode ser desfeito.`);
+  deleteDialog.showModal();
+};
+deleteDialog.addEventListener('cancel', event=>{if(confirmDelete.disabled)event.preventDefault();});
+confirmDelete.onclick=async()=>{
+  if(confirmDelete.disabled||el('mii-save').disabled)return;
+  const cancel=el('mii-delete-cancel');
+  confirmDelete.disabled=cancel.disabled=el('mii-save').disabled=true;
+  try{
+    const result=await api('mii/delete',{id:deleteDialog.dataset.profileId});
+    await load();
+    status(result.files_removed?'Mii excluído.':'Mii excluído da lista. Não foi possível limpar todos os arquivos do perfil.');
+  }catch(e){status(e.message);}
+  finally{
+    deleteDialog.close();
+    confirmDelete.disabled=cancel.disabled=el('mii-save').disabled=false;
+    if(!profiles.length)el('mii-name').focus();
+  }
+};
 el('mii-export').onclick=()=>{
   if(!data||dirty||creating)return;
   const link=document.createElement('a');
@@ -319,7 +352,7 @@ el('mii-name').oninput=()=>{if(!creating){dirty=true;status('Alterações não s
 for(const b of document.querySelectorAll('.mii-view [data-view]'))b.onclick=()=>stage&&frame(b.dataset.view);
 
 // ---- parts library (once) and the game's Mii resources ------------------------------------------------------
-let libraryAttempted=false,libraryDownload=null,libraryReady=false,creatorReady=false;
+let libraryDownloadAttempted=false,libraryDownload=null,libraryReady=false,creatorReady=false;
 function downloadLibrary(){
   if(libraryReady)return;
   if(!libraryDownload)libraryDownload=fetchLibrary().finally(()=>{libraryDownload=null;});
@@ -338,15 +371,16 @@ async function fetchLibrary(){
     libraryReady=true;
     el('mii-library-status').textContent='';
     if(await loadFFL()){openTab(tab);scheduleStage();}
-    prepareForGame();
+    await prepareForGame({onlyMissing:true});
   }catch(e){i18n.text(el('mii-library-status'),e.message);}
   finally{el('mii-library-download').disabled=false;}
 }
 async function autoLibrary(){
-  if(!creatorReady||el('miis').hidden||libraryAttempted)return;
-  libraryAttempted=true;
-  if(libraryReady)await prepareForGame({onlyMissing:true});
-  else await downloadLibrary();
+  if(!creatorReady||el('miis').hidden)return;
+  if(libraryReady)return prepareForGame({onlyMissing:true});
+  if(libraryDownloadAttempted)return;
+  libraryDownloadAttempted=true;
+  await downloadLibrary();
 }
 el('mii-library-download').onclick=downloadLibrary;
 window.addEventListener('launchertabchange',autoLibrary);

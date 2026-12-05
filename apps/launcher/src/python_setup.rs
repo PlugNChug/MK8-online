@@ -1,4 +1,5 @@
 //! Private CPython bootstrap. Only pinned HTTPS bytes are extracted; no shell or .NET loader.
+use crate::managed::{checked_tree, no_link};
 use mk8_manifest::{hash_file, Result};
 use std::{
     fs,
@@ -53,52 +54,6 @@ fn run(cmd: &mut Command) -> Result<()> {
 fn ready(python: &Path) -> bool {
     command(python).args(["-I", "-c", "import sys,pip; sys.exit(0 if sys.version_info[:2] == (3,12) and sys.maxsize > 2**32 else 1)"])
         .output().is_ok_and(|out| out.status.success())
-}
-
-pub(crate) fn no_link(path: &Path) -> Result<()> {
-    match fs::symlink_metadata(path) {
-        Ok(meta) => {
-            #[cfg(windows)]
-            {
-                use std::os::windows::fs::MetadataExt;
-                if meta.file_attributes() & 0x400 != 0 {
-                    return Err(format!(
-                        "Pasta Python contém junction ou link: {}",
-                        path.display()
-                    ));
-                }
-            }
-            if meta.file_type().is_symlink() {
-                return Err(format!("Pasta Python contém link: {}", path.display()));
-            }
-            Ok(())
-        }
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(()),
-        Err(e) => Err(e.to_string()),
-    }
-}
-
-pub(crate) fn checked_tree(path: &Path, local: &Path) -> Result<()> {
-    if path.parent() != Some(local) || !local.is_absolute() {
-        return Err("Pasta Python fora do diretório local.".into());
-    }
-    for parent in path.ancestors() {
-        no_link(parent)?;
-    }
-    if !path.exists() {
-        return Ok(());
-    }
-    let mut pending = vec![path.to_path_buf()];
-    while let Some(dir) = pending.pop() {
-        for entry in fs::read_dir(dir).map_err(|e| e.to_string())? {
-            let file = entry.map_err(|e| e.to_string())?.path();
-            no_link(&file)?;
-            if file.is_dir() {
-                pending.push(file);
-            }
-        }
-    }
-    Ok(())
 }
 
 #[cfg(windows)]

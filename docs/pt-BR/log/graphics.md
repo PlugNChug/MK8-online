@@ -2,6 +2,10 @@
 
 [Índice](README.md) · [English](../../en/log/graphics.md)
 
+## Controles de ampliação temporal no Linux (#273)
+
+O relatório da 0.6.5 no Bazzite mostrou a geração de quadros FSR em execução e o runtime ignorando a ampliação temporal. O seletor geral de Vídeo mantém os provedores temporais do Linux na aba FSR. As configurações de Vídeo agora oferecem um atalho direto para essa aba no Linux. Com uma resposta de status simulando Linux, o Chromium confirmou a ausência do atalho antes da mudança e abriu o seletor de versão existente após a mudança. A Radeon 8060S do relator não estava disponível para reteste.
+
 ## Música ausente nos vídeos de créditos (#242)
 
 Ao reproduzir o `StaffCredits.mp4` instalado pelo reprodutor do menu no Windows, a saída AudioOut recebeu mais de cinco segundos de silêncio digital na v0.6.3 e na `fix-chore`. O decodificador AAC produzia blocos de 4096 bytes de PCM estéreo com sinal. O jogo fornecia um destino de 32768 bytes e enviava o áudio desse destino. Devolver o ponteiro interno do decodificador deixava o destino vazio. Copiar o PCM para o buffer fornecido restaurou a música. As amostras enviadas ao dispositivo coincidiram com os trechos correspondentes da trilha original. O vídeo de créditos do Booster Course Pass não contém uma faixa de áudio embutida.
@@ -19,6 +23,20 @@ Com a correção e as configurações padrão de reflexo, o jogador repetiu N64 
 ## DLSS em 1440p com resolução dinâmica (#202)
 
 Em tela cheia a 2560×1440 no Windows, `fix-chore` (`fc6f3be`) criou o recurso DLSS em Qualidade para 1920×1080. Quando o jogo passou para 2304×1296, o NGX recusou Ultra Qualidade com `0xbad00010` e o runtime caiu. Com Qualidade nas duas resoluções, ambas as criações funcionaram na mesma GPU e o jogo chegou ao menu de cilindradas no quadro 3400. Na resolução nativa continua sendo usado DLAA.
+
+## Câmera de pilotagem no VS mundial do Nextendo
+
+Em uma corrida online do MK8 4.0.1 em Bone-Dry Dunes, o piloto local ocupava o índice 7 entre dez participantes. O runtime do Windows procurava a câmera no índice zero. O jogador viu a distância original, e a projeção medida foi de 16:9 em uma janela de 1680×720 com Ultrawide e distância de 150%.
+
+O runtime agora segue o piloto atribuído à única janela local e verifica a quem pertencem as câmeras frontal e traseira. Em outra corrida do VS mundial, o piloto local ocupou o índice 10 entre onze participantes. Após o close-up inicial, o jogador confirmou com o controle a câmera mais afastada a 150%, a imagem em toda a largura e o funcionamento da vista traseira. As vistas frontal e traseira atingiram 21:9. A abertura e o menu de pausa usaram 16:9, e a proporção voltou a 21:9 ao retomar a corrida. A regressão nativa verifica as duas vistas a 150%, o retorno às configurações originais e o enquadramento padrão para espectadores, tela dividida e registros de piloto inconsistentes.
+
+## Interface de batalha e tela dividida na prévia 0.7.0 (#240)
+
+A prévia Windows 0.7.0 em `cc55707c` usou um host recompilado com a mesma biblioteca verificada do MK8 4.0.1 e geração de quadros desligada. As cinco regras de batalha local chegaram à pilotagem no Battle Stadium em uma janela de 1680×720. O cronômetro, o minimapa e os indicadores de cada modo permaneceram visíveis, incluindo o indicador direcional do sol e o painel de equipes de Renegade Roundup. Na Batalha de Balões, as capturas de 720 pixels de altura ocuparam 1280 pixels no modo Original 16:9 e preencheram as janelas de 1680 e 2560 pixels no modo Ultrawide. A parte clara do ícone do contador de balões mediu 17, 18 e 17 pixels de largura nessas três capturas. A largura varia ligeiramente com a suavização das bordas. A opção Original do jogo serviu de referência.
+
+Com dois jogadores roteirizados no Battle Stadium, a janela de 1680×720 manteve a batalha em um quadro centralizado de 1280×720, com vistas iguais à esquerda e à direita, mesmo com Ultrawide e distância de câmera de 150% selecionados. Mario e Luigi tiveram contadores próprios, com cronômetro e minimapa no centro da divisão. Passaram as nove regressões nativas de câmera, interface e apresentação. O ensaio cobriu o início da pilotagem local. Ainda faltam testes com três e quatro jogadores e em batalha online.
+
+Em Coin Runners, o cronômetro e o minimapa apareceram enquanto o piloto local estava com zero moedas. A área de pontuação no canto inferior esquerdo ficou vazia na prévia em 21:9 e na referência Original 16:9 da prévia anterior, no mesmo ponto da rodada. A comparação cobre o estado com zero moedas.
 
 ## Bloom em Vancouver Velocity em resoluções ampliadas (issue #150) — 26/11/2026
 
@@ -735,3 +753,35 @@ Retomar nesta ordem:
 Validação desta branch: **11 testes nativos/Python aprovados**, zero skips, cobrindo oclusão, compute flush e runtime stalls. Não foi refeita uma build do jogo nem uma corrida nesta separação de PR.
 
 Patch focado sobre fix-chore `15d1106`: resolve reports pendentes dos dois operandos antes de CMD_SET_RENDER_ENABLE. Espera somente a maior sequência necessária, libera cq_lock antes de submit/wait e não faz flush sem dependência. Queries indisponíveis após conclusão conhecida e timeout com reports pendentes falham explicitamente. Mantém zeros legítimos, modos equal/not-equal, q nulo e enable/disable. Teste nativo executa helper/case preparados, com dependências atuais/anteriores, ambos os operandos, produtores distintos, reset, lock e falhas. Evidência manual anterior veio da branch integrada com recorder: usuário não observou flicker em Electrodrome, DK Jungle e Rainbow Road após o fix; não é qualificação desta branch isolada. Não inclui recorder nem outros patches gráficos. `gameplay_verified=false`.
+
+### VS em equipes e Batalha de Balões com um piloto local
+
+No MK8 Deluxe 4.0.1 para Windows, o VS local em equipes e a Batalha de Balões sem equipes mantinham a projeção em 16:9 durante a pilotagem em uma janela 21:9. Agora as vistas frontal e traseira usam 21:9 ao assumir a câmera de pilotagem. O cronômetro da batalha permanece no canto superior direito. Na mesma arena, o kart ficou visivelmente mais distante em 150% do que em 100%. A pausa volta a 16:9 e a pilotagem retoma 21:9. Renegade Roundup manteve o enquadramento original. Tela dividida, outras regras de batalha e VS online em equipes ficam fora desta mudança.
+
+### Proporção da interface de batalha
+
+No MK8 Deluxe 4.0.1 com um piloto local, os contadores de pontos e moedas formam um grupo próprio no canto inferior esquerdo. O cronômetro, a pontuação das equipes, a lista de procurados e as mensagens da rodada pertencem à página comum de batalha. Durante a pilotagem em ultrawide, esses grupos mantêm as proporções originais em pixels e as posições relativas à esquerda, à direita ou ao centro. O indicador do sol em Shine Thief conserva a posição projetada e o desenho mantém sua proporção.
+
+As capturas no Windows em Battle Stadium cobriram Balloon Battle, Renegade Roundup, Bob-omb Blast, Coin Runners e Shine Thief com uma área de jogo de 720 pixels de altura. O centro claro do ícone de balão media 18 × 26 pixels em 16:9 e 24 × 26 em 21:9 antes da correção. Após a correção, mediu 19 × 26 em 21:9 e 18 × 26 em 32:9, com a mesma margem esquerda da referência. Os testes de câmera e interface também cobrem o enquadramento original em tela dividida e regras desconhecidas, além da restauração das transformações do jogo após cada desenho.
+
+### Seletor de câmera por jogador na seleção de kart e na pausa
+
+A primeira prévia de câmera do MK8 Deluxe 4.0.1 para Windows posicionava o seletor de cada jogador a partir dos painéis nativos de assistência. Cada jogador começava em terceira pessoa e mantinha sua escolha ao passar da seleção de kart para a corrida ou batalha. A primeira versão capturava o clique do analógico com inclinação lateral na seleção de kart e esquerda ou direita no direcional na pausa. Usava `MK8_FIRST_PERSON=pause` com um guest regenerado. O escopo abrangia Grand Prix, VS, Contra o Relógio e Batalha locais.
+
+Os testes automatizados no Windows em Batalha de Balões no Battle Stadium cobriram o modo solo e a tela dividida com dois jogadores em 21:9, com menus em 16:9. No último, P1 escolheu veículo e P2 escolheu personagem na seleção de kart. Na pausa, P1 escolheu personagem e P2 voltou à terceira pessoa. As duas vistas foram aplicadas ao retomar. A pausa com três e quatro jogadores também foi exercitada com entradas automatizadas. Na seleção de kart com quatro jogadores, os seletores ficam nas extremidades livres das fileiras de peças, preservando os nomes e atalhos de estatísticas. As regressões nativas cobrem quatro escolhas locais independentes, restrições de entrada nos menus e a navegação pelas peças. `gameplay_verified=false`.
+
+Na prévia 0.7.0 para Windows em `327b1e57` (candidata `9d6c169fccd1`), o testador confirmou a seleção de kart e a pausa com um Pro Controller em solo. Depois, em tela dividida com dois jogadores, confirmou que ambos puderam trocar a câmera independentemente nos dois menus. Ainda faltam testes físicos com três ou quatro jogadores e em mais pistas.
+
+A versão nativa usa o botão largo de assistência da pausa como fonte da moldura, textura e fonte do painel de câmera. A build gera cópias privadas de três layouts de seleção de kart (solo, dois jogadores e três/quatro jogadores) e do layout de pausa. Inclinar o analógico direito alterna o modo e o painel mostra o ícone redondo do analógico do jogo com a letra R e a seta dourada do botão Voltar, espelhada para a direita. Para um Joy-Con na horizontal, o painel indica clique e inclinação do analógico. A troca usa o som do menu F1 e anima só o painel daquele jogador. O painel usa os ícones originais da câmera do MKTV, do kart e do jogador. As setas e o analógico seguem a cor do jogador local. Pressionar e soltar no mesmo painel de câmera avança a vista daquele jogador. Os recursos originais do jogo ficam intactos.
+
+A revisão compacta põe controles, modo e pictograma de primeira pessoa na mesma linha. O modo personagem usa `tc_SettingsIcon_People` e a terceira pessoa fica só com o rótulo. Joy-Cons na horizontal mostram uma seta para baixo sobre o analógico para indicar o clique. A pausa em tela dividida usa a mesma largura nos painéis e alinha P1 com P3. A engine redimensiona as áreas internas da moldura com escala uniforme para preservar o chanfro original.
+
+O painel de câmera acompanha a opacidade das assistências e suaviza a entrada e a saída. Ao fechar, ele termina a transição na última posição e deixa de aceitar entradas imediatamente. A seta para baixo do Joy-Con na horizontal é maior e um pouco mais escura que o anel do analógico.
+
+No Joy-Con na horizontal, apertar o analógico avança a câmera uma única vez, mesmo mantendo o botão pressionado. A inclinação permanece disponível para navegar, e o painel mostra o analógico e a seta para baixo na cor do jogador.
+
+O testador confirmou o clique e a aparência do painel com Joy-Cons físicos na horizontal na prévia 0.7.0 para Windows em `a878c2a8` (candidata `167c7b1ad9e1`).
+
+A prévia portátil 0.7.0 para Windows mostra o seletor na inicialização normal. Cada uma das quatro posições de jogador local começa em terceira pessoa. O runtime só avalia a câmera de primeira pessoa após um jogador escolher essa vista. Em uma Batalha de Balões de dois jogadores no Battle Stadium, os dois começaram em terceira pessoa na seleção de kart e escolheram veículo e personagem independentemente. A pausa mostrou essas escolhas e permitiu mudar a vista de cada jogador novamente. O ensaio usou o runtime embarcado verificado e um guest 4.0.1 compatível.
+
+O Contra o Relógio solo usa o layout compacto `rc_Pause_Cmn_00` na mesma página de pausa registrada. O seletor fica abaixo dos botões de assistência e acompanha a visibilidade deles. Com o ZIP portátil 0.7.0 para Windows e o guest 4.0.1, entradas automatizadas no Mario Kart Stadium mostraram o painel em terceira pessoa a 1280 × 720, selecionaram a vista do veículo com o analógico direito e retomaram a corrida na vista escolhida. O jogo isolado encerrou normalmente.

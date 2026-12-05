@@ -10,7 +10,7 @@
 
 [English](README.md) · **Português (Brasil)**
 
-![Versão](https://img.shields.io/badge/Vers%C3%A3o-0.6.3-ef795d)
+![Versão](https://img.shields.io/badge/Vers%C3%A3o-0.6.5-ef795d)
 ![Estado](https://img.shields.io/badge/Estado-Teste_p%C3%BAblico-e6a23c)
 ![Plataformas](https://img.shields.io/badge/Windows_x64-Linux_amd64_%28experimental%29-0078D6)
 ![Gráficos](https://img.shields.io/badge/Gr%C3%A1ficos-Vulkan-AC162C)
@@ -31,21 +31,24 @@ O MK8-online é uma recompilação estática experimental do **Mario Kart 8 Delu
 - **Build nativa:** o jogo roda como executável nativo de Windows ou Linux, sem emulador.
 - **Launcher guiado:** instalação, build do jogo, atualizações, desinstalação e relatórios de diagnóstico, em inglês, português do Brasil e espanhol.
 - **Criador de Mii:** seu Mii aparece nos retratos, nas roupas, no piloto e no minimapa do jogo.
-- **Jogo online:** no matchmaking nativo pelo [Nextendo](https://nextendo.network/), a lista de pilotos mostra a bandeira do país da sua conta. As salas Steam permitem convidar amigos.
-- **Gráficos:** escala da resolução interna com FSR 1/3/4 e DLSS, além de ultrawide e geração de quadros experimentais. A correção de bloom em resoluções ampliadas também cobre as luzes das árvores em Vancouver Velocity. O cinema do MKTV também mantém a iluminação ao voltar de corridas VS.
+- **Jogo online:** no matchmaking nativo pelo [Nextendo](https://nextendo.network/), a lista de pilotos mostra a bandeira do país da sua conta. Com o runtime atualizado, o login no Nextendo permanece após reiniciar o launcher no Windows e no [Linux com chaveiro do ambiente gráfico](docs/pt-BR/LINUX.md#login-no-nextendo). As salas Steam permitem convidar amigos.
+- **Gráficos:** escala da resolução interna com FSR 1/3/4 e DLSS, além de ultrawide e geração de quadros experimentais. A distância da câmera e o enquadramento ultrawide também funcionam no VS local em equipes, nos cinco modos de batalha local e no VS mundial do Nextendo com um jogador local. A correção de bloom em resoluções ampliadas também cobre as luzes das árvores em Vancouver Velocity. O cinema do MKTV também mantém a iluminação ao voltar de corridas VS.
+- **Seletor de câmera:** Cada jogador local começa em terceira pessoa. Abra as estatísticas do kart ou pause o jogo e incline o analógico direito para um dos lados para escolher terceira pessoa, primeira pessoa (veículo) ou primeira pessoa (personagem). Com um Joy-Con na horizontal, pressione o analógico para avançar para a próxima vista. Clicar no painel de câmera também avança a vista daquele jogador.
 - **Controles:** controles SDL, teclado, Pro Controller e Joy-Con do Switch, com vibração HD, direção por movimento e tela dividida local. Veja o [guia de controles](docs/pt-BR/GUIDE.md#controles) para usar a direção por movimento com a Entrada Steam no Windows. O menu da build de teste 0.6.4 oferece quatro temas nativos e troca de seção por L/R.
 - **Tela cheia:** o ponteiro do mouse é ocultado por padrão quando fica parado. A opção fica nos ajustes de vídeo.
 - **Música das pistas:** desligue a opção nos ajustes de áudio para silenciar as faixas e a música da Superestrela, mantendo os efeitos sonoros.
 - **Conteúdo extra:** DLC Booster Course Pass opcional e pacote de pistas CTGP Deluxe experimental, ambos a partir dos seus arquivos, além de mods de RomFS que você mesmo instala (texturas, modelos, músicas). Por padrão, o launcher adiciona 16 copas do CTGP.
 
+O menu nativo **Online → Amigos** pode consultar a lista de amigos da conta Nextendo conectada. Use o ID da sala para entrar em uma sala privada quando o botão de entrar pelo amigo estiver desativado. [Estado do teste](docs/pt-BR/log/nextendo.md)
+
 ## Download
 
 | Plataforma | Pacote |
 | --- | --- |
-| Windows x64 | [Instalador](https://github.com/Vnnc1/MK8-online/releases/download/v0.6.3/MK8-online-0.6.3-setup.exe) · [ZIP portátil](https://github.com/Vnnc1/MK8-online/releases/download/v0.6.3/MK8-online-0.6.3-portable.zip) |
-| Linux amd64 (experimental) | [AppImage](https://github.com/Vnnc1/MK8-online/releases/download/v0.6.3/MK8-online-0.6.3-linux-x86_64.AppImage) · [tar.gz](https://github.com/Vnnc1/MK8-online/releases/download/v0.6.3/MK8-online-0.6.3-linux-x86_64.tar.gz) · [Guia Linux](docs/pt-BR/LINUX.md) |
+| Windows x64 | [Instalador](https://github.com/Vnnc1/MK8-online/releases/download/v0.6.5/MK8-online-0.6.5-setup.exe) · [ZIP portátil](https://github.com/Vnnc1/MK8-online/releases/download/v0.6.5/MK8-online-0.6.5-windows-x64-portable.zip) |
+| Linux amd64 (experimental) | [AppImage](https://github.com/Vnnc1/MK8-online/releases/download/v0.6.5/MK8-online-0.6.5-linux-x86_64.AppImage) · [tar.gz](https://github.com/Vnnc1/MK8-online/releases/download/v0.6.5/MK8-online-0.6.5-linux-x86_64.tar.gz) · [Guia Linux](docs/pt-BR/LINUX.md) |
 
-[Notas da versão 0.6.3](docs/releases/0.6.3.md) · [Todas as versões](https://github.com/Vnnc1/MK8-online/releases) · [Roteiro de teste do Windows 0.6.4](docs/releases/0.6.4.md) · [Auditoria das issues da 0.6.4](docs/pt-BR/log/integration.md#issues-do-github-na-build-windows-064)
+[Versão pública 0.6.5](https://github.com/Vnnc1/MK8-online/releases/tag/v0.6.5) · [Notas da próxima versão 0.7.0](docs/releases/0.7.0.md) · [Todas as versões](https://github.com/Vnnc1/MK8-online/releases)
 
 Para iniciar o modo Solo por um atalho no Steam Deck, consulte o [comando para Distrobox](docs/pt-BR/LINUX.md#steam-deck-ubuntu-via-distrobox).
 
@@ -58,16 +61,30 @@ Para iniciar o modo Solo por um atalho no Steam Deck, consulte o [comando para D
 
 ## Início rápido
 
-1. Execute o instalador e escolha as pastas do aplicativo e dos dados. Não é preciso ser administrador.
-2. Em **Instalar**, conclua **Ferramentas** e selecione o jogo base e a atualização em **Arquivos do jogo**. No Windows, a etapa tenta outra fonte se o download da versão fixada do Zig falhar.
-3. Rode **Build do jogo**. A primeira build leva cerca de 30 minutos. Na `fix-chore`, o jogo lê os recursos diretamente da pasta de uma nova importação de pacotes.
-4. Crie um Mii ou importe um arquivo `.charinfo` em **Perfil Mii** e escolha **Jogar solo**, **Jogar no Nextendo** ou **Multijogador**. Ao abrir um perfil salvo com a biblioteca de peças instalada, o launcher prepara os modelos que faltam para o jogo. Se a prévia 3D estiver indisponível, você ainda pode editar e salvar usando as opções numeradas.
+O launcher salva automaticamente os caminhos dos pacotes e das chaves em **Arquivos do jogo**.
 
-Ajuste a zona morta dos analógicos em **Configurações → Controles**.
+1. Execute o instalador e escolha as pastas do aplicativo e dos dados. Não é preciso ser administrador.
+2. Em **Instalar → Arquivos do jogo**, escolha **Pacotes do jogo** para extrair o jogo base e a atualização 4.0.1 com as chaves do console, ou **Pasta já extraída** para o launcher conferir o executável, os recursos e os metadados da 4.0.1.
+3. Escolha **Preparar jogo**. O launcher baixa as ferramentas que faltam e compila o jogo na mesma operação. A primeira build leva cerca de 30 minutos. O jogo lê os recursos diretamente da pasta de uma nova importação de pacotes.
+4. Crie um Mii ou importe um arquivo `.charinfo` em **Perfil Mii** e escolha **Iniciar jogo** para usar o Nextendo e a integração Steam quando o cliente estiver aberto. Use a seta para **Iniciar offline** ou abra **Online** para entrar no Nextendo, conferir a chave do servidor de corrida no primeiro acesso e consultar salas ao vivo ou gerenciar salas e convites da Steam. Ao abrir um perfil salvo com a biblioteca de peças instalada, o launcher prepara os modelos que faltam para o jogo. Se o jogo estiver aberto durante a preparação dos modelos Mii, feche-o e reabra **Perfil Mii** para tentar novamente. Se a prévia 3D estiver indisponível, você ainda pode editar e salvar usando as opções numeradas.
+
+Ao selecionar uma pasta já extraída, use uma com a atualização 4.0.1 aplicada. O launcher confere o `control.nacp` antes de preparar a build.
+
+Em **Configurações → Configurações do jogo → Controles**, ajuste a zona morta e a vibração ou selecione um comando e pressione o novo botão ou tecla.
+Em **Imagem**, compare o bloom na N64 Rainbow Road e ative, se desejar, os 60 FPS em tela dividida com três ou quatro jogadores.
+As configurações do jogo no launcher incluem descrições curtas, ficam bloqueadas durante a execução e são atualizadas quando o jogo fecha. Para excluir um Mii salvo, selecione-o em **Perfil Mii** e confirme usando o botão da lixeira.
+
+Traga seu progresso da versão 4.0.1 por **Jogar → Saves → Importar save**. Escolha o jogo normal ou o CTGP Deluxe. [Guia de importação](docs/pt-BR/GUIDE.md#importar-saves)
+
+Use **Jogar → Conteúdo adicional** para importar e ativar o Booster Course Pass ou o CTGP Deluxe, importar fontes do console ou abrir a pasta de mods RomFS.
+
+Se uma instalação do Booster Course Pass falhar na verificação, desative-a em **Jogar → Conteúdo adicional** para jogar o jogo base enquanto você repara a importação.
 
 Na `fix-chore`, **Configurações → Áudio → Áudio dos vídeos** habilita a trilha sonora embutida nos créditos do jogo base.
 
-**Atualizando?** Use **Suporte → Atualizar agora**, mantenha a pasta de dados e rode **Atualizar a build** se o launcher pedir. Se faltar a chave inglesa com um menu personalizado do CTGP, execute **Instalar → Ferramentas**. O [guia do usuário](docs/pt-BR/GUIDE.md) cobre gráficos, controles, jogo online, DLC, CTGP, modo portátil e solução de problemas.
+**Usando o ZIP portátil no Windows?** Extraia o ZIP numa pasta gravável e abra `Launcher.exe`. Em **Suporte → Modo portátil**, você encontra a pasta que pode mover e o local dos seus saves. [Guia do modo portátil](docs/pt-BR/GUIDE.md#atualização-modo-portátil-e-desinstalação)
+
+**Atualizando?** Use **Suporte → Atualizar agora** numa instalação comum ou **Baixar ZIP portátil** numa cópia portátil no Windows. Mantenha a pasta de dados e rode **Atualizar a build** se o launcher pedir. O launcher reaproveita uma biblioteca de jogo compatível ou faz a compilação completa automaticamente. Se faltar a chave inglesa com um menu personalizado do CTGP, abra **Instalar → Preparar jogo → Ferramentas**. O [guia do usuário](docs/pt-BR/GUIDE.md) cobre gráficos, controles, jogo online, DLC, CTGP, modo portátil e solução de problemas.
 
 ## Estado do projeto
 

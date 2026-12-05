@@ -134,12 +134,12 @@ pub fn read(local: &Path, _build: MenuBuild) -> Result<Value> {
     if std::env::var("MK8_SPLITSCREEN_60FPS").as_deref() == Ok("1") {
         values.insert("split_screen_60fps".into(), json!("1"));
     }
-    let mut legacy_vibration = true;
+    let mut legacy_vibration = None;
     let mut rumble = None;
     for line in contents(&path(local)?)?.lines() {
         if let Some((key, value)) = entry(line) {
             if key == "controller_vibration" {
-                legacy_vibration = value != "0";
+                legacy_vibration = Some(if value == "0" { 0 } else { 100 });
             } else if key == "rumble_intensity" {
                 rumble = rumble_percent(value);
             } else if let Some(slot) = values.get_mut(key) {
@@ -156,9 +156,7 @@ pub fn read(local: &Path, _build: MenuBuild) -> Result<Value> {
     }
     values.insert(
         "rumble_intensity".into(),
-        json!(rumble
-            .unwrap_or(if legacy_vibration { 100 } else { 0 })
-            .to_string()),
+        json!(rumble.or(legacy_vibration).unwrap_or(25).to_string()),
     );
     if !values["theme"].as_str().is_some_and(native_variant) {
         values.insert("theme".into(), json!("Native"));
@@ -176,7 +174,7 @@ pub fn read(local: &Path, _build: MenuBuild) -> Result<Value> {
         .as_str()
         .is_some_and(valid_stick_deadzone)
     {
-        values.insert("stick_deadzone".into(), json!("0"));
+        values.insert("stick_deadzone".into(), json!("10"));
     }
     schema["values"] = Value::Object(values);
     Ok(schema)
@@ -449,11 +447,11 @@ mod tests {
     }
 
     #[test]
-    fn stick_deadzone_accepts_whole_percentages_and_defaults_to_zero() {
+    fn stick_deadzone_accepts_whole_percentages_and_defaults_to_ten() {
         let local = std::env::temp_dir().join(format!("mk8-stick-deadzone-{}", std::process::id()));
         let ini = local.join("user-no-mii/mk8d.ini");
         let key = "stick_deadzone";
-        assert_eq!(read(&local).unwrap()["values"][key], "0");
+        assert_eq!(read(&local).unwrap()["values"][key], "10");
         for value in ["0", "17", "50"] {
             write(&local, &json!({"stick_deadzone": value})).unwrap();
             assert_eq!(read(&local).unwrap()["values"][key], value);
@@ -464,7 +462,7 @@ mod tests {
         }
         let invalid = "stick_deadzone = 999\n";
         fs::write(&ini, invalid).unwrap();
-        assert_eq!(read(&local).unwrap()["values"][key], "0");
+        assert_eq!(read(&local).unwrap()["values"][key], "10");
         assert_eq!(fs::read_to_string(&ini).unwrap(), invalid);
         fs::remove_dir_all(local).unwrap();
     }
@@ -502,7 +500,7 @@ mod tests {
     fn rumble_migrates_the_toggle_and_persists_a_valid_percentage() {
         let local = std::env::temp_dir().join(format!("mk8-rumble-{}", std::process::id()));
         let ini = local.join("user-no-mii/mk8d.ini");
-        assert_eq!(read(&local).unwrap()["values"]["rumble_intensity"], "100");
+        assert_eq!(read(&local).unwrap()["values"]["rumble_intensity"], "25");
         fs::create_dir_all(ini.parent().unwrap()).unwrap();
         fs::write(&ini, "controller_vibration = 1\n").unwrap();
         assert_eq!(read(&local).unwrap()["values"]["rumble_intensity"], "100");
@@ -598,13 +596,13 @@ mod tests {
     }
 
     #[test]
-    fn aspect_modes_round_trip_without_changing_legacy_defaults_or_other_data() {
+    fn aspect_modes_round_trip_with_original_as_default() {
         let local =
             std::env::temp_dir().join(format!("mk8-settings-aspect-{}", std::process::id()));
         let user = local.join("user-no-mii");
         std::fs::create_dir_all(user.join("save")).unwrap();
         let path = user.join("mk8d.ini");
-        assert_eq!(read(&local).unwrap()["values"]["aspect"], "unlocked");
+        assert_eq!(read(&local).unwrap()["values"]["aspect"], "original");
         assert!(!path.exists());
         std::fs::write(user.join("save/marker"), b"existing progress").unwrap();
         std::fs::write(

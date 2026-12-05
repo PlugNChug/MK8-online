@@ -2,6 +2,60 @@
 
 [Índice](README.md) · [English](../../en/log/launcher-install.md)
 
+## Abertura da página Jogar e espaço da importação no Linux (0.7.0)
+
+As reticências da página Jogar deixam espaço acima de Iniciar jogo e ficam visíveis por tempo suficiente mesmo quando a imagem em cache ou a ausência de imagem é detectada imediatamente. O banner aparece em transição uma vez por sessão do launcher. Ao voltar à página Jogar, o banner e os botões continuam no lugar. O launcher pré-carrega a fonte Orbitron e aguarda brevemente antes de desenhar o texto do botão. Um perfil já preparado tenta gerar o banner novamente quando a instalação das ferramentas termina. A imagem em cache continua disponível durante a instalação das ferramentas. A preparação de Miis mostra o progresso ou os erros em Jogar e limpa a linha de status quando conclui com sucesso.
+
+O extrator nativo mede o espaço livre na pasta de saída do RomFS e preserva a reserva de 4 GiB. No Linux, a verificação usa a capacidade do sistema de arquivos de destino dentro de um sandbox ou em uma partição separada. [#293](https://github.com/Vnnc1/MK8-online/issues/293)
+
+## Instalação, suporte e aparência do launcher
+
+Instalar reúne Arquivos do jogo e Preparar jogo. As importações posteriores e os interruptores de conteúdo ficam em Jogar. Suporte mostra a prévia do relato, o diagnóstico e o botão que abre a pasta de dados. A barra lateral mostra a versão do launcher. Cantos arredondados são opcionais e mantêm os encontros entre abas adjacentes retos.
+
+## Início, parada, configurações e acabamento das telas
+
+Iniciar jogo mostra o progresso imediatamente e vira Parar jogo após o início. As configurações do jogo mostram capturas de tema, proporção e bloom. O launcher detecta teclas e botões do dispositivo selecionado ao editar um comando. Instalar e Suporte usam o mesmo estilo plano da página Jogar. Proporção e bloom usam capturas de Contra o Relógio no Estádio Mario Kart em uma janela de 1680 × 720, sob a passagem perto da largada. O roteiro e as configurações foram iguais em cada captura, com a variação apenas da proporção ou do bloom selecionado.
+
+## Online, Perfil Mii e Configurações
+
+O painel Online mostra os ícones dos serviços. O primeiro login no Nextendo confirma a chave do servidor de corrida. A mesma confirmação pode aparecer em Iniciar jogo. A lista de salas mostra a modalidade e a quantidade de jogadores. Perfil Mii e Configurações usam abas planas e mantêm os fluxos de edição, prévia e salvamento.
+
+## Arquivos do jogo primeiro no launcher
+
+A instalação abre com os seletores de arquivos do jogo mesmo quando faltam ferramentas. **Preparar jogo** chama o endpoint existente `/api/prepare`. A mesma tela mostra os downloads e a compilação, com opção de cancelar e consultar os logs. Uma nova tentativa usa os caminhos salvos e as verificações de reaproveitamento do pipeline. A instalação manual de ferramentas fica em **Instalar → Preparar jogo → Ferramentas**.
+
+Ao terminar a preparação, **Jogar agora** abre a aba Jogar. Quando uma instalação atualizada já está pronta, o launcher reabre diretamente nessa aba. Os controles da DLC e do CTGP ficam em **Conteúdo adicional**.
+
+Um teste limpo com uma pasta de jogo extraída mostrou que a verificação dos arquivos exigia uma pasta de fontes personalizada. As fontes do sistema agora satisfazem essa verificação. Quando o jogador seleciona uma pasta de fontes, o launcher verifica se ela existe.
+
+Arquivos do jogo oferece pacotes e pasta já extraída como escolhas separadas. A pasta extraída mostra verificações dos módulos do executável, de `romfs/Course` e da versão em `control.nacp`. A preparação usa as mesmas verificações antes de começar. O pipeline de compilação continua conferindo o perfil do executável.
+
+## Controles de Jogar e conteúdo adicional
+
+**Iniciar jogo** e a seta compartilham o mesmo contorno recortado. **Iniciar offline** desliza sobre a página com sombra e fica alinhado à parte principal. Com a opção de reduzir movimento, abre imediatamente. Seletores planos abrem Saves, Idioma e Conteúdo adicional na aba Jogar. Os formulários de conteúdo adicional compartilham os campos com Instalar e Configurações. Cancelar fecha os campos de reinstalação do DLC e preserva os caminhos digitados. O CTGP concentra os detalhes de disposição e download em uma seção expansível.
+
+O painel principal rola independentemente da navegação. Sua barra de rolagem fica sobre o conteúdo e mantém a largura estável. Os seletores Ativado/Desativado de DLC e CTGP dependem do conteúdo verificado. O DLC confere os registros da instalação e os hashes. O CTGP confere o manifesto, o tamanho dos arquivos e o inventário da sobreposição. As primeiras importações começam desativadas e as reimportações preservam a preferência existente.
+
+## Página Online e avisos do launcher
+
+A página Online reúne controles de conta e salas ao vivo do Nextendo em uma aba e estado, convites, salas de amigos e hospedagem da Steam na outra. O launcher lê os anúncios de sala de vários amigos da Steam antes de entrar em qualquer sala. Os avisos expiram em dez segundos e têm botão para fechar. Campos obrigatórios vazios usam a mesma área de avisos e ficam contornados até serem preenchidos.
+
+## Atualizações só do runtime pelo launcher
+
+**Atualizar a build** verifica o recibo da compilação do guest, os arquivos atuais do jogo, a plataforma, as ferramentas de compilação, os cabeçalhos compartilhados e os arquivos da biblioteca. O launcher prepara o runtime a partir das fontes atuais em uma pasta separada, cria hard links para a biblioteca verificada e executa o carregador da biblioteca antes de publicar o novo manifesto. Recibo ausente ou incompatível, arquivos do jogo alterados ou biblioteca rejeitada levam à preparação completa. A primeira atualização de uma build sem recibo de compatibilidade usa a preparação completa. A opção de recompilar também usa esse fluxo.
+
+## Modo portátil do Windows no Suporte
+
+O Suporte indica a pasta portátil que pode ser copiada ou movida e mostra a pasta de dados em uso. Quando a pasta de dados fica fora da árvore portátil, o Suporte avisa que os saves permanecem no local original. A verificação de atualizações do portátil no Windows seleciona um ZIP para Windows x64. O launcher baixa e confere o SHA-256 antes de salvar o arquivo em `updates`, dentro da pasta de dados. O jogador substitui o `Launcher.exe` depois de fechar o jogo e o launcher. O RecompLauncher continua gerenciando as cópias abertas por ele.
+
+No Windows, um launcher empacotado de teste com uma lista local de releases selecionou o ZIP correto, recusou um download corrompido e baixou o pacote 0.6.5 verificado. Depois de renomear a pasta portátil para um caminho com espaços e acentos, o launcher corrigiu um caminho de entrada interno e preservou o caminho da entrada externa, o save e o idioma. A substituição do executável pelo do ZIP 0.6.5 reabriu a mesma pasta de dados. O teste também conferiu uma pasta de dados externa e a seleção do instalador para uma instalação comum. Um teste de navegador exercita o Suporte em português, inglês e espanhol.
+
+## Importação de saves extraídos da versão 4.0.1 (#239)
+
+O launcher confere tamanho, assinatura SUTC e CRC de `userdata.dat`. Ele prepara a pasta de conta com fantasmas e replays MKTV compatíveis, confere os cabeçalhos e move o save anterior para `save-backups` antes de publicar a importação. O jogo normal e o CTGP usam destinos separados. O launcher usa os bloqueios de jogo e de preparação já existentes. Se for interrompido depois de mover o save anterior e antes de publicar a importação, a próxima abertura do jogo ou importação restaura o save anterior.
+
+Ensaios independentes no Windows identificaram o mesmo save de conta de 80.736 bytes no Ryubing Canary 1.3.354, no Eden 0.2.1 e no recomp com MK8 Deluxe 4.0.1. O Eden com código de jogo anterior gravou um arquivo menor. O layout do checksum foi comparado com um editor público e conferido nos dois saves de emulador. [Código do MK8DX Save Editor](https://github.com/Nolar-Hack/MK8DX-Save-Editor/tree/main/MK8D-Editors/js) · [Observações sobre arquivos de fantasmas](https://github.com/Dinostraw/MK8Leaderboards/wiki/Ghost-Data-%28Deluxe%29)
+
 ## Controles do instalador em janelas baixas
 
 O instalador permite rolar quando o conteúdo excede a altura disponível. A janela nativa pode ser redimensionada ou maximizada, e cada etapa abre no topo. Um teste no navegador a 640 × 440 verifica que a rolagem alcança os botões Começar e Instalar (#253).
@@ -285,6 +339,10 @@ Validação: teste PowerShell real com download substituído pelo pacote oficial
 
 Empacotamento concluído: `target/portable/Launcher.exe`, SHA-256 `597fea0f079c0c17d985f8bb20eda672ce131cdc605fe78f8263431500ee19f8`, com `MK8_UPDATE_REPO=Vnnc1/MK8-online`. Bootstrap no payload conferido byte a byte com as fontes. Teste de bootstrap e quatro testes de ferramentas passaram; `git diff --check` sem erros. Sem publicação, novo setup ou teste no PC do relato.
 
+## Gravação dos caminhos do jogo durante outra operação
+
+Edições rápidas nos caminhos do jogo base, da atualização e das chaves agora agendam outra gravação se o launcher estiver ocupado. O teste de navegador retém a gravação da atualização enquanto altera o caminho das chaves, confirma que o último caminho chegou ao servidor e verifica o aviso de chaves ausentes.
+
 ## Launcher nativo
 
 `target/release/Launcher.exe` (pacote `mk8-online`, binário `Launcher`) inicia o mesmo servidor `tiny_http` numa thread e abre uma janela Tauri 2 apontando para ele. A API `/api/*`, o token, a verificação de Host/Origin e a CSP continuam no servidor; a página remota não tem IPC do Tauri (nenhuma `capability`). A janela só navega na origem local e recusa popups. `--headless` (alias antigo `--no-browser`) dispensa a janela. Novas rotas: `/api/setup`, `/api/setup/cancel`, `/api/setup/check`, `/api/setup/log` e `/api/browse` (seletor nativo numa thread própria; recusado sem janela). O subsistema GUI não tem console: antes de abrir o jogo (executável de console) ou cancelar a build, o launcher aloca um console oculto, herdado pelos filhos. Pendências: no modo de desenvolvimento o caminho do projeto é fixado na compilação; não há instância única (duas janelas competiriam pela mesma pasta de dados); fechar a janela não interrompe uma build ou jogo em andamento.
@@ -349,3 +407,20 @@ O host pode ser atualizado sem recompilar os módulos de jogo, usando o comando 
 
 Reutilizar `native-optimized` e `host-optimized`. O pipeline verifica reserva mínima de 4 GiB. O usuário já limpou o cache antigo; não repetir a exclusão anteriormente bloqueada. Não há coletor automático de builds. Guardar apenas a build de teste e uma substituta durante atualização validada é a política pretendida; não apagar saves, entradas ou destinos de junctions. Na revisão atual havia aproximadamente 32 GiB livres em C:.
 
+## Verificação da pasta extraída (#269)
+
+O launcher portátil 0.6.5 aceitou uma pasta sintética com NPDM AArch64 e metadados 1.0.0 do jogo base. O launcher agora verifica a versão no NACP antes de preparar uma pasta extraída. A checagem de 4.0.1 cobre os metadados. A build continua verificando os módulos executáveis de acordo com o perfil suportado.
+
+## Tela Jogar para 0.7.0
+
+Jogar inicia o jogo solo. Saves, idioma do jogo e controles de conteúdo adicional abrem abaixo da barra de opções. Nextendo e salas ficam em Multijogador e o log do jogo fica em Suporte. Após a preparação, o launcher decodifica a textura da tela de título da N64 Rainbow Road do RomFS 4.0.1 verificado e guarda o PNG na pasta privada de dados.
+
+Jogar mostra reticências enquanto verifica o banner. O indicador desaparece suavemente ao fim da verificação. Quando a arte está pronta, o banner aparece aos poucos enquanto os controles descem para abrir espaço.
+
+O botão dividido Jogar tenta o Nextendo após a confirmação de confiança existente e inicializa a Steam somente com o cliente aberto. Jogar offline abre o jogo local sem integração online. Os controles em Jogar usam formas angulares originais em CSS e o formulário de saves fica direto na página.
+
+As prévias de Bloom em 16:9 usam duas capturas em 1280 × 720 de Contra o Relógio fornecidas pelo jogador. Ambas mostram Toadette na linha de largada da N64 Rainbow Road, com o mesmo enquadramento e sem a etiqueta do fantasma. As grades e os arcos iluminados mostram a diferença no brilho. As prévias de proporção mostram o Estádio Mario Kart em janela 21:9.
+
+O launcher adapta os diagramas de controle, o controle único de volume e a prévia fixa em janelas largas da [PR #277](https://github.com/Vnnc1/MK8-online/pull/277), de Gohanlevi7. O controle de volume tem passos de 1% e preserva o valor exato ao salvar outra preferência. A barra de salvamento ocupa um espaço abaixo da rolagem. Ao fechar ou reiniciar o jogo, o launcher lê os valores gravados e mantém rascunhos para as opções que o jogo não alterou.
+
+As configurações do jogo têm descrições curtas e cada grupo de mapeamento explica como capturar o comando. Jogar usa o mesmo estilo de título para os três interruptores de conteúdo adicional. O seletor de Miis pede confirmação pelo nome. Ao excluir o Mii ativo, o launcher seleciona o primeiro perfil restante ou abre a criação se a biblioteca estiver vazia. A operação verifica a pasta do perfil e preserva os saves e os recursos compartilhados de Mii.

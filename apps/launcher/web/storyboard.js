@@ -27,7 +27,6 @@
     </div>
     <div class="flow-debug-actions"><span id="flow-position" aria-live="polite"></span><button id="flow-fail" class="link" disabled>Simular falha na operação</button></div>`;
   install.append(root);
-  install.querySelector('.panel-head p').textContent = 'Uma etapa por vez, da preparação às pistas adicionais.';
   const byId = id => document.getElementById(id);
   let state, timer = null, gesture = null;
   const names = ['Ferramentas', 'Arquivos do jogo', 'Build do jogo', 'Conteúdo adicional'];

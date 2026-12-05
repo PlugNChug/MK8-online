@@ -131,3 +131,45 @@ Points to resolve before activating:
 Recommended sequence: (1) application/contract and local lab; (2) login through the browser, logout and renewal with protected storage; (3) local account/DNS/TLS/NEX test and diagnosis of the online menu in MK8; (4) authorized private Nextendo lobby between two clients; (5) full race, result, restart and save on two machines/networks; (6) interoperability with a supported Nextendo client, reconnection/NAT and friends. Leave cloud save synchronization out of the first prototype. Future changes stay in launcher, runtime/mk8 and toolchain; upstream remains intact.
 
 In this round no accounts/applications were created, no messages were sent to the maintainers, no tokens were used, no matchmaking was triggered and the runtime was not changed. The public pages and local sources support the analysis; there was no online test. `gameplay_verified` remains false.
+
+## Windows launcher sign-in across restarts
+
+The 0.7.0 launcher addresses a per-data-folder entry in Windows Credential Manager. The updated runtime restores MK8-online's refresh token into the private launcher slot and updates the vault immediately when Nextendo rotates it. Explicit sign-out removes that entry. The launcher and game serialize account operations with their existing data-folder lock. Linux keeps its existing in-memory session.
+
+The Windows tests used separate launcher mappings to verify restore, rotation and removal with a synthetic credential. A live check restored the same account in a new launcher process after a full exit, through the non-interactive status path.
+
+## Linux launcher sign-in across restarts
+
+The native runtime loads libsecret when available and uses the desktop's default Secret Service collection. The keyring entry is scoped by the canonical data folder. The launcher and game serialize account operations through the same data-folder locks. Updated tokens also go into the private memory slot so the current launcher session works when the keyring is unavailable. Explicit sign-out checks that the entry was removed.
+
+On Ubuntu 24.04, the native test used a private D-Bus session and an actual GNOME Keyring with synthetic credentials. New processes with fresh memory slots restored the token and its replacement. A second data-folder identity stayed separate, sign-out removed the token, and a session without a keyring kept the token only in memory.
+
+The `0.7.0-preview.1` AppImage completed a live Nextendo authorization on Ubuntu 24.04 under WSL. The live test used the packaged launcher's account endpoints in headless mode and routed the OAuth browser launch through Windows to the Linux callback. A new launcher process restored the same account through GNOME Keyring without requesting a second browser window. Sign-out stayed in effect after a third launch. The AppImage and tarball also passed their startup and embedded importer checks. The test covered account sign-in, restart, and sign-out.
+
+The package build exposed that the Mii delete endpoint depended on a Windows-only module. Mii deletion and its path checks now compile on both platforms. Windows installer maintenance stays platform-specific.
+
+## Native Nextendo friend list (MK8 4.0.1)
+
+The native Online → Friends menu reads the signed-in account through the guest friends service. The game requests up to 300 records with an empty filter. The host serves the Nextendo PIDs, nicknames, favorite flags and current MK8 presence from the authorized friends endpoint. The first read works without opening the overlay. Invalid or unrecognized IDs are never advertised as joinable. Room discovery and admission remain with the game's own NEX client.
+
+Windows tests cover the record layout, list bounds, pagination, ordered ID lookup, denied access, session changes and malformed presence. Two accounts on separate machines still need to confirm that selecting a friend in the native menu joins a hosted room, including from Recent Players. The registered client currently accepts the friends permission and rejects the additional presence permission on the consent page. This change consumes presence returned by the server. Publishing a recomp host's game-specific activity would require the registered application's owner to enable that permission and users to consent.
+
+### Live Friends test with two Windows instances
+
+On 2026-12-04, two Windows processes on the same PC ran 4.0.1 with the host from preview `08018a4b` and separate, mutually friended Nextendo accounts. Both logins were accepted. Selecting the host twice from Online → Friends caused the guest to read through a null Mii model at `main+0x3f262c`, reached from `main+0x429118`. With the same six verified Mii model files enabled on the guest, the host's card and match stats appeared.
+
+The guest's overlay showed the host as Playing, while the native card's Join button stayed disabled. The guest entered the private room by Room ID. MK8-online reads game presence and does not yet publish the host's game-specific presence values.
+
+Both clients started N64 Rainbow Road after joining by ID. The host disconnected in the first attempt. The in-game message and logs did not identify the cause. Both clients finished the retry and showed the post-race screens. Joining by friend name and validation across two physical machines remain open.
+
+The friend-card fix also covers profiles without Mii model resources. In 4.0.1, three animation steps in the same card transition can access its missing model. When the Mii renderer is disabled and the model is absent, those steps follow the existing screen transitions without requesting or waiting for its poses. The guard preserves the existing behavior with a model present. The rebuilt Windows guest reached the friend's match statistics with Mii resources disabled and the friend's name visible. The portrait and model depend on the optional resources.
+
+A packaged retest also exposed a separate crash after backing out of match statistics. The callback at `main+0x42916c` passed a missing model to `main+0x3f5f1c`, which writes its exit-animation state. The two callbacks that update this model slot now skip the write only when the model is absent and Mii rendering is disabled. The menu's own transition still runs.
+
+A follow-up on two Windows instances sampled the guest's live Friends response before, during and after hosting. Before the room, the response reported status 0 with no game title. Once the room opened, it reported status 2 and the correct MK8 title, with an empty `app_field`. After the host returned to the main menu, the next refresh still reported status 2 and an empty field. The diagnostic recorded field presence and validity without keeping its contents. The join payload was already missing before the guest passed presence to the game. [Nextendo presence implementation](https://git.nextendo.network/NextendoNetwork/nextendo-account/src/branch/main/presence.go)
+
+The MK8 4.0.1 host called Friends command 10610 with a 224-byte input buffer before opening the online session. At room creation there was no additional 10610 call. On return to the main menu the game sent another 10610 with its 192-byte application field all zero, then command 10601 to close the online play session. The host trace recorded only the command and buffer metadata.
+
+As a comparison, Nextendo Ryujinx 1.10.7 hosted a private room in MK8 4.0.1. The recompiled guest again saw the correct title and status 2 with an empty `app_field`, and selecting the host in the native Friends menu left Join disabled. The documented app publishing path uses the `presence` permission. A prior MK8-online consent request for it was refused. [Nextendo developer documentation](https://wiki.nextendo.network/developers)
+
+The same two accounts also tested a private room using only Nextendo Ryujinx 1.10.7 (`40f1d6749`) on one Windows PC. Both game windows reported MK8 4.0.1 and used separate emulator data folders. The guest opened the host's card in Online Play → Friends and found Join disabled. The guest then entered by the Room ID, and both players reached the same lobby. This confirms the symptom in the reference client even though the room itself was reachable. The cause within the friend-join path remains open.

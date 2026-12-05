@@ -56,11 +56,11 @@ pub fn check_dlc(host: Option<&str>, local: bool) -> Result<()> {
     };
     match (host, local) {
         (true, false) => Err(
-            "A sala usa o Booster Course Pass. Importe e ative o DLC em Configurações para entrar."
+            "A sala usa o Booster Course Pass. Importe e ative o DLC em Jogar → Conteúdo adicional para entrar."
                 .into(),
         ),
         (false, true) => Err(
-            "A sala não usa o Booster Course Pass. Desative o DLC em Configurações para entrar."
+            "A sala não usa o Booster Course Pass. Desative o DLC em Jogar → Conteúdo adicional para entrar."
                 .into(),
         ),
         _ => Ok(()),
@@ -80,10 +80,10 @@ pub fn check_pack(host: Option<&str>, local: &str) -> Result<()> {
     };
     match (host.is_empty(), local.is_empty()) {
         (false, true) => Err(
-            "A sala usa o CTGP Deluxe. Importe e ative o CTGP em Configurações para entrar.".into(),
+            "A sala usa o CTGP Deluxe. Importe e ative o CTGP em Jogar → Conteúdo adicional para entrar.".into(),
         ),
         (true, false) => Err(
-            "A sala não usa o CTGP Deluxe. Desative o CTGP em Configurações para entrar.".into(),
+            "A sala não usa o CTGP Deluxe. Desative o CTGP em Jogar → Conteúdo adicional para entrar.".into(),
         ),
         (false, false) if !host.eq_ignore_ascii_case(local) => Err(
             "A sala usa outra versão do CTGP Deluxe. Importe a mesma versão para entrar.".into(),
@@ -794,21 +794,9 @@ pub unsafe fn configure_process() {
 }
 
 impl Api {
-    fn load(path: &Path, local: &Path) -> Result<Self> {
+    fn load(path: &Path) -> Result<Self> {
         let library = Library::open(path)?;
         let init = SteamInit::load(&library)?;
-        let app_id = configured_app_id();
-        let _ = fs::write(local.join("steam_appid.txt"), &app_id);
-        #[cfg(windows)]
-        {
-            std::env::set_var("SteamAppId", &app_id);
-            std::env::set_var("SteamGameId", &app_id);
-            if let Ok(exe) = std::env::current_exe() {
-                if let Some(dir) = exe.parent() {
-                    let _ = fs::write(dir.join("steam_appid.txt"), &app_id);
-                }
-            }
-        }
         Ok(Self {
             is_steam_running: library.symbol(c"SteamAPI_IsSteamRunning")?,
             init,
@@ -890,6 +878,8 @@ impl Api {
 }
 
 static STEAM_API: Mutex<Option<Arc<Api>>> = Mutex::new(None);
+const CLIENT_CLOSED: &str =
+    "O cliente Steam não está aberto. Abra a Steam e faça login antes de criar ou entrar na sala.";
 
 fn compatible_api<T>(
     paths: impl IntoIterator<Item = PathBuf>,
@@ -902,7 +892,7 @@ fn compatible_api<T>(
         }
         match initialize(&path) {
             Ok(Some(api)) => return Ok(api),
-            Ok(None) => return Err("O cliente Steam não está aberto. Abra a Steam e faça login antes de criar ou entrar na sala.".into()),
+            Ok(None) => return Err(CLIENT_CLOSED.into()),
             Err(error) => failures.push(format!("{}: {error}", path.display())),
         }
     }
@@ -927,9 +917,21 @@ fn initialize_candidate(path: &Path, local: &Path) -> Result<Option<Api>> {
         return Err("biblioteca de outra arquitetura".into());
     }
     // Resolve exports before initialization; a rejected library is released by Api::load.
-    let api = Api::load(path, local)?;
+    let api = Api::load(path)?;
     if !unsafe { (api.is_steam_running)() } {
         return Ok(None);
+    }
+    let app_id = configured_app_id();
+    let _ = fs::write(local.join("steam_appid.txt"), &app_id);
+    #[cfg(windows)]
+    {
+        std::env::set_var("SteamAppId", &app_id);
+        std::env::set_var("SteamGameId", &app_id);
+        if let Ok(exe) = std::env::current_exe() {
+            if let Some(dir) = exe.parent() {
+                let _ = fs::write(dir.join("steam_appid.txt"), &app_id);
+            }
+        }
     }
     api.init.run()?;
     for (name, accessor) in [
@@ -952,7 +954,11 @@ fn initialize_candidate(path: &Path, local: &Path) -> Result<Option<Api>> {
 fn ensure_api(local: &Path) -> Result<Arc<Api>> {
     let mut guard = STEAM_API.lock().unwrap();
     if let Some(api) = guard.as_ref() {
-        return Ok(api.clone());
+        return if unsafe { (api.is_steam_running)() } {
+            Ok(api.clone())
+        } else {
+            Err(CLIENT_CLOSED.into())
+        };
     }
     let api = compatible_api(dll_candidates(local, cached_library_dll_paths), |path| {
         initialize_candidate(path, local)
@@ -985,6 +991,11 @@ fn ensure_api(local: &Path) -> Result<Arc<Api>> {
         thread::sleep(Duration::from_millis(100));
     });
     Ok(arc)
+}
+
+/// Initializes the integration only after Steamworks confirms the client is running.
+pub fn connect_existing(local: &Path) -> bool {
+    ensure_api(local).is_ok()
 }
 
 /// A Steam friend as the Multiplayer tab lists them.
@@ -1093,7 +1104,10 @@ pub struct SteamStatus {
 pub fn probe_status(local: &Path) -> SteamStatus {
     let dll_found = find_dll(local).is_some();
     let guard = STEAM_API.lock().unwrap();
-    if let Some(api) = guard.as_ref() {
+    if let Some(api) = guard
+        .as_ref()
+        .filter(|api| unsafe { (api.is_steam_running)() })
+    {
         let user = unsafe { (api.steam_user)() };
         let friends = unsafe { (api.steam_friends)() };
         let steam_id = (!user.is_null()).then(|| unsafe { (api.get_steam_id)(user).to_string() });

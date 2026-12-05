@@ -54,8 +54,10 @@ class LauncherCtgpTests(unittest.TestCase):
     def test_unprepared_game_keeps_ctgp_off_and_the_api_refuses_it(self):
         page = self.page()
         page.locator('[data-tab="settings"]').click()
-        page.locator('#config-tab-content').click()
-        page.locator('[data-config-content="ctgp"]').click()
+        page.locator('[data-tab="play"]').click()
+        if page.locator('#play-content-panel').is_hidden():
+            page.locator('#play-content').click()
+        page.locator('[data-play-addon="ctgp"]').click()
         expect(page.locator("#ctgp-card")).to_be_visible()
         expect(page.locator("#ctgp-import")).to_be_disabled()
         expect(page.locator("#ctgp-enabled")).to_be_disabled()
@@ -92,36 +94,42 @@ class LauncherCtgpTests(unittest.TestCase):
         page.route("**/api/ctgp/log", lambda route: route.fulfill(json={"ok": True, "data": {"text": "Montando 1088 arquivos (hardlinks)."}}))
         page.reload()
         page.locator('[data-tab="settings"]').click()
-        page.locator('#config-tab-content').click()
-        page.locator('[data-config-content="ctgp"]').click()
-        expect(page.locator("#ctgp-state")).to_have_text("Não instalado")
+        page.locator('[data-tab="play"]').click()
+        if page.locator('#play-content-panel').is_hidden():
+            page.locator('#play-content').click()
+        page.locator('[data-play-addon="ctgp"]').click()
+        preference = page.locator("#ctgp-enabled")
+        expect(preference).not_to_be_checked()
         expect(page.locator("#ctgp-layout")).to_have_value("added")
-        expect(page.locator("#config-layout-preview")).to_have_value("added")
-        expect(page.locator("#config-cups .ctgp i")).to_have_count(16)
         expect(page.locator("#ctgp-enabled")).to_be_disabled()
         expect(page.locator("#ctgp-import")).to_be_enabled()
         page.locator("#ctgp-source").fill("D:/Jogos/CTGPDX")
         page.locator("#ctgp-import").click()
-        expect(page.locator("#ctgp-state")).to_have_text("Importando…")
+        expect(page.locator("#ctgp-hint")).to_have_text("Montando o pacote de pistas. Aguarde.")
         expect(page.locator("#ctgp-import")).to_be_disabled()
         self.assertEqual(calls, [("import", {"source": "D:/Jogos/CTGPDX", "reinstall": False, "layout": "added"})])
-        state["ctgp"].update(state="ready", installed=True, enabled=True, courses=64, base_courses=48,
+        state["ctgp"].update(state="ready", installed=True, enabled=False, courses=64, base_courses=48,
                              names_verified=True, layout="added")
         state["ctgp_import"]["state"] = "done"
-        expect(page.locator("#ctgp-state")).to_have_text("Ativado", timeout=5000)
-        expect(page.locator("#ctgp-enabled")).to_be_checked()
+        expect(preference).to_be_enabled(timeout=5000)
+        expect(preference).not_to_be_checked()
+        preference.check()
         expect(page.locator("#ctgp-hint")).to_have_text("64 pistas do CTGP em 16 copas novas; as originais continuam nas copas delas. Vale ao iniciar o jogo.")
         expect(page.locator("#ctgp-import")).to_have_text("Importar novamente…")
-        page.locator("#ctgp-enabled").uncheck()
-        expect(page.locator("#ctgp-state")).to_have_text("Desativado")
+        self.assertEqual(calls[-1], ("toggle", True))
+        preference.uncheck()
         expect(page.locator("#ctgp-hint")).to_have_text("Jogo original. Ative para jogar as 64 pistas do CTGP em copas novas.")
         self.assertEqual(calls[-1], ("toggle", False))
         state["game_pid"] = 1234
         expect(page.locator("#ctgp-enabled")).to_be_disabled(timeout=5000)
         expect(page.locator("#ctgp-hint")).to_have_text("Feche o jogo para alterar o CTGP.")
         state["game_pid"] = None
+        state["ctgp"].update(state="invalid", detail="CTGP: arquivo ausente.")
+        expect(page.locator("#ctgp-hint")).to_have_text("CTGP: arquivo ausente.")
+        expect(preference).to_be_disabled()
+        expect(preference).not_to_be_checked()
         # The DLC layout: the base game stays original, and the card says the DLC must be on to see CTGP's cups.
-        state["ctgp"].update(enabled=True, layout="dlc", courses=48, base_courses=0)
+        state["ctgp"].update(state="ready", enabled=True, layout="dlc", courses=48, base_courses=0)
         state["dlc"] = {"state": "missing", "installed": False, "enabled": False, "detail": ""}
         expect(page.locator("#ctgp-hint")).to_have_text(
             "As copas do CTGP ficam no lugar das do DLC: importe e ative o Booster Course Pass para vê-las.", timeout=5000)
@@ -129,6 +137,9 @@ class LauncherCtgpTests(unittest.TestCase):
         state["dlc"].update(state="ready", installed=True, enabled=True)
         expect(page.locator("#ctgp-hint")).to_have_text(
             "48 pistas do CTGP nas copas do DLC; o jogo base continua original. Vale ao iniciar o jogo.", timeout=5000)
+        state["dlc"].update(state="invalid", installed=False)
+        expect(page.locator("#ctgp-hint")).to_have_text(
+            "As copas do CTGP ficam no lugar das do DLC: importe e ative o Booster Course Pass para vê-las.", timeout=5000)
         # The added layout: 16 cups of their own; the game's courses stay in their cups, with or without the DLC.
         page.locator("#ctgp-source").fill("D:/Jogos/CTGPDX")
         page.locator("#ctgp-layout").select_option("added")

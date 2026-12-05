@@ -132,3 +132,45 @@ Sequência recomendada: (1) aplicativo/contrato e laboratório local; (2) login 
 
 Nesta rodada não foram criadas contas/aplicativos, enviadas mensagens aos mantenedores, usados tokens, acionado matchmaking ou alterado o runtime. As páginas públicas e fontes locais sustentam a análise; não houve teste online. `gameplay_verified` permanece falso.
 
+## Login do launcher Windows após reiniciar
+
+O launcher 0.7.0 usa uma entrada por pasta de dados no Gerenciador de Credenciais do Windows. O runtime atualizado restaura o refresh token do MK8-online na sessão privada do launcher e atualiza o cofre assim que o Nextendo renova o token. Sair da conta remove a entrada. O launcher e o jogo serializam as operações de conta com o bloqueio já usado na pasta de dados. No Linux, a sessão continua em memória.
+
+Os testes Windows usaram regiões de memória distintas para verificar restauração, renovação e remoção com uma credencial sintética. Em um ensaio ao vivo, o mesmo perfil apareceu em um novo processo do launcher depois de encerrar o anterior, pela consulta de estado sem interação.
+
+## Login do launcher após reinício no Linux
+
+O runtime nativo carrega a libsecret quando disponível e usa a coleção padrão do Secret Service do ambiente gráfico. A entrada fica vinculada à pasta de dados canônica. O launcher e o jogo serializam as operações de conta com os mesmos bloqueios na pasta de dados. O token atualizado também vai para a região privada em memória para que a sessão do launcher funcione com o chaveiro indisponível. Ao sair da conta, o runtime verifica a remoção da entrada.
+
+No Ubuntu 24.04, o teste nativo usou uma sessão D-Bus privada e um GNOME Keyring real com credenciais sintéticas. Processos novos com regiões de memória novas restauraram o token e o substituto. Outra identidade de pasta de dados permaneceu isolada, a saída removeu o login e a sessão sem chaveiro manteve o token apenas em memória.
+
+O AppImage `0.7.0-preview.1` completou uma autorização real no Nextendo no Ubuntu 24.04 sob WSL. O ensaio usou as rotas de conta do launcher empacotado no modo headless e abriu o navegador pelo Windows para retornar ao callback no Linux. Um processo novo do launcher restaurou a mesma conta pelo GNOME Keyring sem pedir outra janela do navegador. A saída da conta continuou valendo após uma terceira abertura. O AppImage e o tarball também passaram pelos testes de inicialização e do importador embarcado. O ensaio cobriu login, reinício e logout.
+
+A compilação do pacote mostrou que a rota de exclusão de Mii dependia de um módulo exclusivo do Windows. A exclusão e as verificações de caminho agora compilam nas duas plataformas. A manutenção do instalador Windows permanece específica da plataforma.
+
+
+## Lista nativa de amigos Nextendo (MK8 4.0.1)
+
+O menu Online → Amigos lê a conta conectada pelo serviço de amigos do jogo. O jogo pede até 300 registros sem filtro. O runtime entrega os PIDs Nextendo, nomes, favoritos e a presença atual em MK8 retornados pela consulta autorizada de amigos. A primeira leitura funciona antes de abrir o painel extra. IDs desconhecidos ou inválidos não habilitam entrada em sala. O cliente NEX do jogo continua responsável por descobrir a sala e autorizar a entrada.
+
+Os testes no Windows cobrem o formato dos registros, limites de buffers, paginação, consulta ordenada por ID, acesso recusado, encerramento de sessão e presença malformada. Falta confirmar em duas máquinas com contas diferentes a entrada pelo nome de um amigo e pela lista de jogadores recentes. O aplicativo registrado aceita a permissão de amigos e recebe uma recusa ao pedir a permissão adicional de presença na página de consentimento. Esta mudança lê a presença fornecida pelo servidor. Para publicar a atividade específica de um anfitrião no recomp, o responsável pelo aplicativo precisaria habilitar essa permissão e o jogador precisaria consentir.
+
+### Teste de amigos com duas instâncias Windows
+
+Em 2026-12-04, dois processos Windows no mesmo PC executaram a versão 4.0.1 com o host da prévia `08018a4b` e contas Nextendo distintas com amizade aceita. Os dois logins foram aceitos. Ao selecionar o anfitrião duas vezes em Online → Amigos, o convidado tentou ler um modelo Mii nulo em `main+0x3f262c`, chamado por `main+0x429118`. Com os mesmos seis arquivos de modelo Mii verificados ativados no convidado, apareceram o cartão do anfitrião e as estatísticas.
+
+O painel do convidado mostrou o anfitrião como Jogando, mas o botão de entrar no cartão nativo ficou desativado. O convidado entrou na sala privada pelo ID. O MK8-online lê a presença do jogo e ainda precisa publicar os valores de presença específicos do anfitrião.
+
+Os dois clientes iniciaram N64 Rainbow Road após entrar pelo ID. O anfitrião foi desconectado na primeira tentativa. A mensagem no jogo e os logs não identificaram a causa. Os dois clientes terminaram a corrida na segunda tentativa e exibiram as telas pós-corrida. A entrada pelo nome e a validação em dois computadores físicos seguem pendentes.
+
+A correção do cartão de amigo também cobre perfis sem os recursos de modelo Mii. Na versão 4.0.1, três etapas da animação nessa transição podem acessar o modelo ausente. Quando o renderizador Mii está desativado e o modelo não existe, essas etapas seguem as transições originais da tela sem solicitar ou aguardar suas poses. A condição preserva o comportamento existente quando o modelo está presente. O convidado Windows recompilado chegou às estatísticas do amigo com os recursos Mii desativados e o nome visível. O retrato e o modelo dependem dos recursos opcionais.
+
+Um reteste com o pacote também expôs outra falha ao sair das estatísticas. A função em `main+0x42916c` passou um modelo ausente para `main+0x3f5f1c`, que grava o estado da animação de saída. As duas funções que atualizam esse modelo agora pulam a gravação apenas quando o modelo está ausente e a renderização Mii está desativada. A transição do menu continua normalmente.
+
+Um novo teste com duas instâncias Windows observou a resposta de amigos recebida pelo convidado antes, durante e depois da sala. Antes da sala, a resposta indicou estado 0 e nenhum título. Com a sala aberta, indicou estado 2 e o título correto de MK8, com `app_field` vazio. Depois de voltar ao menu principal, a atualização ainda retornou estado 2 e o campo vazio. O diagnóstico registrou a presença e a validade do campo sem guardar seu conteúdo. Os dados de entrada já faltavam antes de o convidado repassar a presença ao jogo. [Implementação de presença do Nextendo](https://git.nextendo.network/NextendoNetwork/nextendo-account/src/branch/main/presence.go)
+
+O anfitrião do MK8 4.0.1 chamou o comando 10610 do serviço de amigos com um buffer de entrada de 224 bytes antes de abrir a sessão online. Na criação da sala não houve outra chamada 10610. Ao voltar ao menu principal, o jogo enviou outra chamada 10610 com os 192 bytes do campo da aplicação zerados, seguida do comando 10601 para fechar a sessão de jogo online. O trace do anfitrião registrou apenas o comando e os metadados do buffer.
+
+Para comparação, o Nextendo Ryujinx 1.10.7 hospedou uma sala privada no MK8 4.0.1. O convidado recompilado voltou a receber o título correto e o estado 2 com `app_field` vazio. Ao selecionar o anfitrião no menu nativo de amigos, o botão de entrar permaneceu desativado. A publicação documentada para aplicações usa a permissão `presence`. Um pedido anterior dessa permissão pelo MK8-online foi recusado. [Documentação para desenvolvedores do Nextendo](https://wiki.nextendo.network/developers)
+
+As mesmas duas contas também testaram uma sala privada usando apenas o Nextendo Ryujinx 1.10.7 (`40f1d6749`) em um PC Windows. As duas janelas exibiam MK8 4.0.1 e usavam pastas de dados separadas. O convidado abriu o cartão do anfitrião em Online → Amigos e encontrou o botão de entrar desativado. Em seguida, o convidado usou o ID da sala e ambos chegaram ao mesmo lobby. O teste confirma o sintoma no cliente de referência com a sala acessível. A causa no fluxo de entrada pelo amigo continua em aberto.

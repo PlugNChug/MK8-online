@@ -58,7 +58,7 @@ class MiiLauncherTests(unittest.TestCase):
                         page.locator('#mii-name').fill('João')
                         page.locator('#mii-continue').click()
                         expect(page.locator('#mii-library')).to_be_visible()
-                        expect(page.locator('#mii-saved .mii-saved-item')).to_have_text(['João'])
+                        expect(page.locator('#mii-saved option')).to_have_text(['João'])
                         expect(page.locator('#mii-save')).to_have_text('Salvar Mii')
                         first=json.loads((local/'mii-profile.json').read_text(encoding='utf-8'))
                         # Creating continues into the face; each option is a button, the current one pressed.
@@ -76,7 +76,7 @@ class MiiLauncherTests(unittest.TestCase):
                         page.locator('#mii-area-face').click()
                         page.locator('#mii-tabs [data-part="mouth"]').click()
                         page.locator('#mii-options .mii-choice[data-offset="69"][data-value="20"]').click()
-                        page.locator('#mii-edit-name').click()
+                        page.locator('#mii-step-name').click()
                         page.locator('#mii-name').fill('Ana')
                         page.locator('#mii-continue').click()
                         page.locator('#mii-save').click()
@@ -86,15 +86,15 @@ class MiiLauncherTests(unittest.TestCase):
                         stored=json.loads((local/'mii-profile.json').read_text(encoding='utf-8'))
                         self.assertEqual(stored['id'],first['id'])
                         self.assertEqual(stored['appearance']['name'],'Ana')
-                        expect(page.locator('#mii-saved .mii-saved-item')).to_have_text(['Ana'])
+                        expect(page.locator('#mii-saved option')).to_have_text(['Ana'])
                         # A second Mii, then back to the first one through the saved list.
                         page.locator('#mii-new').click()
                         expect(page.locator('#mii-save')).to_have_text('Criar Mii')
                         page.locator('#mii-name').fill('Luigi')
                         page.locator('#mii-continue').click()
-                        expect(page.locator('#mii-saved .mii-saved-item')).to_have_count(2)
+                        expect(page.locator('#mii-saved option')).to_have_count(2)
                         self.assertEqual(export()[40],0)
-                        page.locator('#mii-saved .mii-saved-item',has_text='Ana').click()
+                        page.locator('#mii-saved').select_option(label='Ana')
                         expect(page.locator('#mii-name')).to_have_value('Ana')
                         self.assertEqual(export()[69],20)
                         with page.expect_download() as download:
@@ -111,13 +111,13 @@ class MiiLauncherTests(unittest.TestCase):
                         with page.expect_file_chooser() as chooser:
                             page.locator('#mii-import').click()
                         chooser.value.set_files(charinfo)
-                        expect(page.locator('#mii-saved .mii-saved-item')).to_have_count(3)
+                        expect(page.locator('#mii-saved option')).to_have_count(3)
                         self.assertEqual(bytes(export()),other)
                         # Unsaved edits are not lost silently when switching.
                         page.locator('#mii-tabs [data-part="nose"]').click()
                         page.locator('#mii-options .mii-choice[data-offset="66"][data-value="5"]').click()
                         page.once('dialog',lambda d:d.dismiss())
-                        page.locator('#mii-saved .mii-saved-item',has_text='Luigi').click()
+                        page.locator('#mii-saved').select_option(label='Luigi')
                         expect(page.locator('#mii-name')).to_have_value('Ana')
                         # The body comes from the prepared game; without one the screen says so instead of failing.
                         expect(page.locator('#mii-status')).not_to_have_text('')

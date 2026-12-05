@@ -2,6 +2,10 @@
 
 [Index](README.md) · [Português](../../pt-BR/log/graphics.md)
 
+## Linux temporal upscaling controls (#273)
+
+The 0.6.5 Bazzite report showed FSR frame generation running and the runtime skipping the temporal upscaler. The general Video selector intentionally leaves the Linux temporal providers on the separate FSR page. Video settings now link directly to that page on Linux. Chromium with a Linux status fixture confirmed the link was absent before the change, then opened the existing version selector after the change. The reporter’s Radeon 8060S was not available for a hardware retest.
+
 ## Missing music in credits movies (#242)
 
 Playing the installed `StaffCredits.mp4` through the menu movie player on Windows produced more than five seconds of digital silence at AudioOut on v0.6.3 and on `fix-chore`. The AAC decoder produced nonzero stereo PCM, 4096 bytes per block. The player supplied a 32768-byte destination and submitted audio from that destination. Returning the decoder's internal pointer left the destination empty. Copying PCM into the supplied buffer restored the music. Samples sent to the device matched the corresponding sections of the original soundtrack. The Booster Course Pass credits movie has no embedded audio stream.
@@ -19,6 +23,20 @@ With the fix and default reflection settings, the player repeated N64 Rainbow Ro
 ## DLSS at 1440p with dynamic resolution (#202)
 
 At fullscreen 2560×1440 on Windows, `fix-chore` (`fc6f3be`) created a DLSS Quality feature for 1920×1080. When the game switched to 2304×1296, NGX rejected Ultra Quality with `0xbad00010` and the runtime crashed. With Quality selected for both sizes, both creations succeeded on the same GPU and the game reached the engine-class menu at frame 3400. Native-size rendering still selects DLAA.
+
+## Driving camera in Nextendo Worldwide VS
+
+In a live MK8 4.0.1 race on Bone-Dry Dunes, the local driver occupied slot 7 of 10. The Windows runtime looked for the camera in slot 0. The player saw the original distance, and the projection measured 16:9 in a 1680×720 window with Ultrawide and 150% selected.
+
+The runtime now follows the racer assigned to the single local viewport and verifies ownership of both driving cameras. In a second Worldwide VS race, the local driver occupied slot 10 of 11. After the opening close-up, the player confirmed the farther 150% camera, full-width image and working rear view with a controller. The forward and rear views both measured 21:9. The opening and pause menu used 16:9, and resuming restored 21:9. A native regression checks the forward and rear views at 150%, the return to original settings, and fallback for spectators, split-screen and inconsistent racer records.
+
+## Battle HUD and split-screen in the 0.7.0 preview (#240)
+
+The Windows 0.7.0 preview at `cc55707c` used a rebuilt host with the same verified MK8 4.0.1 game library and frame generation off. All five local Battle rules reached gameplay in a 1680×720 window at Battle Stadium. The timer, minimap and mode-specific markers stayed in frame, including the directional Shine marker and the Renegade team panel. In Balloon Battle, the 720-pixel-high shots covered 1280 pixels with Original 16:9 and filled the 1680- and 2560-pixel windows in Ultrawide. The light interior of the balloon counter measured 17, 18 and 17 pixels wide in those three shots. The width varies slightly with antialiasing. The in-game Original setting was the reference for this comparison.
+
+With two scripted players in Battle Stadium, the 1680×720 window kept the battle inside a centered 1280×720 frame with equal left and right views, even with Ultrawide and 150% camera distance selected. Mario and Luigi had separate counters, with the timer and minimap centered on the split. The nine native camera, HUD and presentation regressions passed. Coverage was limited to early local gameplay. Additional checks remain for three and four players and online Battle.
+
+In Coin Runners, the timer and minimap were visible while the local player had zero coins. The lower-left score area was empty in both the 21:9 preview and the previous preview's Original 16:9 reference at the same point in the round. This comparison covers the zero-coin state.
 
 ## Vancouver Velocity bloom at scaled resolutions (issue #150) — 2026-11-26
 
@@ -612,3 +630,35 @@ Resume in this order:
 Validation of this branch: **11 native/Python tests approved**, zero skips, covering occlusion, compute flush and runtime stalls. A game build and a race were not redone in this PR separation.
 
 Patch focused on fix-chore `15d1106`: resolves pending reports of the two operands before CMD_SET_RENDER_ENABLE. It waits only for the largest sequence needed, releases cq_lock before submit/wait and does not flush without a dependency. Queries unavailable after known completion and timeout with pending reports fail explicitly. It keeps legitimate zeros, equal/not-equal modes, null q and enable/disable. Native test runs the prepared helper/case, with current/previous dependencies, both operands, distinct producers, reset, lock and failures. Earlier manual evidence came from the integrated branch with a recorder: the user did not observe flicker in Electrodrome, DK Jungle and Rainbow Road after the fix; it is not a qualification of this isolated branch. It does not include the recorder nor other graphics patches. `gameplay_verified=false`.
+
+### Single-driver Team VS and Balloon Battle
+
+MK8 Deluxe 4.0.1 on Windows kept the 16:9 projection when driving in local Team VS and teamless Balloon Battle with a 21:9 window. Both now use 21:9 for forward and rear view once the driving camera takes over. Balloon Battle also anchors its timer at the top right. In the same arena the kart was visibly farther away at 150% than at 100%. Pausing restores 16:9 and resuming restores 21:9. Renegade Roundup kept its original framing. Split-screen, other battle rules and online Team VS remain outside this change.
+
+### Battle HUD proportions
+
+The single-driver HUD in MK8 Deluxe 4.0.1 places its points and coin counters in a separate lower-left group. Its timer, team scores, wanted list and round messages belong to the shared battle page. During ultrawide driving these groups now keep their original pixel proportions and left, right or center anchors. The Shine Thief indicator keeps its projected position while its artwork stays proportional.
+
+Windows captures in Battle Stadium covered Balloon Battle, Renegade Roundup, Bob-omb Blast, Coin Runners and Shine Thief with a 720-pixel-high viewport. In Balloon Battle the light center of the balloon was 18 × 26 pixels at 16:9 and 24 × 26 before the correction at 21:9. It measured 19 × 26 at 21:9 and 18 × 26 at 32:9 after the correction, at the same left margin as the reference. Camera and HUD tests also cover split-screen fallback, unknown rule IDs and restoring guest transforms after each draw.
+
+### Per-player camera selector in kart selection and pause
+
+The first Windows MK8 Deluxe 4.0.1 camera preview used the active native assist panes to place each player's selector. Each seat began in Third Person and retained its choice from kart selection into the race or battle. The earliest revision captured a stick click with horizontal tilt in kart selection and D-pad left and right in pause. It used `MK8_FIRST_PERSON=pause` with a regenerated guest. The modes covered local Grand Prix, VS, Time Trials and Battle.
+
+Scripted Windows checks in Balloon Battle on Battle Stadium covered solo and two-player split screen at 21:9 with the original 16:9 menus. The latter set P1 to Vehicle and P2 to Character in kart selection, then switched P1 to Character and P2 to Third Person in pause. Both views applied after resuming. Three- and four-player pause were also exercised with scripted inputs. In four-player kart selection the Camera cards sit at the open ends of the parts rows, leaving the part names and stats shortcuts visible. Native regressions cover four independent local choices, guarded menu input and unchanged kart navigation. `gameplay_verified=false`.
+
+In the Windows 0.7.0 preview at `327b1e57` (candidate `9d6c169fccd1`), the tester confirmed kart selection and pause with a Pro Controller in solo, then confirmed that both players could change their cameras independently in both menus in a two-player split-screen session. Physical checks with three or four players and broader track coverage are pending.
+
+The native revision uses the original wide pause assist button as the source for the Camera panel’s bevel, texture and fonts. The build derives private copies of three kart-selection layouts (solo, two players and three/four players) and the race pause layout. Right-stick left/right cycles the mode and uses the game’s round stick glyph with an R label and the gold Back arrow artwork mirrored for the right direction. A sideways Joy-Con shows the stick-click and tilt shortcut. Changing a mode plays the same sound as changing an F1 setting and pulses only that player’s panel. The panel uses the stock MKTV camera, kart and player pictograms. The arrows and stick glyph follow the local player’s color. A press and release on the same Camera panel cycles that player forward. The layout and guest resource inputs remain unchanged.
+
+The compact revision puts controls, mode and first-person pictogram on one line. Character mode uses `tc_SettingsIcon_People`. Third Person uses only its label. Sideways Joy-Cons show a down arrow on the stick to indicate a click. Split-screen pause panels share a width and P1 aligns with P3. The layout engine resizes the window panes with a uniform scale to preserve the stock bevel.
+
+The camera card follows the opacity of the driving-assist panes and eases into and out of view. On close, the card finishes fading in its last position and stops accepting input immediately. The sideways Joy-Con's down arrow is larger and slightly darker than its surrounding stick ring.
+
+The sideways Joy-Con now cycles the camera on a stick press. Holding the stick button advances just once. Tilting the stick stays available for navigation, and the panel shows the stick and down arrow in the player's color.
+
+The tester confirmed the stick press and panel appearance with physical sideways Joy-Cons in the Windows 0.7.0 preview at `a878c2a8` (candidate `167c7b1ad9e1`).
+
+The Windows 0.7.0 portable preview exposes the selector on normal launches. Each of the four local player slots starts in Third Person. The runtime skips first-person camera evaluation until a player selects a first-person view. In a two-player Balloon Battle at Battle Stadium, both players started in Third Person in kart selection and selected Vehicle and Character independently. Pause showed those selections and let each player change their view again. The package test used its verified embedded runtime and a compatible 4.0.1 guest.
+
+Solo Time Trial uses the compact `rc_Pause_Cmn_00` layout on the same registered pause page. The selector sits below the assist buttons and follows their visibility. With the Windows 0.7.0 portable ZIP and the 4.0.1 guest, scripted inputs in Mario Kart Stadium showed the default Third Person panel at 1280 × 720, selected Vehicle with the right stick, and resumed in the selected view. The isolated game exited normally.

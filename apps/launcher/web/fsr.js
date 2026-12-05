@@ -72,8 +72,11 @@
       mlfiOption.title = fsr4Reason(fsr4);
       text('fsr-fg-hint', fsr4Reason(fsr4));
     }
-    get('fsr-provider').disabled = off || saving;
-    get('fsr-provider').closest('.fsr-path-row').querySelector('button').disabled = off || saving;
+    const locked = settingsLocked();
+    get('fsr-upscaling').disabled = get('fsr-fg').disabled = get('fsr-dxc').disabled = locked;
+    get('fsr-dxc').closest('.fsr-path-row').querySelector('button').disabled = locked;
+    get('fsr-provider').disabled = off || saving || locked;
+    get('fsr-provider').closest('.fsr-path-row').querySelector('button').disabled = off || saving || locked;
     text('fsr-upscaling-hint', off
       ? 'A ampliação fica desligada e o jogo usa FSR 1/bilinear como antes.'
       : fsr4SelectedBlocked
@@ -170,6 +173,10 @@
 
   let pendingSave = Promise.resolve();
   function save(message) {
+    if (settingsLocked()) {
+      render();
+      return Promise.reject(Error(i18n.t('Feche o jogo ou aguarde a operação atual.')));
+    }
     const snapshot = {
       upscaling: get('fsr-upscaling').value,
       provider_lib: get('fsr-provider').value.trim(),
@@ -287,6 +294,7 @@
     if (event.detail === 'fsr') load().catch(error => notice(error.message, true));
   });
   window.addEventListener('languagechange', () => { render(); refreshLog(); });
+  new MutationObserver(render).observe(get('settings-fields'), { attributes: true, attributeFilter: ['disabled'] });
   document.querySelector('[data-log="fsr-log"]').addEventListener('click', refreshLog);
   window.mk8Fsr = { load, afterBrowse };
 

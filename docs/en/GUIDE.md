@@ -9,6 +9,7 @@ This guide covers installing, configuring and playing MK8-online. On Linux, star
 - [Requirements](#requirements)
 - [Install and play](#install-and-play)
 - [Updating, portable mode and uninstalling](#updating-portable-mode-and-uninstalling)
+- [Importing save data](#importing-save-data)
 - [Mii](#mii)
 - [Graphics](#graphics)
 - [Controllers](#controllers)
@@ -36,36 +37,49 @@ This guide covers installing, configuring and playing MK8-online. On Linux, star
 ## Install and play
 
 1. Download `MK8-online-<version>-setup.exe` from [Releases](https://github.com/Vnnc1/MK8-online/releases) and choose the application and data folders. Installation is per user and needs no administrator rights. The installer can open the launcher in the same window when it finishes.
-2. Open **Install** and complete **Tools**.
-3. In **Game files**, select the base game and the 4.0.1 update. The launcher finds keys next to the game, or you can select your own. You can also add an optional Booster Course Pass NSP/NSZ here.
-4. Run **Build the game**. A clean build takes around 30 minutes; later rebuilds reuse finished work.
-5. Choose **Play solo**.
+2. In **Install → Game files**, select the base game and the 4.0.1 update. The launcher finds keys next to the game, or you can select your own. You can also add an optional Booster Course Pass NSP/NSZ here.
+3. Choose **Prepare game**. The launcher downloads missing tools, builds the game and imports any selected DLC. A clean build takes around 30 minutes. If preparation stops, **Try again** reuses finished work.
+4. Choose **Play now**, then **Start game**. The launcher attempts Nextendo and connects to Steam when its client is already running. First-time Nextendo use asks you to confirm the server key. Choose **Start offline** from the arrow to start a local game with online integration off. While the game is running, **Stop game** asks it to close normally. The launcher opens in **Play** on later starts when the build is current.
 
-**Extracted game folder:** the folder must contain `exefs`, `romfs` and `control.nacp` (or `control/control.nacp`). Choose **I already have an extracted game folder**. Direct NSP/NSZ import accepts two verified variants of the base program. The active profile is 4.0.1 AArch64; other game versions and XCI/XCZ import are not validated.
+**Already extracted folder.** Select the parent folder containing `exefs`, `romfs` and `control.nacp` (or `control/control.nacp`). The launcher displays what it finds for the executable, `romfs/Course` and the version read from `control.nacp` before you build. Extract the game with the 4.0.1 update applied. The launcher uses system fonts when no console font folder is configured.
+
+**Game packages.** Select the base game and the 4.0.1 update, plus `prod.keys` if the launcher needs them. The launcher extracts the files during preparation. Direct NSP/NSZ import accepts two verified variants of the base program. The active profile is 4.0.1 AArch64; other game versions and XCI/XCZ import are not validated.
 
 **Data folder:** defaults to `%LOCALAPPDATA%\MK8-online` and survives updates and uninstalling.
 
-**Language:** the launcher and installer offer English, Português (Brasil) and Español (**Language / Idioma**). The game's language is set separately, above **Play** or in **Settings**.
+**Language:** the launcher and installer offer English, Português (Brasil) and Español (**Language / Idioma**). The game's language is set separately, in **Play → Language**.
 
-The **Tools** step prepares private Python directly, without PowerShell or .NET ZIP loading. CPython comes from the pinned official NuGet package, and archive and dependency hashes are checked. Keep your antivirus enabled.
+**Install → Prepare game → Tools** shows tool progress and logs and lets you install tools separately. CPython comes from the pinned official NuGet package. The launcher verifies the archive and dependency hashes and tries a second source if the pinned Zig download fails on Windows. Keep your antivirus enabled.
 
 ## Updating, portable mode and uninstalling
 
-**Updating:** use **Support → Update now**. Your data folder and saves are kept. If **Install** then offers **Update the build** or opens **Tools**, finish those steps: the game is recompiled with the new runtime.
+**Updating:** use **Support → Update now** for an installed copy. Your data folder and saves are kept. If **Prepare game** offers **Update the build**, choose it to install any missing tools and update the runtime. A compatible game library is reused. The launcher does a full preparation when the library or its build receipt is missing or incompatible. A full preparation records compatibility for later updates.
 
 **Direct play:** `Launcher.exe --play` starts an already prepared solo game without the launcher window. Add `--data-dir "D:\MK8\data"` to select existing data. It still validates files, Vulkan and resource locks, but does not install tools or build the game. Errors return a nonzero exit code. Steam rooms still need the launcher.
 
-**Portable package:** extract `MK8-online-<version>-windows-x64-portable.zip` (`MK8-online-<version>-portable.zip` up to 0.6.4) to a writable folder and keep `portable.txt` next to `Launcher.exe`. Sources, tools and data are stored in the adjacent `portable` folder. `--data-dir` overrides only the game-data location. Existing installed data is not moved automatically. To update, replace the executable and keep `portable/`; the setup-based updater is disabled in this mode.
+**Start with the Windows Portable ZIP.** Extract `MK8-online-<version>-windows-x64-portable.zip` (`MK8-online-<version>-portable.zip` through 0.6.4) to a writable folder before opening `Launcher.exe`. The included `portable.txt` enables portable mode. On first launch, it creates `portable/` beside the executable for the launcher files, tools, and game data. Saves and settings live in `portable/data/` by default. Open the launcher from the same extracted folder each time. A separate installed copy keeps its own data.
 
-**Moving a portable copy:** open the new version once, close the game and launcher, then copy or move the **whole folder**, including `portable/`. On the next start, internal paths and the Python environment are rebased automatically; the original metadata is kept in `portable/.relocation-backups/`. Saves and binary game assets are not rewritten. Files selected outside the portable folder stay external dependencies.
+**Update a portable copy.** In **Support**, check for updates and choose **Download portable ZIP**. The launcher verifies the download with the release's SHA-256 and shows where it saved the ZIP. Open that folder, close the game and launcher, and replace only `Launcher.exe` using the file from the new ZIP. Keep `portable.txt` and `portable/`. Reopen the launcher and choose **Update the build** if prompted. For older launchers, get the portable ZIP from GitHub Releases and follow the same replacement steps.
+
+**Move or back up a portable copy.** Open the launcher once before moving it. In **Support → Portable mode**, choose **Open portable folder**. Close the game and launcher, then copy or move the whole folder, including `Launcher.exe`, `portable.txt`, and `portable/`. Restart from the new location to repair internal paths and the Python environment. The launcher keeps the previous metadata in `portable/.relocation-backups/`. Update any desktop or Steam shortcuts to point to the new executable. Files selected outside `portable/` stay at their original paths. If you use `--data-dir` outside the portable folder, back up that folder separately and keep the shortcut pointed to it.
 
 **Disk usage on Windows.** On `fix-chore`, a fresh import of the base game and 4.0.1 update stores the playable assets once, in `portable/data/imports/mk8-4.0.1/extracted/romfs` when using the default portable data folder. One NTFS installation used **12.83 GiB on disk** after preparation. Adding the file sizes by path gave **12.93 GiB**. This includes the launcher, tools and build caches, with the source packages stored elsewhere and no DLC installed. Allow the 28 GiB of free space listed above for extraction and preparation.
 
 **Existing installations.** You can keep playing without reimporting. Older installs can show a RomFS under both `imports` and `game-data`. In our previous measurement, those paths shared 11.31 GiB of game assets through NTFS hard links. Keep both folders. When copying an older install to another drive, use a tool that preserves hard links to avoid duplicating the assets.
 
-After an update, completing **Install → Tools** removes recognized obsolete tool versions once the active tools pass verification. Keep the active tools for repairs and rebuilds.
+After an update, completing **Install → Prepare game → Tools** removes recognized obsolete tool versions once the active tools pass verification. Keep the active tools for repairs and rebuilds.
 
 **Uninstalling:** run **Uninstall.exe** next to **Launcher.exe**. By default it keeps saves, Miis, settings and the prepared game; select the same data folder when reinstalling to use them again. Full removal shows the data location and asks for confirmation.
+
+## Importing save data
+
+Close the game and open **Play → Saves → Import save**. Choose the extracted Mario Kart 8 Deluxe 4.0.1 account save folder that directly contains `userdata.dat`. For a ZIP backup, extract it first. Choose **Regular game** or **CTGP Deluxe**, then confirm. The launcher copies the validated progress file and any supported ghost index, ghost files and MKTV replays in that folder. The existing save for the selected mode is replaced as a set.
+
+In **Play → Saves**, **Open active saves** opens the live data used by the game. **Open import backups** opens the snapshots saved before an import replaces an existing save in the chosen mode.
+
+If that mode already has a save, the launcher shows the backup location under `save-backups` in the data folder. To restore a compatible backup, import that folder into the same mode. For manual recovery, close the game and launcher, move the current `save_0` aside and copy the backup in as `save_0`. Use `user-no-mii/save` for Regular or `user-no-mii/save-ctgp` for CTGP.
+
+Imports accept the 4.0.1 save format. An emulator can write a different format when it runs an older game version. Before exporting from a game running 4.0.1, check that it shows the progress you want to import.
 
 ## Mii
 
@@ -79,9 +93,11 @@ To move a Mii between builds or PCs, select it under **Mii profile**, save any e
 
 Solo, Steam rooms and Nextendo all use the active Mii. You can keep several Miis and switch between them at the top of the screen. **Mii profile** in the in-game **F1** menu brings this screen forward. Without the library, options stay numbered and faces are not drawn.
 
+To read your own amiibo `.bin` files, open the game's **amiibo** screen and choose **Scan amiibo (F2)**. Pick one file or a folder. Racing Suits unlocked in this menu are stored in the game's save.
+
 ## Graphics
 
-Open **Play → Graphics** or **Settings → Video and controls → Image**.
+Open **Settings → In-game settings → Image**. Original 16:9 is the default. Select Menu theme, Aspect ratio or Bloom for an in-game screenshot.
 
 **Upscaling:** choose a lower internal resolution such as **75%**, then a method:
 
@@ -94,13 +110,13 @@ Open **Play → Graphics** or **Settings → Video and controls → Image**.
 
 Optional components are downloaded from the vendor after you accept their terms in the launcher. The panel shows the method and dimensions reported by the game; actual input dimensions can be rounded to fit the game's render targets. If a provider is rejected, the game falls back to built-in scaling. In game, **F1 → Settings → Video** lists the same methods; reopen the game through the launcher to load a different temporal provider.
 
-On Linux, the temporal upscalers and FSR 3 frame generation are built on your PC from the vendor SDK on the launcher's **FSR** page after you accept the license; the Windows optional components are not used there.
+On Linux, the temporal upscalers and FSR 3 frame generation are built on your PC from the vendor SDK on the launcher's **FSR** page after you accept the license. Open that page from the sidebar or the link below the upscaler in Video settings, then select **Upscaling → Version**. To test temporal upscaling by itself, turn **Frame generation** off and restart the game.
 
-**Aspect ratio:** Original 16:9, Stretch, or **Ultrawide (experimental)**. Ultrawide widens supported solo Time Trial, Grand Prix and no-team VS cameras between 16:9 and 32:9 and keeps the HUD proportional. Unsupported scenes, split-screen, online, replays and frame generation stay at 16:9. Click **Save settings** before starting the game.
+**Aspect ratio:** Original 16:9, Stretch, or **Ultrawide (experimental)**. On Windows, Ultrawide shows more of the course between 16:9 and 32:9 and keeps the HUD proportional. With one local driver, it supports Time Trial, Grand Prix, local VS with or without teams, all five local battle modes and Nextendo Worldwide VS. Spectating, split-screen and replays keep their 16:9 framing. Click **Save settings** before starting the game.
 
-**Driving camera distance:** 75% to 150% (100% is the original). It moves the solo forward and rear driving cameras in Time Trial, Grand Prix and no-team VS; the opening close-up keeps its framing.
+**Driving camera distance:** 75% to 150% (100% is the original). It moves the forward and rear driving cameras in those same races. The opening close-up keeps its original distance.
 
-**Split-screen 60 FPS:** with three or four local players, tries to update every view each frame instead of alternating. The rate you get depends on your GPU.
+**Split-screen 60 FPS:** off by default. Overrides the 30 FPS cap for three or four local players. A strong GPU is recommended.
 
 **Bloom:** on by default. Turning it off removes the glow around bright surfaces while the lights themselves stay lit.
 
@@ -130,7 +146,7 @@ In an active solo race, if the only assigned controller disconnects, you can rec
 
 **HD Rumble:** supported on the original Switch Pro Controller, individual Joy-Cons and one identifiable pair of official Bluetooth Joy-Cons. Other controllers use SDL rumble.
 
-**Rumble intensity** defaults to 100% of each controller's calibrated output. Set it to 0% under **Controls** in the F1 menu to stop vibration for all players. You can also use the slider in the launcher's **Settings → Video and controls → Controls** before starting the game. Earlier On and Off selections carry over to 100% and 0%.
+The analog stick dead zone defaults to 10%. **Rumble intensity** defaults to 25% of each controller's calibrated output. Set it to 0% under **Controls** in the F1 menu to stop vibration for all players. You can also use the slider in the launcher's **Settings → In-game settings → Controls** before starting the game. Earlier On and Off selections carry over to 100% and 0%.
 
 **Motion steering:** connect a controller that exposes a gyroscope and accelerometer to SDL. In the race pause menu, press **Y** to enable **Tilt Controls**, then hold the controller like a steering wheel.
 
@@ -146,25 +162,25 @@ Press **F1** or **Back + Start** to open the in-game menu. **Play** resumes or o
 
 The main menu's **Info** button opens a local **How to Play** window covering controls, drifting, items, assists and modes. Close it with **Back to game** or Esc.
 
-In the launcher, **Settings** covers video, audio, game language, button icons, controller order and keyboard/controller mapping. It shares `user-no-mii/mk8d.ini` with the F1 menu. **Game language** offers separate choices for Spanish (Spain), Spanish (Latin America), and Portuguese (Portugal). **Save settings** applies changes on the next start. **Reload from game** reads values saved by the F1 menu. Settings cannot be saved while the game or a preparation is using the data.
+In the launcher, **In-game settings** covers video, audio, button icons, and input bindings. Select a binding and press the new input on the corresponding device. **Launcher settings** lets you change the color scheme or enable **Rounded corners**. In-game settings share `user-no-mii/mk8d.ini` with the F1 menu. **Play → Language** offers separate choices for Spanish (Spain), Spanish (Latin America), and Portuguese (Portugal). **Save settings** applies changes on the next start. **Reload from game** reads values saved by the F1 menu. Settings cannot be saved while the game or a preparation is using the data.
 
 **Video → Auto-hide cursor** is on by default. In fullscreen, the pointer hides after two seconds of inactivity. Mouse activity, opening the F1 menu, or leaving fullscreen restores it.
 
 ## Online play with Nextendo
 
 1. Verify your Nextendo account email and link Discord to it. [Manage your Nextendo account](https://nextendo.network/account)
-2. Update the game build if asked, then select **Play → Play on Nextendo**.
-3. On first launch, the launcher shows the racing server's self-signed public-key fingerprint and asks whether to trust it on this PC. Other service connections verify the Nextendo CA and hostname.
-4. Sign in through your browser. Keep the launcher open: the authorization lives in memory while its window is open.
+2. Update the game build if asked, then choose **Online → Nextendo → Sign in to Nextendo**. On first use, review the racing server's self-signed public-key fingerprint and choose **Trust and sign in**. Complete sign-in in your browser to see your account, the player count and rooms. Other service connections verify the Nextendo CA and hostname.
+3. Choose **Play → Start game**. If you go straight to **Start game** on first use, the launcher shows the same key prompt there.
+4. Keep the launcher open to reuse its in-memory authorization. You can sign out in **Online → Nextendo** after closing the game.
 5. In Mario Kart, open **Online Play → Worldwide → Race**.
 
-Nextendo sessions use the original courses; CTGP is disabled for the session. Reconnection is experimental. If Nextendo returns `discord_unlinked`, link Discord to the same account and select **Play on Nextendo** again.
+Nextendo sessions use the original courses; CTGP is disabled for the session. Reconnection is experimental. If Nextendo returns `discord_unlinked`, use **Online → Nextendo → Manage account** to link Discord to the same account and try **Start game** again.
 
 ## Steam rooms with friends
 
-Each player needs their own prepared game (same 4.0.1 version, same DLC and CTGP state), a Mii and Steam open. Keep the launcher open on **Multiplayer**: Steam shows it as **Spacewar** (AppID 480, Steam's test app), which is how invites reach it.
+Each player needs their own prepared game (same 4.0.1 version, same DLC and CTGP state), a Mii and Steam open. Open **Online → Steam** for invites and rooms. Steam shows the launcher as **Spacewar** (AppID 480, Steam's test app). The launcher lists marked MK8-online rooms from friends as their Steam presence becomes available. Choose **Join** or accept an invite to connect to that Steam room before its host appears in the game's LAN list.
 
-1. **Host:** **Multiplayer → Create room**, then **Invite** next to a friend (or **Invite through Steam**). The host's game opens and creates the LAN room.
+1. As host, choose **Online → Steam → Create room**, then **Invite** next to a friend under **Steam friends**, or use **Invite through Steam**. The host's game opens and creates the LAN room.
 2. **Friend:** accept the invite in the launcher (**Accept**), in Steam chat, or with **Join** under the friend's room, and choose **one or two local players**. The game opens the LAN room list and joins; with two players, the second one registers and picks a Mii first.
 3. Everyone picks a character and kart; the host sets the rules.
 
@@ -176,20 +192,20 @@ If automatic entry stops, continue by hand: at the main menu hold **L + R** and 
 
 ## Booster Course Pass DLC
 
-Import it during preparation (**Game files**) or later in **Install → Additional content**: select the Booster Course Pass v65536 NSP or NSZ (title `0100152000023001`) and, if needed, your keys, then **Import DLC NSP/NSZ…**. The importer verifies NCA hashes, the CNMT and the extracted files. A failed reinstall keeps the previous installation.
+Import it during preparation (**Game files**) or later in **Play → Additional content → Booster Course Pass**: select the Booster Course Pass v65536 NSP or NSZ (title `0100152000023001`) and, if needed, your keys, then **Import DLC NSP/NSZ…**. The importer verifies NCA hashes, the CNMT and the extracted files. A failed reinstall keeps the previous installation.
 
-Enable or disable it in **Settings → Additional content → Enable Booster Course Pass**. Disabling keeps the imported files and saves. **Reinstall or select another NSP/NSZ** lets you pick a new package; files are only replaced after validation.
+In **Play → Additional Content → Booster Course Pass**, use the switch after the launcher verifies the installation. A new import starts disabled. Disabling keeps the imported files and saves. **Reinstall or select another NSP/NSZ** lets you pick a new package. The launcher replaces files after validation.
 
 ## CTGP Deluxe course pack
 
 CTGP Deluxe 1.1.1 targets MK8 3.0.3. MK8-online adapts its course resources to 4.0.1 without running the original plugin. Compatibility is incomplete: track-specific bugs, graphical defects and performance drops remain.
 
 1. Download CTGP Deluxe from [ctgpdx.com](https://www.ctgpdx.com/download) (personal use) and extract it.
-2. **Install → Additional content → CTGP Deluxe**: choose the extracted folder (the one with `atmosphere/`) and click **Import CTGP…**. On the same disk as the data folder it takes seconds and no extra space (hard links). Choose where the courses go:
+2. **Play → Additional content → CTGP Deluxe**: choose the extracted folder (the one with `atmosphere/`) and click **Import CTGP…**. On the same disk as the data folder it takes seconds and no extra space (hard links). Choose where the courses go:
    - **16 new cups (default)** — all 64 courses on two more cup pages (L/R), with their own names, images, music and icons.
    - **Replace the base game's cups** — 48 courses, +16 with the DLC.
    - **Replace the DLC's cups** — 48 courses next to the 48 originals; needs the Booster Course Pass.
-3. **Enable CTGP Deluxe** to switch it on; turn it off to play the original game. With CTGP on, the game uses its own saves, created once as a copy of yours.
+3. In **Play → Additional Content → CTGP Deluxe**, turn on the switch after the launcher verifies the import. A new import starts disabled. Turn it off to play the original game. With CTGP on, the game uses its own saves, created once as a copy of yours.
 
 In Steam rooms everyone needs the same CTGP state. CTGP's own menus and random button are unavailable; Time Trial staff ghosts are the original course's; online sessions use the game's cups. MK8-online does not distribute CTGP.
 
@@ -205,9 +221,9 @@ By default, dialogs use substitute fonts (Segoe UI before Arial on Windows). To 
 
 1. With homebrew working, put the `.nro` from [SharedFontDumper releases](https://github.com/simontime/SharedFontDumper/releases) under `switch/` on the SD card and launch it from the Homebrew Menu. Press **A** to extract individual TTF files, then **+** to exit.
 2. Copy the SD card's `fonts` folder to your PC.
-3. In **Settings → Game fonts**, use **Import Font Folder**. `FontStandard.ttf` or `nintendo_udsg-r_std_003.ttf/.bfttf` is required; regional/button fonts are optional.
+3. In **Play → Additional Content → Game fonts**, use **Import Font Folder**. `FontStandard.ttf` or `nintendo_udsg-r_std_003.ttf/.bfttf` is required; regional/button fonts are optional.
 
-**System Default** disables imported fonts without deleting them; **Imported Console Fonts** re-enables them. Changes apply on the next launch. Combined `shared_font.bin` dumps and firmware archives are not accepted.
+The **Use imported fonts** switch selects the console fonts. Turn it off to use the system font and keep the imported files. Changes apply on the next launch. Combined `shared_font.bin` dumps and firmware archives are not accepted.
 
 ## Reporting a problem
 
@@ -221,9 +237,9 @@ If the game freezes, leave its window open and switch back to the launcher with 
 
 | Symptom | What to do |
 | --- | --- |
-| Build stopped with the RomFS `MAX_PATH` message | Install 0.5.0 or later, keep the same data folder and retry **Install → Build the game**. Completed work is reused. |
+| Build stopped with the RomFS `MAX_PATH` message | Install 0.5.0 or later, keep the same data folder and retry **Install → Prepare game**. Completed work is reused. |
 | Game exits unexpectedly | The launcher shows the last fatal runtime message and saves a diagnostic ZIP under **Support**. Attach it to an issue. |
-| A fix from a new version does not appear | Rebuild: **Install → Update the build** (or **Tools → Build the game**). Most runtime fixes need a rebuild. |
+| A fix from a new version does not appear | Choose **Update the build** under **Install → Prepare game**. Most runtime fixes need a rebuild. |
 | Stutter the first time an effect appears | Expected with a cold shader cache; the disk cache helps on later races. |
 | Steam friends list is empty or `SteamAPI_SteamFriends_v017` is missing | See [Steam DLL](#steam-rooms-with-friends). |
 | `discord_unlinked` on Nextendo | Link Discord to the same Nextendo account and try again. |

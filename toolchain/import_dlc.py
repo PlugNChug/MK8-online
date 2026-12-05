@@ -265,6 +265,9 @@ def install(package, keys, local, *, reinstall=False):
         target.mkdir(parents=True)
         (stage / "output/romfs").rename(target / "romfs")
         (publish / "installed.bin").write_bytes(expected_marker)
+        preference = local / "dlc.json"
+        if not (valid or "dlc-manifest" in candidate["files"] or preference.exists()):
+            atomic_json(preference, {"enabled": False})
         backup = local / f"dlc-backup-{time.time_ns()}"
         if destination.exists():
             destination.rename(backup)

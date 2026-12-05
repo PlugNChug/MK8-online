@@ -9,8 +9,10 @@ pub mod mii_composer;
 pub mod mii_data;
 pub mod mii_native;
 pub mod mii_resources;
+pub mod save_import;
 use std::{
-    fs,
+    fs::{self, File},
+    io::{Read, Seek, SeekFrom},
     path::Path,
     process::{Child, Command, Stdio},
 };
@@ -54,8 +56,14 @@ fn npdm_architecture(raw: &[u8]) -> Result<&'static str> {
 }
 
 pub fn architecture_check(config: &Config) -> Check {
-    let (ok, detail) = match executable_architecture(Path::new(&config.exefs)) {
-        Ok("aarch64") => (true, "ExeFS AArch64 (64 bits); arquitetura compatível com o tradutor. Gameplay ainda não qualificado.".into()),
+    let exefs = Path::new(&config.exefs);
+    let architecture = if exefs.join("main.npdm").is_file() {
+        executable_architecture(exefs)
+    } else {
+        Err("exefs/main.npdm não encontrado.".into())
+    };
+    let (ok, detail) = match architecture {
+        Ok("aarch64") => (true, "Executável AArch64 reconhecido.".into()),
         Ok(_) => (false, "Este ExeFS é AArch32 (32 bits). O tradutor exige AArch64. Importe o ExeFS de uma atualização de 64 bits do MK8.".into()),
         Err(e) => (false, e),
     };
@@ -66,14 +74,70 @@ pub fn architecture_check(config: &Config) -> Check {
     }
 }
 
+pub fn extracted_version_check(nacp: &Path) -> Check {
+    // The NACP display version occupies 16 bytes at 0x3060.
+    let mut version = [0; 16];
+    let readable = File::open(nacp)
+        .and_then(|mut file| {
+            file.seek(SeekFrom::Start(0x3060))?;
+            file.read_exact(&mut version)
+        })
+        .is_ok();
+    let version = readable
+        .then(|| version.split(|byte| *byte == 0).next().unwrap_or_default())
+        .and_then(|bytes| std::str::from_utf8(bytes).ok())
+        .filter(|version| {
+            !version.is_empty() && version.chars().all(|c| c.is_ascii_digit() || c == '.')
+        });
+    Check {
+        name: "Versão do jogo extraído".into(),
+        ok: version == Some("4.0.1"),
+        detail: match version {
+            Some("4.0.1") => "Metadados do MK8 Deluxe 4.0.1 encontrados.".into(),
+            Some(version) => format!("Versão {version} detectada. Aplique a atualização 4.0.1 e extraia o jogo novamente."),
+            None if !nacp.is_file() => "control.nacp não encontrado na pasta escolhida nem em control/.".into(),
+            None => "Não foi possível ler a versão em control.nacp. Extraia o jogo com a atualização 4.0.1 aplicada.".into(),
+        },
+    }
+}
+
+pub fn extracted_game_checks(config: &Config) -> Vec<Check> {
+    let romfs_ok = !config.romfs.is_empty() && Path::new(&config.romfs).join("Course").is_dir();
+    let mut checks = vec![
+        architecture_check(config),
+        Check {
+            name: "RomFS extraído".into(),
+            ok: romfs_ok,
+            detail: if romfs_ok {
+                "romfs/Course encontrada.".into()
+            } else {
+                "romfs/Course não encontrada.".into()
+            },
+        },
+        extracted_version_check(Path::new(&config.nacp)),
+    ];
+    for module in ["main", "sdk", "subsdk0", "main.npdm"] {
+        let p = Path::new(&config.exefs).join(module);
+        let ok = !config.exefs.is_empty() && p.is_file();
+        checks.push(Check {
+            name: format!("ExeFS / {module}"),
+            ok,
+            detail: if ok {
+                p.display().to_string()
+            } else {
+                format!("exefs/{module} não encontrado.")
+            },
+        });
+    }
+    checks
+}
+
 pub fn inspect(config: &Config) -> Vec<Check> {
-    let mut checks = vec![architecture_check(config)];
+    let mut checks = extracted_game_checks(config);
     for (name, raw, directory) in [
         ("Fontes do runtime", &config.upstream, true),
         ("ExeFS", &config.exefs, true),
-        ("RomFS extraído", &config.romfs, true),
         ("Metadados NACP", &config.nacp, false),
-        ("Fontes do jogo", &config.fonts, true),
     ] {
         let p = Path::new(raw);
         let ok = !raw.is_empty() && if directory { p.is_dir() } else { p.is_file() };
@@ -87,43 +151,59 @@ pub fn inspect(config: &Config) -> Vec<Check> {
             },
         });
     }
-    for module in ["main", "sdk", "subsdk0", "main.npdm"] {
-        let p = Path::new(&config.exefs).join(module);
-        checks.push(Check {
-            name: format!("ExeFS / {module}"),
-            ok: !config.exefs.is_empty() && p.is_file(),
-            detail: p.display().to_string(),
-        });
-    }
+    let fonts = Path::new(&config.fonts);
+    let system_fonts = config.fonts.is_empty();
+    let game_fonts = fonts.is_dir();
+    checks.push(Check {
+        name: "Fontes do jogo".into(),
+        ok: system_fonts || game_fonts,
+        detail: if system_fonts {
+            "Usando as fontes do sistema.".into()
+        } else if game_fonts {
+            "Encontrado; identidade será validada na preparação.".into()
+        } else {
+            "Informe um caminho existente.".into()
+        },
+    });
     checks
 }
 
-pub fn validate_installation(install: &Installation) -> Result<()> {
+pub fn validate_installation(install: &Installation, local: &Path) -> Result<()> {
     if install.schema != 2 || install.profile != "mk8d-smm2-qualified" || !install.gameplay_verified
     {
         return Err("Instalação ainda não qualificada para o runtime MK8.".into());
     }
-    validate_files(install)
+    validate_files(install, local)
 }
 
-pub fn validate_candidate(install: &Installation) -> Result<()> {
+pub fn validate_candidate(install: &Installation, local: &Path) -> Result<()> {
     if install.schema != 2
         || install.profile != "mk8d-smm2-experimental"
         || install.gameplay_verified
     {
         return Err("Manifesto experimental inválido.".into());
     }
-    validate_files(install)
+    validate_files(install, local)
 }
 
-fn validate_files(install: &Installation) -> Result<()> {
+fn validate_files(install: &Installation, local: &Path) -> Result<()> {
     verify(&install.executable)?;
     for key in ["npdm", "main", "sdk", "subsdk0", "gamelib"] {
         if !install.files.contains_key(key) {
             return Err(format!("Instalação sem {key}"));
         }
     }
-    for file in install.files.values() {
+    let dlc_disabled = install.dlc_supported && !dlc::enabled(local)?;
+    for (name, file) in &install.files {
+        // Disabled DLC is not mounted. Its hashes are still required when it is enabled.
+        if dlc_disabled
+            && matches!(
+                name.as_str(),
+                "dlc-manifest" | "dlc-contents" | "dlc-version"
+            )
+        {
+            continue;
+        }
         verify(file)?;
     }
     let romfs = install.data_root.join("extracted").join("romfs");
@@ -144,7 +224,7 @@ pub fn launch(
     network: Option<(String, u8)>,
     username: &str,
 ) -> Result<Child> {
-    validate_installation(install)?;
+    validate_installation(install, local)?;
     spawn_game(install, local, network, username, false)
 }
 
@@ -154,7 +234,7 @@ pub fn launch_candidate(
     network: Option<(String, u8)>,
     username: &str,
 ) -> Result<Child> {
-    validate_candidate(install)?;
+    validate_candidate(install, local)?;
     spawn_game(install, local, network, username, false)
 }
 
@@ -197,9 +277,9 @@ pub fn launch_nextendo(
         return Err("Atualize a build do jogo para usar o Nextendo.".into());
     }
     if candidate {
-        validate_candidate(install)?;
+        validate_candidate(install, local)?;
     } else {
-        validate_installation(install)?;
+        validate_installation(install, local)?;
     }
     spawn_game(install, local, None, username, true)
 }
@@ -291,11 +371,15 @@ fn spawn_game(
         }
     };
     let saves = local.join("user-no-mii");
+    save_import::recover(local, save_import::Target::Regular)?;
+    if pack.is_some() {
+        save_import::recover(local, save_import::Target::Ctgp)?;
+    }
     fs::create_dir_all(&saves).map_err(|e| e.to_string())?;
     // The CTGP pack keeps its own saves (records and ghosts of its courses), seeded once from the regular ones.
     let save_dir = match &pack {
         Some(_) => ctgp::save_folder(&saves)?,
-        None => saves.join("save"),
+        None => save_import::Target::Regular.folder(&saves),
     };
     rotate_game_log(local)?;
     let log = fs::File::create(local.join("game.log")).map_err(|e| e.to_string())?;
@@ -422,6 +506,26 @@ fn spawn_game(
 mod tests {
     use super::*;
     #[test]
+    fn an_unset_font_path_passes_the_install_check() {
+        let check_fonts = |config: &Config| {
+            inspect(config)
+                .into_iter()
+                .find(|check| check.name == "Fontes do jogo")
+                .unwrap()
+        };
+        let mut config = Config::default();
+        assert!(check_fonts(&config).ok);
+        let root = std::env::temp_dir();
+        config.fonts = root.to_string_lossy().into_owned();
+        assert!(check_fonts(&config).ok);
+        config.fonts = root
+            .join(format!("mk8-fonts-missing-{}", std::process::id()))
+            .to_string_lossy()
+            .into_owned();
+        assert!(!check_fonts(&config).ok);
+    }
+
+    #[test]
     fn overlay_layers_are_disabled_unless_the_player_chose() {
         assert_eq!(vk_layers_disabled(None), Some("GalaxyOverlayVkLayer*"));
         assert_eq!(
@@ -478,6 +582,7 @@ mod tests {
             temporal_upscaling_supported: false,
             romfs_long_paths_supported: false,
             nextendo_session_supported: false,
+            nextendo_launcher_supported: false,
             live_settings_supported: false,
             menu_themes_supported: false,
             menu_light_themes_supported: false,
@@ -489,13 +594,13 @@ mod tests {
             course_music_supported: false,
             direct_lan_guest_supported: false,
         };
-        assert!(validate_candidate(&install).is_ok());
-        assert!(validate_installation(&install).is_err());
+        assert!(validate_candidate(&install, &root).is_ok());
+        assert!(validate_installation(&install, &root).is_err());
         install.gameplay_verified = true;
-        assert!(validate_candidate(&install).is_err());
+        assert!(validate_candidate(&install, &root).is_err());
         install.gameplay_verified = false;
         fs::write(&path, b"corrupted").unwrap();
-        assert!(validate_candidate(&install).is_err());
+        assert!(validate_candidate(&install, &root).is_err());
         fs::remove_dir_all(root).unwrap();
     }
     #[test]
@@ -513,5 +618,25 @@ mod tests {
         assert!(npdm_architecture(&raw).is_err());
         raw[0x70..0x74].copy_from_slice(&u32::MAX.to_le_bytes());
         assert!(npdm_architecture(&raw).is_err());
+    }
+
+    #[test]
+    fn extracted_version_requires_complete_401_metadata() {
+        let root =
+            std::env::temp_dir().join(format!("mk8-extracted-version-{}", std::process::id()));
+        fs::create_dir_all(&root).unwrap();
+        let nacp = root.join("control.nacp");
+        let mut raw = vec![0; 0x3070];
+        raw[0x3060..0x3065].copy_from_slice(b"1.0.0");
+        fs::write(&nacp, &raw).unwrap();
+        assert!(!extracted_version_check(&nacp).ok);
+        raw[0x3060..0x3065].copy_from_slice(b"4.0.1");
+        fs::write(&nacp, &raw[..0x3065]).unwrap();
+        assert!(!extracted_version_check(&nacp).ok);
+        fs::write(&nacp, &raw).unwrap();
+        assert!(extracted_version_check(&nacp).ok);
+        fs::remove_file(&nacp).unwrap();
+        assert!(!extracted_version_check(&nacp).ok);
+        fs::remove_dir(root).unwrap();
     }
 }

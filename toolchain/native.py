@@ -224,7 +224,7 @@ def compile_modules(source, generated, output, modules, compiler=DEFAULT_COMPILE
     reused = []
 
     # Validate all bounded guest patches before scheduling the expensive compilation.
-    from experimental import patch_no_mii_unit
+    from experimental import patch_friend_card, patch_no_mii_unit
     from yaz0_native import patch_unit as patch_yaz0_unit
     from cup_relocation import patch_unit as patch_cup_unit
     from ultrawide import patch_unit as patch_ultrawide_unit
@@ -243,6 +243,7 @@ def compile_modules(source, generated, output, modules, compiler=DEFAULT_COMPILE
         src = patch_split_race_unit(src, output, original)
         src = patch_settings_guest(src, original, output)
         src = patch_lan_guest(src, original, output)
+        src = patch_friend_card(src, output, original)
         src = patch_eight_players_unit(src, original, output, generated)  # (last: hunks over the others)
         return src, obj
 

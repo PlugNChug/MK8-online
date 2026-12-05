@@ -87,6 +87,99 @@ class SettingsModulesTests(unittest.TestCase):
         ini.write_text(ini.read_text()+'\nlanguage = fr\n', encoding='utf-8')
         expect(page.locator('#play-game-language')).to_have_value('fr')
 
+    def test_game_restart_and_exit_lock_and_sync_settings(self):
+        page = self.page
+        ini = self.local / 'user-no-mii/mk8d.ini'
+        status = page.evaluate("api('status')")
+        page.route('**/api/status', lambda route: route.fulfill(json={'ok': True, 'data': status}))
+        theme = page.locator('#config-field-theme')
+        fps = page.locator('#config-field-show_fps')
+        fields = page.locator('#settings-fields')
+        theme.select_option('Neon')
+        page.locator('#config-field-aspect').select_option('ultrawide')
+        status['game_pid'] = 127
+        page.evaluate('refresh()')
+        expect(fields).to_have_css('opacity', '0.6')
+        expect(theme).to_be_disabled()
+        expect(page.locator('#settings-save')).to_be_disabled()
+        expect(page.locator('#settings-reload')).to_have_count(0)
+        page.locator('#config-tab-launcher').click()
+        expect(page.locator('#launcher-color')).to_be_enabled()
+        expect(page.locator('#settings-actions')).to_be_hidden()
+        page.locator('#config-tab-video').click()
+        ini.write_text('theme = Default\naspect = unlocked\nshow_fps = 1\n', encoding='utf-8')
+        expect(fps).not_to_be_checked()
+        status['game_pid'] = 128
+        page.evaluate('refresh()')
+        expect(fps).to_be_checked()
+        expect(page.locator('#config-field-aspect')).to_have_value('unlocked')
+        expect(theme).to_have_value('Neon')
+        expect(theme).to_be_disabled()
+        ini.write_text('theme = Default\naspect = unlocked\nshow_fps = 0\n', encoding='utf-8')
+        status['game_pid'] = None
+        page.evaluate('refresh()')
+        expect(fps).not_to_be_checked()
+        expect(theme).to_be_enabled()
+        expect(theme).to_have_value('Neon')
+        expect(page.locator('#settings-save')).to_be_enabled()
+        self.save_settings()
+        self.assertIn('theme = Neon', ini.read_text())
+
+    def test_settings_footer_reserves_space_and_desktop_preview_sticks(self):
+        page = self.page
+        page.set_viewport_size({'width': 1280, 'height': 620})
+        expect(page.locator('#config-preview')).to_have_css('position', 'sticky')
+        for width in (1280, 390):
+            page.set_viewport_size({'width': width, 'height': 620})
+            page.locator('main').evaluate('main => main.scrollTop = main.scrollHeight')
+            expect(page.locator('main')).to_have_css('overflow-y', 'auto')
+            for selector in ('#settings-fields', '.config-workspace', '#config-preview'):
+                expect(page.locator(selector)).to_have_css('overflow-y', 'visible')
+            positions = page.evaluate("""() => {
+                const main = document.querySelector('main').getBoundingClientRect();
+                const footer = document.querySelector('#settings-actions').getBoundingClientRect();
+                return [main.bottom, footer.top, footer.bottom, innerHeight];
+            }""")
+            self.assertAlmostEqual(positions[0], positions[1], delta=1)
+            self.assertAlmostEqual(positions[2], positions[3], delta=1)
+        expect(page.locator('#config-preview')).to_have_css('position', 'static')
+        page.locator('[data-tab="play"]').click()
+        expect(page.locator('#settings-actions')).to_be_hidden()
+
+    def test_single_volume_slider_preserves_fractional_value_on_unrelated_save(self):
+        page = self.page
+        ini = self.local / 'user-no-mii/mk8d.ini'
+        ini.write_text('volume = 0.734\nreverb = 1\n', encoding='utf-8')
+        page.locator('#config-sub-audio').click()
+        volume = page.locator('#config-field-volume')
+        expect(page.locator('#settings-fields input[type=range]:visible')).to_have_count(1)
+        expect(volume).to_have_value('73')
+        expect(volume).to_have_attribute('aria-valuetext', '73%')
+        expect(volume).to_have_attribute('max', '200')
+        page.locator('#config-field-reverb').uncheck()
+        self.save_settings()
+        self.assertIn('volume = 0.734', ini.read_text())
+        volume.press('ArrowRight')
+        expect(volume).to_have_attribute('aria-valuetext', '74%')
+        self.save_settings()
+        self.assertIn('volume = 0.74', ini.read_text())
+
+    def test_settings_descriptions_are_linked_and_translated(self):
+        page = self.page
+        missing = page.locator('#settings-groups article [data-key]').evaluate_all("""fields =>
+            fields.filter(field => !document.getElementById(field.getAttribute('aria-describedby'))?.textContent.trim())
+                  .map(field => field.dataset.key)
+        """)
+        self.assertEqual(missing, [])
+        page.locator('#language').select_option('en')
+        expect(page.locator('#config-field-bloom')).to_have_accessible_description('Adds a glow around bright objects.')
+        page.locator('#language').select_option('es')
+        expect(page.locator('#config-field-bloom')).to_have_accessible_description('Añade un halo alrededor de los objetos brillantes.')
+        page.locator('#config-sub-controls').click()
+        page.locator('summary').filter(has_text='Asignación del mando').click()
+        expect(page.locator('#config-field-bind_pad_a-binding')).to_have_accessible_description(
+            'Elige una acción y pulsa el nuevo botón del mando.')
+
     def save_settings(self):
         # The button also disables while the POST is in flight; reloading then can cancel the save.
         with self.page.expect_response(lambda r: r.url.endswith('/api/settings') and r.request.method=='POST') as response:
@@ -108,8 +201,7 @@ class SettingsModulesTests(unittest.TestCase):
             expect(image).to_have_attribute('src',f'/menu-themes/{choice.lower()}.webp')
             size = image.evaluate('async img => { await img.decode(); return [img.naturalWidth,img.naturalHeight]; }')
             self.assertEqual(size,[1280,720])
-            expect(page.locator('#config-display-preview')).to_be_hidden()
-            expect(page.locator('#config-illustration-note')).to_be_hidden()
+            expect(page.locator('#config-preview')).to_be_visible()
             self.assertIn('theme = Default',ini.read_text())
         page.reload()
         expect(image).to_have_attribute('src','/menu-themes/native.webp')
@@ -132,9 +224,7 @@ class SettingsModulesTests(unittest.TestCase):
             self.assertGreaterEqual(box['x'],0)
             self.assertLessEqual(box['x']+box['width'],width)
         page.locator('#config-field-aspect').focus()
-        expect(image).to_be_hidden()
-        expect(page.locator('#config-display-preview')).to_be_visible()
-        expect(page.locator('#config-preview-kind')).to_have_text('Prévia ilustrativa')
+        expect(image).to_have_attribute("src", "/settings-previews/aspect-original.webp")
 
         ini.unlink()
         page.reload()
@@ -230,6 +320,29 @@ class SettingsModulesTests(unittest.TestCase):
         expect(page.locator('#notice')).to_contain_text('Atualize a build do jogo para usar as novas cores')
         self.assertEqual((ini.read_bytes(),debug.read_bytes()),saved)
 
+    def test_linux_video_settings_link_to_fsr_controls(self):
+        page = self.page
+        link = page.locator('#graphics-linux-fsr')
+        if os.name == 'nt':
+            expect(link).to_be_hidden()
+        resolution = page.locator('#config-field-resolution')
+        resolution.select_option('50%')
+
+        def linux_status(route):
+            response = route.fetch()
+            status = response.json()
+            status['data']['platform'] = 'linux'
+            route.fulfill(response=response, json=status)
+
+        page.route('**/api/status', linux_status)
+        page.evaluate('() => refresh()')
+        expect(link).to_be_visible(timeout=2000)
+        expect(resolution).to_have_value('50%')
+        expect(page.locator('#config-field-upscaler option[value="fsr4"]')).to_be_disabled()
+        link.click()
+        expect(page.locator('#fsr-upscaling')).to_be_visible()
+        expect(page.locator('[data-tab="fsr"]')).to_have_attribute('aria-selected', 'true')
+
     def test_optional_graphics_component_requires_reading_and_acceptance(self):
         page = self.page
         caps = {'gpu':'Radeon test GPU', 'rdna4':False, 'rtx':False, 'amd':False,
@@ -242,10 +355,11 @@ class SettingsModulesTests(unittest.TestCase):
         page.route('**/api/graphics', lambda route: route.fulfill(json={'ok':True, 'data':{'caps':caps, 'running':False}}))
         page.route('**/api/graphics/license', lambda route: route.fulfill(json={'ok':True, 'data':{'text':'Test component license'}}))
         page.route('**/api/graphics/install', install)
-        page.locator('#config-tab-content').click()
+        page.locator('#config-tab-launcher').click()
         page.locator('button[data-tab="play"]').click()
-        page.locator('#play-graphics').click()
-        expect(page.locator('#config-field-upscaler')).to_be_focused()
+        page.locator('button[data-tab="settings"]').click()
+        page.locator('#config-tab-video').click()
+        expect(page.locator('#config-field-upscaler')).to_be_visible()
         expect(page.locator('#graphics-gpu')).to_contain_text(caps['gpu'])
         scaler = page.locator('#config-field-upscaler')
         expect(scaler.locator('option[value="dlss"]')).to_have_js_property('disabled', True)
@@ -390,6 +504,9 @@ class SettingsModulesTests(unittest.TestCase):
         ):
             page.locator('#language').select_option(language)
             expect(page.get_by_role('checkbox', name=label)).to_be_visible()
+            if language == 'en':
+                expect(split).to_have_accessible_description(
+                    'Overrides the 30 fps cap when playing with 3-4 players. Strong GPU recommended.')
         split.check()
         with page.expect_response(lambda r: r.url.endswith('/api/settings') and r.request.method=='POST') as response:
             page.locator('#settings-save').click()
@@ -412,8 +529,17 @@ class SettingsModulesTests(unittest.TestCase):
         for language, description in [('en','glow'), ('es','halo'), ('pt-BR','halo')]:
             page.locator('#language').select_option(language)
             page.get_by_role('checkbox', name='Bloom').focus()
-            expect(page.locator('#config-preview-description')).to_contain_text(description)
+            expect(page.locator('#config-theme-screenshot')).to_have_attribute('src','/settings-previews/bloom-on.webp')
         bloom.uncheck()
+        expect(page.locator('#config-theme-screenshot')).to_have_attribute('src','/settings-previews/bloom-off.webp')
+        for mode in ('on', 'off'):
+            size = page.evaluate("""async mode => {
+                const image = new Image();
+                image.src = '/settings-previews/bloom-' + mode + '.webp';
+                await image.decode();
+                return image.width / image.height;
+            }""", mode)
+            self.assertEqual(size, 16 / 9)
         with page.expect_response(lambda r: r.url.endswith('/api/settings') and r.request.method=='POST') as response:
             page.locator('#settings-save').click()
         self.assertTrue(response.value.json()['ok'])
@@ -443,78 +569,47 @@ class SettingsModulesTests(unittest.TestCase):
 
     def test_visual_settings_previews_drafts_and_real_save(self):
         page = self.page
-        expect(page.locator('#config-tab-fonts')).to_be_enabled()
-        expect(page.locator('#config-tab-content')).to_be_enabled()
         page.locator('#config-field-theme').select_option('Neon')
         expect(page.locator('#config-theme-screenshot')).to_have_attribute('src','/menu-themes/neon.webp')
-        page.locator('#config-theme-screenshot').evaluate('img => img.decode()')
-        self.shot('01-menu-neon')
-        page.locator('#config-field-aspect').select_option('original')
-        expect(page.locator('#config-scene')).to_have_class('config-scene original-ratio')
-        self.assertLess(page.locator('#config-scene').bounding_box()['width'], page.locator('.config-screen').bounding_box()['width']*.8)
         page.locator('#config-field-fullscreen').check()
-        expect(page.locator('.config-windowbar')).to_be_hidden()
-        page.locator('#config-field-show_fps').check()
-        expect(page.locator('#config-fps-example')).to_be_visible()
-        page.locator('#config-field-resolution').select_option('50%')
-        expect(page.locator('#config-field-upscaler')).to_be_enabled()
-        self.shot('02-image')
-        page.locator('#config-tab-fonts').click()
-        expect(page.locator('#font-mode')).to_be_visible()
-        page.locator('#config-font-text').fill('<piloto> João 123')
-        expect(page.locator('#config-font-sample')).to_have_text('<piloto> João 123')
-        expect(page.locator('#config-font-sample piloto')).to_have_count(0)
-        expect(page.locator('#config-tab-video')).to_contain_text('Alterações não salvas')
-        self.shot('03-fonts')
+        expect(page.locator('#config-preview')).to_be_hidden()
+        page.locator('#config-tab-launcher').click()
+        expect(page.locator('#settings #font-mode')).to_have_count(0)
+        colors = page.locator('#launcher-color')
+        expect(colors).to_have_value('classic')
+        for color in ('orange', 'light', 'dark'):
+            with page.expect_response('**/api/launcher-color'):
+                colors.select_option(color)
+            expect(colors).to_be_enabled()
+            expect(page.locator('html')).to_have_attribute('data-palette', color)
         page.locator('#config-tab-video').click()
         expect(page.locator('#config-field-theme')).to_have_value('Neon')
         self.save_settings()
         page.reload()
+        expect(page.locator('html')).to_have_attribute('data-palette', 'dark')
         expect(page.locator('#config-field-theme')).to_have_value('Neon')
         expect(page.locator('#config-field-fullscreen')).to_be_checked()
-        ini = (self.local/'user-no-mii/mk8d.ini').read_text()
-        self.assertIn('theme = Neon', ini)
-        self.assertIn('future_setting = preserve', ini)
-        token = page.locator('meta[name="mk8-token"]').get_attribute('content')
-        state = page.request.get(self.url+'/api/status',headers={'X-MK8-Token':token}).json()['data']
-        state['game_pid'] = 123
-        page.route('**/api/status',lambda route:route.fulfill(json={'ok':True,'data':state}))
-        page.evaluate('refresh()')
-        expect(page.locator('#config-field-fullscreen')).to_be_disabled()
-        expect(page.locator('#config-tab-fonts')).to_be_enabled()
+        self.assertIn('future_setting = preserve', (self.local/'user-no-mii/mk8d.ini').read_text())
+
 
     def test_aspect_stretch_labels_preview_and_legacy_ini_values(self):
         page = self.page
         aspect = page.locator('#config-field-aspect')
-        aspect.select_option('original')
-        self.save_settings()
-        page.reload()
-        expect(aspect).to_have_value('original')
-        aspect.focus()
-        expect(page.locator('#config-scene')).to_have_class('config-scene original-ratio')
-        self.assertIn('aspect = original', (self.local/'user-no-mii/mk8d.ini').read_text())
-        # The same scene widens; the illustration must not suggest a wider field of view.
-        original = page.locator('.config-track-art circle').first.bounding_box()
-        self.assertAlmostEqual(original['width'] / original['height'], 1, delta=.02)
-        for language, label, caption in [('pt-BR', 'Esticar', 'Imagem esticada'),
-                                         ('en', 'Stretch', 'Stretched image'),
-                                         ('es', 'Estirar', 'Imagen estirada')]:
+        screenshot = page.locator('#config-theme-screenshot')
+        for value, name in [('original','original'), ('unlocked','stretch'), ('ultrawide','ultrawide')]:
+            aspect.select_option(value)
+            expect(screenshot).to_have_attribute('src', f'/settings-previews/aspect-{name}.webp')
+            ratio = screenshot.evaluate('async img => {await img.decode(); return img.naturalWidth / img.naturalHeight}')
+            self.assertAlmostEqual(ratio, 21/9, delta=.01)
+        for language, label in [('en','Stretch'), ('es','Estirar'), ('pt-BR','Esticar')]:
             page.locator('#language').select_option(language)
             expect(aspect.locator('option[value="unlocked"]')).to_have_text(label)
-            aspect.select_option('unlocked')
-            expect(page.locator('#config-scene')).to_have_class('config-scene')
-            expect(page.locator('#config-screen-caption')).to_contain_text(caption)
-        stretched = page.locator('.config-track-art circle').first.bounding_box()
-        self.assertAlmostEqual(stretched['width'] / stretched['height'], 21 / 16, delta=.02)
-        self.assertAlmostEqual(stretched['width'] / original['width'], 21 / 16, delta=.02)
+        aspect.select_option('unlocked')
         self.save_settings()
         page.reload()
         expect(aspect).to_have_value('unlocked')
         self.assertIn('aspect = unlocked', (self.local/'user-no-mii/mk8d.ini').read_text())
-        self.shot('aspect-stretch')
-        page.set_viewport_size({'width':390,'height':844})
-        self.assertTrue(page.evaluate('document.documentElement.scrollWidth <= innerWidth'))
-        self.shot('aspect-stretch-mobile')
+
 
     def test_camera_distance_arrows_custom_percentage_and_reload(self):
         page = self.page
@@ -523,7 +618,7 @@ class SettingsModulesTests(unittest.TestCase):
         decrease = page.get_by_role('button', name='Decrease camera distance')
         increase = page.get_by_role('button', name='Increase camera distance')
         distance.focus()
-        expect(page.locator('#config-preview-description')).to_contain_text('full rebuild')
+        expect(page.locator('#config-preview')).to_be_hidden()
         expect(distance).to_have_value('100')
         increase.click()
         expect(distance).to_have_value('110')
@@ -556,84 +651,35 @@ class SettingsModulesTests(unittest.TestCase):
             page.locator('#language').select_option(language)
             expect(page.get_by_role('spinbutton', name=name)).to_have_value('117')
             page.get_by_role('spinbutton', name=name).focus()
-            expect(page.locator('#config-preview-description')).to_contain_text(rebuild)
+            expect(page.locator('#config-preview')).to_be_hidden()
             expect(page.get_by_role('button', name=arrow)).to_be_visible()
 
     def test_ultrawide_round_trip_preview_and_frame_generation_fallback(self):
         page = self.page
         aspect = page.locator('#config-field-aspect')
-        expect(aspect).to_have_value('unlocked')
-        expect(aspect.locator('option[value="ultrawide"]')).to_have_count(1)
-        expect(aspect).to_have_attribute('aria-describedby', 'config-field-aspect-hint')
-        aspect.select_option('original')
-        art = page.locator('.config-track-art')
-        original = art.locator('circle').first.bounding_box()
-        clipped = art.bounding_box()
-        sides = art.locator('.config-world-extra')
-        expect(sides).to_have_count(2)
-        left, right = (sides.nth(i).bounding_box() for i in range(2))
-        self.assertLess(left['x'] + left['width'], clipped['x'])
-        self.assertGreater(right['x'], clipped['x'] + clipped['width'])
+        expect(aspect).to_have_value('original')
         aspect.select_option('ultrawide')
-        wide = art.locator('circle').first.bounding_box()
-        screen = page.locator('.config-screen').bounding_box()
-        self.assertAlmostEqual(wide['width'] / wide['height'], 1, delta=.02)
-        self.assertAlmostEqual(wide['width'], original['width'], delta=.2)
-        self.assertAlmostEqual(wide['height'], original['height'], delta=.2)
-        self.assertAlmostEqual(wide['x'], original['x'], delta=.2)
-        self.assertAlmostEqual(art.bounding_box()['width'], screen['width'], delta=.2)
-        for index in range(2):
-            landmark = sides.nth(index).bounding_box()
-            self.assertGreater(landmark['x'], screen['x'])
-            self.assertLess(landmark['x'] + landmark['width'], screen['x'] + screen['width'])
-        for language, caption in [('pt-BR', 'Campo de visão ampliado'),
-                                  ('en', 'Wider field of view'),
-                                  ('es', 'Campo de visión ampliado')]:
-            page.locator('#language').select_option(language)
-            aspect.focus()
-            expect(aspect.locator('option[value="ultrawide"]')).to_have_text('Ultrawide (experimental)')
-            expect(page.locator('#config-screen-caption')).to_contain_text(caption)
-            expect(page.locator('#config-preview-description')).to_contain_text('16:9')
-            expect(page.locator('#config-preview-description')).to_contain_text('32:9')
-        page.locator('#language').select_option('pt-BR')
-        self.save_settings()
-        page.reload()
-        expect(aspect).to_have_value('ultrawide')
-        aspect.focus()
-        ini = self.local/'user-no-mii/mk8d.ini'
-        self.assertIn('aspect = ultrawide', ini.read_text())
-        self.assertIn('future_setting = preserve', ini.read_text())
-        page.locator('#config-field-theme').focus()
-        expect(page.locator('#config-theme-screenshot')).to_be_visible()
-        expect(page.locator('#config-display-preview')).to_be_hidden()
+        expect(page.locator('#config-theme-screenshot')).to_have_attribute('src','/settings-previews/aspect-ultrawide.webp')
         frame_gen = page.locator('#config-field-frame_gen')
         frame_gen.select_option('120')
         expect(aspect).to_have_value('ultrawide')
-        # Frame generation keeps the wide view (runtime/mk8/support/ultrawide.c).
-        expect(page.locator('#config-scene')).to_have_class('config-scene')
-        expect(page.locator('#config-screen-caption')).to_contain_text('Campo de visão ampliado')
+        expect(page.locator('#config-preview')).to_be_hidden()
         self.save_settings()
         page.reload()
         expect(aspect).to_have_value('ultrawide')
         expect(frame_gen).to_have_value('120')
-        self.assertIn('frame_gen = 120', ini.read_text())
-        frame_gen.select_option('off')
-        aspect.focus()
-        expect(page.locator('#config-scene')).to_have_class('config-scene')
-        self.shot('ultrawide')
-        page.set_viewport_size({'width':390,'height':844})
-        self.assertTrue(page.evaluate('document.documentElement.scrollWidth <= innerWidth'))
-        self.shot('ultrawide-mobile')
+        self.assertIn('frame_gen = 120', (self.local/'user-no-mii/mk8d.ini').read_text())
+
 
     def test_stick_deadzone_saves_and_reloads(self):
         page = self.page
         page.locator('#config-sub-controls').click()
         deadzone = page.locator('#config-field-stick_deadzone')
         expect(deadzone).to_be_visible()
-        expect(deadzone).to_have_value('0')
+        expect(deadzone).to_have_value('10')
         expect(deadzone).to_have_attribute('max', '50')
         page.locator('#language').select_option('es')
-        expect(page.get_by_role('spinbutton', name='Zona muerta de los sticks (%)')).to_have_value('0')
+        expect(page.get_by_role('spinbutton', name='Zona muerta de los sticks (%)')).to_have_value('10')
         deadzone.fill('17')
         with page.expect_response(lambda r: r.url.endswith('/api/settings') and r.request.method=='POST') as response:
             page.locator('#settings-save').click()
@@ -647,7 +693,7 @@ class SettingsModulesTests(unittest.TestCase):
         page = self.page
         page.locator('#config-sub-controls').click()
         intensity = page.locator('#config-field-rumble_intensity')
-        expect(intensity).to_have_value('100')
+        expect(intensity).to_have_value('25')
         for value in ('35', '0', '100'):
             intensity.fill(value)
             self.save_settings()
@@ -659,44 +705,59 @@ class SettingsModulesTests(unittest.TestCase):
     def test_audio_controller_mappings_and_keyboard_modules(self):
         page = self.page
         page.locator('#config-sub-audio').click()
-        page.locator('#config-volume-range').fill('65')
+        page.locator('#config-field-volume').fill('65')
         expect(page.locator('#config-field-volume')).to_have_value('65')
-        expect(page.locator('#config-volume-display')).to_have_text('65%')
-        self.assertGreater(page.locator('.config-sound-bars i').nth(4).bounding_box()['height'], 10)
-        page.locator('#config-field-mute_in_background').check()
-        expect(page.locator('#config-background-state')).to_have_text('Silencia em segundo plano')
-        self.shot('04-audio')
+        expect(page.locator('#config-preview')).to_be_hidden()
         page.locator('#config-sub-controls').click()
-        page.locator('#config-field-prompts').select_option('playstation')
-        expect(page.locator('[data-pad-text="south"]')).to_have_text('×')
+        icons = page.locator('#config-field-prompts')
+        controller = page.locator('#config-controller-preview')
+        for style, bumper, touchpad in (
+            ('nintendo', 'L', False),
+            ('xbox', 'LB', False),
+            ('playstation', 'L1', True),
+        ):
+            icons.select_option(style)
+            expect(controller.locator('[data-pad-shoulder="left"]')).to_have_text(bumper)
+            expect(controller.locator('.config-pad-touchpad')).to_be_visible(visible=touchpad)
         page.get_by_text('Mapeamento do controle', exact=True).click()
-        page.locator('#config-field-bind_pad_a').select_option('south')
+        page.evaluate("""() => {
+            window.qaButtons = Array.from({length:17}, () => ({pressed:false}));
+            navigator.getGamepads = () => [{index:0,mapping:'standard',buttons:window.qaButtons}];
+        }""")
+        pad = page.locator('#config-field-bind_pad_a-binding')
+        pad.click()
+        expect(page.locator('#binding-dialog #config-controller-preview')).to_be_visible()
+        page.keyboard.press('KeyJ')
+        expect(page.locator('#binding-dialog')).to_be_visible()
+        page.evaluate('qaButtons[0].pressed = true')
+        expect(page.locator('#config-field-bind_pad_a')).to_have_value('south')
         expect(page.locator('#config-field-bind_pad_b')).to_have_value('east')
-        expect(page.locator('[data-pad="south"]')).to_have_class('highlight')
-        expect(page.locator('#config-binding-example')).to_contain_text('A →')
-        self.shot('05-controller')
+        expect(page.locator('#binding-dialog')).to_be_hidden()
         page.get_by_text('Mapeamento do teclado', exact=True).click()
-        page.locator('#config-field-bind_key_a').select_option('Space')
-        expect(page.locator('#config-keyboard-example')).to_be_visible()
-        expect(page.locator('#config-key-selected')).to_have_text('Space')
-        expect(page.locator('#config-controller-preview svg')).to_be_hidden()
+        page.locator('#config-field-bind_key_a-binding').click()
+        expect(page.locator('#binding-dialog #config-controller-preview')).to_have_count(0)
+        page.evaluate('qaButtons[1].pressed = true')
+        expect(page.locator('#binding-dialog')).to_be_visible()
+        page.keyboard.press('Space')
+        expect(page.locator('#config-field-bind_key_a')).to_have_value('Space')
         page.locator('#config-tab-video').focus()
         page.keyboard.press('ArrowRight')
-        expect(page.locator('#config-tab-fonts')).to_be_focused()
-        expect(page.locator('#config-panel-fonts')).to_be_visible()
-        page.keyboard.press('ArrowRight')
-        expect(page.locator('#config-panel-content')).to_be_visible()
+        expect(page.locator('#config-tab-launcher')).to_be_focused()
+        expect(page.locator('#config-panel-launcher')).to_be_visible()
         page.locator('#config-tab-video').click()
         page.locator('#config-sub-audio').click()
         expect(page.locator('#config-field-volume')).to_have_value('65')
+        self.save_settings()
+
 
     def test_quick_game_language_save_preserves_drafts_and_handles_failure(self):
         page = self.page
         launcher_language = page.locator('#language').input_value()
-        expect(page.locator('#settings-game-language')).to_be_visible()
+        expect(page.locator('#play-game-language')).to_be_hidden()
         expect(page.locator('#config-field-language')).to_be_hidden()
         page.locator('#config-field-theme').select_option('Neon')
         page.locator('[data-tab="play"]').click()
+        page.locator('#play-language').click()
         patches = []
         page.on('request', lambda request: patches.append(request.post_data_json)
                 if request.url.endswith('/api/settings') and request.method == 'POST' else None)
@@ -709,37 +770,37 @@ class SettingsModulesTests(unittest.TestCase):
         expect(page.locator('#language')).to_have_value(launcher_language)
         self.shot('08-play-language')
         page.locator('[data-tab="settings"]').click()
-        expect(page.locator('#settings-game-language')).to_have_value('fr')
+        expect(page.locator('#config-field-language')).to_have_value('fr')
         expect(page.locator('#config-field-theme')).to_have_value('Neon')
         expect(page.locator('#settings-save')).to_be_enabled()
         self.save_settings()
         self.assertEqual(patches[-1], {'theme': 'Neon'})
         page.reload()
-        expect(page.locator('#settings-game-language')).to_have_value('fr')
+        page.locator('[data-tab="play"]').click()
+        page.locator('#play-language').click()
+        expect(page.locator('#play-game-language')).to_have_value('fr')
         page.route('**/api/settings', lambda route: route.fulfill(json={'ok':False,'error':'Falha de teste'})
                    if route.request.method == 'POST' else route.continue_())
-        page.locator('#settings-game-language').select_option('en-US')
-        expect(page.locator('#settings-game-language-status')).to_contain_text('Não foi possível salvar')
-        expect(page.locator('#settings-game-language')).to_have_value('fr')
+        page.locator('#play-game-language').select_option('en-US')
+        expect(page.locator('#play-game-language-status')).to_contain_text('Não foi possível salvar')
+        expect(page.locator('#play-game-language')).to_have_value('fr')
         page.unroute('**/api/settings')
-        page.locator('#settings-game-language').select_option('en-US')
-        expect(page.locator('#settings-game-language-status')).to_contain_text('Salvo')
+        page.locator('#play-game-language').select_option('en-US')
+        expect(page.locator('#play-game-language-status')).to_contain_text('Salvo')
         page.set_viewport_size({'width':390,'height':844})
         self.assertTrue(page.evaluate('document.documentElement.scrollWidth <= innerWidth'))
         self.shot('09-settings-language-mobile')
-        page.locator('[data-tab="play"]').click()
         expect(page.locator('#play-game-language')).to_have_value('en-US')
         self.assertTrue(page.evaluate('document.documentElement.scrollWidth <= innerWidth'))
-        self.assertGreater(page.locator('#play .game-language-copy').bounding_box()['width'], 160)
         self.shot('10-play-language-mobile')
         waiting = []
         page.route('**/api/settings', lambda route: waiting.append(route)
                    if route.request.method == 'POST' else route.continue_())
         page.locator('#play-game-language').select_option('es')
         expect(page.locator('#play-game-language-status')).to_contain_text('Salvando')
-        expect(page.locator('#settings-game-language')).to_be_disabled()
+        expect(page.locator('#play-game-language')).to_be_disabled()
         self.assertEqual(len(waiting), 1)
-        page.locator('#play-solo').dispatch_event('click')
+        page.locator('#play-main').dispatch_event('click')
         expect(page.locator('#notice')).to_contain_text('Aguarde o idioma')
         waiting[0].continue_()
         expect(page.locator('#play-game-language-status')).to_contain_text('Salvo')
@@ -750,31 +811,65 @@ class SettingsModulesTests(unittest.TestCase):
         page.route('**/api/status',lambda route:route.fulfill(json={'ok':True,'data':state}))
         page.evaluate('refresh()')
         expect(page.locator('#play-game-language')).to_be_disabled()
-        expect(page.locator('#settings-game-language')).to_be_disabled()
 
-    def test_content_preview_shortcut_and_mobile(self):
+    def test_rounded_corners_persist_without_rounding_tab_joins(self):
         page = self.page
-        page.locator('#config-tab-content').click()
-        expect(page.locator('#config-package-dlc')).to_be_visible()
-        expect(page.locator('#ctgp-card')).to_be_hidden()
-        page.locator('#config-content-ctgp').click()
-        actual = page.locator('#ctgp-layout').input_value()
-        page.locator('#config-layout-preview').select_option('added')
-        expect(page.locator('.config-cup-grid.ctgp i')).to_have_count(16)
-        expect(page.locator('#ctgp-layout')).to_have_value(actual)
-        self.shot('06-ctgp')
-        page.locator('[data-tab="play"]').click()
-        page.locator('.play-shortcuts [data-anchor="ctgp-title"]').click()
-        expect(page.locator('#ctgp-card')).to_be_visible()
+        install = page.locator('[data-tab="install"]')
+        play = page.locator('[data-tab="play"]')
+        settings = page.locator('[data-tab="settings"]')
+        install.click()
+        expect(page.locator('#install .flow-steps > button')).to_have_count(2)
+        expect(page.locator('#install #build-state')).to_have_count(0)
+        expect(page.locator('#step-files')).to_have_css('overflow', 'visible')
+        expect(page.locator('.game-source-option').first).to_have_css('border-radius', '0px')
+        expect(page.locator('#tile-base .ft-icon')).to_have_css('border-radius', '0px')
+        settings.click()
+        page.locator('#config-tab-launcher').click()
+        toggle = page.locator('#launcher-corners')
+        expect(toggle).not_to_be_checked()
+        with page.expect_response('**/api/launcher-corners'):
+            toggle.check()
+        expect(page.locator('html')).to_have_attribute('data-corners', 'rounded')
+        page.reload()
+        expect(page.locator('html')).to_have_attribute('data-corners', 'rounded')
+        install.click()
+        expect(page.locator('#step-files')).to_have_css('overflow', 'visible')
+        expect(page.locator('.game-source-option').first).to_have_css('border-radius', '9px')
+        play.click()
+        page.locator('#play-content').click()
+        buttons = page.locator('[data-play-addon]')
+        expect(buttons.first).to_have_css('border-radius', '9px 0px 0px 9px')
+        expect(buttons.nth(1)).to_have_css('border-radius', '0px')
+        expect(buttons.last).to_have_css('border-radius', '0px 9px 9px 0px')
+        for width in (1280, 390):
+            page.set_viewport_size({'width':width, 'height':840})
+            self.assertAlmostEqual(buttons.nth(1).evaluate(
+                "el => parseFloat(getComputedStyle(el, '::before').height) / el.clientHeight"), .5, delta=.015)
+            expect(buttons.nth(1)).to_have_css('border-inline-start-width', '0px')
+        settings.click()
+        page.locator('#config-tab-launcher').click()
+        expect(toggle).to_be_checked()
+        with page.expect_response('**/api/launcher-corners'):
+            toggle.uncheck()
+        page.reload()
+        expect(page.locator('html')).to_have_attribute('data-corners', 'square')
+
+    def test_content_switches_and_mobile(self):
+        page = self.page
         page.set_viewport_size({'width':390,'height':844})
         page.emulate_media(reduced_motion='reduce')
-        for module in ('video', 'fonts', 'content'):
+        page.locator('[data-tab="play"]').click()
+        page.locator('#play-content').click()
+        for tab in ('dlc', 'ctgp', 'fonts', 'mods'):
+            page.locator(f'[data-play-addon="{tab}"]').click()
+            self.assertTrue(page.evaluate('document.documentElement.scrollWidth <= innerWidth'), tab)
+        expect(page.locator('#play-content-panel .flow-addon-tabs')).to_have_css('border-bottom-width', '0px')
+        page.locator('[data-tab="settings"]').click()
+        for module in ('video', 'launcher'):
             page.locator(f'#config-tab-{module}').click()
             expect(page.locator(f'#config-panel-{module}')).to_be_visible()
             self.assertTrue(page.evaluate('document.documentElement.scrollWidth <= innerWidth'), module)
-        page.locator('#config-tab-video').click()
-        page.locator('#config-field-theme').select_option('Neon')
-        self.shot('07-mobile')
+
 
 
 if __name__ == '__main__':

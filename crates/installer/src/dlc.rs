@@ -11,7 +11,7 @@ struct Preference {
     enabled: bool,
 }
 
-fn enabled(local: &Path) -> Result<bool> {
+pub(crate) fn enabled(local: &Path) -> Result<bool> {
     match fs::read(local.join("dlc.json")) {
         Ok(bytes) => serde_json::from_slice::<Preference>(&bytes)
             .map(|value| value.enabled)
@@ -96,14 +96,23 @@ pub fn status(local: &Path, install: Option<&Installation>) -> Status {
             value.detail = "Atualize a build para usar DLC.".into();
             return value;
         }
-        match verified_root(local, install).and_then(|root| Ok((root, enabled(local)?))) {
-            Ok((root, preference)) => {
+        let preference = match enabled(local) {
+            Ok(preference) => preference,
+            Err(error) => {
+                value.state = "invalid";
+                value.detail = error;
+                return value;
+            }
+        };
+        match verified_root(local, install) {
+            Ok(root) => {
                 value.installed = root.is_some();
                 value.enabled = value.installed && preference;
                 value.state = if value.installed { "ready" } else { "missing" };
             }
             Err(error) => {
                 value.state = "invalid";
+                value.enabled = preference;
                 value.detail = error;
             }
         }
@@ -115,8 +124,8 @@ pub fn set_enabled(local: &Path, install: &Installation, value: bool) -> Result<
     if !install.dlc_supported {
         return Err("Atualize a build para usar DLC.".into());
     }
-    if verified_root(local, install)?.is_none() {
-        return Err("Importe o DLC antes de ativar ou desativar.".into());
+    if value && verified_root(local, install)?.is_none() {
+        return Err("Importe o DLC antes de ativá-lo.".into());
     }
     save(&local.join("dlc.json"), &Preference { enabled: value })
 }
@@ -176,6 +185,7 @@ mod tests {
             temporal_upscaling_supported: false,
             romfs_long_paths_supported: false,
             nextendo_session_supported: false,
+            nextendo_launcher_supported: false,
             live_settings_supported: false,
             menu_themes_supported: false,
             menu_light_themes_supported: false,
@@ -195,6 +205,16 @@ mod tests {
                 ("dlc-version".into(), version),
             ]),
         };
+        let core_path = local.join("core");
+        fs::write(&core_path, b"fixture do jogo base").unwrap();
+        let core = hash_file(&core_path).unwrap();
+        install.executable = core.clone();
+        install.files.extend(
+            ["npdm", "main", "sdk", "subsdk0", "gamelib"]
+                .into_iter()
+                .map(|name| (name.into(), core.clone())),
+        );
+        fs::create_dir_all(install.data_root.join("extracted/romfs")).unwrap();
         assert_eq!(launch_root(&local, &install).unwrap(), Some(root.clone()));
         set_enabled(&local, &install, false).unwrap();
         assert_eq!(launch_root(&local, &install).unwrap(), None);
@@ -202,10 +222,23 @@ mod tests {
         assert_eq!(fs::read(root.join("installed.bin")).unwrap(), marker);
         set_enabled(&local, &install, true).unwrap();
         assert_eq!(launch_root(&local, &install).unwrap(), Some(root));
-        fs::write(&content.path, b"alterado").unwrap();
-        assert_eq!(status(&local, Some(&install)).state, "invalid");
+        let mut damaged = [b'!'; 4096];
+        damaged[0] = b'?';
+        fs::write(&content.path, damaged).unwrap();
+        let broken = status(&local, Some(&install));
+        assert_eq!(broken.state, "invalid");
+        assert!(broken.enabled && !broken.installed);
+        assert!(crate::validate_candidate(&install, &local).is_err());
         assert!(launch_root(&local, &install).is_err());
         assert!(set_enabled(&local, &install, true).is_err());
+        set_enabled(&local, &install, false).unwrap();
+        assert!(!status(&local, Some(&install)).enabled);
+        assert!(crate::validate_candidate(&install, &local).is_ok());
+        assert_eq!(launch_root(&local, &install).unwrap(), None);
+        assert!(set_enabled(&local, &install, true).is_err());
+        assert_eq!(fs::read(&content.path).unwrap(), damaged);
+        fs::write(&core_path, b"jogo base alterado").unwrap();
+        assert!(crate::validate_candidate(&install, &local).is_err());
         install.dlc_supported = false;
         assert_eq!(status(&local, Some(&install)).state, "unsupported");
         assert!(set_enabled(&local, &install, true).is_err());

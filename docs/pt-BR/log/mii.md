@@ -2,9 +2,15 @@
 
 [Índice](README.md) · [English](../../en/log/mii.md)
 
+## Desbloqueio de traje amiibo e persistência na 0.7.0
+
+Em 2026-12-04, o pacote Windows da prévia compilada de `08018a4b` iniciou MK8 4.0.1 offline com um save descartável e o Booster Course Pass desativado. Na tela de trajes Mii, F2 abriu o seletor. Ao escolher o arquivo sintético do teste nativo de NFC, o jogo concedeu o traje de corrida do Mario. Ao reiniciar com o mesmo save, o traje apareceu como desbloqueado antes de uma nova leitura. Ao ler novamente o mesmo arquivo, o jogo informou que o traje já estava desbloqueado. Os dois processos encerraram normalmente e a regressão compilada do leitor NFC virtual passou. O ensaio usou um arquivo `.bin` sintético. A leitura de um arquivo extraído de um amiibo físico ficou fora do teste.
+
 ## Modelos ausentes ao abrir um perfil salvo (#243)
 
 Com WebGL disponível, um perfil salvo e a biblioteca de peças instalada, tanto a v0.6.3 quanto a `fix-chore` em `05f7573` exibiram a prévia no editor, mas não geraram os modelos do jogo ao abrir a aba Mii. O launcher agora prepara os modelos ausentes na primeira visita. O conversor real gerou os seis arquivos ao abrir o perfil. Na mesma sequência de seleção de personagem, os oito retratos vazios na v0.6.3 passaram a exibir oito rostos com os modelos preparados.
+
+Na base 0.7.0 em `40defe28`, o launcher verifica uma vez por sessão se faltam modelos ao abrir um perfil salvo. Se o jogo estiver aberto e o servidor recusar o início do conversor, os modelos continuam ausentes ao voltar à aba. Agora o launcher verifica novamente ao reabrir o perfil. O download da biblioteca de peças também respeita a configuração que desativou os modelos do jogo. Os testes da interface embutida no Chromium simularam a resposta de operação em andamento e conferiram os downloads automático e manual em um perfil descartável. Em um teste isolado, reabrir o perfil após simular essa resposta também iniciou o conversor real. O launcher verificou e habilitou os seis arquivos de modelo. Ainda falta confirmar a causa dos retratos vazios da #280 na instalação do relator.
 
 ## Miis invisíveis nas salas do Nextendo (#224)
 
