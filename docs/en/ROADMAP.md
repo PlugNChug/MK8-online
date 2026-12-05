@@ -6,13 +6,13 @@ MK8-online is **experimental**: it reaches the menu, completes races and has run
 
 Legend: **[blocker]** prevents normal use · **[visible]** gets in the way but can be tested · **[validation]** works in testing, still needs proof in real use.
 
-## Proposed 0.7.0
+## 0.7.0 release candidate
 
-- **Launcher setup.** Start with game files, then use one action to install missing tools and prepare the game. **Update the build** checks whether the game library can be reused. Validate both update paths with release packages.
+- **Launcher setup.** Start with game files, then use one action to install missing tools and prepare the game. Packaged upgrades from 0.6.5 rebuilt an incompatible game library on Windows and Linux. The Windows package also reused a compatible library in a runtime-only update.
 - **Portable mode.** Show which folder to move, flag external data, and offer a verified Windows portable ZIP from Support. [Portable mode guide](GUIDE.md#updating-portable-mode-and-uninstalling)
 - **Save import.** Import compatible 4.0.1 account saves into Regular or CTGP with an automatic backup. [Save import guide](GUIDE.md#importing-save-data)
-- **Camera coverage.** The local 0.7.0 preview includes [PR #240](https://github.com/Vnnc1/MK8-online/pull/240). The Windows preview preserves Battle HUD proportions and the original framing in a two-player battle. Upstream integration, online Battle, and three- and four-player framing checks are pending.
-- **First person.** The per-player selector is available in normal launches and starts every player in Third Person. A packaged Windows build passed kart selection and pause in two-player split-screen.
+- **Camera coverage.** [PR #240](https://github.com/Vnnc1/MK8-online/pull/240) is integrated into 0.7.0. The Windows preview preserves Battle HUD proportions and the original framing in a two-player battle. Online Battle and three- and four-player framing checks remain open.
+- **First person.** The per-player selector starts every player in Third Person. Kart selection and pause passed in two-player split-screen, and independent camera switching passed with three players at both 30 and 60 FPS.
 
 ## After 0.5.0
 

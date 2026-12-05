@@ -10,7 +10,7 @@
 
 **English** · [Português (Brasil)](README.pt-BR.md)
 
-![Release](https://img.shields.io/badge/Release-0.6.3-ef795d)
+![Release](https://img.shields.io/badge/Release-0.6.5-ef795d)
 ![Status](https://img.shields.io/badge/Status-Public_test-e6a23c)
 ![Platforms](https://img.shields.io/badge/Windows_x64-Linux_amd64_%28experimental%29-0078D6)
 ![Graphics](https://img.shields.io/badge/Graphics-Vulkan-AC162C)
@@ -45,10 +45,10 @@ The native **Online → Friends** menu can read the signed-in Nextendo friend li
 
 | Platform | Package |
 | --- | --- |
-| Windows x64 | [Installer](https://github.com/Vnnc1/MK8-online/releases/download/v0.6.3/MK8-online-0.6.3-setup.exe) · [Portable ZIP](https://github.com/Vnnc1/MK8-online/releases/download/v0.6.3/MK8-online-0.6.3-portable.zip) |
-| Linux amd64 (experimental) | [AppImage](https://github.com/Vnnc1/MK8-online/releases/download/v0.6.3/MK8-online-0.6.3-linux-x86_64.AppImage) · [tar.gz](https://github.com/Vnnc1/MK8-online/releases/download/v0.6.3/MK8-online-0.6.3-linux-x86_64.tar.gz) · [Linux guide](docs/en/LINUX.md) |
+| Windows x64 | [Installer](https://github.com/Vnnc1/MK8-online/releases/download/v0.6.5/MK8-online-0.6.5-setup.exe) · [Portable ZIP](https://github.com/Vnnc1/MK8-online/releases/download/v0.6.5/MK8-online-0.6.5-windows-x64-portable.zip) |
+| Linux amd64 (experimental) | [AppImage](https://github.com/Vnnc1/MK8-online/releases/download/v0.6.5/MK8-online-0.6.5-linux-x86_64.AppImage) · [tar.gz](https://github.com/Vnnc1/MK8-online/releases/download/v0.6.5/MK8-online-0.6.5-linux-x86_64.tar.gz) · [Linux guide](docs/en/LINUX.md) |
 
-[Release notes for 0.6.3](docs/releases/0.6.3.md) · [All releases](https://github.com/Vnnc1/MK8-online/releases) · [Windows 0.6.4 testing notes](docs/releases/0.6.4.md) · [0.6.4 issue review](docs/en/log/integration.md#github-issues-in-the-windows-064-test-build)
+[Public release 0.6.5](https://github.com/Vnnc1/MK8-online/releases/tag/v0.6.5) · [Upcoming 0.7.0 notes](docs/releases/0.7.0.md) · [All releases](https://github.com/Vnnc1/MK8-online/releases)
 
 To start Solo from a Steam Deck shortcut, see the [Distrobox launch command](docs/en/LINUX.md#steam-deck-ubuntu-via-distrobox).
 
