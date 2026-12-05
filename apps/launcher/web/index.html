@@ -34,11 +34,20 @@
       <h2 id="nextendo-mods-heading">Carregar mods com o Nextendo?</h2>
       <p id="nextendo-mods-warning">Há mods RomFS ativados. Use apenas mods cosméticos no Nextendo.</p>
       <p id="nextendo-mods-update" hidden>Atualize a build do jogo para usar mods no Nextendo.</p>
-      <label><input id="nextendo-mods-remember" type="checkbox"> Não mostrar novamente</label>
+      <label><input id="nextendo-mods-remember" type="checkbox"><span>Não mostrar novamente</span></label>
       <div class="row">
         <button type="button" class="ghost" id="nextendo-mods-cancel">Cancelar</button>
         <button type="button" class="ghost" id="nextendo-mods-skip" autofocus>Iniciar sem mods</button>
         <button type="button" class="primary" id="nextendo-mods-load">Carregar mods</button>
+      </div>
+    </dialog>
+    <dialog id="mod-crash-dialog" class="confirmation-dialog" aria-labelledby="mod-crash-title" aria-describedby="mod-crash-detail">
+      <h2 id="mod-crash-title">Falha com mods RomFS</h2>
+      <p id="mod-crash-detail"></p>
+      <ul id="mod-crash-list" data-user-content></ul>
+      <div class="row">
+        <button id="mod-crash-log" type="button" class="ghost">Abrir log</button>
+        <button id="mod-crash-ok" type="button" class="primary" autofocus>OK</button>
       </div>
     </dialog>
     <dialog id="mod-edit-dialog" class="confirmation-dialog" aria-labelledby="mod-edit-title">

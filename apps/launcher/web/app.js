@@ -785,6 +785,42 @@ let editModId = null;
 let deleteModId = null;
 const modsList = $("romfs-mods-list");
 const modEditDialog = $("mod-edit-dialog");
+const modCrashDialog = $("mod-crash-dialog");
+let crashDialogShown = false;
+
+function showModCrash(result) {
+  if (!result) {
+    crashDialogShown = false;
+    return;
+  }
+  if (crashDialogShown || document.querySelector("dialog[open]")) return;
+  const detail = !result.disabled
+    ? "Estes mods estavam ativos durante a falha registrada no log do jogo. Confira-os na lista de mods RomFS."
+    : result.confirmed
+      ? "Os mods a seguir causaram uma falha que foi registrada no log do jogo. Eles foram desativados. Verifique se todos os mods são compatíveis com a versão mais recente do jogo."
+      : "Estes mods estavam ativos durante a falha registrada no log do jogo. A causa não pôde ser isolada, então eles foram desativados. Verifique se todos os mods são compatíveis com a versão mais recente do jogo.";
+  i18n.text($("mod-crash-detail"), detail);
+  $("mod-crash-list").replaceChildren(...result.mods.map(name => {
+    const item = document.createElement("li");
+    item.textContent = name;
+    return item;
+  }));
+  crashDialogShown = true;
+  modCrashDialog.showModal();
+}
+
+$("mod-crash-ok").onclick = () => modCrashDialog.close();
+$("mod-crash-log").onclick = () => {
+  modCrashDialog.close();
+  showTab("support");
+  const drawer = $("game-log").closest("details");
+  drawer.open = true;
+  drawer.scrollIntoView({ block: "start" });
+  drawer.querySelector("summary").focus({ preventScroll: true });
+};
+modCrashDialog.addEventListener("close", () => {
+  api("mods/crash/ack", {}).catch(error => notice(error.message, true));
+});
 const modDeleteDialog = $("mod-delete-dialog");
 
 function modButton(label, action, id, onclick, icon) {
@@ -1738,10 +1774,12 @@ async function refresh() {
   }
   const running = status.build.state === "running";
   updateModImport(status.mod_import);
-  const nextModsLocked = running || status.setup?.state === "running" || dlcBusy
+  const diagnosing = !!status.mod_diagnosing;
+  showModCrash(status.mod_crash_notice);
+  const nextModsLocked = running || status.setup?.state === "running" || dlcBusy || diagnosing
     || modsImporting || !!status.game_pid || status.session.hosting || status.session.connected || status.session.steam_active;
   const nextModsCrash = Boolean(status.mods_crash);
-  $("review-crashed-mods").hidden = !nextModsCrash || !!status.game_pid;
+  $("review-crashed-mods").hidden = !nextModsCrash || diagnosing || !!status.game_pid;
   if ((modsLocked && !nextModsLocked || modsCrash !== nextModsCrash)
       && !$("play").hidden && !$("play-content-panel").hidden && !$("play-mods").hidden)
     refreshRomfsMods();
@@ -1777,7 +1815,8 @@ async function refresh() {
   if (!$("play").hidden && !$("play-content-panel").hidden && !$("dlc-card").hidden && !$("dlc-files").hidden) await refreshDlcFiles();
   if (settingsSyncPending || !$("settings").hidden || !$("play").hidden) await loadGameSettings();
   const playReady = Boolean(status.installed || status.candidate);
-  const gameText = status.game_pid ? "Jogo em execução"
+  const gameText = diagnosing ? "Verificando quais mods RomFS causaram a falha…"
+    : status.game_pid ? "Jogo em execução"
     : status.game_exit && status.game_exit !== "exit code: 0" && status.game_exit !== "exit status: 0"
       ? refusal || "Processo encerrado: " + status.game_exit : "";
   $("game-state").hidden = !gameText;
@@ -1795,7 +1834,7 @@ async function refresh() {
     const completed = miiJobs.some(job => job.state === "done");
     notice(miiText || (completed ? "Modelos Mii prontos. Você já pode jogar." : ""), !!miiFailure);
   }
-  canStartGame = playReady && !running && status.setup.state !== "running" && !miiBusy && !dlcBusy;
+  canStartGame = playReady && !running && status.setup.state !== "running" && !miiBusy && !dlcBusy && !diagnosing;
   if (stopRequested?.pid !== gamePid) stopRequested = null;
   renderStartButton();
   $("play-online").hidden = !status.session.connected;

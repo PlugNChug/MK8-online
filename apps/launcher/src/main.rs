@@ -21,6 +21,7 @@ mod language;
 mod managed;
 mod manual;
 mod mii_download;
+mod mod_diagnosis;
 mod nextendo_session;
 mod portable;
 #[cfg(windows)]
@@ -201,6 +202,20 @@ fn main() {
             }
         };
         std::process::exit(code);
+    }
+    if args
+        .get(1)
+        .is_some_and(|mode| mode == "--diagnose-mod-crash")
+    {
+        let result = args
+            .get(2)
+            .ok_or_else(|| "Dados do diagnóstico ausentes.".to_owned())
+            .and_then(|input| mod_diagnosis::run(Path::new(input)));
+        if let Err(error) = result {
+            eprintln!("{error}");
+            std::process::exit(1);
+        }
+        return;
     }
     if let Some(mode) = args
         .get(1)

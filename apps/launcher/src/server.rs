@@ -14,12 +14,12 @@ use std::{
     path::{Path, PathBuf},
     process::Child,
     sync::{Arc, OnceLock},
-    time::{Duration, Instant},
+    time::{Duration, Instant, SystemTime},
 };
 use tiny_http::{Header, Method, Request, Response, Server};
 
 use crate::{
-    console,
+    console, mod_diagnosis,
     relay::{self, InternetRoom},
     report, setup, update,
 };
@@ -77,6 +77,7 @@ pub struct App {
     gateway: Option<Gateway>,
     game: Option<Child>,
     game_runtime_pid: Option<u32>,
+    game_started: Option<SystemTime>,
     offline_play: bool,
     nextendo_session: crate::nextendo_session::Session,
     game_exit: Option<String>,
@@ -102,6 +103,8 @@ pub struct App {
     resources_detail: String,
     mii_download: crate::mii_download::Download,
     mod_import: setup::Setup,
+    mod_diagnosis: Option<mod_diagnosis::Job>,
+    mod_crash_notice: Option<mod_diagnosis::Notice>,
     graphics: crate::graphics::Components,
     /// The child running the terms-gated FSR SDK download/build.
     fsr_job: Option<crate::fsr::install::Job>,
@@ -223,6 +226,7 @@ impl App {
             gateway: None,
             game: None,
             game_runtime_pid: None,
+            game_started: None,
             offline_play: false,
             nextendo_session: Default::default(),
             game_exit: None,
@@ -246,6 +250,8 @@ impl App {
             resources_detail: String::new(),
             mii_download: Default::default(),
             mod_import: Default::default(),
+            mod_diagnosis: None,
+            mod_crash_notice: None,
             graphics: Default::default(),
             fsr_job: None,
             steam_invites: Vec::new(),
@@ -588,6 +594,9 @@ impl App {
         nextendo: bool,
         nextendo_romfs_mods: bool,
     ) -> Result<u32> {
+        if self.mod_diagnosis.is_some() {
+            return Err("Aguarde o diagnóstico de mods RomFS.".into());
+        }
         let pilot = self.mii_name()?;
         if nextendo && (!mk8_installer::nextendo_trusted(&self.local) || online || play.is_some()) {
             return Err("Nextendo indisponível nesta sessão.".into());
@@ -636,6 +645,7 @@ impl App {
             Some(install) => install,
             None => load(&self.local.join("candidate.json"))?,
         };
+        let started = SystemTime::now();
         let (child, runtime_pid) = crate::game_session::spawn(&crate::game_session::Request {
             root: self.root.clone(),
             local: self.local.clone(),
@@ -667,6 +677,8 @@ impl App {
         };
         self.game = Some(child);
         self.game_runtime_pid = Some(runtime_pid);
+        self.game_started = Some(started);
+        self.mod_crash_notice = None;
         Ok(pid)
     }
 
@@ -963,10 +975,56 @@ impl App {
             })
     }
     fn poll_game(&mut self) {
+        if let Some(result) = self
+            .mod_diagnosis
+            .as_mut()
+            .and_then(mod_diagnosis::Job::poll)
+        {
+            self.mod_diagnosis = None;
+            self.mod_crash_notice = Some(result);
+        }
         if let Some(exit) = self.game.as_mut().and_then(|c| c.try_wait().ok().flatten()) {
             self.game = None;
             self.game_runtime_pid = None;
+            let started = self.game_started.take();
+            let nextendo = self.nextendo_log.is_some();
             self.finish_game(exit);
+            if let Some(started) = started.filter(|_| !exit.success()) {
+                let mods = mod_diagnosis::crashed_since(&self.local, started);
+                if !mods.is_empty() {
+                    self.start_mod_diagnosis(mods, nextendo);
+                }
+            }
+        }
+    }
+
+    fn start_mod_diagnosis(&mut self, mods: Vec<String>, nextendo: bool) {
+        let install = self.installation();
+        let candidate = install.is_none();
+        let Some(install) = install.or_else(|| self.candidate()) else {
+            self.mod_crash_notice = Some(mod_diagnosis::Notice::pending(mods));
+            return;
+        };
+        let request = mod_diagnosis::Request {
+            local: self.local.clone(),
+            install,
+            candidate,
+            username: self.username.clone(),
+            nextendo,
+            mods,
+        };
+        match mod_diagnosis::Job::start(&self.root, &request) {
+            Ok(job) => {
+                self.mod_diagnosis = Some(job);
+                if let Some(window) = self.window.as_ref().and_then(|parent| parent.get()) {
+                    let _ = window.show();
+                    let _ = window.unminimize();
+                }
+            }
+            Err(error) => {
+                eprintln!("{error}");
+                self.mod_crash_notice = Some(mod_diagnosis::Notice::pending(request.mods));
+            }
         }
     }
 
@@ -1168,6 +1226,8 @@ impl App {
             json!(nextendo_supported || mk8_installer::nextendo_test_configured());
         status["nextendo_game_key"] = json!(mk8_installer::NEXTENDO_GAME_KEY);
         status["mods_crash"] = json!(crate::romfs_mods::recovery_pending(&self.local));
+        status["mod_diagnosing"] = json!(self.mod_diagnosis.is_some());
+        status["mod_crash_notice"] = json!(self.mod_crash_notice);
         status["mod_import"] = self.mod_import.status();
         status
     }
@@ -2115,6 +2175,10 @@ impl App {
             ("GET", "/api/mods") => Ok(json!(
                 crate::romfs_mods::list(&self.local).map_err(|error| error.to_string())?
             )),
+            ("POST", "/api/mods/crash/ack") => {
+                self.mod_crash_notice = None;
+                Ok(json!(null))
+            }
             ("POST", "/api/mods") | ("POST", "/api/mods/import") => {
                 use crate::romfs_mods::{self, Edit};
                 self.poll_game();

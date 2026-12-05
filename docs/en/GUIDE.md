@@ -213,7 +213,7 @@ In Steam rooms everyone needs the same CTGP state. CTGP's own menus and random b
 
 Use mods for MK8 Deluxe 4.0.1. In **Play → Additional Content → RomFS mods**, choose **Install ZIP mod**, enter a name, and choose the ZIP. It can contain a `romfs/` folder or loose asset folders such as `Driver/`, `Audio/`, or `Model/`, including inside a wrapper folder. New mods start disabled. **Open mods folder** also supports manual installs in `<mod name>/romfs/`.
 
-Use the table to enable, rename, delete or reorder mods. Changes take effect at the next launch. Mods lower in the list take priority when they replace the same file. After a crash, **Review mods after the crash** shows which mods were active. Disable the flagged set, then re-enable them one at a time to identify the cause.
+Use the table to enable, rename, delete or reorder mods. Changes take effect at the next launch. Mods lower in the list take priority when they replace the same file. When a crash leaves a mod report, the launcher automatically tries to reproduce it through the title screen in an offline test profile. It disables the mod or combination it isolates and shows the result with **Open log**. If the startup check cannot isolate the crash, the message lists all the active mods it disabled for recovery. Crashes during a race or online may need the original scenario to reproduce.
 
 When Nextendo is available and RomFS mods are enabled, **Start game** lets you load them or start without them. **Don't show this again** remembers the choice. To ask again, use **Settings → Launcher settings → Reset Nextendo mods prompt**. **Start offline** loads enabled mods. Use only cosmetic mods on Nextendo. [Nextendo terms](https://nextendo.network/tos)
 

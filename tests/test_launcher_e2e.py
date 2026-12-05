@@ -261,6 +261,44 @@ class LauncherTests(unittest.TestCase):
         self.assertFalse((mods / "Louder engine").exists())
         self.assertEqual((mods / "mods.ini").read_text(), "Track colors=1\n")
 
+    def test_mod_crash_popup_explains_the_result_and_opens_the_original_log(self):
+        page = self.page()
+        self.addCleanup(page.close)
+        page.locator("#language").select_option("en")
+        status = page.evaluate("api('status')")
+        status.update(candidate=True, mod_diagnosing=True, mods_crash=True)
+        page.route("**/api/status", lambda route: route.fulfill(json={"ok": True, "data": status}))
+        page.route("**/api/game/log", lambda route: route.fulfill(json={"ok": True, "data": {"text": "Original crash log"}}))
+
+        def acknowledge(route):
+            status["mod_crash_notice"] = None
+            route.fulfill(json={"ok": True, "data": None})
+
+        page.route("**/api/mods/crash/ack", acknowledge)
+        page.locator('[data-tab="play"]').click()
+        page.evaluate("refresh()")
+        expect(page.locator("#play-main")).to_be_disabled()
+        expect(page.get_by_text("Checking which RomFS mods caused the crash…")).to_be_visible()
+
+        status.update(mod_diagnosing=False, mods_crash=False,
+                      mod_crash_notice={"mods": ["Track pack <one>"], "confirmed": True, "disabled": True})
+        page.evaluate("refresh()")
+        dialog = page.get_by_role("dialog", name="RomFS mod crash")
+        expect(dialog.get_by_role("listitem")).to_have_text("Track pack <one>")
+        expect(dialog.get_by_text("They have been disabled for you.", exact=False)).to_be_visible()
+        with page.expect_response("**/api/mods/crash/ack"):
+            dialog.get_by_role("button", name="Open log", exact=True).click()
+        expect(page.locator("#game-log")).to_be_visible()
+        expect(page.locator("#game-log")).to_have_text("Original crash log")
+
+        page.evaluate("refresh()")
+        status["mod_crash_notice"] = {"mods": ["First", "Second"], "confirmed": False, "disabled": True}
+        page.evaluate("refresh()")
+        expect(dialog.get_by_text("could not isolate the cause", exact=False)).to_be_visible()
+        expect(dialog.get_by_role("listitem")).to_have_count(2)
+        dialog.get_by_role("button", name="OK", exact=True).click()
+        expect(dialog).to_be_hidden()
+
     def test_nextendo_romfs_mod_prompt(self):
         page = self.page()
         try:
@@ -296,6 +334,11 @@ class LauncherTests(unittest.TestCase):
             dialog = page.get_by_role("dialog", name="Load mods with Nextendo?")
             start.click()
             expect(dialog).to_be_visible()
+            checkbox = dialog.get_by_label("Don't show this again").bounding_box()
+            label = dialog.get_by_text("Don't show this again", exact=True).bounding_box()
+            self.assertLess(checkbox["x"] + checkbox["width"], label["x"])
+            self.assertAlmostEqual(checkbox["y"] + checkbox["height"] / 2,
+                                   label["y"] + label["height"] / 2, delta=2)
             mii = page.locator("#mii-delete-dialog")
             for corners in ("square", "rounded"):
                 page.locator("html").evaluate("(node, value) => node.dataset.corners = value", corners)

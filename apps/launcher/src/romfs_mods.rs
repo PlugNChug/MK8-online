@@ -23,7 +23,7 @@ pub struct Mod {
 #[derive(Serialize)]
 pub struct List {
     mods: Vec<Mod>,
-    crashed: Vec<String>,
+    pub(crate) crashed: Vec<String>,
     recovery: bool,
 }
 
@@ -191,7 +191,7 @@ pub fn any_enabled(local: &Path) -> bool {
         })
 }
 
-fn is_link(meta: &fs::Metadata) -> bool {
+pub(crate) fn is_link(meta: &fs::Metadata) -> bool {
     #[cfg(windows)]
     {
         use std::os::windows::fs::MetadataExt;
@@ -214,7 +214,7 @@ fn checked_dir(path: &Path, create: bool) -> Result<(), String> {
     Ok(())
 }
 
-fn checked_folder(local: &Path, create: bool) -> Result<PathBuf, String> {
+pub(crate) fn checked_folder(local: &Path, create: bool) -> Result<PathBuf, String> {
     checked_dir(&local.join("user-no-mii"), create)?;
     let dir = folder(local);
     checked_dir(&dir, create)?;
@@ -342,12 +342,7 @@ pub fn edit(local: &Path, change: Edit<'_>) -> Result<(), String> {
             discard = true;
         }
         Edit::Recover => {
-            let crashed = crashed_ids(&dir).map_err(|error| error.to_string())?;
-            for item in &mut after {
-                if crashed.contains(&item.id) {
-                    item.enabled = false;
-                }
-            }
+            return disable_after_crash(local, &list(local).map_err(|e| e.to_string())?.crashed)
         }
     }
     if let Some((from, to)) = &move_path {
@@ -369,7 +364,21 @@ pub fn edit(local: &Path, change: Edit<'_>) -> Result<(), String> {
             )
         })?;
     }
-    if matches!(change, Edit::Recover) && recovery_pending(local) {
+    Ok(())
+}
+
+pub(crate) fn disable_after_crash(local: &Path, ids: &[String]) -> Result<(), String> {
+    let dir = checked_folder(local, false)?;
+    let ini = read_ini(&dir).map_err(|error| error.to_string())?;
+    let before = catalog(&dir, &ini).map_err(|error| error.to_string())?;
+    let mut after = before.clone();
+    for item in &mut after {
+        if ids.contains(&item.id) {
+            item.enabled = false;
+        }
+    }
+    save_order(&dir, &ini, &before, &after)?;
+    if recovery_pending(local) {
         fs::remove_file(dir.join(".crashed")).map_err(|error| error.to_string())?;
     }
     Ok(())
