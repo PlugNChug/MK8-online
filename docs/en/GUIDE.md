@@ -211,7 +211,7 @@ In Steam rooms everyone needs the same CTGP state. CTGP's own menus and random b
 
 ## RomFS mods
 
-Mods that only replace game files (textures, models, music, layouts) for MK8 Deluxe 4.0.1 can be installed by hand. In **Play → Additional Content → RomFS mods**, choose **Open mods folder**. Put the extracted files in `<mod name>/romfs/` inside that folder, with the same paths as the game's RomFS. In **F1 → Settings → Mods**, set **Show** to **Installed**, select the mod, and enable it. Restart the game to load the mod. When several mods replace the same file, the one later in the Mods list wins.
+Mods that only replace game files (textures, models, music, layouts) for MK8 Deluxe 4.0.1 can be installed by hand. In **Play → Additional Content → RomFS mods**, choose **Open mods folder**. Put the extracted files in `<mod name>/romfs/` inside that folder, with the same paths as the game's RomFS. Click **Refresh list**, then use the switch next to each installed mod. Changing a switch takes effect the next time you start the game. When several enabled mods replace the same file, the one later in the list wins.
 
 When Nextendo is available and RomFS mods are enabled, **Start game** lets you load them or start without them. **Don't show this again** remembers the choice. To ask again, use **Settings → Launcher settings → Reset Nextendo mods prompt**. **Start offline** loads enabled mods. Use only cosmetic mods on Nextendo. [Nextendo terms](https://nextendo.network/tos)
 

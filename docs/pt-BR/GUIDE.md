@@ -213,7 +213,7 @@ Nas salas Steam, todos precisam do mesmo estado de CTGP. Os menus próprios e o 
 
 ## Mods de RomFS
 
-Mods que só substituem arquivos do jogo (texturas, modelos, músicas, layouts) para o MK8 Deluxe 4.0.1 podem ser instalados à mão. Em **Jogar → Conteúdo adicional → Mods RomFS**, escolha **Abrir pasta de mods**. Coloque os arquivos extraídos em `<nome do mod>/romfs/` dentro dessa pasta, com os mesmos caminhos do RomFS do jogo. Em **F1 → Configurações → Mods**, mude **Show** para **Installed**, selecione o mod e ative-o. Reinicie o jogo para carregar o mod. Quando vários mods substituem o mesmo arquivo, vale o que estiver mais abaixo na lista de Mods.
+Mods que só substituem arquivos do jogo (texturas, modelos, músicas, layouts) para o MK8 Deluxe 4.0.1 podem ser instalados à mão. Em **Jogar → Conteúdo adicional → Mods RomFS**, escolha **Abrir pasta de mods**. Coloque os arquivos extraídos em `<nome do mod>/romfs/` dentro dessa pasta, com os mesmos caminhos do RomFS do jogo. Clique em **Atualizar lista** e use o interruptor ao lado de cada mod instalado. As mudanças valem na próxima vez que iniciar o jogo. Quando vários mods ativos substituem o mesmo arquivo, vale o que estiver mais abaixo na lista.
 
 Com Nextendo disponível e mods RomFS ativos, **Iniciar jogo** oferece a opção de carregá-los ou iniciar sem mods. **Não mostrar novamente** guarda a escolha. Use **Configurações → Configurações do launcher → Restaurar pergunta sobre mods no Nextendo** para voltar a perguntar. **Iniciar offline** carrega os mods ativos. Use apenas mods cosméticos no Nextendo. [Termos do Nextendo](https://nextendo.network/tos)
 

@@ -188,6 +188,7 @@ document.querySelectorAll("#play .play-shortcuts button").forEach(button => {
       option.setAttribute("aria-expanded", String(visible));
       $(option.getAttribute("aria-controls")).hidden = !visible;
     }
+    if (expand && section === "play-content-panel" && !$("play-mods").hidden) refreshRomfsMods();
   };
 });
 document
@@ -768,8 +769,69 @@ for (const button of addonTabs) {
       $(tab.getAttribute("aria-controls")).hidden = !selected;
     }
     if (button.dataset.playAddon === "fonts") loadFontSettings().catch(error => notice(error.message, true));
+    if (button.dataset.playAddon === "mods") refreshRomfsMods();
   };
 }
+let modsLocked = false;
+let savingMod = false;
+let modsRequest = 0;
+const modsList = $("romfs-mods-list");
+
+function renderRomfsMods(mods) {
+  const focused = document.activeElement?.dataset.modId;
+  modsList.replaceChildren(...mods.map(({ id, enabled }) => {
+    const label = document.createElement("label");
+    label.className = "addon-header";
+    const name = document.createElement("span");
+    name.textContent = id;
+    const toggle = document.createElement("input");
+    toggle.type = "checkbox";
+    toggle.className = "addon-switch";
+    toggle.setAttribute("role", "switch");
+    toggle.dataset.modId = id;
+    toggle.checked = enabled;
+    toggle.onchange = () => updateRomfsMod(toggle);
+    label.append(name, toggle);
+    return label;
+  }));
+  $("romfs-mods-empty").hidden = mods.length > 0;
+  modsList.disabled = modsLocked || savingMod;
+  [...modsList.querySelectorAll("input")].find(toggle => toggle.dataset.modId === focused)?.focus();
+}
+
+async function refreshRomfsMods() {
+  if (savingMod) return;
+  const request = ++modsRequest;
+  try {
+    const mods = await api("mods");
+    if (request === modsRequest) renderRomfsMods(mods);
+  } catch (error) {
+    if (request === modsRequest) notice(error.message, true);
+  }
+}
+
+async function updateRomfsMod(toggle) {
+  savingMod = true;
+  ++modsRequest;
+  modsList.disabled = true;
+  renderStartButton();
+  try {
+    renderRomfsMods(await api("mods", { id: toggle.dataset.modId, enabled: toggle.checked }));
+  } catch (error) {
+    toggle.checked = !toggle.checked;
+    notice(error.message, true);
+  } finally {
+    savingMod = false;
+    modsList.disabled = modsLocked;
+    renderStartButton();
+    if (document.activeElement === document.body)
+      [...modsList.querySelectorAll("input")].find(input => input.dataset.modId === toggle.dataset.modId)?.focus();
+  }
+}
+$("refresh-mods").onclick = refreshRomfsMods;
+window.addEventListener("launchertabchange", event => {
+  if (event.detail === "play" && !$("play-content-panel").hidden && !$("play-mods").hidden) refreshRomfsMods();
+});
 let dlcReplace = false;
 let lastDlcImport = "idle";
 let dlcFilesVersion = 0;
@@ -1295,10 +1357,10 @@ function renderStartButton() {
   const text = launchPending || (stopping ? "Encerrando jogo…" : gamePid ? "Parar jogo" : "Iniciar jogo");
   const start = $("play-main");
   i18n.text(start, text);
-  start.disabled = !!launchPending || stopping || (!gamePid && !canStartGame);
+  start.disabled = savingMod || !!launchPending || stopping || (!gamePid && !canStartGame);
   playSplit.dataset.running = String(!!gamePid);
   playSplit.setAttribute("aria-busy", String(!!launchPending || stopping));
-  const optionsDisabled = !canStartGame || !!gamePid || !!launchPending;
+  const optionsDisabled = savingMod || !canStartGame || !!gamePid || !!launchPending;
   optionsToggle.hidden = !!gamePid;
   optionsToggle.disabled = $("play-offline").disabled = optionsDisabled;
   if (optionsDisabled) showPlayOptions(false);
@@ -1527,6 +1589,12 @@ async function refresh() {
     showTab("session");
   }
   const running = status.build.state === "running";
+  const nextModsLocked = running || status.setup?.state === "running" || dlcBusy
+    || !!status.game_pid || status.session.hosting || status.session.connected || status.session.steam_active;
+  if (modsLocked && !nextModsLocked && !$("play").hidden && !$("play-content-panel").hidden && !$("play-mods").hidden)
+    refreshRomfsMods();
+  modsLocked = nextModsLocked;
+  modsList.disabled = modsLocked || savingMod;
   $("save-import-fields").disabled = running || status.setup?.state === "running" || dlcBusy
     || !!status.game_pid || status.session.hosting || status.session.connected || status.session.steam_active;
   i18n.text($("version"), "v" + status.version);

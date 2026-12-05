@@ -2102,6 +2102,29 @@ impl App {
                 mk8_installer::trust_nextendo(&self.local, value["key"].as_str().unwrap_or(""))?;
                 Ok(json!({}))
             }
+            ("GET", "/api/mods") => Ok(json!(
+                crate::romfs_mods::list(&self.local).map_err(|error| error.to_string())?
+            )),
+            ("POST", "/api/mods") => {
+                self.poll_game();
+                if self.session_busy()
+                    || self.setup.running()
+                    || self.build.poll().state == "running"
+                {
+                    return Err("Feche o jogo ou aguarde a operação atual.".into());
+                }
+                let _guards = mk8_build_manager::acquire_operation(&self.root, &self.local)?;
+                let value: Value = serde_json::from_str(body).map_err(|error| error.to_string())?;
+                let id = value["id"].as_str().ok_or("Mod RomFS não encontrado.")?;
+                let enabled = value["enabled"]
+                    .as_bool()
+                    .ok_or("Estado do mod inválido.")?;
+                Ok(json!(crate::romfs_mods::set_enabled(
+                    &self.local,
+                    id,
+                    enabled
+                )?))
+            }
             ("POST", "/api/nextendo/mods/reset") => {
                 save(&self.local.join("nextendo-romfs-mods.json"), &None::<bool>)?;
                 Ok(json!({}))
@@ -2181,7 +2204,7 @@ impl App {
                             save(&self.local.join("nextendo-romfs-mods.json"), &requested)?;
                         }
                         nextendo_romfs_mods = load;
-                    } else if enabled_romfs_mods(&self.local) {
+                    } else if crate::romfs_mods::any_enabled(&self.local) {
                         return Ok(
                             json!({"nextendo_mod_prompt": true, "can_load_mods": supported}),
                         );
@@ -2225,7 +2248,7 @@ impl App {
                     Some("data") => self.local.clone(),
                     Some("saves") => self.local.join("user-no-mii"),
                     Some("save-backups") => self.local.join("save-backups"),
-                    Some("mods") => self.local.join("user-no-mii/mods"),
+                    Some("mods") => crate::romfs_mods::folder(&self.local),
                     Some("portable") => self
                         .portable_home
                         .as_deref()
@@ -2484,27 +2507,6 @@ fn valid_launcher_color(color: &str) -> bool {
 
 fn nextendo_mod_choice(local: &Path) -> Option<bool> {
     load(&local.join("nextendo-romfs-mods.json")).unwrap_or(None)
-}
-
-fn enabled_romfs_mods(local: &Path) -> bool {
-    let mods = local.join("user-no-mii").join("mods");
-    let Ok(bytes) = fs::read(mods.join("mods.ini")) else {
-        return false;
-    };
-    String::from_utf8_lossy(&bytes).lines().any(|line| {
-        let Some((id, enabled)) = line.split_once('=') else {
-            return false;
-        };
-        !id.is_empty()
-            && id.len() < 96
-            && !id.starts_with('#')
-            && !matches!(id, "." | "..")
-            && !id.contains(['/', '\\', ':', '\r', '\0'])
-            && enabled.trim().parse::<i32>().is_ok_and(|value| value != 0)
-            // Some Windows runtime builds write locally encoded names. Ask if the enabled
-            // entry cannot be checked by its UTF-8 name.
-            && (id.contains('\u{fffd}') || mods.join(id).join("romfs").is_dir())
-    })
 }
 
 fn launcher_color(local: &Path) -> String {
@@ -2966,6 +2968,49 @@ pub fn serve(mut app: App, server: Server, authority: String, url: String, token
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn romfs_mods_update_the_runtime_ini_and_respect_the_game_lock() {
+        let root = std::env::temp_dir().join(format!("mk8-romfs-list-{}", std::process::id()));
+        let mods = crate::romfs_mods::folder(&root);
+        for dir in ["Água/romfs", "Paint/romfs", "New/romfs", "Code/exefs"] {
+            fs::create_dir_all(mods.join(dir)).unwrap();
+        }
+        let before = b"# order\r\nPaint=1\r\nMissing=1\r\n\xff=0\r\n";
+        fs::write(mods.join("mods.ini"), before).unwrap();
+        let mut app = App::new(root.clone(), root.clone(), Config::default(), None);
+        let expected = json!([
+            {"id":"Paint", "enabled":true},
+            {"id":"New", "enabled":false},
+            {"id":"Água", "enabled":false},
+        ]);
+        assert_eq!(app.handle(&Method::Get, "/api/mods", "").unwrap(), expected);
+        assert!(crate::romfs_mods::any_enabled(&root));
+
+        let toggle = r#"{"id":"Água","enabled":true}"#;
+        let guards = mk8_build_manager::acquire_game(&root, &root).unwrap();
+        assert!(app.handle(&Method::Post, "/api/mods", toggle).is_err());
+        drop(guards);
+        let changed = app.handle(&Method::Post, "/api/mods", toggle).unwrap();
+        assert_eq!(changed[2], json!({"id":"Água", "enabled":true}));
+        assert_eq!(
+            fs::read(mods.join("mods.ini")).unwrap(),
+            [before.as_slice(), "New=0\nÁgua=1\n".as_bytes()].concat(),
+        );
+        assert!(app
+            .handle(
+                &Method::Post,
+                "/api/mods",
+                r#"{"id":"../Code","enabled":true}"#
+            )
+            .is_err());
+        for id in ["Paint", "Água"] {
+            let body = json!({"id":id,"enabled":false}).to_string();
+            app.handle(&Method::Post, "/api/mods", &body).unwrap();
+        }
+        assert!(!crate::romfs_mods::any_enabled(&root));
+        fs::remove_dir_all(root).unwrap();
+    }
+
     use super::*;
 
     #[cfg(windows)]

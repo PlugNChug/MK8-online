@@ -168,6 +168,40 @@ class LauncherTests(unittest.TestCase):
         page.locator("#language").select_option("pt-BR")
         page.close()
 
+    def test_launcher_romfs_mod_switches(self):
+        mods = Path(self.temporary.name) / "0" / "user-no-mii" / "mods"
+        (mods / "Test Livery" / "romfs").mkdir(parents=True)
+        self.addCleanup((mods / "mods.ini").unlink, missing_ok=True)
+        self.addCleanup((mods / "Test Livery").rmdir)
+        self.addCleanup((mods / "Test Livery" / "romfs").rmdir)
+        page = self.page()
+        self.addCleanup(page.close)
+        page.locator('[data-tab="play"]').click()
+        page.locator('[aria-controls="play-content-panel"]').click()
+        page.locator('[data-play-addon="mods"]').click()
+        mod = page.get_by_role("switch", name="Test Livery")
+        expect(mod).to_be_enabled()
+        expect(mod).not_to_be_checked()
+        mod.click()
+        expect(mod).to_be_enabled()
+        expect(mod).to_be_checked()
+        self.assertEqual((mods / "mods.ini").read_text(), "Test Livery=1\n")
+        page.reload()
+        page.locator('[data-tab="play"]').click()
+        page.locator('[aria-controls="play-content-panel"]').click()
+        page.locator('[data-play-addon="mods"]').click()
+        expect(mod).to_be_checked()
+        status = page.evaluate("api('status')")
+        status["game_pid"] = 4242
+        page.route("**/api/status", lambda route: route.fulfill(json={"ok": True, "data": status}))
+        page.evaluate("refresh()")
+        expect(mod).to_be_disabled()
+        (mods / "mods.ini").write_text("Test Livery=0\n")
+        status["game_pid"] = None
+        page.evaluate("refresh()")
+        expect(mod).to_be_enabled()
+        expect(mod).not_to_be_checked()
+
     def test_nextendo_romfs_mod_prompt(self):
         page = self.page()
         try:
@@ -203,6 +237,12 @@ class LauncherTests(unittest.TestCase):
             dialog = page.get_by_role("dialog", name="Load mods with Nextendo?")
             start.click()
             expect(dialog).to_be_visible()
+            mii = page.locator("#mii-delete-dialog")
+            for corners in ("square", "rounded"):
+                page.locator("html").evaluate("(node, value) => node.dataset.corners = value", corners)
+                for prop in ("padding", "backgroundColor", "borderRadius", "borderColor"):
+                    self.assertEqual(dialog.evaluate("(node, prop) => getComputedStyle(node)[prop]", prop),
+                                     mii.evaluate("(node, prop) => getComputedStyle(node)[prop]", prop))
             page.keyboard.press("Escape")
             expect(dialog).to_be_hidden()
             self.assertEqual(launches, [{"startup": "auto"}])
