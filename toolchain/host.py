@@ -480,6 +480,8 @@ static void camera_input(unsigned seat, uint64_t *buttons, int32_t *rx, int32_t 
     prepare_snapshot_memory(runtime)
     from depth_clamp import prepare as prepare_depth_clamp
     prepare_depth_clamp(runtime)
+    from pipeline_key_cache import prepare as prepare_pipeline_key_cache
+    prepare_pipeline_key_cache(runtime)
     # Local Vulkan-path experiments run after the upstream runtime patches above.
     # toolchain/view_batch.py (parallel attachment views, Linux branch) is not applied: it predates the
     # view-table and attachment changes of toolchain/shadow_fallback.py (#105) and bc_render.py (#104),
