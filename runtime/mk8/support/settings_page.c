@@ -84,7 +84,8 @@ static int action_player;
 static bool controller_cancelled;
 static int controller_count(void) { return controller_panel==ROW_ACTIONS ? 4 : (int)controller_rows; }
 static bool controller_compact(void) { return controller_panel!=ROW_ACTIONS && controller_rows>4; }
-static int controller_row_y(int row) { return (controller_compact() ? 165-row*50 : 145-row*70); }
+static int controller_row_y(int row) { return (controller_compact() ? 195-row*50 : 145-row*70); }
+static int controller_hint_y(void) { return controller_compact() ? -215 : -115; }
 static int controller_footer_y(void) { return controller_compact() ? -305 : -246; }
 static uint64_t controller_previous;
 
@@ -1178,7 +1179,7 @@ bool mk8_controller_pointer(int x,int y,int action) {
     if (action==2 && !atomic_exchange(&controller_mouse_down,false)) return false;
     if (!controller_focused) return true;
     int hit=-1, count=controller_count(), cancel=count;
-    int row_top=controller_compact() ? 165 : 185, pitch=controller_compact() ? 50 : 70;
+    int row_top=330-controller_row_y(0), pitch=controller_compact() ? 50 : 70;
     int row_height=controller_compact() ? 45 : 60;
     if(x>=200 && x<=1080 && y>=row_top && y<row_top+count*pitch && (y-row_top)%pitch<=row_height) hit=(y-row_top)/pitch;
     int footer_top=controller_compact() ? 590 : 561, footer_bottom=controller_compact() ? 680 : 651;
@@ -1573,7 +1574,7 @@ static void controller_draw(Cpu *c,enum Mk8EditState state,int listening,const u
         text(c,panes->dialog_labels[2],right);
         visible(c,panes->root,"L_SettingsNo",!controller_required && controller_panel!=SWAP_TARGET);
         static const char *actions[]={"Assign controller","Use keyboard","Swap with player","Clear player"};
-        controller_place(c,find(c,panes->root,"L_SettingsHint"),0,controller_compact() ? -250 : -115);
+        controller_place(c,find(c,panes->root,"L_SettingsHint"),0,controller_hint_y());
         controller_place(c,find(c,panes->root,"L_SettingsYes"),controller_required ? 0 : -200,controller_footer_y());
         controller_place(c,find(c,panes->root,"L_SettingsNo"),200,controller_footer_y());
         for(unsigned i=0;i<CONTROLLER_MAX_ROWS;i++) {
@@ -1673,7 +1674,7 @@ static void controller_layout(Cpu *c,bool required) {
         visible(c,panes->rows[i]+0x30,"L_Btn_LR",false);
         call(c,i==1 ? 0x700044ed20ull : 0x700044ee50ull,panes->rows[i],1,0,0,0);
     }
-    controller_place(c,find(c,panes->root,"L_SettingsHint"),0,show ? controller_compact() ? -250 : -115 : -235);
+    controller_place(c,find(c,panes->root,"L_SettingsHint"),0,show ? controller_hint_y() : -235);
     controller_place(c,find(c,panes->root,"L_SettingsYes"),show && required ? 0 : -200,show ? controller_footer_y() : -195);
     controller_place(c,find(c,panes->root,"L_SettingsNo"),200,show ? controller_footer_y() : -195);
     if(show) {

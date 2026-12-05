@@ -1228,22 +1228,27 @@ static void check_controller_footer(uint64_t manager) {
     join_players=8; join_keyboard=true; editor_state=MK8_EDIT_LISTEN; edit_row=4;
     popup_names[1][0]='L';
     mk8_settings_page_frame(manager);
-    assert(controller_visible && controller_rows==8 && controller_focus==4 && cursor_y==-35);
+    assert(controller_visible && controller_rows==8 && controller_focus==4 && cursor_y==-5);
     assert(!text16cmp(shown_title,u"Player 5: choose how to join"));
     for(int row=0;row<8;row++) {
         assert(LD8(HEAP_BASE+12400+(row+1)*128+0x58)&1);
-        assert(pane_float(HEAP_BASE+12400+(row+1)*128,0x34)==165-row*50);
+        assert(pane_float(HEAP_BASE+12400+(row+1)*128,0x34)==195-row*50);
         assert(pane_float(HEAP_BASE+12400+(row+1)*128,0x48)==.82f);
         char player[16]; snprintf(player,sizeof player,"Player %d",row+1);
         assert(!strcmp(rendered_labels[row+1],player));
         static const char *const device_names[]={"Pro","L + R","L","R","P5","P6","P7","P8"};
         assert(!strcmp(rendered[row+1],device_names[row]));
     }
-    assert(pane_float(HEAP_BASE+14400,0x34)==-250);
+    float roster_bottom=pane_float(HEAP_BASE+12400+8*128,0x34)-60*.82f/2;
+    float hint_center=pane_float(HEAP_BASE+14400,0x34);
+    float footer_top=pane_float(HEAP_BASE+14500,0x34)+112/2;
+    assert(hint_center==-215);
+    assert(roster_bottom>hint_center+112*.55f/2);
+    assert(hint_center-112*.55f/2>footer_top);
     assert(pane_float(HEAP_BASE+14500,0x34)==-305);
     for(int row=5;row<8;row++) {
         edit_row=row; mk8_settings_page_frame(manager);
-        assert(controller_focus==row && cursor_y==165-row*50);
+        assert(controller_focus==row && cursor_y==195-row*50);
     }
     assert(!text16cmp(shown_title,u"Player 8: choose how to join"));
     editor_state=MK8_EDIT_READY; edit_row=-1; mk8_settings_page_frame(manager);
@@ -1261,7 +1266,7 @@ static void check_controller_footer(uint64_t manager) {
     controller_entry_players=8; editor_state=MK8_EDIT_CLOSED;
     controller_preview=true; controller_rows=8; controller_layout(&cpu,false);
     assert(controller_visible && controller_rows==8 && controller_focus==0);
-    assert(mk8_controller_pointer(640,515,1) && mk8_controller_pointer(640,515,2));
+    assert(mk8_controller_pointer(640,485,1) && mk8_controller_pointer(640,485,2));
     controller_layout(&cpu,false);
     assert(controller_panel==ROW_ACTIONS && action_player==7);
     assert(pane_float(HEAP_BASE+12400+128,0x34)==145);
@@ -1271,7 +1276,7 @@ static void check_controller_footer(uint64_t manager) {
     popup_step_key(2);
     assert(controller_panel==PLAYERS && controller_focus==7);
     popup_step_key(4);
-    assert(mk8_controller_pointer(640,165,1) && mk8_controller_pointer(640,165,2));
+    assert(mk8_controller_pointer(640,135,1) && mk8_controller_pointer(640,135,2));
     controller_layout(&cpu,false);
     assert(last_edit==MK8_EDIT_SWAP && edit_row==7 && edit_other==0);
     mk8_controller_pointer(-1,-1,0); controller_focus=7;
