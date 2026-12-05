@@ -2,6 +2,12 @@
 
 [Index](README.md) · [Português](../../pt-BR/log/graphics.md)
 
+## Device loss at race start on NVIDIA Maxwell GPUs (#157, #234, #246)
+
+The GTX 960 (`10de:1406`, #157 on 0.6.5), GeForce 940MX (#234) and GeForce 840M (#246) lose the Vulkan device (`vkWaitSemaphores: -4`) while the first course loads. In #234 the synchronized trace ends on the shadow-mask draw, and skipping that shader avoids the crash. It is the same draw that the early `textureSize` read fixes on Pascal (#7, #114) and on the Quadro M5000M (#165). Until now the fix applied only to Pascal and to the M5000M ID.
+
+The early read preserves the values. It now covers the whole Maxwell family: GM108 (`0x1340-0x137f`, MX110/MX130 `0x174d-0x174e`), GM107, GM204, GM206 (`0x1380-0x143f`) and GM200 (`0x17c0-0x17ff`). `game.log` records `[mk8] texture size hoist on|off for vendor:device` once, so reports show whether the GPU received the fix. The native translator test covers nine Maxwell IDs and keeps Kepler, Volta, Turing and Ada on the original shader. The prepared `exec.c` compiles for Windows. A retest on a Maxwell GPU is still needed.
+
 ## Linux temporal upscaling controls (#273)
 
 The 0.6.5 Bazzite report showed FSR frame generation running and the runtime skipping the temporal upscaler. The general Video selector intentionally leaves the Linux temporal providers on the separate FSR page. Video settings now link directly to that page on Linux. Chromium with a Linux status fixture confirmed the link was absent before the change, then opened the existing version selector after the change. The reporter’s Radeon 8060S was not available for a hardware retest.

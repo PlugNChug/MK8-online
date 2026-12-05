@@ -2,6 +2,12 @@
 
 [Índice](README.md) · [English](../../en/log/graphics.md)
 
+## Perda do dispositivo na largada em GPUs NVIDIA Maxwell (#157, #234, #246)
+
+A GTX 960 (`10de:1406`, #157 na 0.6.5), a GeForce 940MX (#234) e a GeForce 840M (#246) perdem o dispositivo Vulkan (`vkWaitSemaphores: -4`) ao carregar a primeira pista. Na #234, o rastreio sincronizado termina no desenho da máscara de sombra, e pular esse shader evita o fechamento. O desenho é o mesmo que a leitura antecipada de `textureSize` corrige na Pascal (#7, #114) e no Quadro M5000M (#165). Até aqui, a correção só valia para a Pascal e para o ID do M5000M.
+
+A leitura antecipada preserva os valores. Agora ela vale para toda a família Maxwell: GM108 (`0x1340-0x137f`, MX110/MX130 `0x174d-0x174e`), GM107, GM204, GM206 (`0x1380-0x143f`) e GM200 (`0x17c0-0x17ff`). O `game.log` registra uma vez `[mk8] texture size hoist on|off for vendor:device`, para que os relatórios mostrem se a GPU recebeu a correção. O teste nativo do tradutor cobre nove IDs Maxwell e mantém Kepler, Volta, Turing e Ada com o shader original. O `exec.c` preparado compila para Windows. Falta o reteste numa GPU Maxwell.
+
 ## Controles de ampliação temporal no Linux (#273)
 
 O relatório da 0.6.5 no Bazzite mostrou a geração de quadros FSR em execução e o runtime ignorando a ampliação temporal. O seletor geral de Vídeo mantém os provedores temporais do Linux na aba FSR. As configurações de Vídeo agora oferecem um atalho direto para essa aba no Linux. Com uma resposta de status simulando Linux, o Chromium confirmou a ausência do atalho antes da mudança e abriu o seletor de versão existente após a mudança. A Radeon 8060S do relator não estava disponível para reteste.
