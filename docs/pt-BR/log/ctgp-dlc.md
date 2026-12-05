@@ -2,6 +2,12 @@
 
 [Índice](README.md) · [English](../../en/log/ctgp-dlc.md)
 
+## DLC reempacotada com NCAs de outros tamanhos (#257, #225, #250, #185)
+
+O `dlc.log` da #257 (0.6.5) mostra um pacote com o ticket do Booster Course Pass e dois NCAs, `712be8….cnmt.nca` e `9bad13….nca`. Nenhum deles tinha os tamanhos fixados (114.688 e 3.584 bytes). O importador só repassava à ferramenta nativa os NCAs desse tamanho, embora a ferramenta já identifique o conteúdo pelo cabeçalho e pelo cnmt.
+
+O comportamento padrão continua igual. Quando os tamanhos não batem e o pacote não traz apenas tickets de outros títulos, o importador agora repassa todos os NCA/NCZ de até 64 MiB, no máximo 16. A ferramenta escolhe o conteúdo pelo cabeçalho e exige v65536. Os arquivos extraídos do RomFS continuam fixados por hash. A listagem do pacote no log passou a mostrar o tamanho de cada membro. As mensagens da ferramenta, como a versão do cnmt encontrada ou quantos NCAs casaram, também entram no `dlc.log`. Um pacote com só o ticket do jogo ou da atualização continua recebendo o aviso para escolher a DLC. Teste: `test_dlc` (13) e `test_import_mk8`. Falta repetir com o pacote real de um relator.
+
 ## Desativar arquivos danificados do Booster Course Pass
 
 Na base Windows da 0.7.0 em `40defe28`, alterar um byte de uma instalação isolada do Booster Course Pass desabilitava a opção na interface. O launcher recusava desativar o DLC e impedia a abertura do jogo base mesmo com a preferência desativada.
