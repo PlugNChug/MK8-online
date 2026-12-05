@@ -1251,7 +1251,15 @@ setInterval(loadNextendo, 2000);
 
 /* ---------- Jogar e suporte ---------- */
 const playSolo = () => api("play", { online: false });
-const playAuto = () => api("play", { startup: "auto" });
+async function playAuto(options = {}) {
+  const result = await api("play", { startup: "auto", ...options });
+  if (!result.nextendo_mod_prompt) return result;
+  $("nextendo-mods-remember").checked = false;
+  $("nextendo-mods-update").hidden = result.can_load_mods;
+  $("nextendo-mods-load").disabled = !result.can_load_mods;
+  $("nextendo-mods-dialog").showModal();
+  return viewOnly;
+}
 const playOffline = () => api("play", { startup: "offline" });
 const optionsPanel = $("play-options-panel");
 const optionsToggle = $("play-options");
@@ -1326,17 +1334,26 @@ $("play-offline").onclick = () => {
   showPlayOptions(false);
   return playAction("Iniciando jogo…", () => withPilot("play", playOffline));
 };
-async function startAutoWithFeedback() {
+async function startAutoWithFeedback(options) {
   launchPending = "Iniciando jogo…";
   renderStartButton();
   try {
-    const result = await playAuto();
-    await refresh();
+    const result = await playAuto(options);
+    if (result !== viewOnly) await refresh();
     return result;
   } finally {
     launchPending = "";
     renderStartButton();
   }
+}
+$("nextendo-mods-cancel").onclick = () => $("nextendo-mods-dialog").close();
+for (const [button, load] of [["nextendo-mods-load", true], ["nextendo-mods-skip", false]]) {
+  $(button).onclick = () => {
+    $("nextendo-mods-dialog").close();
+    return playAction("Iniciando jogo…", () => playAuto({
+      load_romfs_mods: load, remember_mods: $("nextendo-mods-remember").checked,
+    }));
+  };
 }
 $("play-online").onclick = () => action(() => withPilot("session", () => api("play", { online: true })));
 let nextendoSupported = false;
@@ -1488,6 +1505,8 @@ async function updatePlayBanner(ready = bannerReady, toolsReady = bannerToolsRea
 
 async function refresh() {
   const status = await api("status");
+  const resetModChoice = $("nextendo-mods-reset");
+  if (resetModChoice) resetModChoice.disabled = !status.nextendo_mod_choice_saved;
   const nextGamePid = status.game_pid || null;
   if (gamePid && gamePid !== nextGamePid) settingsSyncPending = true;
   gamePid = nextGamePid;

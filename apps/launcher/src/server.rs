@@ -451,7 +451,7 @@ impl App {
                 self.pending_play = None;
             } else if self.gateway.as_ref().is_some_and(|g| g.connected()) {
                 self.pending_play = None;
-                if let Err(error) = self.start_game(true, Some(play), false) {
+                if let Err(error) = self.start_game(true, Some(play), false, false) {
                     self.steam_error = Some(error);
                 }
             }
@@ -460,7 +460,7 @@ impl App {
 
     /// Starts the game (in the connected room when `online`); `auto_lan` makes it enter the LAN room by itself.
     pub fn play_direct(&mut self) -> Result<()> {
-        self.start_game(false, None, false)?;
+        self.start_game(false, None, false, false)?;
         let mut child = self.game.take().ok_or("O jogo não iniciou")?;
         let status = child.wait().map_err(|e| e.to_string())?;
         let shown = self.finish_game(status);
@@ -584,6 +584,7 @@ impl App {
         online: bool,
         play: Option<PendingPlay>,
         nextendo: bool,
+        nextendo_romfs_mods: bool,
     ) -> Result<u32> {
         let pilot = self.mii_name()?;
         if nextendo && (!mk8_installer::nextendo_trusted(&self.local) || online || play.is_some()) {
@@ -642,6 +643,7 @@ impl App {
             auto_lan: play.and_then(PendingPlay::auto_lan).map(str::to_owned),
             two_player_guest: play.is_some_and(|p| p.two_player_guest),
             nextendo,
+            nextendo_romfs_mods,
             nextendo_session: if nextendo {
                 self.nextendo_session.name(&self.local)?
             } else {
@@ -1149,6 +1151,7 @@ impl App {
             .is_some_and(|game| game.direct_lan_guest_supported));
         status["offline_play"] = json!(self.offline_play);
         status["nextendo_trusted"] = json!(mk8_installer::nextendo_trusted(&self.local));
+        status["nextendo_mod_choice_saved"] = json!(nextendo_mod_choice(&self.local).is_some());
         status["nextendo_refusal_message"] = json!(self.nextendo_refusal.as_deref().map(|code| {
             crate::game_session::nextendo_message(code, &crate::language::effective(&self.local))
         }));
@@ -2099,6 +2102,10 @@ impl App {
                 mk8_installer::trust_nextendo(&self.local, value["key"].as_str().unwrap_or(""))?;
                 Ok(json!({}))
             }
+            ("POST", "/api/nextendo/mods/reset") => {
+                save(&self.local.join("nextendo-romfs-mods.json"), &None::<bool>)?;
+                Ok(json!({}))
+            }
             ("POST", "/api/launcher-color") => {
                 let value: Value = serde_json::from_str(body).map_err(|e| e.to_string())?;
                 let color = value["color"]
@@ -2156,7 +2163,31 @@ impl App {
                     ),
                     Some(_) => return Err("Modo de início inválido.".into()),
                 };
-                let pid = self.start_game(online, None, nextendo)?;
+                let mut nextendo_romfs_mods = false;
+                if nextendo && startup == Some("auto") {
+                    let supported = self
+                        .installation()
+                        .or_else(|| self.candidate())
+                        .is_some_and(|game| game.nextendo_romfs_mods_supported);
+                    let requested = value["load_romfs_mods"].as_bool();
+                    let saved = nextendo_mod_choice(&self.local).filter(|load| !load || supported);
+                    if let Some(load) = requested.or(saved) {
+                        if load && !supported {
+                            return Err(
+                                "Atualize a build do jogo para usar mods no Nextendo.".into()
+                            );
+                        }
+                        if requested.is_some() && value["remember_mods"] == true {
+                            save(&self.local.join("nextendo-romfs-mods.json"), &requested)?;
+                        }
+                        nextendo_romfs_mods = load;
+                    } else if enabled_romfs_mods(&self.local) {
+                        return Ok(
+                            json!({"nextendo_mod_prompt": true, "can_load_mods": supported}),
+                        );
+                    }
+                }
+                let pid = self.start_game(online, None, nextendo, nextendo_romfs_mods)?;
                 self.offline_play = startup == Some("offline");
                 if startup == Some("auto") {
                     self.steam_retry = Some(Instant::now());
@@ -2210,6 +2241,9 @@ impl App {
                     return Err("Disponível apenas na janela do Launcher.".into());
                 }
                 fs::create_dir_all(&folder).map_err(|e| e.to_string())?;
+                // Explorer can open Documents instead when the argument contains slash-separated joins.
+                #[cfg(windows)]
+                let folder = crate::canonical(&folder).map_err(|e| e.to_string())?;
                 std::process::Command::new(if cfg!(windows) {
                     "explorer.exe"
                 } else {
@@ -2446,6 +2480,31 @@ fn browse(req: Request, body: &str, parent: &DialogParent) {
 
 fn valid_launcher_color(color: &str) -> bool {
     matches!(color, "classic" | "orange" | "light" | "dark")
+}
+
+fn nextendo_mod_choice(local: &Path) -> Option<bool> {
+    load(&local.join("nextendo-romfs-mods.json")).unwrap_or(None)
+}
+
+fn enabled_romfs_mods(local: &Path) -> bool {
+    let mods = local.join("user-no-mii").join("mods");
+    let Ok(bytes) = fs::read(mods.join("mods.ini")) else {
+        return false;
+    };
+    String::from_utf8_lossy(&bytes).lines().any(|line| {
+        let Some((id, enabled)) = line.split_once('=') else {
+            return false;
+        };
+        !id.is_empty()
+            && id.len() < 96
+            && !id.starts_with('#')
+            && !matches!(id, "." | "..")
+            && !id.contains(['/', '\\', ':', '\r', '\0'])
+            && enabled.trim().parse::<i32>().is_ok_and(|value| value != 0)
+            // Some Windows runtime builds write locally encoded names. Ask if the enabled
+            // entry cannot be checked by its UTF-8 name.
+            && (id.contains('\u{fffd}') || mods.join(id).join("romfs").is_dir())
+    })
 }
 
 fn launcher_color(local: &Path) -> String {
@@ -3409,6 +3468,7 @@ mod tests {
             romfs_long_paths_supported: false,
             nextendo_session_supported: false,
             nextendo_launcher_supported: false,
+            nextendo_romfs_mods_supported: false,
             live_settings_supported: false,
             menu_themes_supported: false,
             menu_light_themes_supported: false,

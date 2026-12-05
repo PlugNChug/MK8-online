@@ -168,6 +168,68 @@ class LauncherTests(unittest.TestCase):
         page.locator("#language").select_option("pt-BR")
         page.close()
 
+    def test_nextendo_romfs_mod_prompt(self):
+        page = self.page()
+        try:
+            status = page.evaluate("api('status')")
+            status.update(candidate=True, nextendo_supported=True, nextendo_trusted=True,
+                          nextendo_mod_choice_saved=False)
+            page.route("**/api/status", lambda route: route.fulfill(json={"ok": True, "data": status}))
+            page.route("**/api/mii/active", lambda route: route.fulfill(json={"ok": True, "data": "Pilot"}))
+            launches = []
+
+            def play(route):
+                body = route.request.post_data_json
+                launches.append(body)
+                choice = body.get("load_romfs_mods")
+                can_load = not status.get("old_runtime", False)
+                if choice is None and not status["nextendo_mod_choice_saved"]:
+                    return route.fulfill(json={"ok": True, "data": {
+                        "nextendo_mod_prompt": True, "can_load_mods": can_load,
+                    }})
+                if body.get("remember_mods"):
+                    status["nextendo_mod_choice_saved"] = True
+                route.fulfill(json={"ok": True, "data": {}})
+
+            page.route("**/api/play", play)
+            def reset_choice(route):
+                status["nextendo_mod_choice_saved"] = False
+                route.fulfill(json={"ok": True, "data": {}})
+
+            page.route("**/api/nextendo/mods/reset", reset_choice)
+            page.locator("#language").select_option("en")
+            page.locator('[data-tab="play"]').click()
+            start = page.locator("#play-main")
+            dialog = page.get_by_role("dialog", name="Load mods with Nextendo?")
+            start.click()
+            expect(dialog).to_be_visible()
+            page.keyboard.press("Escape")
+            expect(dialog).to_be_hidden()
+            self.assertEqual(launches, [{"startup": "auto"}])
+            start.click()
+            dialog.get_by_label("Don't show this again").check()
+            dialog.get_by_role("button", name="Load mods", exact=True).click()
+            page.wait_for_function("() => !busy")
+            self.assertEqual(launches[-1], {"startup": "auto", "load_romfs_mods": True, "remember_mods": True})
+            start.click()
+            page.wait_for_function("() => !busy")
+            expect(dialog).to_be_hidden()
+            page.locator('[data-tab="settings"]').click()
+            page.get_by_role("tab", name="Launcher settings", exact=True).click()
+            reset = page.get_by_role("button", name="Reset Nextendo mods prompt")
+            reset.click()
+            expect(reset).to_be_disabled()
+            page.wait_for_function("() => !busy")
+            status["old_runtime"] = True
+            page.locator('[data-tab="play"]').click()
+            start.click()
+            expect(dialog.get_by_role("button", name="Load mods", exact=True)).to_be_disabled()
+            dialog.get_by_role("button", name="Start without mods", exact=True).click()
+            page.wait_for_function("() => !busy")
+            self.assertEqual(launches[-1], {"startup": "auto", "load_romfs_mods": False, "remember_mods": False})
+        finally:
+            page.close()
+
     def test_play_feedback_prevents_duplicate_starts_and_stops_the_running_pid(self):
         page = self.page()
         page.locator("#language").select_option("en")
