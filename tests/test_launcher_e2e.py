@@ -299,6 +299,28 @@ class LauncherTests(unittest.TestCase):
         dialog.get_by_role("button", name="OK", exact=True).click()
         expect(dialog).to_be_hidden()
 
+    def test_ctgp_start_skips_nextendo_consent_and_shows_startup_notice(self):
+        page = self.page()
+        self.addCleanup(page.close)
+        page.locator("#language").select_option("en")
+        status = page.evaluate("api('status')")
+        status.update(candidate=True, nextendo_supported=True, nextendo_trusted=False,
+                      ctgp={"enabled": True, "installed": True, "state": "ready"})
+        page.route("**/api/status", lambda route: route.fulfill(json={"ok": True, "data": status}))
+        page.route("**/api/mii/active", lambda route: route.fulfill(json={"ok": True, "data": "Pilot"}))
+
+        def play(route):
+            self.assertEqual(route.request.post_data_json, {"startup": "auto"})
+            route.fulfill(json={"ok": True, "data": {"message": "Iniciando o jogo com CTGP Deluxe e DLC ativado. Aguarde…"}})
+
+        page.route("**/api/play", play)
+        page.locator('[data-tab="play"]').click()
+        page.evaluate("refresh()")
+        page.locator("#play-main").click()
+        expect(page.locator("#notice")).to_have_text("Starting the game with CTGP Deluxe and DLC enabled. Please wait…")
+        expect(page.locator("#nextendo-consent")).to_be_hidden()
+        expect(page.locator("#nextendo-mods-dialog")).to_be_hidden()
+
     def test_nextendo_romfs_mod_prompt(self):
         page = self.page()
         try:

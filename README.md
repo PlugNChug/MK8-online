@@ -78,6 +78,7 @@ Bring existing 4.0.1 progress over with **Play → Saves → Import save**. Choo
 
 Use **Play → Additional Content** to import and enable Booster Course Pass or CTGP Deluxe, import console fonts, or install and manage RomFS mods.
 After a mod-related startup crash, the launcher checks which mods reproduce the crash and shows what it disabled. [RomFS mod recovery](docs/en/GUIDE.md#romfs-mods)
+**Start game** opens CTGP Deluxe offline and continues offline if a Nextendo startup times out in the regular game.
 When mods are enabled, **Start game** asks whether to load them with Nextendo. Reset a remembered choice in **Launcher settings**.
 
 If an installed Booster Course Pass fails verification, turn it off under **Play → Additional Content** to play the base game while you repair the import.

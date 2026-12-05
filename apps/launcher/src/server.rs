@@ -83,6 +83,8 @@ pub struct App {
     game_exit: Option<String>,
     nextendo_log: Option<fs::File>,
     nextendo_refusal: Option<String>,
+    nextendo_auto_mods: Option<bool>,
+    nextendo_fell_back: bool,
     username: String,
     browser_language: String,
     // The pending preparation's preference for a runtime update.
@@ -232,6 +234,8 @@ impl App {
             game_exit: None,
             nextendo_log: None,
             nextendo_refusal: None,
+            nextendo_auto_mods: None,
+            nextendo_fell_back: false,
             username,
             browser_language: String::new(),
             prepare_after_setup: None,
@@ -407,6 +411,11 @@ impl App {
     }
 
     fn check_room_preparation(&mut self) -> Result<()> {
+        if mk8_installer::ctgp::enabled(&self.local)? {
+            return Err(
+                "O CTGP Deluxe funciona offline. Desative-o antes de entrar em uma sala.".into(),
+            );
+        }
         if self.setup.running()
             || self.build.poll().state == "running"
             || self.imports_running()
@@ -459,7 +468,7 @@ impl App {
                 self.pending_play = None;
             } else if self.gateway.as_ref().is_some_and(|g| g.connected()) {
                 self.pending_play = None;
-                if let Err(error) = self.start_game(true, Some(play), false, false) {
+                if let Err(error) = self.start_game(true, Some(play), false, false, false) {
                     self.steam_error = Some(error);
                 }
             }
@@ -468,7 +477,7 @@ impl App {
 
     /// Starts the game (in the connected room when `online`); `auto_lan` makes it enter the LAN room by itself.
     pub fn play_direct(&mut self) -> Result<()> {
-        self.start_game(false, None, false, false)?;
+        self.start_game(false, None, false, false, false)?;
         let mut child = self.game.take().ok_or("O jogo não iniciou")?;
         let status = child.wait().map_err(|e| e.to_string())?;
         let shown = self.finish_game(status);
@@ -593,9 +602,15 @@ impl App {
         play: Option<PendingPlay>,
         nextendo: bool,
         nextendo_romfs_mods: bool,
+        skip_romfs_mods: bool,
     ) -> Result<u32> {
         if self.mod_diagnosis.is_some() {
             return Err("Aguarde o diagnóstico de mods RomFS.".into());
+        }
+        if (online || nextendo) && mk8_installer::ctgp::enabled(&self.local)? {
+            return Err(
+                "O CTGP Deluxe funciona offline. Desative-o antes de entrar em uma sala.".into(),
+            );
         }
         let pilot = self.mii_name()?;
         if nextendo && (!mk8_installer::nextendo_trusted(&self.local) || online || play.is_some()) {
@@ -660,6 +675,7 @@ impl App {
             two_player_guest: play.is_some_and(|p| p.two_player_guest),
             nextendo,
             nextendo_romfs_mods,
+            skip_romfs_mods,
             nextendo_session: if nextendo {
                 self.nextendo_session.name(&self.local)?
             } else {
@@ -669,6 +685,7 @@ impl App {
         let pid = child.id();
         self.game_exit = None;
         self.nextendo_refusal = None;
+        self.nextendo_fell_back = false;
         // Keep this session's log even if another launcher later rotates game.log.
         self.nextendo_log = if nextendo {
             fs::File::open(self.local.join("game.log")).ok()
@@ -989,7 +1006,7 @@ impl App {
             let started = self.game_started.take();
             let nextendo = self.nextendo_log.is_some();
             self.finish_game(exit);
-            if let Some(started) = started.filter(|_| !exit.success()) {
+            if let Some(started) = started.filter(|_| !exit.success() && self.game.is_none()) {
                 let mods = mod_diagnosis::crashed_since(&self.local, started);
                 if !mods.is_empty() {
                     self.start_mod_diagnosis(mods, nextendo);
@@ -1029,6 +1046,8 @@ impl App {
     }
 
     fn finish_game(&mut self, exit: std::process::ExitStatus) -> String {
+        let automatic_mods = self.nextendo_auto_mods.take();
+        self.nextendo_fell_back = false;
         if std::mem::take(&mut self.offline_play) {
             steam::take_events();
         }
@@ -1038,6 +1057,7 @@ impl App {
         let session_log = self.nextendo_log.take();
         self.nextendo_refusal = None;
         let mut shown = exit.to_string();
+        let mut retry_offline = None;
         if !exit.success() {
             let nextendo = session_log.is_some();
             let log = match session_log {
@@ -1045,6 +1065,12 @@ impl App {
                 None => self.log_tail("game.log"),
             }
             .unwrap_or_default();
+            if nextendo
+                && exit.code() == Some(2)
+                && crate::game_session::nextendo_startup_timeout(&log)
+            {
+                retry_offline = automatic_mods;
+            }
             let language = crate::language::effective(&self.local);
             let detail =
                 crate::game_session::exit_reason(&log, exit.code(), &language).or_else(|| {
@@ -1068,6 +1094,20 @@ impl App {
                 .map(|p| p.display().to_string());
         }
         self.game_exit = Some(shown.clone());
+        if let Some(allow_mods) = retry_offline {
+            // This launch has no online mode, so there is no second refresh request.
+            let skip_mods = !allow_mods && crate::romfs_mods::any_enabled(&self.local);
+            match self.start_game(false, None, false, false, skip_mods) {
+                Ok(_) => {
+                    self.offline_play = true;
+                    self.nextendo_fell_back = true;
+                }
+                Err(error) => {
+                    shown = format!("{shown} {error}");
+                    self.game_exit = Some(shown.clone());
+                }
+            }
+        }
         shown
     }
 
@@ -1215,6 +1255,7 @@ impl App {
             .or(candidate.as_ref())
             .is_some_and(|game| game.direct_lan_guest_supported));
         status["offline_play"] = json!(self.offline_play);
+        status["nextendo_fell_back"] = json!(self.nextendo_fell_back);
         status["nextendo_trusted"] = json!(mk8_installer::nextendo_trusted(&self.local));
         status["nextendo_mod_choice_saved"] = json!(nextendo_mod_choice(&self.local).is_some());
         status["nextendo_refusal_message"] = json!(self.nextendo_refusal.as_deref().map(|code| {
@@ -2263,7 +2304,13 @@ impl App {
                 let value: Value = serde_json::from_str(body).map_err(|e| e.to_string())?;
                 self.poll_game();
                 let startup = value["startup"].as_str();
+                let ctgp = mk8_installer::ctgp::enabled(&self.local)?;
+                let offline = startup == Some("offline") || (ctgp && startup == Some("auto"));
+                if offline && self.session_busy() {
+                    return Err("Feche o jogo e encerre a sala antes de jogar offline.".into());
+                }
                 let (online, nextendo) = match startup {
+                    Some("auto" | "offline") if offline => (false, false),
                     Some("auto") => {
                         let supports_nextendo = self
                             .installation()
@@ -2275,10 +2322,6 @@ impl App {
                                 && mk8_installer::nextendo_trusted(&self.local),
                         )
                     }
-                    Some("offline") if self.session_busy() => {
-                        return Err("Feche o jogo e encerre a sala antes de jogar offline.".into());
-                    }
-                    Some("offline") => (false, false),
                     None => (
                         value["online"].as_bool().unwrap_or(false),
                         value["nextendo"].as_bool().unwrap_or(false),
@@ -2309,22 +2352,24 @@ impl App {
                         );
                     }
                 }
-                let pid = self.start_game(online, None, nextendo, nextendo_romfs_mods)?;
-                self.offline_play = startup == Some("offline");
-                if startup == Some("auto") {
+                let dlc = self.dlc_active()?;
+                self.start_game(online, None, nextendo, nextendo_romfs_mods, false)?;
+                self.offline_play = offline || ctgp;
+                self.nextendo_auto_mods =
+                    (nextendo && startup == Some("auto")).then_some(nextendo_romfs_mods);
+                if startup == Some("auto") && !offline {
                     self.steam_retry = Some(Instant::now());
                     if steam::connect_existing(&self.local) {
                         let _ = fs::write(self.local.join("steam-enabled"), b"1");
                     }
                 }
-                if nextendo {
-                    return Ok(
-                        json!({"message":"Abrindo o Nextendo. No jogo, selecione Online Play."}),
-                    );
-                }
-                Ok(
-                    json!({"message":format!("Processo iniciado ({pid}). Corrida ainda não verificada.")}),
-                )
+                let message = match (ctgp, dlc) {
+                    (true, true) => "Iniciando o jogo com CTGP Deluxe e DLC ativado. Aguarde…",
+                    (true, false) => "Iniciando o jogo com CTGP Deluxe e DLC desativado. Aguarde…",
+                    (false, true) => "Iniciando o jogo com DLC ativado. Aguarde…",
+                    (false, false) => "Iniciando o jogo com DLC desativado. Aguarde…",
+                };
+                Ok(json!({"message":message}))
             }
             ("POST", "/api/report") => {
                 let mut summary = self.status();

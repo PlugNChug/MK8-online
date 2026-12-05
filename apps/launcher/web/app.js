@@ -1572,7 +1572,7 @@ $("play-main").onclick = () => {
     });
   }
   return playAction("Iniciando jogo…", () => withPilot("play", () => {
-    if (nextendoSupported && !nextendoTrusted) return confirmNextendo(startAutoWithFeedback);
+    if (!ctgpOffline && nextendoSupported && !nextendoTrusted) return confirmNextendo(startAutoWithFeedback);
     return playAuto();
   }));
 };
@@ -1604,6 +1604,7 @@ for (const [button, load] of [["nextendo-mods-load", true], ["nextendo-mods-skip
 $("play-online").onclick = () => action(() => withPilot("session", () => api("play", { online: true })));
 let nextendoSupported = false;
 let nextendoTrusted = false;
+let ctgpOffline = false;
 let nextendoAfterConsent;
 function confirmNextendo(start) {
   nextendoAfterConsent = start;
@@ -1630,7 +1631,7 @@ $("nextendo-accept").onclick = () => action(async () => {
   nextendoTrusted = true;
   return nextendoAfterConsent();
 });
-let lastReport = null, lastRefusal = null;
+let lastReport = null, lastRefusal = null, lastFallback = false;
 let update = null;
 function renderUpdate(result) {
   update = result;
@@ -1751,6 +1752,7 @@ async function updatePlayBanner(ready = bannerReady, toolsReady = bannerToolsRea
 
 async function refresh() {
   const status = await api("status");
+  ctgpOffline = !!status.ctgp?.enabled;
   const resetModChoice = $("nextendo-mods-reset");
   if (resetModChoice) resetModChoice.disabled = !status.nextendo_mod_choice_saved;
   const nextGamePid = status.game_pid || null;
@@ -1804,10 +1806,13 @@ async function refresh() {
   $("portable-update-help").hidden = !portable?.zip_updates;
   $("open-updates").hidden = !(status.windowed && $("portable-update-path").textContent);
   const refusal = status.nextendo_refusal_message;
+  const fellBack = !!status.nextendo_fell_back;
+  if (fellBack && !lastFallback) notice("O Nextendo não respondeu a tempo. Iniciando o jogo offline.");
+  lastFallback = fellBack;
   if (refusal && refusal !== lastRefusal && lastReport !== null) notice(refusal, true);
   lastRefusal = refusal;
   if (status.last_report && status.last_report !== lastReport) {
-    if (lastReport !== null && !refusal) notice("O jogo fechou com erro. Um relatório foi salvo em Suporte.", true);
+    if (lastReport !== null && !refusal && !fellBack) notice("O jogo fechou com erro. Um relatório foi salvo em Suporte.", true);
     lastReport = status.last_report;
     $("report-path").textContent = status.last_report;
   } else if (lastReport === null) lastReport = "";
@@ -1849,7 +1854,7 @@ async function refresh() {
   const active = session.hosting || session.slot !== null;
   for (const id of ["steam-host", "steam-host-manual"]) {
     $(id).hidden = active;
-    $(id).disabled = !!status.game_pid || running || status.setup.state === "running" || miiBusy || dlcBusy;
+    $(id).disabled = ctgpOffline || !!status.game_pid || running || status.setup.state === "running" || miiBusy || dlcBusy;
   }
   if (!busy && document.activeElement !== $("steam-navigation")) {
     $("steam-navigation").value = session.steam_auto_join === false ? "manual" : "automatic";
