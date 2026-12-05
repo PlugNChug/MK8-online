@@ -2,6 +2,12 @@
 
 [Index](README.md) · [Português](../../pt-BR/log/nextendo.md)
 
+## Error 2618-0006 in Worldwide search on Windows (#252, #271, #303)
+
+The socket trace from #271 (0.6.5, Windows) shows the game opening the matchmaking UDP socket and setting `setsockopt IPPROTO_IP IP_TTL` before each send. These are PIA's low-TTL NAT probes. A `recvfrom` on that socket returned `errno 102` (`ENETRESET`), and the search ended with 2618-0006. On Windows, an ICMP *time exceeded* makes the next `recvfrom` on a UDP socket fail with `WSAENETRESET`, and a *port unreachable* makes it fail with `WSAECONNRESET`. The console's socket service does not report ICMP on unconnected UDP, so the game does not expect these errors.
+
+The runtime now turns off `SIO_UDP_CONNRESET` and `SIO_UDP_NETRESET` on every UDP socket the game creates on Windows (`toolchain/udp_icmp_reset.py`, `runtime/mk8/services/udp_icmp_reset.inc`). If one of these errors still arrives, `recv` drops the report and reads the next datagram. With `RECOMP_BSD_TRACE=1` the drop is logged as `ICMP report … dropped`. The native test sends a datagram to a closed loopback port. Without the fix Windows returned `WSAECONNRESET` (10054); with it, `WSAEWOULDBLOCK` (10035). A full Nextendo Worldwide search on a reporter's PC still needs confirmation.
+
 ## Missing account country in the race roster (#212)
 
 On Windows at `4aff3ac8`, the local player's row after a Worldwide VS course vote had neither a flag nor a country name. Other racers in the same room displayed both. The game asks account service command 130 for a fixed 0x68-byte record and reads the two-letter country at offset 0x20. The runtime had returned an empty record.

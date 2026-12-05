@@ -2,6 +2,12 @@
 
 [Índice](README.md) · [English](../../en/log/nextendo.md)
 
+## Erro 2618-0006 na busca mundial pelo Windows (#252, #271, #303)
+
+No log com rastreio de sockets da #271 (0.6.5, Windows), o jogo abre o socket UDP da busca e, antes de cada envio, aplica `setsockopt IPPROTO_IP IP_TTL`. São as sondas de NAT do PIA com TTL baixo. Um `recvfrom` desse socket voltou com `errno 102` (`ENETRESET`), e a busca terminou em 2618-0006. No Windows, um ICMP *time exceeded* faz o próximo `recvfrom` de um socket UDP falhar com `WSAENETRESET`, e um *port unreachable* faz falhar com `WSAECONNRESET`. O serviço de sockets do console não reporta ICMP em UDP sem conexão, então o jogo não espera esses erros.
+
+O runtime agora desliga `SIO_UDP_CONNRESET` e `SIO_UDP_NETRESET` em todo socket UDP criado pelo jogo no Windows (`toolchain/udp_icmp_reset.py`, `runtime/mk8/services/udp_icmp_reset.inc`). Se um desses erros ainda chegar, o `recv` descarta o aviso e lê o próximo datagrama. Com `RECOMP_BSD_TRACE=1` o descarte aparece como `ICMP report … dropped`. O teste nativo envia um datagrama a uma porta fechada em loopback. Sem a correção, o Windows devolveu `WSAECONNRESET` (10054); com a correção, `WSAEWOULDBLOCK` (10035). Falta confirmar uma busca mundial completa no Nextendo no PC de um relator.
+
 ## País da conta ausente na lista de pilotos (#212)
 
 No Windows, em `4aff3ac8`, a linha do jogador local após a votação de pista no modo VS mundial não exibia a bandeira nem o nome do país. Outros pilotos na mesma sala exibiam os dois. O jogo solicita ao serviço de contas, pelo comando 130, um registro fixo de 0x68 bytes e lê o país de duas letras no deslocamento 0x20. O runtime devolvia o registro vazio.

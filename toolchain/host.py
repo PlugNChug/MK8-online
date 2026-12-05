@@ -389,6 +389,8 @@ static void camera_input(unsigned seat, uint64_t *buttons, int32_t *rx, int32_t 
     prepare_gpu_sync(runtime)
     from lan import prepare as prepare_lan
     prepare_lan(runtime)
+    from udp_icmp_reset import prepare as prepare_udp_icmp_reset
+    prepare_udp_icmp_reset(runtime)
     from compute_flush import prepare as prepare_compute_flush
     prepare_compute_flush(runtime)
     from hot_paths import prepare as prepare_hot_paths
