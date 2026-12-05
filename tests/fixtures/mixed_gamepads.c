@@ -167,8 +167,8 @@ static void set_extra_inputs(bool down) {
     pump();
 }
 static void check_extra_inputs(bool physically_held, bool visible) {
-    const int32_t expected[3][4]={{0,0,24000,0},{-20000,0,0,0},{0,-32000,0,0}};
-    const uint64_t buttons[]={1ull<<BIND_A,1ull<<BIND_A,1ull<<BIND_LEFT};
+    const int32_t expected[EXTRA_PADS][4]={{0,0,24000,0},{-20000,0,0,0},{0,-32000,0,0}};
+    const uint64_t buttons[EXTRA_PADS]={1ull<<BIND_A,1ull<<BIND_A,1ull<<BIND_LEFT};
     for(int i=0;i<EXTRA_PADS;i++) {
         uint64_t b=extra_buttons[i];
         int32_t axes[]={extra_lx[i],extra_ly[i],extra_rx[i],extra_ry[i]};
@@ -321,7 +321,7 @@ static void check_keyboard_splitter(void) {
     attach(PRO);
     attach_as(PAIR_L, PRO);
     pump();
-    SDL_JoystickID slots[4][2] = {{ids[PAIR_L]}, {ids[PRO]}};
+    SDL_JoystickID slots[1 + EXTRA_PADS][2] = {{ids[PAIR_L]}, {ids[PRO]}};
     assert(mk8_assign_layout(slots, 0, false));
 
     // A splitter can deliver one press as both a native key and a P2 gamepad button.
@@ -524,7 +524,7 @@ static void check_tips(SDL_Joystick *generic, SDL_JoystickID spare) {
     mk8_control_tips(false,&tips); assert(!strcmp(tips.label[MK8_TIP_CONFIRM],"B")); // Still the P1 Pro.
     fixed_navigation=false;
     g_bind_key[BIND_A]=SDL_SCANCODE_K; g_bind_pad[BIND_A]=SDL_GAMEPAD_BUTTON_EAST; g_bind_pad[BIND_B]=SDL_GAMEPAD_BUTTON_SOUTH;
-    SDL_JoystickID layout[4][2]={{spare,0},{ids[PRO],0},{ids[PAIR_L],ids[PAIR_R]},{ids[SOLO_L],0}};
+    SDL_JoystickID layout[1 + EXTRA_PADS][2]={{spare,0},{ids[PRO],0},{ids[PAIR_L],ids[PAIR_R]},{ids[SOLO_L],0}};
     assert(mk8_assign_layout(layout,1,false)); mk8_tip_sync();
     mk8_control_tips(false,&tips); assert(tips.source==MK8_TIP_GENERIC && !strcmp(tips.label[MK8_TIP_CONFIRM],"East"));
     mk8_tip_icon_choice(PROMPTS_XBOX);
@@ -592,7 +592,7 @@ static void check_tips(SDL_Joystick *generic, SDL_JoystickID spare) {
 }
 
 static void check_pair_split(void) {
-    SDL_JoystickID layout[4][2]={{ids[PAIR_L],ids[PAIR_R]},{ids[PRO]}};
+    SDL_JoystickID layout[1 + EXTRA_PADS][2]={{ids[PAIR_L],ids[PAIR_R]},{ids[PRO]}};
     for (int trial=0; trial<3; ++trial) {
         enum Device moved=trial==2 ? PAIR_R : PAIR_L, kept=moved==PAIR_L ? PAIR_R : PAIR_L;
         int keyboard=trial==2 ? 0 : -1;
@@ -652,7 +652,7 @@ static void check_pair_split(void) {
 }
 
 static void check_spare_seats(void) {
-    SDL_JoystickID layout[4][2]={{ids[PAIR_L],ids[PAIR_R]},{0},{ids[PRO]},{ids[SOLO_L],ids[SOLO_R]}};
+    SDL_JoystickID layout[1 + EXTRA_PADS][2]={{ids[PAIR_L],ids[PAIR_R]},{0},{ids[PRO]},{ids[SOLO_L],ids[SOLO_R]}};
     assert(mk8_assign_layout(layout,1,false));
     for (int apply=0; apply<2; ++apply) {
         assert(edit(MK8_EDIT_BEGIN,2,0)==MK8_EDIT_READY);
@@ -1073,7 +1073,7 @@ int main(int argc, char **argv) {
         }
     }
     pump();
-    SDL_JoystickID layout[4][2] = {
+    SDL_JoystickID layout[1 + EXTRA_PADS][2] = {
         {ids[PRO], 0}, {ids[PAIR_L], ids[PAIR_R]}, {ids[SOLO_L], 0}, {ids[SOLO_R], 0}
     };
     if (!strcmp(argv[2],"editor")) {
