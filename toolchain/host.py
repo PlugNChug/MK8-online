@@ -678,6 +678,8 @@ static void camera_input(unsigned seat, uint64_t *buttons, int32_t *rx, int32_t 
     prepare_castle_blur(runtime)
     from diagnostic_capture import prepare as prepare_diagnostic_capture
     prepare_diagnostic_capture(runtime)
+    from descriptor_sets import prepare as prepare_descriptor_sets
+    prepare_descriptor_sets(runtime)
     return runtime
 
 

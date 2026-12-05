@@ -825,3 +825,17 @@ No Estádio de Batalha com oito controles virtuais e a mesma build agrupada, o c
 O host de diagnóstico registra uma linha por apresentação com a tradução de draws, as esperas de GPU por amostras condicionais, as demais esperas durante a execução, o tempo ocioso da fila, o prefetch, o envio e a apresentação. São usados os contadores Vulkan existentes e a escala efetiva dos alvos que podem ser redimensionados. O valor de 1920 × 1080 do log de apresentação é a dimensão da composição final. Na janela de 1280 × 720, a escala ajustada à janela resultou em 0,600×.
 
 Em Mario Kart Stadium com oito controles virtuais, vistas agrupadas, cache aquecido e uma RTX 5070 Ti Laptop, os dois ensaios a 0,600× mediram 57,03 e 58,02 FPS, com 1.201 quadros cada. O ensaio forçado a 1,000× mediu 58,48 FPS e p95 de 20,82 ms. O roteiro de controles foi o mesmo, com variação nas posições da corrida e nas contagens de draws. No ensaio a 0,600× de 57,03 FPS, o décimo mais lento gastou 12,50 ms traduzindo draws e 2,93 ms esperando amostras condicionais, contra 7,83 ms e 1,69 ms na metade mais rápida. Esses quadros lentos tiveram em média cerca de 3.720 draws e 17 vistas de imagem criadas, contra 2.776 draws e uma vista. A apresentação ficou em torno de 0,17 ms em média. A 1,000×, a tradução de draws e as esperas condicionais tiveram médias de 8,19 e 1,66 ms por quadro. As medições apontam para trabalho do renderer no host e dependências de consultas nesse ensaio com cache aquecido. A medição da GPU cobre os buffers de comandos Vulkan principais. O diagnóstico preserva o comportamento do jogo.
+
+#### Preparação de descritores no roteiro com oito jogadores (05/12/2026)
+
+Cinco ensaios no Windows repetiram a mesma sequência de Grand Prix em Mario Kart Stadium com oito controles virtuais, alvos a 1,000×, janela de 1280 × 720, GPU RTX 5070 Ti Laptop e cópias do mesmo cache aquecido. Cada amostra cobre os quadros 5650–6850. As posições dos corredores e as contagens de draws variaram entre as execuções.
+
+| Variante | FPS de apresentação | Preparação dos descritores (ms/quadro) | P95 do intervalo entre quadros (ms) |
+| --- | ---: | ---: | ---: |
+| Controle | 58,30 | 2,42 | 21,34 |
+| Reaproveitamento de conjuntos Vulkan idênticos | 57,31 | 2,50 | 22,56 |
+| Montagem das escritas quando o cache falha | 58,13 | 2,41 | 21,31 |
+| Varredura única das vinculações e uniforms de zero compartilhados | 58,57 | 2,25 | 21,27 |
+| Varredura única e cache dos uniforms de driver gráfico | 57,79 | 2,31 | 21,58 |
+
+Os caches de conjuntos Vulkan reaproveitaram 39,7% dos conjuntos dos draws. Nesses ensaios, a busca e a preparação dos dados consumiram o ganho obtido ao economizar chamadas ao driver. A varredura única reúne as vinculações de escala, cor e mapeamento de memória global, depois as escreve após resolver as texturas e os buffers de armazenamento. Os uniforms de zero compartilhados ficaram sem uso no trecho medido. A branch de teste mantém a varredura única da reflexão e o reaproveitamento dos uniforms de zero. Nos dois ensaios com varredura única, alguns intervalos de apresentação excederam 16,67 ms. Ainda faltam testes com controles físicos e outras GPUs. `gameplay_verified=false`.

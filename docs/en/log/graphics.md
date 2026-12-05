@@ -702,3 +702,17 @@ On Battle Stadium with eight virtual controllers and the same grouped build, the
 The diagnostic host records one compact row per present with draw translation, conditional GPU waits, other execution waits, work-queue idle time, prefetch, submit and present timing. It reuses the existing Vulkan counters and logs the scale applied to eligible targets. The 1920 × 1080 figure in the presentation log is the size of the final composite. Match Display assigned 0.600× in the 1280 × 720 test window.
 
 In Mario Kart Stadium with eight virtual controllers, grouped views, warm cache and an RTX 5070 Ti Laptop GPU, the two 0.600× runs measured 57.03 and 58.02 FPS, each over 1,201 frames. The explicit 1.000× run measured 58.48 FPS and p95 20.82 ms. The game followed the same control script, with variation in race positions and draw counts. The isolated 0.600× replay at 57.03 FPS spent 12.50 ms in draw translation and 2.93 ms waiting for conditional samples in its slowest tenth of frames, compared with 7.83 ms and 1.69 ms in the fastest half. The slow frames averaged approximately 3,720 draws and 17 image views created, versus 2,776 draws and one view. Presentation stayed around 0.17 ms on average. At 1.000× the mean draw translation and conditional waits were 8.19 and 1.66 ms per frame. These measurements point to host render work and query dependencies in this one warmed race. GPU timings cover the main Vulkan command buffers. The diagnostic preserves simulation behavior.
+
+#### Descriptor setup in the eight-player replay (2026-12-05)
+
+Five Windows replays of the same Mario Kart Stadium Grand Prix sequence used eight virtual controllers, 1.000× render targets, a 1280 × 720 output window, the RTX 5070 Ti Laptop GPU, and copies of the same warm cache. Each sample covers frames 5650–6850. Race positions and draw counts varied across runs.
+
+| Variant | Presentation FPS | Descriptor setup (ms/frame) | P95 frame interval (ms) |
+| --- | ---: | ---: | ---: |
+| Control | 58.30 | 2.42 | 21.34 |
+| Reuse identical Vulkan sets | 57.31 | 2.50 | 22.56 |
+| Build writes only on cache misses | 58.13 | 2.41 | 21.31 |
+| Single binding scan and zero uniform sharing | 58.57 | 2.25 | 21.27 |
+| Single binding scan and graphics driver uniform cache | 57.79 | 2.31 | 21.58 |
+
+The Vulkan set caches reused 39.7% of draw sets. Lookup and payload preparation absorbed the saved driver calls in these replays. The single scan collects scale, tint and global-memory-map bindings, then writes them after textures and storage buffers have been resolved. The shared zero uniforms were unused in the measured segment. The private test branch retains the single reflection scan and immutable zero-uniform sharing. Presentation occasionally exceeded the 16.67 ms budget in both single-scan runs. Physical controllers and other GPUs remain unverified. `gameplay_verified=false`.
