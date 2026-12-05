@@ -88,11 +88,16 @@ jobs:
           python scripts/setup-native.py
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           python scripts/setup-runtime-deps.py
-      - name: Start the packaged portable launcher and verify its host key
+      - name: Build Windows packages and verify the portable launcher
         run: |
-          python scripts/package-launcher.py
+          python scripts/release.py
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           python scripts/smoke-windows-portable.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-packages
+          path: target/dist/*
+          if-no-files-found: error
 
   linux:
     needs: changes
