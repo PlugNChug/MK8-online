@@ -80,6 +80,7 @@ Use **Jogar → Conteúdo adicional** para importar e ativar o Booster Course Pa
 Após uma falha de inicialização com mods, o launcher verifica quais mods reproduzem a falha e mostra o que desativou. [Recuperação de mods RomFS](docs/pt-BR/GUIDE.md#mods-de-romfs)
 Com mods ativos, **Iniciar jogo** pergunta se deve carregá-los com o Nextendo. Restaure a pergunta em **Configurações do launcher**.
 **Iniciar jogo** abre o CTGP Deluxe offline e continua offline se o Nextendo não responder a tempo no jogo normal.
+O aviso de **Online Play** no jogo orienta a desativar o CTGP Deluxe para voltar a jogar online.
 
 Se uma instalação do Booster Course Pass falhar na verificação, desative-a em **Jogar → Conteúdo adicional** para jogar o jogo base enquanto você repara a importação.
 

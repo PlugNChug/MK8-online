@@ -432,3 +432,5 @@ Duas execuções pela interface/API reais, com saves copiados, chegaram às capt
 
 Limites: não há alternância durante uma sessão do jogo, atualização/remoção automática, suporte genérico a outros NSPs/NSZs ou qualificação das 48 pistas. Áudio, controle físico, velocidade do relógio e multiplayer com DLC não foram qualificados nesta rodada; o indicador de 60 FPS nas capturas não substitui essas medições. Defeitos visuais preexistentes continuam visíveis. `gameplay_verified` permanece falso. As mudanças de DLC ficam registradas na branch `explore/dlc-support` para revisão; não houve PR ou release. Instruções em `README.pt-BR.md`.
 
+
+No runtime Windows local da 0.7.1, selecionar **Online Play** com o CTGP Deluxe montado mostra um aviso para desativar o pacote e voltar a jogar online. O ensaio do MK8 4.0.1 chegou ao Online Play com a mesma biblioteca guest, com e sem CTGP. O aviso offline original apareceu com o CTGP desativado.
