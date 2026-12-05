@@ -85,6 +85,9 @@ pub struct Installation {
     pub controller_vibration_supported: bool,
     #[serde(default)]
     pub rumble_intensity_supported: bool,
+    /// The prepared runtime applies the stick dead zone setting (#238).
+    #[serde(default)]
+    pub stick_deadzone_supported: bool,
     #[serde(default)]
     pub course_music_supported: bool,
     #[serde(default)]

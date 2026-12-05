@@ -370,6 +370,13 @@ async function loadGameSettings(force = false) {
         i18n.text(note, "Atualize a build do jogo para desligar a música das pistas.");
         card.append(note);
       }
+      if (group.fields.some((field) => field.key === "stick_deadzone")) {
+        const note = document.createElement("p");
+        note.id = "deadzone-runtime-upgrade";
+        note.className = "hint";
+        i18n.text(note, "Atualize a build do jogo para ajustar a zona morta dos analógicos.");
+        card.append(note);
+      }
       if (group.fields.some((field) => field.key === "rumble_intensity")) {
         const note = document.createElement("p");
         note.id = "vibration-runtime-upgrade";
@@ -530,6 +537,9 @@ async function loadGameSettings(force = false) {
   const vibrationUnsupported = data.rumble_intensity_supported === false;
   const vibrationUpgrade = $("vibration-runtime-upgrade");
   if (vibrationUpgrade) vibrationUpgrade.hidden = !vibrationUnsupported;
+  const deadzoneUnsupported = data.stick_deadzone_supported === false;
+  const deadzoneUpgrade = $("deadzone-runtime-upgrade");
+  if (deadzoneUpgrade) deadzoneUpgrade.hidden = !deadzoneUnsupported;
   const musicUnsupported = data.course_music_supported === false;
   const musicUpgrade = $("music-runtime-upgrade");
   if (musicUpgrade) musicUpgrade.hidden = !musicUnsupported;
@@ -539,6 +549,7 @@ async function loadGameSettings(force = false) {
     else if (input.dataset.key === "bloom") input.disabled = bloomUnsupported;
     else if (input.dataset.key === "rumble_intensity") input.disabled = vibrationUnsupported;
     else if (input.dataset.key === "course_music") input.disabled = musicUnsupported;
+    else if (input.dataset.key === "stick_deadzone") input.disabled = deadzoneUnsupported;
     const value = data.values[input.dataset.key];
     if (!input.disabled && input.dataset.key in drafts && value === previousSettings[input.dataset.key]) {
       keptDraft = true;

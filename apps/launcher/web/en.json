@@ -799,6 +799,7 @@
   "Intensidade da vibração": "Rumble intensity",
   "0% desliga a vibração. 100% é o padrão de cada controle.": "0% turns rumble off. 100% is the default for each controller.",
   "Atualize a build do jogo para ajustar a intensidade da vibração.": "Update the game build to adjust rumble intensity.",
+  "Atualize a build do jogo para ajustar a zona morta dos analógicos.": "Update the game build to adjust the stick dead zone.",
   "Zona morta dos analógicos (%)": "Stick dead zone (%)",
   "Japonês": "Japanese",
   "Inglês": "English",

@@ -926,6 +926,12 @@ impl App {
             .is_none_or(|game| game.rumble_intensity_supported)
     }
 
+    fn stick_deadzone_supported(&self) -> bool {
+        self.installation()
+            .or_else(|| self.candidate())
+            .is_none_or(|game| game.stick_deadzone_supported)
+    }
+
     fn course_music_supported(&self) -> bool {
         self.installation()
             .or_else(|| self.candidate())
@@ -1080,6 +1086,7 @@ impl App {
             !game.split_screen_60fps_supported
                 || !game.bloom_supported
                 || !game.rumble_intensity_supported
+                || !game.stick_deadzone_supported
                 || !game.course_music_supported
                 || (!game.temporal_upscaling_supported
                     || !game.romfs_long_paths_supported
@@ -1196,6 +1203,7 @@ impl App {
                     json!(self.split_screen_60fps_supported());
                 settings["bloom_supported"] = json!(self.bloom_supported());
                 settings["rumble_intensity_supported"] = json!(self.rumble_intensity_supported());
+                settings["stick_deadzone_supported"] = json!(self.stick_deadzone_supported());
                 settings["course_music_supported"] = json!(self.course_music_supported());
                 Ok(settings)
             }
@@ -1286,6 +1294,7 @@ impl App {
                         ("split_screen_60fps", Self::split_screen_60fps_supported, "Atualize a build usada para jogar para ajustar os 60 FPS em tela dividida."),
                         ("rumble_intensity", Self::rumble_intensity_supported, "Atualize a build do jogo para ajustar a intensidade da vibração."),
                         ("course_music", Self::course_music_supported, "Atualize a build do jogo para desligar a música das pistas."),
+                        ("stick_deadzone", Self::stick_deadzone_supported, "Atualize a build do jogo para ajustar a zona morta dos analógicos."),
                     ];
                     for (key, supported, update_message) in build_options {
                         if value.get(key).is_some() && !supported(self) {
@@ -3305,7 +3314,7 @@ mod tests {
             "executable":{"path":"fixture.exe","sha256":hash,"bytes":1}, "files":{},
             "data_root":".","shader_root":".","gameplay_verified":false,"nextendo_supported":true,
             "menu_themes_supported":true,"menu_light_themes_supported":true,"native_menu_palettes":true,"bloom_supported":true,
-            "controller_vibration_supported":true,"rumble_intensity_supported":true,
+            "controller_vibration_supported":true,"rumble_intensity_supported":true,"stick_deadzone_supported":true,
             "course_music_supported":true,"direct_lan_guest_supported":true});
         let mut app = App::new(root.clone(), root.clone(), Config::default(), None);
         save(&root.join("candidate.json"), &candidate).unwrap();
@@ -3321,6 +3330,15 @@ mod tests {
         save(&root.join("candidate.json"), &candidate).unwrap();
         assert!(app.status()["candidate_stale"].as_bool().unwrap());
         assert!(!app.rumble_intensity_supported());
+        // (#238) A build without the dead zone also asks for an update, and the setting is refused.
+        candidate["rumble_intensity_supported"] = json!(true);
+        candidate
+            .as_object_mut()
+            .unwrap()
+            .remove("stick_deadzone_supported");
+        save(&root.join("candidate.json"), &candidate).unwrap();
+        assert!(app.status()["candidate_stale"].as_bool().unwrap());
+        assert!(!app.stick_deadzone_supported());
         drop(app);
         fs::remove_dir_all(root).unwrap();
     }
@@ -3357,7 +3375,7 @@ mod tests {
             "executable":{"path":"fixture.exe","sha256":hash,"bytes":1}, "files":{},
             "data_root":".","shader_root":".","gameplay_verified":false,"nextendo_supported":true,
             "menu_themes_supported":true,"menu_light_themes_supported":true,"native_menu_palettes":true,"bloom_supported":true,
-            "controller_vibration_supported":true,"rumble_intensity_supported":true,"course_music_supported":true,
+            "controller_vibration_supported":true,"rumble_intensity_supported":true,"stick_deadzone_supported":true,"course_music_supported":true,
             "split_screen_60fps_supported":true,"direct_lan_guest_supported":true})).unwrap();
         let mut out = Vec::new();
         app.prepare_headless(
@@ -3417,6 +3435,7 @@ mod tests {
             bloom_supported: false,
             controller_vibration_supported: false,
             rumble_intensity_supported: false,
+            stick_deadzone_supported: false,
             course_music_supported: false,
             direct_lan_guest_supported: false,
         };

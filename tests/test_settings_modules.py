@@ -434,6 +434,9 @@ class SettingsModulesTests(unittest.TestCase):
         candidate['rumble_intensity_supported'] = True
         path.write_text(json.dumps(candidate))
         self.assertTrue(page.evaluate("api('status')")['candidate_stale'])
+        candidate['stick_deadzone_supported'] = True  # (#238)
+        path.write_text(json.dumps(candidate))
+        self.assertTrue(page.evaluate("api('status')")['candidate_stale'])
         candidate['course_music_supported'] = True  # (#236)
         path.write_text(json.dumps(candidate))
         self.assertFalse(page.evaluate("api('status')")['candidate_stale'])
