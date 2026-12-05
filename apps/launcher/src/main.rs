@@ -113,12 +113,44 @@ pub(crate) fn fatal(message: &str) {
         .show();
 }
 
+#[cfg(target_os = "linux")]
+fn webview_shared_memory(var: impl Fn(&str) -> Option<std::ffi::OsString>) -> bool {
+    [
+        "WEBKIT_DMABUF_RENDERER_FORCE_SHM",
+        "WEBKIT_DISABLE_DMABUF_RENDERER",
+    ]
+    .iter()
+    .all(|key| var(key).is_none())
+}
+
+#[cfg(all(test, target_os = "linux"))]
+mod webview_tests {
+    #[test]
+    fn shared_memory_is_default_and_player_choice_wins() {
+        assert!(super::webview_shared_memory(|_| None));
+        for key in [
+            "WEBKIT_DMABUF_RENDERER_FORCE_SHM",
+            "WEBKIT_DISABLE_DMABUF_RENDERER",
+        ] {
+            assert!(!super::webview_shared_memory(
+                |k| (k == key).then(|| "0".into())
+            ));
+        }
+    }
+}
+
 fn main() {
     #[cfg(target_os = "linux")]
     unsafe {
         game_session::record_steam_launch();
         // Steam reads its application ID from the process environment.
         mk8_session::steam::configure_process();
+        // (#258) WebKitGTK's DMA-BUF renderer leaves the window gray on some drivers (GBM "permission
+        // denied", seen on Intel Xe/X11). Shared-memory buffers draw everywhere and the launcher UI is
+        // light; setting either variable keeps the player's own choice.
+        if webview_shared_memory(|key| std::env::var_os(key)) {
+            std::env::set_var("WEBKIT_DMABUF_RENDERER_FORCE_SHM", "1");
+        }
     }
     let args: Vec<String> = std::env::args().collect();
     let headless = args

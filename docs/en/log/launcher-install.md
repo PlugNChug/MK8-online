@@ -2,6 +2,12 @@
 
 [Index](README.md) · [Português](../../pt-BR/log/launcher-install.md)
 
+## Gray launcher on Linux with WebKitGTK DMA-BUF rendering (#258)
+
+On Debian 13 with XFCE/X11, Intel Xe and WebKitGTK 2.54.3, the AppImage opened a gray window. The terminal showed `GBM-DRV error` and `DRM_IOCTL_MODE_CREATE_DUMB failed: Permission denied`. With `WEBKIT_DMABUF_RENDERER_FORCE_SHM=1` the launcher drew normally, on both 0.6.5 and 0.7.0.
+
+On Linux the launcher now sets `WEBKIT_DMABUF_RENDERER_FORCE_SHM=1` at startup, unless the player already set that variable or `WEBKIT_DISABLE_DMABUF_RENDERER`. Shared-memory buffers work on every driver, and the launcher UI is light. The decision function passed a `rustc --test` run in WSL. The integrated Linux build is left to CI, because this machine has no WebKitGTK development files. A retest by the reporter is still needed.
+
 ## Play startup and Linux import space (0.7.0)
 
 The Play ellipsis leaves space above Start game and stays visible long enough to read even when a cached image or a missing image returns immediately. The banner fades in once per launcher session. Returning to Play keeps the banner and buttons in place. The launcher preloads its bundled Orbitron font and waits briefly for it before painting the button label. A prepared profile retries banner generation when tool setup finishes. Cached art remains available during tool setup. Mii preparation shows progress or errors in Play and clears the status line when it finishes successfully.

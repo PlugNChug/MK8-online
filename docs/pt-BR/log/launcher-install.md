@@ -2,6 +2,12 @@
 
 [Índice](README.md) · [English](../../en/log/launcher-install.md)
 
+## Launcher cinza no Linux com WebKitGTK por DMA-BUF (#258)
+
+No Debian 13 com XFCE/X11, Intel Xe e WebKitGTK 2.54.3, o AppImage abria uma janela cinza. O terminal mostrava `GBM-DRV error` e `DRM_IOCTL_MODE_CREATE_DUMB failed: Permission denied`. Com `WEBKIT_DMABUF_RENDERER_FORCE_SHM=1`, o launcher desenhou normalmente, tanto na 0.6.5 quanto na 0.7.0.
+
+No Linux, o launcher agora define `WEBKIT_DMABUF_RENDERER_FORCE_SHM=1` ao iniciar, a menos que o jogador já tenha definido essa variável ou `WEBKIT_DISABLE_DMABUF_RENDERER`. Os buffers em memória compartilhada funcionam em qualquer driver, e a interface do launcher é leve. A função de decisão passou no teste com `rustc --test` no WSL. A compilação integrada no Linux fica com a CI, porque esta máquina não tem o WebKitGTK de desenvolvimento. Falta o reteste do relator.
+
 ## Abertura da página Jogar e espaço da importação no Linux (0.7.0)
 
 As reticências da página Jogar deixam espaço acima de Iniciar jogo e ficam visíveis por tempo suficiente mesmo quando a imagem em cache ou a ausência de imagem é detectada imediatamente. O banner aparece em transição uma vez por sessão do launcher. Ao voltar à página Jogar, o banner e os botões continuam no lugar. O launcher pré-carrega a fonte Orbitron e aguarda brevemente antes de desenhar o texto do botão. Um perfil já preparado tenta gerar o banner novamente quando a instalação das ferramentas termina. A imagem em cache continua disponível durante a instalação das ferramentas. A preparação de Miis mostra o progresso ou os erros em Jogar e limpa a linha de status quando conclui com sucesso.
