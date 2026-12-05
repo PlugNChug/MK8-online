@@ -17,6 +17,49 @@ ROOT=Path(__file__).resolve().parents[1]
 
 
 class LauncherTests(unittest.TestCase):
+    def test_title_art_loading_fades_and_only_reserves_space_for_the_image(self):
+        page = self.page()
+        status = page.evaluate("api('status')")
+        status.update(installed=False, candidate=False)
+        page.route("**/api/status", lambda route: route.fulfill(json={"ok": True, "data": status}))
+        art = {"status": 404}
+
+        def title_art(route):
+            if art["status"] == 200:
+                route.fulfill(status=200, path=ROOT / "apps/launcher/icons/icon.png", content_type="image/png")
+            else:
+                route.fulfill(status=art["status"])
+
+        page.route("**/api/play/art", title_art)
+        page.evaluate("refresh()")
+        top = page.locator("#play-top")
+        banner = page.locator("#play-banner")
+        loading = page.locator(".play-art-loading")
+        actions = page.locator(".play-actions")
+        with page.expect_response("**/api/play/art"):
+            page.locator('[data-tab="play"]').click()
+        expect(top).to_have_attribute("data-art", "empty")
+        expect(loading).to_have_css("opacity", "0")
+        expect(banner).to_be_hidden()
+        original_y = actions.bounding_box()["y"]
+
+        status["candidate"] = True
+        art["status"] = 202
+        with page.expect_response("**/api/play/art"):
+            page.evaluate("refresh()")
+        expect(top).to_have_attribute("data-art", "loading")
+        expect(banner).to_have_attribute("aria-busy", "true")
+        expect(loading).to_have_css("opacity", "1")
+        self.assertEqual(actions.bounding_box()["y"], original_y)
+
+        art["status"] = 200
+        page.evaluate("refresh()")
+        expect(top).to_have_attribute("data-art", "ready")
+        expect(loading).to_have_css("opacity", "0")
+        expect(page.locator("#play-banner-image")).to_have_css("opacity", "1")
+        expect(banner).to_have_attribute("aria-busy", "false")
+        self.assertGreater(actions.bounding_box()["y"], original_y + 160)
+
     def test_play_default_and_offline_dropdown(self):
         page = self.page()
         token = page.locator('meta[name="mk8-token"]').get_attribute("content")

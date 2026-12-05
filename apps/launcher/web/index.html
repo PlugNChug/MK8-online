@@ -391,22 +391,25 @@
         <!-- Jogar -->
         <section id="play" class="panel" hidden>
           <h1>Jogar</h1>
-          <div id="play-banner" class="play-banner" hidden>
-            <img id="play-banner-image" alt="Mario Kart 8 Deluxe" />
-          </div>
-          <div class="play-actions">
-            <div class="play-split">
-              <div class="play-launch">
-                <button id="play-main" type="button" class="primary play-primary" disabled>Iniciar jogo</button>
-                <button id="play-options" type="button" aria-label="Opções de início" aria-expanded="false" aria-controls="play-options-panel" disabled><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path d="m5 8 5 5 5-5" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>
-              </div>
-              <div id="play-options-panel" hidden>
-                <button id="play-offline" type="button" disabled>Iniciar offline</button>
-              </div>
+          <div id="play-top" class="play-top" data-art="loading">
+            <div class="play-art-loading" aria-hidden="true">•••</div>
+            <div id="play-banner" class="play-banner" aria-busy="true" aria-hidden="true">
+              <img id="play-banner-image" alt="Mario Kart 8 Deluxe" />
             </div>
-            <button id="play-prepare" type="button" class="ghost" data-goto="install" hidden>Preparar jogo</button>
-            <p id="game-state" class="hint" role="status" hidden></p>
-            <p id="mii-preparation-state" class="hint" role="status" aria-live="polite" hidden></p>
+            <div class="play-actions">
+              <div class="play-split">
+                <div class="play-launch">
+                  <button id="play-main" type="button" class="primary play-primary" disabled>Iniciar jogo</button>
+                  <button id="play-options" type="button" aria-label="Opções de início" aria-expanded="false" aria-controls="play-options-panel" disabled><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path d="m5 8 5 5 5-5" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>
+                </div>
+                <div id="play-options-panel" hidden>
+                  <button id="play-offline" type="button" disabled>Iniciar offline</button>
+                </div>
+              </div>
+              <button id="play-prepare" type="button" class="ghost" data-goto="install" hidden>Preparar jogo</button>
+              <p id="game-state" class="hint" role="status" hidden></p>
+              <p id="mii-preparation-state" class="hint" role="status" aria-live="polite" hidden></p>
+            </div>
           </div>
           <div class="play-shortcuts" role="group" aria-label="Opções do jogo">
             <button type="button" id="play-saves" aria-expanded="false" aria-controls="play-saves-panel"><span>Saves</span><small>Veja e gerencie os dados salvos</small></button>

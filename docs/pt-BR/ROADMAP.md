@@ -6,13 +6,13 @@ O MK8-online é **experimental**: ele chega ao menu, completa corridas e já rod
 
 Legenda: **[bloqueia]** impede o uso normal · **[visível]** atrapalha, mas dá para testar · **[validação]** funciona em teste, falta provar no uso real.
 
-## Proposta para a 0.7.0
+## Candidata 0.7.0
 
-- **Instalação pelo launcher.** Começar pelos arquivos do jogo e usar uma única ação para instalar as ferramentas que faltam e preparar o jogo. **Atualizar a build** verifica se a biblioteca do jogo pode ser reaproveitada. Validar os dois caminhos de atualização nos pacotes de distribuição.
+- **Instalação pelo launcher.** Começar pelos arquivos do jogo e usar uma única ação para instalar as ferramentas que faltam e preparar o jogo. As atualizações da 0.6.5 recompilaram a biblioteca incompatível no Windows e no Linux. O pacote Windows também reaproveitou uma biblioteca compatível em uma atualização só do runtime.
 - **Modo portátil.** Mostrar qual pasta mover, avisar quando os dados ficam fora dela e oferecer o ZIP portátil do Windows verificado pelo Suporte. [Guia do modo portátil](GUIDE.md#atualização-modo-portátil-e-desinstalação)
 - **Importação de saves.** Importar saves de conta compatíveis com 4.0.1 no jogo normal ou CTGP com backup automático. [Guia de importação](GUIDE.md#importar-saves)
-- **Cobertura das câmeras.** A prévia local 0.7.0 inclui a [PR #240](https://github.com/Vnnc1/MK8-online/pull/240). A prévia Windows preserva as proporções da interface de batalha e o enquadramento original com dois jogadores. Faltam a integração upstream e os ensaios de batalha online e de tela dividida com três e quatro jogadores.
-- **Primeira pessoa.** O seletor por jogador está disponível na inicialização normal e começa em terceira pessoa para todos. Um pacote Windows passou pelos testes de seleção de kart e pausa em tela dividida com dois jogadores.
+- **Cobertura das câmeras.** A [PR #240](https://github.com/Vnnc1/MK8-online/pull/240) foi integrada à 0.7.0. A prévia Windows preserva as proporções da interface de batalha e o enquadramento original com dois jogadores. Faltam os ensaios de batalha online e de enquadramento em tela dividida com três e quatro jogadores.
+- **Primeira pessoa.** O seletor por jogador começa em terceira pessoa para todos. A seleção de kart e a pausa passaram no teste com dois jogadores locais. A troca independente de câmeras funcionou com três jogadores a 30 e a 60 FPS.
 
 ## Após a 0.5.0
 

@@ -2,6 +2,12 @@
 
 [Index](README.md) · [Português](../../pt-BR/log/releases.md)
 
+## 0.7.0 package rehearsal (2026-12-04)
+
+The local candidate `48cb3cdb` passed fresh preparation and an upgrade from 0.6.5 using the Windows portable ZIP and the Linux AppImage and tarball. Both upgrades rebuilt the game library and preserved the save, settings and Mii profile. A Windows runtime-only update also preserved all five compatible game library files byte for byte. All four paths reached the title screen and exited cleanly. The Linux runs used Ubuntu 24.04 under WSL with Vulkan llvmpipe. The Windows Setup wizard opened.
+
+The packaged Windows game opened, closed and reopened the live Nextendo friend card with no Mii files and with all six verified files installed. With resources enabled, the model and portraits appeared. These checks cover package startup and the Friends flow. Physical Steam Deck, full Windows Setup installation and two-machine multiplayer qualification remain open.
+
 ## Windows 0.6.4 installer for testing (2026-12-01)
 
 The merge of remote revision 4ae0e63 and the two local fix-chore commits produced a Windows x64 installer for manual testing. Packaging rebuilt all 236 runtime units. The portable launcher served its home page and verified the extracted prebuilt runtime key. The executable is 62,989,312 bytes. Browser tests used temporary data. Race and multiplayer qualification remain pending for this build. [Manual test notes](../../releases/0.6.4.md)

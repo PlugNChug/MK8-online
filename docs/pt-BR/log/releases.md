@@ -2,6 +2,12 @@
 
 [Índice](README.md) · [English](../../en/log/releases.md)
 
+## Ensaio dos pacotes 0.7.0 (2026-12-04)
+
+A candidata local `48cb3cdb` passou pela preparação nova e pela atualização da 0.6.5 com o ZIP portátil Windows, o AppImage e o tarball Linux. As duas atualizações recompilaram a biblioteca do jogo e preservaram o save, os ajustes e o perfil Mii. Uma atualização só do runtime no Windows também preservou os cinco arquivos compatíveis da biblioteca byte a byte. Os quatro cenários chegaram à tela de título e encerraram normalmente. Os testes Linux usaram Ubuntu 24.04 no WSL com Vulkan llvmpipe. O assistente do instalador Windows abriu.
+
+O jogo Windows empacotado abriu, fechou e reabriu o cartão de amigo no Nextendo ao vivo sem arquivos Mii e com os seis arquivos verificados instalados. Com os recursos ativos, o modelo e os retratos apareceram. Esses testes cobrem a inicialização dos pacotes e o fluxo de amigos. Ainda faltam o Steam Deck físico, a instalação completa pelo assistente Windows e a qualificação multijogador em duas máquinas.
+
 ## Instalador Windows 0.6.4 para teste (2026-12-01)
 
 A integração da revisão remota 4ae0e63 e dos dois commits locais na fix-chore gerou um setup x64 para teste manual. O empacotador recompilou as 236 unidades do runtime, e o launcher portátil abriu a página inicial e validou a chave do runtime extraído. O executável tem 62.989.312 bytes. Os dados usados nos testes de interface eram temporários. A qualificação de corrida e multiplayer desta candidata continua pendente. [Roteiro de teste](../../releases/0.6.4.md)

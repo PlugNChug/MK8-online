@@ -1,10 +1,10 @@
 # Project status
 
-**English** · [Português](../pt-BR/STATUS.md) · Updated 2026-12-01 · Public release 0.6.3 · Windows test build 0.6.4
+**English** · [Português](../pt-BR/STATUS.md) · Updated 2026-12-04 · Public release 0.6.5 · [0.7.0 release candidate](../releases/0.7.0.md)
 
 This page is the current summary. Dated investigations, measurements and per-issue evidence are kept in the [technical log](log/README.md). Open work is tracked in the [roadmap](ROADMAP.md).
 
-The launcher setup candidate for 0.7.0 starts with game files. One **Prepare game** action installs any missing tools and builds the game. An extracted 4.0.1 folder can use the default system fonts. **Update the build** reuses a verified compatible game library and falls back to full preparation when compatibility cannot be established. [Launcher log](log/launcher-install.md#game-files-first-in-the-launcher)
+The launcher setup candidate for 0.7.0 starts with game files. One **Prepare game** action installs any missing tools and builds the game. An extracted 4.0.1 folder can use the default system fonts. **Update build** reuses a verified compatible game library and falls back to full preparation when compatibility cannot be established. Fresh preparation and upgrades from 0.6.5 reached the title screen on Windows and Linux. [Release validation](log/releases.md#070-package-rehearsal-2026-12-04)
 
 In portable mode, **Support** shows the folder to move and flags data stored outside it. On Windows, **Download portable ZIP** verifies the archive and shows where it was saved for manual replacement of `Launcher.exe`. [Launcher log](log/launcher-install.md#windows-portable-mode-in-support)
 
@@ -19,7 +19,11 @@ The **Online** page separates the Nextendo account and live MK8 Deluxe rooms fro
 
 Game settings use a fixed save bar, a single volume slider and controller diagrams for button icons and gamepad binding. The launcher locks these settings while the game runs and reads the saved values when it closes or the game process changes.
 
-The [native Nextendo friends service](log/nextendo.md) has been exercised locally. Joining a room by name still requires two-machine verification.
+In the packaged Windows 0.7.0 preview, a [synthetic amiibo scan](log/mii.md#amiibo-suit-unlock-and-save-persistence-in-070) unlocked the Mario racing suit and the unlock persisted after restarting the game.
+
+Two Windows instances with separate Nextendo accounts verified the [native friends list and room entry by ID](log/nextendo.md#live-friends-test-with-two-windows-instances). Joining by friend name stayed disabled in MK8-online. Two Nextendo Ryujinx 1.10.7 instances running MK8 4.0.1 reproduced the disabled Join button and joined the same room by ID.
+
+The Windows release candidate opened, closed and reopened the Nextendo friend card with and without the optional Mii assets. The model and portraits appeared with the assets installed.
 
 ## Qualification
 

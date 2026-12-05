@@ -409,6 +409,8 @@ O launcher portátil 0.6.5 aceitou uma pasta sintética com NPDM AArch64 e metad
 
 Jogar inicia o jogo solo. Saves, idioma do jogo e controles de conteúdo adicional abrem abaixo da barra de opções. Nextendo e salas ficam em Multijogador e o log do jogo fica em Suporte. Após a preparação, o launcher decodifica a textura da tela de título da N64 Rainbow Road do RomFS 4.0.1 verificado e guarda o PNG na pasta privada de dados.
 
+Jogar mostra reticências enquanto verifica o banner. O indicador desaparece suavemente ao fim da verificação. Quando a arte está pronta, o banner aparece aos poucos enquanto os controles descem para abrir espaço.
+
 O botão dividido Jogar tenta o Nextendo após a confirmação de confiança existente e inicializa a Steam somente com o cliente aberto. Jogar offline abre o jogo local sem integração online. Os controles em Jogar usam formas angulares originais em CSS e o formulário de saves fica direto na página.
 
 As prévias de Bloom em 16:9 usam duas capturas em 1280 × 720 de Contra o Relógio fornecidas pelo jogador. Ambas mostram Toadette na linha de largada da N64 Rainbow Road, com o mesmo enquadramento e sem a etiqueta do fantasma. As grades e os arcos iluminados mostram a diferença no brilho. As prévias de proporção mostram o Estádio Mario Kart em janela 21:9.

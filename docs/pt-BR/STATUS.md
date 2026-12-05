@@ -1,10 +1,10 @@
 # Estado do projeto
 
-[English](../en/STATUS.md) · **Português** · Atualizado em 01/12/2026 · Versão pública 0.6.3 · Windows em teste 0.6.4
+[English](../en/STATUS.md) · **Português** · Atualizado em 04/12/2026 · Versão pública 0.6.5 · [Candidata 0.7.0](../releases/0.7.0.md)
 
 Esta página é o resumo atual. Investigações datadas, medições e evidências por issue ficam no [registro técnico](log/README.md). As pendências estão no [roteiro](ROADMAP.md).
 
-A candidata de instalação pelo launcher para a 0.7.0 começa pelos arquivos do jogo. A ação **Preparar jogo** instala as ferramentas que faltam e compila o jogo. Uma pasta 4.0.1 extraída pode usar as fontes padrão do sistema. **Atualizar a build** reaproveita uma biblioteca de jogo compatível e verificada. Quando não for possível confirmar a compatibilidade, o launcher faz a preparação completa. [Registro do launcher](log/launcher-install.md#arquivos-do-jogo-primeiro-no-launcher)
+A candidata de instalação pelo launcher para a 0.7.0 começa pelos arquivos do jogo. A ação **Preparar jogo** instala as ferramentas que faltam e compila o jogo. Uma pasta 4.0.1 extraída pode usar as fontes padrão do sistema. **Atualizar a build** reaproveita uma biblioteca de jogo compatível e verificada. Quando não for possível confirmar a compatibilidade, o launcher faz a preparação completa. Instalações novas e atualizações da 0.6.5 chegaram à tela de título no Windows e no Linux. [Validação da versão](log/releases.md#ensaio-dos-pacotes-070-2026-12-04)
 
 No modo portátil, o **Suporte** mostra qual pasta mover e avisa quando os dados ficam fora dela. No Windows, **Baixar ZIP portátil** verifica o arquivo e mostra onde ele foi salvo para substituir o `Launcher.exe` manualmente. [Registro do launcher](log/launcher-install.md#modo-portátil-do-windows-no-suporte)
 
@@ -19,7 +19,11 @@ A página **Online** separa a conta e as salas do MK8 Deluxe no Nextendo do esta
 
 As configurações do jogo usam uma barra fixa para salvar, um controle de volume e diagramas para os ícones de botões e o mapeamento do controle. O launcher bloqueia essas opções durante a execução e lê os valores gravados quando o jogo fecha ou o processo muda.
 
-O [serviço nativo de amigos Nextendo](log/nextendo.md) foi exercitado localmente. A entrada em sala pelo nome ainda precisa de validação em duas máquinas.
+No pacote Windows da prévia 0.7.0, a [leitura de um amiibo sintético](log/mii.md#desbloqueio-de-traje-amiibo-e-persistência-na-070) desbloqueou o traje de corrida do Mario, que continuou disponível após reiniciar o jogo.
+
+Duas instâncias Windows com contas Nextendo separadas confirmaram a [lista nativa de amigos e a entrada pelo ID da sala](log/nextendo.md#teste-de-amigos-com-duas-instâncias-windows). A entrada pelo nome do amigo ficou desativada no MK8-online. Duas instâncias do Nextendo Ryujinx 1.10.7 executando MK8 4.0.1 reproduziram o botão desativado e entraram na mesma sala pelo ID.
+
+A candidata Windows abriu, fechou e reabriu o cartão de amigo do Nextendo com e sem os recursos Mii opcionais. O modelo e os retratos apareceram com os recursos instalados.
 
 ## Qualificação
 
