@@ -16,7 +16,7 @@ typedef struct Mk8JoinDevice {
 static struct {
     int rows, keyboard, listening;
     bool ascending, focused, ambiguous, retry, chose_keyboard;
-    SDL_JoystickID slots[4][2], first, second;
+    SDL_JoystickID slots[1 + EXTRA_PADS][2], first, second;
     Mk8JoinDevice *devices;
 } mk8_editor;
 
@@ -321,7 +321,7 @@ static void mk8_edit_detach(SDL_JoystickID id) {
     SDL_free(gone);
     if (mk8_editor.first == id || mk8_editor.second == id || mk8_editor.ambiguous)
         mk8_edit_listen(mk8_editor.listening, mk8_editor.ascending);
-    for (int i = 0; i < 4; i++)
+    for (int i = 0; i <= EXTRA_PADS; i++)
         if (mk8_editor.slots[i][0] == id || mk8_editor.slots[i][1] == id)
             mk8_editor.slots[i][0] = mk8_editor.slots[i][1] = 0;
 }
@@ -366,7 +366,7 @@ static bool mk8_edit_commit(void) {
         if (!mk8_editor.slots[i][0] && i != mk8_editor.keyboard) return false;
     }
     // Keep spare devices in their live slots unless a player in this session claimed them.
-    for (int i = mk8_editor.rows; i < 4; i++) {
+    for (int i = mk8_editor.rows; i <= EXTRA_PADS; i++) {
         SDL_Gamepad *primary = *mk8_primary_slot(i);
         SDL_JoystickID left = primary ? SDL_GetGamepadID(primary) : 0;
         SDL_JoystickID right = mk8_partner[i] ? SDL_GetGamepadID(mk8_partner[i]) : 0;

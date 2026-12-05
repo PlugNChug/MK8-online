@@ -3,7 +3,7 @@ enum { MK8_APPLET_APPLIED = -1, MK8_APPLET_CANCELLED = -2, MK8_APPLET_ABANDONED 
 static _Atomic int mk8_applet_request;
 static _Atomic Uint64 mk8_applet_heartbeat;
 static _Atomic Uint64 mk8_applet_suppressed;
-static _Atomic unsigned mk8_title_held_axes[4];
+static _Atomic unsigned mk8_title_held_axes[1 + EXTRA_PADS];
 static bool mk8_applet_editing;
 static bool mk8_applet_resync;
 static _Atomic bool mk8_applet_keyboard_free;

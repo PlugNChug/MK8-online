@@ -47,6 +47,8 @@ def prepare_host_sources(source, output):
     from scene_scale import prepare as prepare_scene_scale
     prepare_packed_color(runtime)
     prepare_scene_scale(runtime)
+    from eight_players import prepare as prepare_eight_players
+    prepare_eight_players(runtime)
     for dependency in ('zstd', 'bcdec'):
         shutil.copytree(source/'third_party'/dependency, output/'third_party'/dependency, dirs_exist_ok=True)
     settings = runtime/'settings.c'
