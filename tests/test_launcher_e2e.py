@@ -56,15 +56,25 @@ class LauncherTests(unittest.TestCase):
         expect(banner).to_have_attribute("aria-busy", "true")
         expect(loading).to_have_css("opacity", "1")
         self.assertEqual(actions.bounding_box()["y"], original_y)
+        loading_box = loading.bounding_box()
+        self.assertGreaterEqual(original_y - (loading_box["y"] + loading_box["height"]), 11)
 
+        banner.evaluate("node => node.addEventListener('animationstart', () => node.dataset.revealedForTest = 'yes')")
         art["status"] = 200
         page.evaluate("refresh()")
         expect(top).to_have_attribute("data-art", "ready")
-        expect(banner).to_have_css("animation-name", "play-banner-reveal")
+        expect(banner).to_have_attribute("data-revealed-for-test", "yes")
+        expect(banner).to_have_css("animation-name", "none")
         expect(loading).to_have_css("opacity", "0")
-        expect(page.locator("#play-banner-image")).to_have_css("opacity", "1")
         expect(banner).to_have_attribute("aria-busy", "false")
-        self.assertGreater(actions.bounding_box()["y"], original_y + 160)
+        revealed_y = actions.bounding_box()["y"]
+        self.assertGreater(revealed_y, original_y + 160)
+
+        page.locator('[data-tab="install"]').click()
+        expect(banner).to_be_hidden()
+        page.locator('[data-tab="play"]').click()
+        self.assertEqual(banner.evaluate("node => getComputedStyle(node).animationName"), "none")
+        self.assertEqual(actions.bounding_box()["y"], revealed_y)
 
     def test_start_game_waits_for_the_preloaded_orbitron(self):
         page = self.browser.new_page(locale="en-US")
@@ -1396,6 +1406,7 @@ class LauncherTests(unittest.TestCase):
         state.update(state='done',detail='Pronto')
         expect(page.locator('#play-main')).to_be_enabled(timeout=5000)
         expect(page.locator('#play-online')).to_be_enabled()
+        expect(page.locator('#mii-preparation-state')).to_be_hidden()
         expect(page.locator('#notice')).to_have_text('Modelos Mii prontos. Você já pode jogar.')
         expect(page.locator('#notice')).not_to_have_class(re.compile(r'error'))
         page.evaluate("notice('Outro erro importante', true)")
@@ -1412,7 +1423,12 @@ class LauncherTests(unittest.TestCase):
         state.update(state='done',detail='Pronto')
         page.locator('#language').select_option('en')
         page.evaluate('refresh()')
-        expect(page.locator('#mii-preparation-state')).to_have_text('Mii models are ready. You can play now.')
+        expect(page.locator('#mii-preparation-state')).to_be_hidden()
+        page.reload()
+        expect(page.locator('#play')).to_be_visible()
+        expect(page.locator('#play-main')).to_be_enabled()
+        expect(page.locator('#mii-preparation-state')).to_be_hidden()
+        expect(page.locator('#notice-popup')).to_be_hidden()
         page.locator('#language').select_option('pt-BR')
         page.close()
 

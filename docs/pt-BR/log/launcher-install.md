@@ -4,7 +4,7 @@
 
 ## Abertura da página Jogar e espaço da importação no Linux (0.7.0)
 
-As reticências da página Jogar ficam visíveis por tempo suficiente mesmo quando a imagem em cache ou a ausência de imagem é detectada imediatamente. O banner aparece em transição enquanto abre espaço acima de Iniciar jogo. O launcher pré-carrega a fonte Orbitron e aguarda brevemente antes de desenhar o texto do botão. Um perfil já preparado tenta gerar o banner novamente quando a instalação das ferramentas termina. A imagem em cache continua disponível durante a instalação das ferramentas.
+As reticências da página Jogar deixam espaço acima de Iniciar jogo e ficam visíveis por tempo suficiente mesmo quando a imagem em cache ou a ausência de imagem é detectada imediatamente. O banner aparece em transição uma vez por sessão do launcher. Ao voltar à página Jogar, o banner e os botões continuam no lugar. O launcher pré-carrega a fonte Orbitron e aguarda brevemente antes de desenhar o texto do botão. Um perfil já preparado tenta gerar o banner novamente quando a instalação das ferramentas termina. A imagem em cache continua disponível durante a instalação das ferramentas. A preparação de Miis mostra o progresso ou os erros em Jogar e limpa a linha de status quando conclui com sucesso.
 
 O extrator nativo mede o espaço livre na pasta de saída do RomFS e preserva a reserva de 4 GiB. No Linux, a verificação usa a capacidade do sistema de arquivos de destino dentro de um sandbox ou em uma partição separada. [#293](https://github.com/Vnnc1/MK8-online/issues/293)
 

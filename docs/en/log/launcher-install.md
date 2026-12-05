@@ -4,7 +4,7 @@
 
 ## Play startup and Linux import space (0.7.0)
 
-The Play ellipsis stays visible long enough to read even when a cached image or a missing image returns immediately. A decoded banner fades in while it opens space above Start game. The launcher preloads its bundled Orbitron font and waits briefly for it before painting the button label. A prepared profile retries banner generation when tool setup finishes. Cached art remains available during tool setup.
+The Play ellipsis leaves space above Start game and stays visible long enough to read even when a cached image or a missing image returns immediately. The banner fades in once per launcher session. Returning to Play keeps the banner and buttons in place. The launcher preloads its bundled Orbitron font and waits briefly for it before painting the button label. A prepared profile retries banner generation when tool setup finishes. Cached art remains available during tool setup. Mii preparation shows progress or errors in Play and clears the status line when it finishes successfully.
 
 The native extractor measures free space at the RomFS output folder and preserves the 4 GiB reserve. On Linux this gives the destination filesystem's capacity inside a sandbox or on a separate partition. [#293](https://github.com/Vnnc1/MK8-online/issues/293)
 
