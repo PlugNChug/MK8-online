@@ -1425,27 +1425,36 @@ $("save-import-form").onsubmit = event => {
 
 let bannerRequest;
 let bannerReady;
+let bannerToolsReady;
 function showPlayArt(state) {
   $("play-top").dataset.art = state;
   const banner = $("play-banner");
   banner.setAttribute("aria-busy", String(state === "loading"));
   banner.setAttribute("aria-hidden", String(state !== "ready"));
 }
-async function updatePlayBanner(ready = bannerReady) {
-  if (ready !== bannerReady) {
-    bannerReady = ready;
+async function updatePlayBanner(ready = bannerReady, toolsReady = bannerToolsReady) {
+  const art = $("play-top");
+  if (ready !== bannerReady || (ready && toolsReady && !bannerToolsReady && art.dataset.art !== "ready")) {
     bannerRequest?.abort();
     bannerRequest = undefined;
     showPlayArt("loading");
   }
-  if ($("play").hidden || bannerRequest || $("play-top").dataset.art !== "loading") return;
+  bannerReady = ready;
+  bannerToolsReady = toolsReady;
+  if ($("play").hidden || bannerRequest || art.dataset.art !== "loading") return;
   const controller = new AbortController();
   bannerRequest = controller;
+  // Cached art and missing art can both resolve before the first Play paint.
+  const loading = new Promise(resolve => setTimeout(resolve, 250));
+  async function settle(state) {
+    await loading;
+    if (!controller.signal.aborted) showPlayArt(state);
+  }
   try {
     const response = await fetch("/api/play/art", { headers: { "X-MK8-Token": token }, signal: controller.signal });
     if (controller.signal.aborted) return;
     if (response.status === 202) return;
-    if (!response.ok) { showPlayArt("empty"); return; }
+    if (!response.ok) { await settle("empty"); return; }
     const image = await response.blob();
     if (controller.signal.aborted) return;
     const img = $("play-banner-image");
@@ -1453,9 +1462,9 @@ async function updatePlayBanner(ready = bannerReady) {
     img.src = URL.createObjectURL(image);
     if (previous) URL.revokeObjectURL(previous);
     await img.decode();
-    if (!controller.signal.aborted) showPlayArt("ready");
+    await settle("ready");
   } catch {
-    if (!controller.signal.aborted) showPlayArt("empty");
+    await settle("empty");
   } finally {
     if (bannerRequest === controller) bannerRequest = undefined;
   }
@@ -1518,7 +1527,7 @@ async function refresh() {
   $("game-state").hidden = !gameText;
   i18n.text($("game-state"), gameText);
   $("play-prepare").hidden = playReady || running || status.setup.state === "running";
-  updatePlayBanner(playReady);
+  updatePlayBanner(playReady, status.tools_ready);
   const miiJobs = Object.values(status.mii_preparation || {});
   const miiBusy = miiJobs.some(job => job.state === "running");
   const miiFailure = miiJobs.find(job => job.state === "failed");

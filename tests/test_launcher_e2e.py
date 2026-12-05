@@ -20,7 +20,7 @@ class LauncherTests(unittest.TestCase):
     def test_title_art_loading_fades_and_only_reserves_space_for_the_image(self):
         page = self.page()
         status = page.evaluate("api('status')")
-        status.update(installed=False, candidate=False)
+        status.update(installed=False, candidate=False, tools_ready=False)
         page.route("**/api/status", lambda route: route.fulfill(json={"ok": True, "data": status}))
         art = {"status": 404}
 
@@ -38,12 +38,17 @@ class LauncherTests(unittest.TestCase):
         actions = page.locator(".play-actions")
         with page.expect_response("**/api/play/art"):
             page.locator('[data-tab="play"]').click()
+        expect(top).to_have_attribute("data-art", "loading")
         expect(top).to_have_attribute("data-art", "empty")
         expect(loading).to_have_css("opacity", "0")
         expect(banner).to_be_hidden()
         original_y = actions.bounding_box()["y"]
 
         status["candidate"] = True
+        page.evaluate("refresh()")
+        expect(top).to_have_attribute("data-art", "empty")
+
+        status["tools_ready"] = True
         art["status"] = 202
         with page.expect_response("**/api/play/art"):
             page.evaluate("refresh()")
@@ -55,10 +60,28 @@ class LauncherTests(unittest.TestCase):
         art["status"] = 200
         page.evaluate("refresh()")
         expect(top).to_have_attribute("data-art", "ready")
+        expect(banner).to_have_css("animation-name", "play-banner-reveal")
         expect(loading).to_have_css("opacity", "0")
         expect(page.locator("#play-banner-image")).to_have_css("opacity", "1")
         expect(banner).to_have_attribute("aria-busy", "false")
         self.assertGreater(actions.bounding_box()["y"], original_y + 160)
+
+    def test_start_game_waits_for_the_preloaded_orbitron(self):
+        page = self.browser.new_page(locale="en-US")
+        self.addCleanup(page.close)
+        requests = []
+        page.route("**/fonts/orbitron.ttf", lambda route: requests.append(route))
+        page.goto(self.urls[0], wait_until="domcontentloaded")
+        page.locator('[data-tab="play"]').click()
+        expect(page.locator('link[rel="preload"][as="font"]')).to_have_attribute("href", "/fonts/orbitron.ttf")
+        self.assertEqual(len(requests), 1)
+        self.assertEqual(page.evaluate("""() => [...document.styleSheets]
+            .flatMap(sheet => [...sheet.cssRules])
+            .find(rule => rule instanceof CSSFontFaceRule && rule.style.fontFamily.includes('Orbitron'))
+            .style.getPropertyValue('font-display')"""), "block")
+        self.assertFalse(page.evaluate("document.fonts.check('700 24px Orbitron')"))
+        requests.pop().continue_()
+        page.wait_for_function("document.fonts.check('700 24px Orbitron')")
 
     def test_play_default_and_offline_dropdown(self):
         page = self.page()

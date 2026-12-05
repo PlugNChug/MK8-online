@@ -18,7 +18,7 @@ pub enum Image {
 }
 
 impl TitleArt {
-    pub fn image(&mut self, root: &Path, local: &Path, romfs: &Path) -> Image {
+    pub fn image(&mut self, root: &Path, local: &Path, romfs: &Path, tools_ready: bool) -> Image {
         if let Some(child) = self.process.as_mut() {
             if matches!(child.try_wait(), Ok(None)) {
                 return Image::Pending;
@@ -41,10 +41,9 @@ impl TitleArt {
                 return Image::Ready(bytes);
             }
         }
-        if self.attempted.as_deref() == Some(romfs) {
+        if !tools_ready || self.attempted.as_deref() == Some(romfs) {
             return Image::Unavailable;
         }
-        self.attempted = Some(romfs.to_path_buf());
         let mut command = Command::new(crate::setup::local_python(root));
         command
             .arg(root.join("scripts/title-art.py"))
@@ -60,6 +59,7 @@ impl TitleArt {
         }
         self.process = command.spawn().ok();
         if self.process.is_some() {
+            self.attempted = Some(romfs.to_path_buf());
             Image::Pending
         } else {
             Image::Unavailable
