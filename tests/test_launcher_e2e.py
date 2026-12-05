@@ -10,6 +10,7 @@ import struct
 import tempfile
 import time
 import unittest
+from zipfile import ZIP_DEFLATED, ZipFile
 import zlib
 from playwright.sync_api import sync_playwright, expect
 
@@ -201,6 +202,64 @@ class LauncherTests(unittest.TestCase):
         page.evaluate("refresh()")
         expect(mod).to_be_enabled()
         expect(mod).not_to_be_checked()
+
+    def test_launcher_romfs_mod_table_install_precedence_and_recovery(self):
+        page = self.page(index=1)
+        self.addCleanup(page.close)
+        page.locator("#language").select_option("en")
+        mods = Path(self.temporary.name) / "1" / "user-no-mii" / "mods"
+        page.locator('[data-tab="play"]').click()
+        page.locator('[aria-controls="play-content-panel"]').click()
+        page.locator('[data-play-addon="mods"]').click()
+        for mod_name, file_name in [("Track colors", "bundle/romfs/Driver/style.bin"),
+                                    ("Engine sounds", "bundle/Audio/test.bin")]:
+            archive = Path(self.temporary.name) / (mod_name + ".zip")
+            with ZipFile(archive, "w", ZIP_DEFLATED) as package:
+                package.writestr(file_name, b"authored mod fixture")
+            page.get_by_role("button", name="Install ZIP mod").click()
+            dialog = page.get_by_role("dialog", name="Install ZIP mod")
+            dialog.get_by_role("textbox", name="Mod name").fill(mod_name)
+            dialog.get_by_role("textbox", name="ZIP file").fill(str(archive))
+            dialog.get_by_role("button", name="Install", exact=True).click()
+            expect(dialog).to_be_hidden()
+            switch = page.get_by_role("switch", name=mod_name)
+            expect(switch).to_be_enabled(timeout=20000)
+            expect(switch).not_to_be_checked()
+
+        table = page.get_by_role("table", name="RomFS mods")
+        sound = table.get_by_role("row", name=re.compile("Engine sounds"))
+        sound.get_by_role("button", name="Move up").click()
+        expect(table.locator("tbody tr").first).to_contain_text("Engine sounds")
+        sound.get_by_role("button", name="Rename").click()
+        dialog = page.get_by_role("dialog", name="Rename mod")
+        dialog.get_by_role("textbox", name="Mod name").fill("Louder engine")
+        dialog.get_by_role("button", name="Save", exact=True).click()
+        expect(dialog).to_be_hidden()
+        self.assertTrue((mods / "Louder engine/romfs/Audio/test.bin").exists())
+        sound_switch = page.get_by_role("switch", name="Louder engine")
+        sound_switch.click()
+        expect(sound_switch).to_be_enabled()
+        paint = page.get_by_role("switch", name="Track colors")
+        paint.click()
+        expect(paint).to_be_enabled()
+        (mods / ".crashed").write_text("Louder engine\n")
+        page.evaluate("refresh()")
+        expect(page.get_by_text("Active during last crash")).to_be_visible()
+        page.get_by_role("button", name="Disable flagged mods").click()
+        expect(sound_switch).not_to_be_checked()
+        expect(paint).to_be_checked()
+        self.assertFalse((mods / ".crashed").exists())
+
+        sounds = table.get_by_role("row", name=re.compile("Louder engine"))
+        sounds.get_by_role("button", name="Delete", exact=True).click()
+        confirm = page.get_by_role("dialog", name="Delete mod")
+        confirm.get_by_role("button", name="Cancel").click()
+        expect(sounds).to_be_visible()
+        sounds.get_by_role("button", name="Delete", exact=True).click()
+        confirm.get_by_role("button", name="Delete mod", exact=True).click()
+        expect(sounds).to_have_count(0)
+        self.assertFalse((mods / "Louder engine").exists())
+        self.assertEqual((mods / "mods.ini").read_text(), "Track colors=1\n")
 
     def test_nextendo_romfs_mod_prompt(self):
         page = self.page()

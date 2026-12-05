@@ -1,6 +1,6 @@
 use serde::Serialize;
 use std::{
-    collections::BTreeMap,
+    collections::{BTreeMap, BTreeSet},
     fs,
     io::{self, Write},
     path::{Path, PathBuf},
@@ -12,12 +12,27 @@ pub fn folder(local: &Path) -> PathBuf {
     local.join("user-no-mii/mods")
 }
 
-#[derive(Serialize)]
+#[derive(Clone, Serialize)]
 pub struct Mod {
     id: String,
     enabled: bool,
     #[serde(skip)]
     line: Option<usize>,
+}
+
+#[derive(Serialize)]
+pub struct List {
+    mods: Vec<Mod>,
+    crashed: Vec<String>,
+    recovery: bool,
+}
+
+pub enum Edit<'a> {
+    Toggle(&'a str, bool),
+    Move(&'a str, bool),
+    Rename(&'a str, &'a str),
+    Delete(&'a str),
+    Recover,
 }
 
 fn read_ini(dir: &Path) -> io::Result<Vec<u8>> {
@@ -33,6 +48,33 @@ fn valid_id(id: &str) -> bool {
         && !id.starts_with('#')
         && !matches!(id, "." | "..")
         && !id.contains(['/', '\\', ':', '=', '\r', '\n', '\0'])
+}
+
+fn valid_new_id(id: &str) -> bool {
+    let stem = id
+        .split('.')
+        .next()
+        .unwrap_or("")
+        .trim_end()
+        .to_ascii_uppercase();
+    valid_id(id)
+        && id.trim() == id
+        && !id.starts_with('.')
+        && !id.ends_with('.')
+        && !id.contains(['<', '>', '"', '|', '?', '*'])
+        && !id.chars().any(char::is_control)
+        && !matches!(
+            stem.as_str(),
+            "CON" | "PRN" | "AUX" | "NUL" | "CONIN$" | "CONOUT$"
+        )
+        && !["COM", "LPT"].iter().any(|prefix| {
+            stem.strip_prefix(prefix).is_some_and(|suffix| {
+                matches!(
+                    suffix,
+                    "0" | "1" | "2" | "3" | "4" | "5" | "6" | "7" | "8" | "9" | "¹" | "²" | "³"
+                )
+            })
+        })
 }
 
 fn entry(line: &[u8]) -> Option<(&str, bool)> {
@@ -99,9 +141,41 @@ fn catalog(dir: &Path, ini: &[u8]) -> io::Result<Vec<Mod>> {
         .collect())
 }
 
-pub fn list(local: &Path) -> io::Result<Vec<Mod>> {
+pub fn recovery_pending(local: &Path) -> bool {
+    folder(local).join(".crashed").is_file()
+}
+
+fn crashed_ids(dir: &Path) -> io::Result<Vec<String>> {
+    let path = dir.join(".crashed");
+    match path.symlink_metadata() {
+        Ok(meta) if meta.is_file() && !is_link(&meta) && meta.len() <= 32 * 1024 => {
+            Ok(String::from_utf8_lossy(&fs::read(path)?)
+                .lines()
+                .map(str::to_owned)
+                .collect())
+        }
+        Ok(_) => Err(io::Error::new(
+            io::ErrorKind::InvalidData,
+            "Marcador de falha dos mods inválido.",
+        )),
+        Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(Vec::new()),
+        Err(error) => Err(error),
+    }
+}
+
+pub fn list(local: &Path) -> io::Result<List> {
     let dir = folder(local);
-    catalog(&dir, &read_ini(&dir)?)
+    let mods = catalog(&dir, &read_ini(&dir)?)?;
+    let crashed = crashed_ids(&dir)?;
+    Ok(List {
+        crashed: mods
+            .iter()
+            .filter(|item| crashed.contains(&item.id))
+            .map(|item| item.id.clone())
+            .collect(),
+        recovery: recovery_pending(local),
+        mods,
+    })
 }
 
 pub fn any_enabled(local: &Path) -> bool {
@@ -117,45 +191,218 @@ pub fn any_enabled(local: &Path) -> bool {
         })
 }
 
-pub fn set_enabled(local: &Path, id: &str, enabled: bool) -> Result<Vec<Mod>, String> {
+fn is_link(meta: &fs::Metadata) -> bool {
+    #[cfg(windows)]
+    {
+        use std::os::windows::fs::MetadataExt;
+        meta.file_attributes() & 0x400 != 0
+    }
+    #[cfg(not(windows))]
+    {
+        meta.is_symlink()
+    }
+}
+
+fn checked_dir(path: &Path, create: bool) -> Result<(), String> {
+    if create && !path.try_exists().map_err(|error| error.to_string())? {
+        fs::create_dir(path).map_err(|error| error.to_string())?;
+    }
+    let meta = path.symlink_metadata().map_err(|error| error.to_string())?;
+    if !meta.is_dir() || is_link(&meta) {
+        return Err("Pasta de mods RomFS inválida ou redirecionada.".into());
+    }
+    Ok(())
+}
+
+fn checked_folder(local: &Path, create: bool) -> Result<PathBuf, String> {
+    checked_dir(&local.join("user-no-mii"), create)?;
     let dir = folder(local);
-    let ini = read_ini(&dir).map_err(|error| error.to_string())?;
-    let mut mods = catalog(&dir, &ini).map_err(|error| error.to_string())?;
-    let item = mods
-        .iter_mut()
-        .find(|item| item.id == id)
-        .ok_or("Mod RomFS não encontrado.")?;
-    if item.enabled != enabled {
-        item.enabled = enabled;
-        let line = item.line;
-        let setting = format!("{id}={}\n", u8::from(enabled));
-        let mut output = Vec::new();
-        for (index, original) in ini.split_inclusive(|&byte| byte == b'\n').enumerate() {
-            output.extend_from_slice(if line == Some(index) {
-                setting.as_bytes()
-            } else {
-                original
-            });
-        }
-        if line.is_none() {
-            // Keep the order of folders that the runtime would have discovered before this edit.
-            if !output.is_empty() && !output.ends_with(b"\n") {
-                output.push(b'\n');
-            }
-            for item in mods.iter().filter(|item| item.line.is_none()) {
-                output.extend_from_slice(
-                    format!("{}={}\n", item.id, u8::from(item.enabled)).as_bytes(),
-                );
-            }
-        }
-        let staged = dir.join(format!("mods.launcher.{}.tmp", std::process::id()));
-        let mut file = fs::File::create_new(&staged).map_err(|error| error.to_string())?;
-        let written = file.write_all(&output).and_then(|()| file.sync_all());
-        drop(file);
-        if let Err(error) = written.and_then(|()| fs::rename(&staged, dir.join("mods.ini"))) {
-            let _ = fs::remove_file(&staged);
-            return Err(error.to_string());
+    checked_dir(&dir, create)?;
+    Ok(dir)
+}
+
+fn check_destination(
+    dir: &Path,
+    name: &str,
+    renamed_from: Option<&str>,
+) -> Result<PathBuf, String> {
+    if !valid_new_id(name) {
+        return Err("Nome de mod inválido.".into());
+    }
+    for item in fs::read_dir(dir).map_err(|error| error.to_string())? {
+        let item = item.map_err(|error| error.to_string())?;
+        let existing = item.file_name();
+        if existing.eq_ignore_ascii_case(name) && existing.to_str() != renamed_from {
+            return Err("Já existe um mod com esse nome.".into());
         }
     }
-    Ok(mods)
+    Ok(dir.join(name))
+}
+
+fn swap_file(path: &Path, content: &[u8]) -> Result<(), String> {
+    let nonce = u64::from_le_bytes(mk8_transport::random::<8>());
+    let staged = path.with_extension(format!("launcher-{nonce:x}.tmp"));
+    let mut file = fs::File::create_new(&staged).map_err(|error| error.to_string())?;
+    let written = file.write_all(content).and_then(|()| file.sync_all());
+    drop(file);
+    if let Err(error) = written.and_then(|()| fs::rename(&staged, path)) {
+        let _ = fs::remove_file(&staged);
+        return Err(error.to_string());
+    }
+    Ok(())
+}
+
+fn save_order(dir: &Path, ini: &[u8], before: &[Mod], after: &[Mod]) -> Result<(), String> {
+    let slots: BTreeSet<_> = before.iter().filter_map(|item| item.line).collect();
+    let names: BTreeSet<_> = before
+        .iter()
+        .chain(after)
+        .map(|item| item.id.as_str())
+        .collect();
+    let mut ordered = after.iter();
+    let mut output = Vec::new();
+    let append = |output: &mut Vec<u8>, item: &Mod, original: &[u8]| {
+        if !output.is_empty() && !output.ends_with(b"\n") {
+            output.push(b'\n');
+        }
+        if entry(original) == Some((&item.id, item.enabled)) {
+            output.extend_from_slice(original);
+        } else {
+            writeln!(output, "{}={}", item.id, u8::from(item.enabled)).unwrap();
+        }
+    };
+    for (index, original) in ini.split_inclusive(|&byte| byte == b'\n').enumerate() {
+        if slots.contains(&index) {
+            if let Some(item) = ordered.next() {
+                append(&mut output, item, original);
+            }
+        } else if !entry(original).is_some_and(|(id, _)| names.contains(id)) {
+            output.extend_from_slice(original);
+        }
+    }
+    for item in ordered {
+        append(&mut output, item, b"");
+    }
+    if output != ini {
+        swap_file(&dir.join("mods.ini"), &output)?;
+    }
+    Ok(())
+}
+
+pub fn edit(local: &Path, change: Edit<'_>) -> Result<(), String> {
+    let dir = checked_folder(local, false)?;
+    let ini = read_ini(&dir).map_err(|error| error.to_string())?;
+    let before = catalog(&dir, &ini).map_err(|error| error.to_string())?;
+    let mut after = before.clone();
+    let index = |id: &str| {
+        before
+            .iter()
+            .position(|item| item.id == id)
+            .ok_or("Mod RomFS não encontrado.")
+    };
+    let mut move_path = None;
+    let mut discard = false;
+    match change {
+        Edit::Toggle(id, enabled) => after[index(id)?].enabled = enabled,
+        Edit::Move(id, up) => {
+            let i = index(id)?;
+            let next = if up { i.checked_sub(1) } else { Some(i + 1) };
+            if let Some(next) = next.filter(|&next| next < after.len()) {
+                after.swap(i, next);
+            }
+        }
+        Edit::Rename(id, name) => {
+            let i = index(id)?;
+            if id == name {
+                return Ok(());
+            }
+            let from = dir.join(id);
+            checked_dir(&from, false)?;
+            let to = check_destination(&dir, name, Some(id))?;
+            let mut crashed = crashed_ids(&dir).map_err(|error| error.to_string())?;
+            if crashed.iter().any(|item| item == id) {
+                // Keep the old name during the rename so either path remains covered on interruption.
+                crashed.push(name.to_owned());
+                swap_file(
+                    &dir.join(".crashed"),
+                    (crashed.join("\n") + "\n").as_bytes(),
+                )?;
+            }
+            after[i].id = name.to_owned();
+            move_path = Some((from, to));
+        }
+        Edit::Delete(id) => {
+            let i = index(id)?;
+            let from = dir.join(id);
+            checked_dir(&from, false)?;
+            let nonce = u64::from_le_bytes(mk8_transport::random::<8>());
+            let to = dir.join(format!(".removed-{nonce:x}"));
+            after.remove(i);
+            move_path = Some((from, to));
+            discard = true;
+        }
+        Edit::Recover => {
+            let crashed = crashed_ids(&dir).map_err(|error| error.to_string())?;
+            for item in &mut after {
+                if crashed.contains(&item.id) {
+                    item.enabled = false;
+                }
+            }
+        }
+    }
+    if let Some((from, to)) = &move_path {
+        fs::rename(from, to).map_err(|error| error.to_string())?;
+    }
+    if let Err(error) = save_order(&dir, &ini, &before, &after) {
+        if let Some((from, to)) = move_path {
+            fs::rename(to, from).map_err(|rollback| format!("{error}\n{rollback}"))?;
+        }
+        return Err(error);
+    }
+    if discard {
+        let (_, to) = move_path.unwrap();
+        checked_dir(&to, false)?;
+        fs::remove_dir_all(&to).map_err(|error| {
+            format!(
+                "O mod saiu da lista, mas não foi possível apagar a pasta {}: {error}",
+                to.display()
+            )
+        })?;
+    }
+    if matches!(change, Edit::Recover) && recovery_pending(local) {
+        fs::remove_file(dir.join(".crashed")).map_err(|error| error.to_string())?;
+    }
+    Ok(())
+}
+
+pub fn prepare_import(local: &Path, name: &str) -> Result<PathBuf, String> {
+    let dir = checked_folder(local, true)?;
+    let target = check_destination(&dir, name, None)?;
+    let mut folders = 0;
+    for item in fs::read_dir(&dir).map_err(|error| error.to_string())? {
+        let item = item.map_err(|error| error.to_string())?;
+        if !item.file_name().to_string_lossy().starts_with('.') && item.path().is_dir() {
+            folders += 1;
+        }
+    }
+    if folders >= MAX_MODS {
+        return Err("Limite de mods RomFS atingido.".into());
+    }
+    let ini = read_ini(&dir).map_err(|error| error.to_string())?;
+    // A previously removed folder can leave an enabled entry with the same name.
+    let clean: Vec<_> = ini
+        .split_inclusive(|&byte| byte == b'\n')
+        .filter(|line| !entry(line).is_some_and(|(id, _)| id.eq_ignore_ascii_case(name)))
+        .flatten()
+        .copied()
+        .collect();
+    let before = catalog(&dir, &clean).map_err(|error| error.to_string())?;
+    let mut after = before.clone();
+    after.push(Mod {
+        id: name.to_owned(),
+        enabled: false,
+        line: None,
+    });
+    save_order(&dir, &clean, &before, &after)?;
+    Ok(target)
 }

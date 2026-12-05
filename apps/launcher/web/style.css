@@ -463,10 +463,22 @@ pre { margin: 0; background: var(--bg); border: 1px solid var(--line); border-ra
 #play-content-panel .file-tile input { grid-column: 1; }
 #play-content-panel .file-tile:has(button[hidden]) input { grid-column: 1 / -1; }
 #play-content-panel #play-mods .hint { margin-block: .4rem .75rem; }
-#romfs-mods-list:not(:empty) { margin-top: .8rem; }
-#romfs-mods-list .addon-header { padding-block: .5rem; border-bottom: 1px solid var(--line); }
-#romfs-mods-list .addon-header span { overflow-wrap: anywhere; }
-#romfs-mods-list .addon-switch { flex: none; }
+.mods-table-scroll { overflow-x: auto; }
+#romfs-mods-list table { width: 100%; min-width: 27rem; border-collapse: collapse; text-align: left; }
+#romfs-mods-list th, #romfs-mods-list td { padding: .6rem .5rem; border-bottom: 1px solid var(--line); }
+#romfs-mods-list thead { background: var(--surface); color: var(--muted); }
+#romfs-mods-list th[scope=row] { width: 100%; overflow-wrap: anywhere; font-weight: 600; }
+#romfs-mods-list .mod-order, #romfs-mods-list .mod-actions { display: flex; align-items: center; gap: .32rem; white-space: nowrap; }
+#romfs-mods-list .mod-order span { min-width: 1.5rem; font-variant-numeric: tabular-nums; }
+#romfs-mods-list td button { min-height: 2rem; padding: .34rem .6rem; }
+#romfs-mods-list .addon-switch { vertical-align: middle; }
+#romfs-mods-list .mod-flag { display: block; margin-top: .25rem; color: var(--bad); font-size: .8rem; }
+#mods-recovery { margin-top: .75rem; padding: .65rem .75rem; border-inline-start: 2px solid var(--bad); background: var(--surface); }
+#mod-edit-dialog h2, #mod-delete-dialog h2 { margin-top: 0; }
+#mod-edit-dialog label { display: block; margin: .75rem 0 .3rem; }
+#mod-edit-dialog input { width: 100%; min-width: 0; }
+#mod-edit-dialog #mod-zip-fields .row { flex-wrap: nowrap; margin-top: 0; }
+#mod-edit-dialog #mod-zip-fields .row button { flex: none; }
 #play-content-panel details { margin-top: .8rem; color: var(--muted); }
 #play-content-panel details summary { cursor: pointer; }
 #play-content-panel .hint:empty { display: none; }

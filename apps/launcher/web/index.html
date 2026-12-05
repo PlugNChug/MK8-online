@@ -41,6 +41,34 @@
         <button type="button" class="primary" id="nextendo-mods-load">Carregar mods</button>
       </div>
     </dialog>
+    <dialog id="mod-edit-dialog" class="confirmation-dialog" aria-labelledby="mod-edit-title">
+      <form id="mod-edit-form">
+        <h2 id="mod-edit-title">Instalar mod ZIP</h2>
+        <label for="mod-name">Nome do mod</label>
+        <input id="mod-name" type="text" maxlength="95" required autofocus>
+        <div id="mod-zip-fields">
+          <label for="mod-zip">Arquivo ZIP</label>
+          <div class="row">
+            <input id="mod-zip" type="text" spellcheck="false" required>
+            <button type="button" class="ghost" data-browse="mod-zip" data-kind="mod-zip" aria-label="Escolher arquivo ZIP" hidden>Escolher</button>
+          </div>
+        </div>
+        <p id="mod-edit-error" class="hint error" role="alert" hidden></p>
+        <div class="row">
+          <button id="mod-edit-cancel" type="button" class="ghost">Cancelar</button>
+          <button id="mod-edit-submit" type="submit" class="primary">Instalar</button>
+        </div>
+      </form>
+    </dialog>
+    <dialog id="mod-delete-dialog" class="confirmation-dialog" aria-labelledby="mod-delete-title" aria-describedby="mod-delete-warning">
+      <h2 id="mod-delete-title">Excluir mod</h2>
+      <p id="mod-delete-warning"></p>
+      <p id="mod-delete-error" class="hint error" role="alert" hidden></p>
+      <div class="row">
+        <button id="mod-delete-cancel" type="button" class="ghost" autofocus>Cancelar</button>
+        <button id="mod-delete-confirm" type="button" class="danger">Excluir mod</button>
+      </div>
+    </dialog>
     <header class="topbar">
       <div class="brand"><span class="logo" aria-hidden="true">8</span>MK8<b>online</b></div>
       <span class="tag">experimental</span>
@@ -420,6 +448,7 @@
               </div>
               <button id="play-prepare" type="button" class="ghost" data-goto="install" hidden>Preparar jogo</button>
               <p id="game-state" class="hint" role="status" hidden></p>
+              <button id="review-crashed-mods" type="button" class="ghost" hidden>Revisar mods após a falha</button>
               <p id="mii-preparation-state" class="hint" role="status" aria-live="polite" hidden></p>
             </div>
           </div>
@@ -537,13 +566,28 @@
               </fieldset>
             </article>
             <article id="play-mods" class="card" aria-label="Mods RomFS" hidden>
-              <p class="hint">Coloque cada mod em uma pasta própria com uma subpasta romfs/.</p>
-              <div class="row">
-                <button type="button" class="ghost" id="open-mods" hidden>Abrir pasta de mods</button>
-                <button type="button" class="ghost" id="refresh-mods">Atualizar lista</button>
-              </div>
-              <fieldset id="romfs-mods-list" aria-label="Mods RomFS" disabled></fieldset>
+              <fieldset id="romfs-mods-list" aria-label="Mods RomFS" disabled>
+                <div class="row">
+                  <button type="button" class="ghost" id="install-mod">Instalar mod ZIP</button>
+                  <button type="button" class="ghost" id="open-mods" hidden>Abrir pasta de mods</button>
+                  <button type="button" class="ghost" id="refresh-mods">Atualizar lista</button>
+                </div>
+                <div id="mods-recovery" hidden>
+                  <p class="hint">Os mods sinalizados estavam ativos durante a falha. Desative-os e reative um de cada vez para testar.</p>
+                  <button id="recover-mods" type="button" class="ghost">Desativar mods sinalizados</button>
+                </div>
+                <div id="romfs-mods-table" hidden>
+                  <p id="romfs-mods-order" class="hint">Os mods mais abaixo na lista têm prioridade quando substituem o mesmo arquivo.</p>
+                  <div class="mods-table-scroll">
+                    <table aria-label="Mods RomFS" aria-describedby="romfs-mods-order">
+                      <thead><tr><th scope="col">Ordem</th><th scope="col">Mod</th><th scope="col">Ativo</th><th scope="col">Ações</th></tr></thead>
+                      <tbody id="romfs-mods-rows"></tbody>
+                    </table>
+                  </div>
+                </div>
+              </fieldset>
               <p id="romfs-mods-empty" class="hint" hidden>Nenhum mod RomFS encontrado.</p>
+              <p id="romfs-mod-import-status" class="hint" role="status" hidden></p>
             </article>
           </section>
         </section>

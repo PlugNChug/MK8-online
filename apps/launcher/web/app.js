@@ -679,6 +679,10 @@ document.querySelectorAll("[data-browse]").forEach((button) => {
       });
       if (!result.path) return { message: "Nenhum arquivo selecionado." };
       input.value = result.path;
+      if (input.id === "mod-zip") {
+        input.dispatchEvent(new Event("input", { bubbles: true }));
+        return viewOnly;
+      }
       if (input.id === "save-import-source") return { message: "Pasta selecionada." };
       if (input.id === "font-folder") return { message: "Pasta selecionada." };
       if (input.id === "game-folder") return selectGameFolder();
@@ -775,28 +779,99 @@ for (const button of addonTabs) {
 let modsLocked = false;
 let savingMod = false;
 let modsRequest = 0;
+let modsImporting = false;
+let modsCrash = false;
+let editModId = null;
+let deleteModId = null;
 const modsList = $("romfs-mods-list");
+const modEditDialog = $("mod-edit-dialog");
+const modDeleteDialog = $("mod-delete-dialog");
 
-function renderRomfsMods(mods) {
-  const focused = document.activeElement?.dataset.modId;
-  modsList.replaceChildren(...mods.map(({ id, enabled }) => {
-    const label = document.createElement("label");
-    label.className = "addon-header";
-    const name = document.createElement("span");
-    name.textContent = id;
+function modButton(label, action, id, onclick, icon) {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = action === "delete" ? "ghost mod-delete" : "ghost";
+  button.dataset.modId = id;
+  button.dataset.modAction = action;
+  if (icon) {
+    button.textContent = icon;
+    button.setAttribute("aria-label", label);
+    button.title = label;
+    i18n.register(button);
+  } else i18n.text(button, label);
+  button.onclick = onclick;
+  return button;
+}
+
+function focusMod(id, action) {
+  if (!id || document.activeElement !== document.body) return;
+  const controls = [...$("romfs-mods-rows").querySelectorAll("[data-mod-id]")];
+  const available = controls.filter(control => control.dataset.modId === id && !control.matches(":disabled"));
+  (available.find(control => control.dataset.modAction === action) || available[0])?.focus();
+}
+
+function renderRomfsMods({ mods, crashed, recovery }) {
+  const focused = document.activeElement?.dataset;
+  const flagged = new Set(crashed);
+  $("romfs-mods-rows").replaceChildren(...mods.map(({ id, enabled }, index) => {
+    const row = document.createElement("tr");
+    const orderCell = row.insertCell();
+    const order = document.createElement("div");
+    order.className = "mod-order";
+    const position = document.createElement("span");
+    position.textContent = String(index + 1);
+    const up = modButton("Mover para cima", "up", id, () => updateRomfsMods({ action: "up", id }), "↑");
+    const down = modButton("Mover para baixo", "down", id, () => updateRomfsMods({ action: "down", id }), "↓");
+    up.disabled = index === 0;
+    down.disabled = index === mods.length - 1;
+    order.append(position, up, down);
+    orderCell.append(order);
+
+    const name = document.createElement("th");
+    name.scope = "row";
+    const modName = document.createElement("span");
+    modName.id = "romfs-mod-name-" + index;
+    modName.dataset.userContent = "";
+    modName.textContent = id;
+    name.append(modName);
+    if (flagged.has(id)) {
+      const flag = document.createElement("span");
+      flag.className = "mod-flag";
+      i18n.text(flag, "Ativo na última falha");
+      name.append(flag);
+    }
+    row.append(name);
+
     const toggle = document.createElement("input");
     toggle.type = "checkbox";
     toggle.className = "addon-switch";
     toggle.setAttribute("role", "switch");
+    toggle.setAttribute("aria-labelledby", modName.id);
     toggle.dataset.modId = id;
+    toggle.dataset.modAction = "toggle";
     toggle.checked = enabled;
-    toggle.onchange = () => updateRomfsMod(toggle);
-    label.append(name, toggle);
-    return label;
+    toggle.onchange = async () => {
+      if (!await updateRomfsMods({ id, enabled: toggle.checked })) toggle.checked = enabled;
+    };
+    row.insertCell().append(toggle);
+
+    const actions = document.createElement("div");
+    actions.className = "mod-actions";
+    actions.append(modButton("Renomear", "rename", id, () => openModEditor(id)),
+      modButton("Excluir", "delete", id, () => {
+        deleteModId = id;
+        $("mod-delete-error").hidden = true;
+        i18n.text($("mod-delete-warning"), `Tem certeza de que deseja excluir o mod ${id}? Isso não pode ser desfeito.`);
+        modDeleteDialog.showModal();
+      }));
+    row.insertCell().append(actions);
+    return row;
   }));
+  $("mods-recovery").hidden = !recovery;
+  $("romfs-mods-table").hidden = !mods.length;
   $("romfs-mods-empty").hidden = mods.length > 0;
   modsList.disabled = modsLocked || savingMod;
-  [...modsList.querySelectorAll("input")].find(toggle => toggle.dataset.modId === focused)?.focus();
+  focusMod(focused?.modId, focused?.modAction);
 }
 
 async function refreshRomfsMods() {
@@ -810,24 +885,97 @@ async function refreshRomfsMods() {
   }
 }
 
-async function updateRomfsMod(toggle) {
+async function updateRomfsMods(change, errorField) {
+  if (savingMod || modsLocked) return false;
   savingMod = true;
   ++modsRequest;
   modsList.disabled = true;
   renderStartButton();
   try {
-    renderRomfsMods(await api("mods", { id: toggle.dataset.modId, enabled: toggle.checked }));
+    if (change.action === "import") {
+      await api("mods/import", { name: change.name, path: change.path });
+      updateModImport({ state: "running" });
+    } else {
+      renderRomfsMods(await api("mods", change));
+    }
+    return true;
   } catch (error) {
-    toggle.checked = !toggle.checked;
-    notice(error.message, true);
+    if (errorField) {
+      errorField.hidden = false;
+      i18n.text(errorField, error.message, { translateFields: true });
+    } else notice(error.message, true);
+    return false;
   } finally {
     savingMod = false;
-    modsList.disabled = modsLocked;
+    modsList.disabled = modsLocked || modsImporting;
     renderStartButton();
-    if (document.activeElement === document.body)
-      [...modsList.querySelectorAll("input")].find(input => input.dataset.modId === toggle.dataset.modId)?.focus();
+    focusMod(change.id, change.action || "toggle");
   }
 }
+
+function updateModImport(job) {
+  if (!job) return;
+  const wasInstalling = modsImporting;
+  modsImporting = job.state === "running";
+  const status = $("romfs-mod-import-status");
+  status.hidden = !modsImporting && !["done", "failed"].includes(job.state);
+  status.classList.toggle("error", job.state === "failed");
+  const message = { running: "Instalando mod RomFS…", done: "Mod instalado. Ative-o na lista para usar.", failed: job.detail };
+  i18n.text(status, message[job.state] || "", { translateFields: true });
+  if (wasInstalling && !modsImporting) refreshRomfsMods();
+}
+
+function openModEditor(id = null) {
+  editModId = id;
+  $("mod-edit-error").hidden = true;
+  $("mod-zip-fields").hidden = id !== null;
+  $("mod-zip").disabled = id !== null;
+  $("mod-name").value = id || "";
+  $("mod-zip").value = "";
+  for (const field of [$("mod-name"), $("mod-zip")]) {
+    field.classList.remove("missing-field");
+    field.removeAttribute("aria-invalid");
+  }
+  i18n.text($("mod-edit-title"), id === null ? "Instalar mod ZIP" : "Renomear mod");
+  i18n.text($("mod-edit-submit"), id === null ? "Instalar" : "Salvar");
+  modEditDialog.showModal();
+  $("mod-name").focus();
+}
+
+$("install-mod").onclick = () => openModEditor();
+$("mod-edit-cancel").onclick = () => { if (!savingMod) modEditDialog.close(); };
+$("mod-delete-cancel").onclick = () => { if (!savingMod) modDeleteDialog.close(); };
+for (const dialog of [modEditDialog, modDeleteDialog])
+  dialog.addEventListener("cancel", event => { if (savingMod) event.preventDefault(); });
+for (const input of ["mod-name", "mod-zip"])
+  $(input).addEventListener("invalid", () => {
+    $("mod-edit-error").hidden = false;
+    i18n.text($("mod-edit-error"), "Preencha os campos obrigatórios.");
+  });
+$("mod-edit-form").onsubmit = async event => {
+  event.preventDefault();
+  const name = $("mod-name").value.trim();
+  const change = editModId === null ? { action: "import", name, path: $("mod-zip").value.trim() }
+    : { action: "rename", id: editModId, name };
+  if (await updateRomfsMods(change, $("mod-edit-error"))) {
+    modEditDialog.close();
+    focusMod(name, "rename");
+  }
+};
+$("mod-delete-confirm").onclick = async () => {
+  if (await updateRomfsMods({ action: "delete", id: deleteModId }, $("mod-delete-error"))) modDeleteDialog.close();
+};
+$("recover-mods").onclick = async () => {
+  if (await updateRomfsMods({ action: "recover" })) {
+    $("review-crashed-mods").hidden = true;
+    notice("Mods sinalizados desativados.");
+  }
+};
+$("review-crashed-mods").onclick = () => {
+  if ($("play-content-panel").hidden) $("play-content").click();
+  addonTabs.find(button => button.dataset.playAddon === "mods").click();
+  $("play-mods").scrollIntoView({ block: "nearest" });
+};
 $("refresh-mods").onclick = refreshRomfsMods;
 window.addEventListener("launchertabchange", event => {
   if (event.detail === "play" && !$("play-content-panel").hidden && !$("play-mods").hidden) refreshRomfsMods();
@@ -1357,10 +1505,10 @@ function renderStartButton() {
   const text = launchPending || (stopping ? "Encerrando jogo…" : gamePid ? "Parar jogo" : "Iniciar jogo");
   const start = $("play-main");
   i18n.text(start, text);
-  start.disabled = savingMod || !!launchPending || stopping || (!gamePid && !canStartGame);
+  start.disabled = savingMod || !!launchPending || stopping || (!gamePid && (!canStartGame || modsImporting));
   playSplit.dataset.running = String(!!gamePid);
   playSplit.setAttribute("aria-busy", String(!!launchPending || stopping));
-  const optionsDisabled = savingMod || !canStartGame || !!gamePid || !!launchPending;
+  const optionsDisabled = savingMod || modsImporting || !canStartGame || !!gamePid || !!launchPending;
   optionsToggle.hidden = !!gamePid;
   optionsToggle.disabled = $("play-offline").disabled = optionsDisabled;
   if (optionsDisabled) showPlayOptions(false);
@@ -1589,10 +1737,15 @@ async function refresh() {
     showTab("session");
   }
   const running = status.build.state === "running";
+  updateModImport(status.mod_import);
   const nextModsLocked = running || status.setup?.state === "running" || dlcBusy
-    || !!status.game_pid || status.session.hosting || status.session.connected || status.session.steam_active;
-  if (modsLocked && !nextModsLocked && !$("play").hidden && !$("play-content-panel").hidden && !$("play-mods").hidden)
+    || modsImporting || !!status.game_pid || status.session.hosting || status.session.connected || status.session.steam_active;
+  const nextModsCrash = Boolean(status.mods_crash);
+  $("review-crashed-mods").hidden = !nextModsCrash || !!status.game_pid;
+  if ((modsLocked && !nextModsLocked || modsCrash !== nextModsCrash)
+      && !$("play").hidden && !$("play-content-panel").hidden && !$("play-mods").hidden)
     refreshRomfsMods();
+  modsCrash = nextModsCrash;
   modsLocked = nextModsLocked;
   modsList.disabled = modsLocked || savingMod;
   $("save-import-fields").disabled = running || status.setup?.state === "running" || dlcBusy

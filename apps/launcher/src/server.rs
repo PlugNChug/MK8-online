@@ -101,6 +101,7 @@ pub struct App {
     resources_state: &'static str,
     resources_detail: String,
     mii_download: crate::mii_download::Download,
+    mod_import: setup::Setup,
     graphics: crate::graphics::Components,
     /// The child running the terms-gated FSR SDK download/build.
     fsr_job: Option<crate::fsr::install::Job>,
@@ -244,6 +245,7 @@ impl App {
             resources_state: "idle",
             resources_detail: String::new(),
             mii_download: Default::default(),
+            mod_import: Default::default(),
             graphics: Default::default(),
             fsr_job: None,
             steam_invites: Vec::new(),
@@ -595,6 +597,10 @@ impl App {
         }
         self.dlc_import.poll();
         self.ctgp_import.poll();
+        self.mod_import.poll();
+        if self.mod_import.running() {
+            return Err("Aguarde a instalação do mod RomFS.".into());
+        }
         if self.imports_running() {
             return Err("Aguarde a importação do DLC ou do CTGP.".into());
         }
@@ -1010,6 +1016,7 @@ impl App {
     fn status(&mut self) -> Value {
         self.dlc_import.poll();
         self.ctgp_import.poll();
+        self.mod_import.poll();
         self.poll_native();
         self.poll_resources();
         let mii_preparation = json!({
@@ -1160,11 +1167,14 @@ impl App {
         status["nextendo_supported"] =
             json!(nextendo_supported || mk8_installer::nextendo_test_configured());
         status["nextendo_game_key"] = json!(mk8_installer::NEXTENDO_GAME_KEY);
+        status["mods_crash"] = json!(crate::romfs_mods::recovery_pending(&self.local));
+        status["mod_import"] = self.mod_import.status();
         status
     }
     fn handle(&mut self, method: &Method, path: &str, body: &str) -> Result<Value> {
         self.dlc_import.poll();
         self.ctgp_import.poll();
+        self.mod_import.poll();
         self.poll_fsr();
         if method == &Method::Post
             && self.imports_running()
@@ -2105,25 +2115,50 @@ impl App {
             ("GET", "/api/mods") => Ok(json!(
                 crate::romfs_mods::list(&self.local).map_err(|error| error.to_string())?
             )),
-            ("POST", "/api/mods") => {
+            ("POST", "/api/mods") | ("POST", "/api/mods/import") => {
+                use crate::romfs_mods::{self, Edit};
                 self.poll_game();
                 if self.session_busy()
                     || self.setup.running()
+                    || self.mod_import.running()
                     || self.build.poll().state == "running"
                 {
                     return Err("Feche o jogo ou aguarde a operação atual.".into());
                 }
-                let _guards = mk8_build_manager::acquire_operation(&self.root, &self.local)?;
+                let guards = mk8_build_manager::acquire_operation(&self.root, &self.local)?;
                 let value: Value = serde_json::from_str(body).map_err(|error| error.to_string())?;
-                let id = value["id"].as_str().ok_or("Mod RomFS não encontrado.")?;
-                let enabled = value["enabled"]
-                    .as_bool()
-                    .ok_or("Estado do mod inválido.")?;
-                Ok(json!(crate::romfs_mods::set_enabled(
-                    &self.local,
-                    id,
-                    enabled
-                )?))
+                let name = || value["name"].as_str().ok_or("Nome de mod inválido.");
+                if path == "/api/mods/import" {
+                    let archive = value["path"]
+                        .as_str()
+                        .filter(|path| !path.is_empty())
+                        .map(PathBuf::from)
+                        .ok_or("Selecione um arquivo ZIP do mod.")?;
+                    let target = romfs_mods::prepare_import(&self.local, name()?)?;
+                    drop(guards);
+                    self.mod_import
+                        .start_mod_import(&self.root, &self.local, &archive, &target)?;
+                    return Ok(self.mod_import.status());
+                }
+                let id = || value["id"].as_str().ok_or("Mod RomFS não encontrado.");
+                let edit = match value["action"].as_str() {
+                    None | Some("toggle") => Edit::Toggle(
+                        id()?,
+                        value["enabled"]
+                            .as_bool()
+                            .ok_or("Estado do mod inválido.")?,
+                    ),
+                    Some("up") => Edit::Move(id()?, true),
+                    Some("down") => Edit::Move(id()?, false),
+                    Some("rename") => Edit::Rename(id()?, name()?),
+                    Some("delete") => Edit::Delete(id()?),
+                    Some("recover") => Edit::Recover,
+                    _ => return Err("Ação de mod inválida.".into()),
+                };
+                romfs_mods::edit(&self.local, edit)?;
+                Ok(json!(
+                    romfs_mods::list(&self.local).map_err(|error| error.to_string())?
+                ))
             }
             ("POST", "/api/nextendo/mods/reset") => {
                 save(&self.local.join("nextendo-romfs-mods.json"), &None::<bool>)?;
@@ -2390,6 +2425,10 @@ fn browse(req: Request, body: &str, parent: &DialogParent) {
     let language = value["language"].as_str().unwrap_or("en").to_string();
     let current = value["current"].as_str().unwrap_or("").to_string();
     let filter = match value["kind"].as_str() {
+        Some("mod-zip") => Some((
+            crate::language::pick(&language, "Mods ZIP", "ZIP mods", "Mods ZIP"),
+            &["zip"][..],
+        )),
         Some("dlc") => Some((
             crate::language::pick(
                 &language,
@@ -2983,7 +3022,10 @@ mod tests {
             {"id":"New", "enabled":false},
             {"id":"Água", "enabled":false},
         ]);
-        assert_eq!(app.handle(&Method::Get, "/api/mods", "").unwrap(), expected);
+        assert_eq!(
+            app.handle(&Method::Get, "/api/mods", "").unwrap()["mods"],
+            expected
+        );
         assert!(crate::romfs_mods::any_enabled(&root));
 
         let toggle = r#"{"id":"Água","enabled":true}"#;
@@ -2991,7 +3033,7 @@ mod tests {
         assert!(app.handle(&Method::Post, "/api/mods", toggle).is_err());
         drop(guards);
         let changed = app.handle(&Method::Post, "/api/mods", toggle).unwrap();
-        assert_eq!(changed[2], json!({"id":"Água", "enabled":true}));
+        assert_eq!(changed["mods"][2], json!({"id":"Água", "enabled":true}));
         assert_eq!(
             fs::read(mods.join("mods.ini")).unwrap(),
             [before.as_slice(), "New=0\nÁgua=1\n".as_bytes()].concat(),
@@ -3003,11 +3045,41 @@ mod tests {
                 r#"{"id":"../Code","enabled":true}"#
             )
             .is_err());
-        for id in ["Paint", "Água"] {
-            let body = json!({"id":id,"enabled":false}).to_string();
-            app.handle(&Method::Post, "/api/mods", &body).unwrap();
-        }
+        app.handle(&Method::Post, "/api/mods", r#"{"action":"up","id":"Água"}"#)
+            .unwrap();
+        fs::write(mods.join(".crashed"), "Água\nPaint\n").unwrap();
+        let renamed = app
+            .handle(
+                &Method::Post,
+                "/api/mods",
+                r#"{"action":"rename","id":"Água","name":"Water"}"#,
+            )
+            .unwrap();
+        assert_eq!(renamed["mods"][1], json!({"id":"Water","enabled":true}));
+        assert_eq!(renamed["crashed"], json!(["Paint", "Water"]));
+        assert!(mods.join("Water/romfs").is_dir());
+        assert!(!mods.join("Água").exists());
+        assert!(app
+            .handle(
+                &Method::Post,
+                "/api/mods",
+                r#"{"action":"rename","id":"Water","name":"../elsewhere"}"#
+            )
+            .is_err());
+        app.handle(&Method::Post, "/api/mods", r#"{"action":"recover"}"#)
+            .unwrap();
+        assert!(!mods.join(".crashed").exists());
         assert!(!crate::romfs_mods::any_enabled(&root));
+        app.handle(
+            &Method::Post,
+            "/api/mods",
+            r#"{"action":"delete","id":"Water"}"#,
+        )
+        .unwrap();
+        assert!(!mods.join("Water").exists());
+        let ini = fs::read(mods.join("mods.ini")).unwrap();
+        assert!(String::from_utf8_lossy(&ini).contains("Missing=1"));
+        assert!(!String::from_utf8_lossy(&ini).contains("Water="));
         fs::remove_dir_all(root).unwrap();
     }
 
