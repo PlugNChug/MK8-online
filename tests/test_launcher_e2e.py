@@ -81,7 +81,10 @@ class LauncherTests(unittest.TestCase):
             .style.getPropertyValue('font-display')"""), "block")
         self.assertFalse(page.evaluate("document.fonts.check('700 24px Orbitron')"))
         requests.pop().continue_()
-        page.wait_for_function("document.fonts.check('700 24px Orbitron')")
+        self.assertTrue(page.evaluate("""async () => {
+            const [font] = await document.fonts.load('700 24px Orbitron');
+            return font?.status === 'loaded';
+        }"""))
 
     def test_play_default_and_offline_dropdown(self):
         page = self.page()
