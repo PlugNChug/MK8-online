@@ -69,7 +69,7 @@ try
     }
     if (files.Count == 0)
         return 7;
-    if (new DriveInfo(Path.GetPathRoot(args[4])!).AvailableFreeSpace < bytes + (4L << 30))
+    if (new DriveInfo(Path.GetFullPath(args[4])).AvailableFreeSpace < bytes + (4L << 30))
         return 8;
     stage = 10;
     string root = Path.GetFullPath(Path.Combine(args[4], "romfs"));

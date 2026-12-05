@@ -2,7 +2,7 @@
   font-family: "Orbitron";
   src: url("/fonts/orbitron.ttf") format("truetype");
   font-weight: 400 900;
-  font-display: swap;
+  font-display: block;
 }
 
 #nextendo-consent {
@@ -292,7 +292,7 @@ pre { margin: 0; background: var(--bg); border: 1px solid var(--line); border-ra
 .play-top { position: relative; }
 .play-art-loading {
   position: absolute;
-  inset-block-start: -.65rem;
+  inset-block-end: calc(100% + .75rem);
   inset-inline: 0;
   text-align: center;
   font-size: .8rem;
@@ -309,23 +309,26 @@ pre { margin: 0; background: var(--bg); border: 1px solid var(--line); border-ra
   position: relative;
   height: 0;
   overflow: hidden;
-  transition: height .3s ease, margin-block-end .3s ease;
 }
-.play-top[data-art=ready] .play-banner { height: var(--banner-height); margin-block-end: 1.25rem; }
+.play-top[data-art=ready] .play-banner {
+  height: var(--banner-height);
+  margin-block-end: 1.25rem;
+}
+.play-banner.revealing { animation: play-banner-reveal .3s ease both; }
+@keyframes play-banner-reveal {
+  from { height: 0; margin-block-end: 0; opacity: 0; }
+}
 .play-banner img {
   position: absolute;
   inset: 0;
   width: 100%;
   height: var(--banner-height);
-  opacity: 0;
-  transition: opacity .3s ease;
   object-fit: cover;
   object-position: center 18%;
   mask-image: linear-gradient(to right, transparent, #000 8%, #000 92%, transparent),
               linear-gradient(to bottom, transparent, #000 13%, #000 72%, transparent);
   mask-composite: intersect;
 }
-.play-top[data-art=ready] .play-banner img { opacity: 1; }
 .play-actions { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: .7rem; }
 .play-actions .hint { flex-basis: 100%; text-align: center; }
 #play button {

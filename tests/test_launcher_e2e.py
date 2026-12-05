@@ -20,7 +20,7 @@ class LauncherTests(unittest.TestCase):
     def test_title_art_loading_fades_and_only_reserves_space_for_the_image(self):
         page = self.page()
         status = page.evaluate("api('status')")
-        status.update(installed=False, candidate=False)
+        status.update(installed=False, candidate=False, tools_ready=False)
         page.route("**/api/status", lambda route: route.fulfill(json={"ok": True, "data": status}))
         art = {"status": 404}
 
@@ -38,12 +38,17 @@ class LauncherTests(unittest.TestCase):
         actions = page.locator(".play-actions")
         with page.expect_response("**/api/play/art"):
             page.locator('[data-tab="play"]').click()
+        expect(top).to_have_attribute("data-art", "loading")
         expect(top).to_have_attribute("data-art", "empty")
         expect(loading).to_have_css("opacity", "0")
         expect(banner).to_be_hidden()
         original_y = actions.bounding_box()["y"]
 
         status["candidate"] = True
+        page.evaluate("refresh()")
+        expect(top).to_have_attribute("data-art", "empty")
+
+        status["tools_ready"] = True
         art["status"] = 202
         with page.expect_response("**/api/play/art"):
             page.evaluate("refresh()")
@@ -51,14 +56,45 @@ class LauncherTests(unittest.TestCase):
         expect(banner).to_have_attribute("aria-busy", "true")
         expect(loading).to_have_css("opacity", "1")
         self.assertEqual(actions.bounding_box()["y"], original_y)
+        loading_box = loading.bounding_box()
+        self.assertGreaterEqual(original_y - (loading_box["y"] + loading_box["height"]), 11)
 
+        banner.evaluate("node => node.addEventListener('animationstart', () => node.dataset.revealedForTest = 'yes')")
         art["status"] = 200
         page.evaluate("refresh()")
         expect(top).to_have_attribute("data-art", "ready")
+        expect(banner).to_have_attribute("data-revealed-for-test", "yes")
+        expect(banner).to_have_css("animation-name", "none")
         expect(loading).to_have_css("opacity", "0")
-        expect(page.locator("#play-banner-image")).to_have_css("opacity", "1")
         expect(banner).to_have_attribute("aria-busy", "false")
-        self.assertGreater(actions.bounding_box()["y"], original_y + 160)
+        revealed_y = actions.bounding_box()["y"]
+        self.assertGreater(revealed_y, original_y + 160)
+
+        page.locator('[data-tab="install"]').click()
+        expect(banner).to_be_hidden()
+        page.locator('[data-tab="play"]').click()
+        self.assertEqual(banner.evaluate("node => getComputedStyle(node).animationName"), "none")
+        self.assertEqual(actions.bounding_box()["y"], revealed_y)
+
+    def test_start_game_waits_for_the_preloaded_orbitron(self):
+        page = self.browser.new_page(locale="en-US")
+        self.addCleanup(page.close)
+        requests = []
+        page.route("**/fonts/orbitron.ttf", lambda route: requests.append(route))
+        page.goto(self.urls[0], wait_until="domcontentloaded")
+        page.locator('[data-tab="play"]').click()
+        expect(page.locator('link[rel="preload"][as="font"]')).to_have_attribute("href", "/fonts/orbitron.ttf")
+        self.assertEqual(len(requests), 1)
+        self.assertEqual(page.evaluate("""() => [...document.styleSheets]
+            .flatMap(sheet => [...sheet.cssRules])
+            .find(rule => rule instanceof CSSFontFaceRule && rule.style.fontFamily.includes('Orbitron'))
+            .style.getPropertyValue('font-display')"""), "block")
+        self.assertFalse(page.evaluate("document.fonts.check('700 24px Orbitron')"))
+        requests.pop().continue_()
+        self.assertTrue(page.evaluate("""async () => {
+            const [font] = await document.fonts.load('700 24px Orbitron');
+            return font?.status === 'loaded';
+        }"""))
 
     def test_play_default_and_offline_dropdown(self):
         page = self.page()
@@ -1370,6 +1406,7 @@ class LauncherTests(unittest.TestCase):
         state.update(state='done',detail='Pronto')
         expect(page.locator('#play-main')).to_be_enabled(timeout=5000)
         expect(page.locator('#play-online')).to_be_enabled()
+        expect(page.locator('#mii-preparation-state')).to_be_hidden()
         expect(page.locator('#notice')).to_have_text('Modelos Mii prontos. Você já pode jogar.')
         expect(page.locator('#notice')).not_to_have_class(re.compile(r'error'))
         page.evaluate("notice('Outro erro importante', true)")
@@ -1386,7 +1423,12 @@ class LauncherTests(unittest.TestCase):
         state.update(state='done',detail='Pronto')
         page.locator('#language').select_option('en')
         page.evaluate('refresh()')
-        expect(page.locator('#mii-preparation-state')).to_have_text('Mii models are ready. You can play now.')
+        expect(page.locator('#mii-preparation-state')).to_be_hidden()
+        page.reload()
+        expect(page.locator('#play')).to_be_visible()
+        expect(page.locator('#play-main')).to_be_enabled()
+        expect(page.locator('#mii-preparation-state')).to_be_hidden()
+        expect(page.locator('#notice-popup')).to_be_hidden()
         page.locator('#language').select_option('pt-BR')
         page.close()
 

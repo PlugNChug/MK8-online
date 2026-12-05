@@ -2805,6 +2805,7 @@ pub fn serve(mut app: App, server: Server, authority: String, url: String, token
         if method == Method::Get && path == "/api/play/art" {
             use crate::title_art::Image;
             let game = app.installation().or_else(|| app.candidate());
+            let tools_ready = app.tools.iter().all(|check| check["ok"] == true);
             let image = game.filter(|game| game.executable.path.is_file()).map_or(
                 Image::Unavailable,
                 |game| {
@@ -2812,6 +2813,7 @@ pub fn serve(mut app: App, server: Server, authority: String, url: String, token
                         &app.root,
                         &app.local,
                         &game.data_root.join("extracted/romfs"),
+                        tools_ready,
                     )
                 },
             );

@@ -169,7 +169,12 @@ function showTab(name) {
     item.setAttribute("aria-selected", String(selected));
     $(item.dataset.tab).hidden = !selected;
   });
-  if (name === "play") updatePlayBanner();
+  if (name === "play") {
+    revealPlayBanner();
+    updatePlayBanner();
+  } else {
+    playBanner.classList.remove("revealing");
+  }
   window.dispatchEvent(new CustomEvent('launchertabchange', {detail:name}));
   if (name === "settings") return Promise.all([loadGameSettings(), loadGraphics()])
     .catch((error) => notice(error.message, true));
@@ -1425,27 +1430,47 @@ $("save-import-form").onsubmit = event => {
 
 let bannerRequest;
 let bannerReady;
+let bannerToolsReady;
+let bannerRevealed = false;
+const playBanner = $("play-banner");
+playBanner.addEventListener("animationend", () => playBanner.classList.remove("revealing"));
+
+function revealPlayBanner() {
+  if (bannerRevealed || $("play").hidden || $("play-top").dataset.art !== "ready") return;
+  bannerRevealed = true;
+  playBanner.classList.add("revealing");
+}
+
 function showPlayArt(state) {
   $("play-top").dataset.art = state;
-  const banner = $("play-banner");
-  banner.setAttribute("aria-busy", String(state === "loading"));
-  banner.setAttribute("aria-hidden", String(state !== "ready"));
+  playBanner.setAttribute("aria-busy", String(state === "loading"));
+  playBanner.setAttribute("aria-hidden", String(state !== "ready"));
+  if (state === "ready") revealPlayBanner();
+  else playBanner.classList.remove("revealing");
 }
-async function updatePlayBanner(ready = bannerReady) {
-  if (ready !== bannerReady) {
-    bannerReady = ready;
+async function updatePlayBanner(ready = bannerReady, toolsReady = bannerToolsReady) {
+  const art = $("play-top");
+  if (ready !== bannerReady || (ready && toolsReady && !bannerToolsReady && art.dataset.art !== "ready")) {
     bannerRequest?.abort();
     bannerRequest = undefined;
     showPlayArt("loading");
   }
-  if ($("play").hidden || bannerRequest || $("play-top").dataset.art !== "loading") return;
+  bannerReady = ready;
+  bannerToolsReady = toolsReady;
+  if ($("play").hidden || bannerRequest || art.dataset.art !== "loading") return;
   const controller = new AbortController();
   bannerRequest = controller;
+  // Cached art and missing art can both resolve before the first Play paint.
+  const loading = new Promise(resolve => setTimeout(resolve, 250));
+  async function settle(state) {
+    await loading;
+    if (!controller.signal.aborted) showPlayArt(state);
+  }
   try {
     const response = await fetch("/api/play/art", { headers: { "X-MK8-Token": token }, signal: controller.signal });
     if (controller.signal.aborted) return;
     if (response.status === 202) return;
-    if (!response.ok) { showPlayArt("empty"); return; }
+    if (!response.ok) { await settle("empty"); return; }
     const image = await response.blob();
     if (controller.signal.aborted) return;
     const img = $("play-banner-image");
@@ -1453,9 +1478,9 @@ async function updatePlayBanner(ready = bannerReady) {
     img.src = URL.createObjectURL(image);
     if (previous) URL.revokeObjectURL(previous);
     await img.decode();
-    if (!controller.signal.aborted) showPlayArt("ready");
+    await settle("ready");
   } catch {
-    if (!controller.signal.aborted) showPlayArt("empty");
+    await settle("empty");
   } finally {
     if (bannerRequest === controller) bannerRequest = undefined;
   }
@@ -1518,17 +1543,17 @@ async function refresh() {
   $("game-state").hidden = !gameText;
   i18n.text($("game-state"), gameText);
   $("play-prepare").hidden = playReady || running || status.setup.state === "running";
-  updatePlayBanner(playReady);
+  updatePlayBanner(playReady, status.tools_ready);
   const miiJobs = Object.values(status.mii_preparation || {});
   const miiBusy = miiJobs.some(job => job.state === "running");
   const miiFailure = miiJobs.find(job => job.state === "failed");
-  const miiDone = miiJobs.some(job => job.state === "done");
   const miiText = miiBusy ? "Preparando os modelos Mii. Jogar será liberado ao concluir."
-    : miiFailure ? miiFailure.detail : miiDone ? "Modelos Mii prontos. Você já pode jogar." : "";
+    : miiFailure?.detail || "";
   $("mii-preparation-state").hidden = !miiText;
   i18n.text($("mii-preparation-state"), miiText);
   if (!miiBusy && $("notice").dataset.message === "Aguarde a conversão Mii terminar.") {
-    notice(miiText, !!miiFailure);
+    const completed = miiJobs.some(job => job.state === "done");
+    notice(miiText || (completed ? "Modelos Mii prontos. Você já pode jogar." : ""), !!miiFailure);
   }
   canStartGame = playReady && !running && status.setup.state !== "running" && !miiBusy && !dlcBusy;
   if (stopRequested?.pid !== gamePid) stopRequested = null;

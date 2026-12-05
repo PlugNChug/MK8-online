@@ -2,6 +2,12 @@
 
 [Index](README.md) · [Português](../../pt-BR/log/launcher-install.md)
 
+## Play startup and Linux import space (0.7.0)
+
+The Play ellipsis leaves space above Start game and stays visible long enough to read even when a cached image or a missing image returns immediately. The banner fades in once per launcher session. Returning to Play keeps the banner and buttons in place. The launcher preloads its bundled Orbitron font and waits briefly for it before painting the button label. A prepared profile retries banner generation when tool setup finishes. Cached art remains available during tool setup. Mii preparation shows progress or errors in Play and clears the status line when it finishes successfully.
+
+The native extractor measures free space at the RomFS output folder and preserves the 4 GiB reserve. On Linux this gives the destination filesystem's capacity inside a sandbox or on a separate partition. [#293](https://github.com/Vnnc1/MK8-online/issues/293)
+
 ## Install, support and launcher appearance
 
 Install keeps Game files and Prepare game. Later add-on imports and switches live under Play. Support shows the live issue preview, diagnostics, and the button that opens the data folder. The sidebar shows the launcher version. Rounded corners are optional and leave the joins between adjacent tabs square.
