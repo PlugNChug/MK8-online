@@ -30,9 +30,10 @@ class EightPlayerTests(unittest.TestCase):
             self.assertNotIn('SDL_JoystickID slots[4][2]', source)
             self.assertIn('min > 1 + EXTRA_PADS', source)
             self.assertIn('row > 1 + EXTRA_PADS', source)
-            # The settings page draws four names; the copy is bounded to them.
+            # The settings page can request all eight editor names; both copies stay within their destinations.
             self.assertIn('memcpy(out, mk8_slot_names, 4 * sizeof mk8_slot_names[0]);', source)
-            self.assertIn('memcpy(names, mk8_mail.names, 4 * sizeof mk8_mail.names[0]);', source)
+            self.assertIn('if (capacity > 1 + EXTRA_PADS) capacity = 1 + EXTRA_PADS;', source)
+            self.assertIn('memcpy(names, mk8_mail.names, capacity * sizeof mk8_mail.names[0]);', source)
             self.assertIn('_Static_assert(1 + EXTRA_PADS <= MK8_MOTION_SLOTS', source)
 
     def test_boot_runs_before_main_constructors(self):

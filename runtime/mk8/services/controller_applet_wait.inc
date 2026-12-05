@@ -186,7 +186,7 @@ void mk8_edit_pump(void) {
         atomic_compare_exchange_strong(&mk8_applet_request,&players,MK8_APPLET_CANCELLED);
         return;
     }
-    enum Mk8EditState state = mk8_edit_view(NULL,NULL);
+    enum Mk8EditState state = mk8_edit_view(NULL,0,NULL);
     if (state == MK8_EDIT_APPLIED || state == MK8_EDIT_CLOSED || (!mk8_editor.rows && state == MK8_EDIT_FAILED)) {
         mk8_applet_roster = 0;
         // Keep the character screen alive for the footer pulse and fade. A suspended renderer must still release the guest.

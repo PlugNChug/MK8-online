@@ -49,10 +49,11 @@ bool mk8_edit_command(enum Mk8EditCommand command, int row, int other) {
     return ok;
 }
 
-enum Mk8EditState mk8_edit_view(uint16_t names[4][80], int *listening_row) {
+enum Mk8EditState mk8_edit_view(uint16_t names[][80], unsigned capacity, int *listening_row) {
     SDL_LockSpinlock(&mk8_edit_lock);
     enum Mk8EditState state = mk8_mail.state;
-    if (names) memcpy(names, mk8_mail.names, 4 * sizeof mk8_mail.names[0]);
+    if (capacity > 1 + EXTRA_PADS) capacity = 1 + EXTRA_PADS;
+    if (names) memcpy(names, mk8_mail.names, capacity * sizeof mk8_mail.names[0]);
     if (listening_row) *listening_row = mk8_mail.listening;
     SDL_UnlockSpinlock(&mk8_edit_lock);
     return state;
