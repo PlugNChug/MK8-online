@@ -1,6 +1,8 @@
 # Project status
 
-**English** · [Português](../pt-BR/STATUS.md) · Updated 2026-12-04 · Public release 0.6.5 · [0.7.0 release candidate](../releases/0.7.0.md)
+**English** · [Português](../pt-BR/STATUS.md) · Updated 2026-12-05 · Public release 0.7.0 · [0.7.1 release candidate](../releases/0.7.1.md)
+
+The 0.7.1 candidate brings six fixes for issues opened after 0.7.0. Nextendo searches on Windows no longer receive the system's network notices as errors (2618-0006). The shadow shader fix now covers the whole NVIDIA Maxwell family. Repacked Booster Course Pass dumps are identified by header. The launcher asks for a build update when the dead zone would not reach the game. On Linux the launcher no longer opens gray, Python 3.12 is installed when missing, and the FSR page explains frame generation. The automated tests passed; checks on the affected setups are still pending. Evidence in [Nextendo](log/nextendo.md), [graphics](log/graphics.md), [CTGP and DLC](log/ctgp-dlc.md), [controllers](log/controllers.md) and [launcher](log/launcher-install.md).
 
 This page is the current summary. Dated investigations, measurements and per-issue evidence are kept in the [technical log](log/README.md). Open work is tracked in the [roadmap](ROADMAP.md).
 

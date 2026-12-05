@@ -1,6 +1,8 @@
 # Estado do projeto
 
-[English](../en/STATUS.md) · **Português** · Atualizado em 04/12/2026 · Versão pública 0.6.5 · [Candidata 0.7.0](../releases/0.7.0.md)
+[English](../en/STATUS.md) · **Português** · Atualizado em 05/12/2026 · Versão pública 0.7.0 · [Candidata 0.7.1](../releases/0.7.1.md)
+
+A candidata 0.7.1 traz seis correções de issues abertas após a 0.7.0. As buscas do Nextendo no Windows não recebem mais como erro os avisos de rede do sistema (2618-0006). A correção do shader de sombra passa a valer para toda a família NVIDIA Maxwell. Dumps reempacotados do Booster Course Pass são identificados pelo cabeçalho. O launcher pede a atualização da build quando a zona morta não chega ao jogo. No Linux, o launcher não abre mais cinza, o Python 3.12 é instalado quando falta e a página FSR explica a geração de quadros. Os testes automatizados passaram; faltam as conferências nas configurações afetadas. Evidências em [Nextendo](log/nextendo.md), [gráficos](log/graphics.md), [CTGP e DLC](log/ctgp-dlc.md), [controles](log/controllers.md) e [launcher](log/launcher-install.md).
 
 Esta página é o resumo atual. Investigações datadas, medições e evidências por issue ficam no [registro técnico](log/README.md). As pendências estão no [roteiro](ROADMAP.md).
 
