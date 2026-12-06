@@ -57,6 +57,12 @@
           "kind": "bool"
         },
         {
+          "key": "frame_skipping",
+          "label": "Pular quadros",
+          "default": "0",
+          "kind": "bool"
+        },
+        {
           "key": "show_fps",
           "label": "Mostrar FPS",
           "default": "0",
@@ -215,6 +221,17 @@
           "label": "Zona morta dos analógicos (%)",
           "default": "10",
           "kind": "stick_deadzone"
+        }
+      ]
+    },
+    {
+      "title": "Experimental",
+      "fields": [
+        {
+          "key": "eight_players",
+          "label": "Tela dividida local para 5–8 jogadores",
+          "default": "0",
+          "kind": "bool"
         }
       ]
     },

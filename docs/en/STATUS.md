@@ -86,6 +86,7 @@ The installer on `fix-chore` includes the changes since the public 0.6.3 release
 - Mii preview differs after swapping in another save (the save keeps a copy of the Mii).
 - Intel integrated GPUs, a 4K monitor in fullscreen and a real 32:9 monitor need retests with player logs.
 - A Steam race between two PCs and Nextendo reconnection.
+- 5–8 player split screen (#261): experimental port of mk8dx-8p, opt-in with `MK8_EIGHT_PLAYERS=1`. Eight virtual controllers completed a Windows Grand Prix in the test branch. The two groups of views now alternate in races. The opt-in Frame skipping setting further reduces view refresh during sustained rendering delays. A physical-controller run and the mod author’s licence agreement are still pending. [Log](log/controllers.md#58-player-local-split-screen-port-of-mk8dx-8p-261--2026-12-05)
 
 ## Benchmarks
 
