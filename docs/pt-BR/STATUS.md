@@ -8,6 +8,8 @@ Esta página é o resumo atual. Investigações datadas, medições e evidência
 
 A instalação pelo launcher da 0.7.0 começa pelos arquivos do jogo. A ação **Preparar jogo** instala as ferramentas que faltam e compila o jogo. Uma pasta 4.0.1 extraída pode usar as fontes padrão do sistema. **Atualizar a build** reaproveita uma biblioteca de jogo compatível e verificada. Quando não for possível confirmar a compatibilidade, o launcher faz a preparação completa. Instalações novas e atualizações da 0.6.5 chegaram à tela de título no Windows e no Linux. [Validação da versão](log/releases.md#ensaio-dos-pacotes-070-2026-12-04)
 
+Os créditos do projeto e os links dos perfis estão no fim da página **Suporte**.
+
 No modo portátil, o **Suporte** mostra qual pasta mover e avisa quando os dados ficam fora dela. No Windows, **Baixar ZIP portátil** verifica o arquivo e mostra onde ele foi salvo para substituir o `Launcher.exe` manualmente. [Registro do launcher](log/launcher-install.md#modo-portátil-do-windows-no-suporte)
 
 **Jogar → Saves → Importar save** valida o save de conta extraído da versão 4.0.1, guarda um backup do destino escolhido e substitui o save do jogo normal ou do CTGP. [Guia de importação](GUIDE.md#importar-saves)

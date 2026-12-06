@@ -8,6 +8,8 @@ This page is the current summary. Dated investigations, measurements and per-iss
 
 Launcher setup in 0.7.0 starts with game files. One **Prepare game** action installs any missing tools and builds the game. An extracted 4.0.1 folder can use the default system fonts. **Update build** reuses a verified compatible game library and falls back to full preparation when compatibility cannot be established. Fresh preparation and upgrades from 0.6.5 reached the title screen on Windows and Linux. [Release validation](log/releases.md#070-package-rehearsal-2026-12-04)
 
+The project credits and profile links are at the bottom of **Support**.
+
 In portable mode, **Support** shows the folder to move and flags data stored outside it. On Windows, **Download portable ZIP** verifies the archive and shows where it was saved for manual replacement of `Launcher.exe`. [Launcher log](log/launcher-install.md#windows-portable-mode-in-support)
 
 **Play → Saves → Import save** validates an extracted 4.0.1 account save, backs up the selected destination, and replaces the Regular or CTGP save. [Save import guide](GUIDE.md#importing-save-data)

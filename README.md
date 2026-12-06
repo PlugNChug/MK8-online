@@ -101,6 +101,8 @@ MK8-online is a **public test**. It reaches the menu and completes full cups, an
 
 ## Contributing
 
+The project credits are at the bottom of **Support**.
+
 Attach a diagnostic ZIP from **Support → Create report** when reporting a bug. If the game freezes, leave it open while creating the ZIP so the launcher can request a thread snapshot ([how to report](docs/en/GUIDE.md#reporting-a-problem)). To build from source or send changes, read [CONTRIBUTING.md](CONTRIBUTING.md). AI agents should also follow [AGENTS.md](AGENTS.md).
 
 ## Credits and license
