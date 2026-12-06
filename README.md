@@ -10,7 +10,7 @@
 
 **English** · [Português (Brasil)](README.pt-BR.md)
 
-![Release](https://img.shields.io/badge/Release-0.6.5-ef795d)
+![Release](https://img.shields.io/badge/Release-0.7.0-ef795d)
 ![Status](https://img.shields.io/badge/Status-Public_test-e6a23c)
 ![Platforms](https://img.shields.io/badge/Windows_x64-Linux_amd64_%28experimental%29-0078D6)
 ![Graphics](https://img.shields.io/badge/Graphics-Vulkan-AC162C)
@@ -37,7 +37,7 @@ MK8-online is an experimental static recompilation of **Mario Kart 8 Deluxe 4.0.
 - **Frame skipping:** Turn this on in Video settings to reuse rendered views when race rendering falls behind. It works in solo and split-screen and defaults to Off.
 - **Fullscreen:** the idle mouse pointer hides by default. Change this in Video settings.
 - **Course music:** turn it off in Audio settings to mute track and Super Star music while keeping sound effects.
-- **Controllers:** SDL gamepads, keyboard, Switch Pro Controller and Joy-Cons, with HD Rumble, motion steering and local split-screen. See the [controller guide](docs/en/GUIDE.md#controllers) for motion steering with Steam Input on Windows. The 0.6.4 test build adds four native menu themes and L/R section switching.
+- **Controllers:** SDL gamepads, keyboard, Switch Pro Controller and Joy-Cons, with HD Rumble, motion steering and local split-screen. See the [controller guide](docs/en/GUIDE.md#controllers) for motion steering with Steam Input on Windows. The in-game settings menu offers four native themes and L/R section switching.
 - **Extra content:** optional Booster Course Pass DLC and an experimental CTGP Deluxe course pack, both from your own files, plus RomFS mods you install yourself (textures, models, music). The launcher defaults to 16 additional CTGP cups with localized course names and console labels.
 
 The native **Online → Friends** menu can read the signed-in Nextendo friend list. Join a private room by its Room ID when the friend's Join button is disabled. [Test status](docs/en/log/nextendo.md)
@@ -46,10 +46,10 @@ The native **Online → Friends** menu can read the signed-in Nextendo friend li
 
 | Platform | Package |
 | --- | --- |
-| Windows x64 | [Installer](https://github.com/Vnnc1/MK8-online/releases/download/v0.6.5/MK8-online-0.6.5-setup.exe) · [Portable ZIP](https://github.com/Vnnc1/MK8-online/releases/download/v0.6.5/MK8-online-0.6.5-windows-x64-portable.zip) |
-| Linux amd64 (experimental) | [AppImage](https://github.com/Vnnc1/MK8-online/releases/download/v0.6.5/MK8-online-0.6.5-linux-x86_64.AppImage) · [tar.gz](https://github.com/Vnnc1/MK8-online/releases/download/v0.6.5/MK8-online-0.6.5-linux-x86_64.tar.gz) · [Linux guide](docs/en/LINUX.md) |
+| Windows x64 | [Installer](https://github.com/Vnnc1/MK8-online/releases/download/v0.7.0/MK8-online-0.7.0-setup.exe) · [Portable ZIP](https://github.com/Vnnc1/MK8-online/releases/download/v0.7.0/MK8-online-0.7.0-windows-x64-portable.zip) |
+| Linux amd64 (experimental) | [AppImage](https://github.com/Vnnc1/MK8-online/releases/download/v0.7.0/MK8-online-0.7.0-linux-x86_64.AppImage) · [tar.gz](https://github.com/Vnnc1/MK8-online/releases/download/v0.7.0/MK8-online-0.7.0-linux-x86_64.tar.gz) · [Linux guide](docs/en/LINUX.md) |
 
-[Public release 0.6.5](https://github.com/Vnnc1/MK8-online/releases/tag/v0.6.5) · [Upcoming 0.7.0 notes](docs/releases/0.7.0.md) · [All releases](https://github.com/Vnnc1/MK8-online/releases)
+[Public release 0.7.0](https://github.com/Vnnc1/MK8-online/releases/tag/v0.7.0) · [0.7.0 release notes](docs/releases/0.7.0.md) · [All releases](https://github.com/Vnnc1/MK8-online/releases)
 
 To start Solo from a Steam Deck shortcut, see the [Distrobox launch command](docs/en/LINUX.md#steam-deck-ubuntu-via-distrobox).
 
@@ -87,7 +87,7 @@ When mods are enabled, **Start game** asks whether to load them with Nextendo. R
 
 If an installed Booster Course Pass fails verification, turn it off under **Play → Additional Content** to play the base game while you repair the import.
 
-On `fix-chore`, **Settings → Audio → Movie audio** enables the soundtrack embedded in the base-game credits.
+**Settings → Audio → Movie audio** enables the soundtrack embedded in the base-game credits.
 
 **Using the Windows Portable ZIP?** Extract it into a writable folder and open `Launcher.exe`. Under **Support → Portable mode**, you can find the folder to move and see where your saves live. [Portable mode guide](docs/en/GUIDE.md#updating-portable-mode-and-uninstalling)
 
