@@ -725,10 +725,13 @@ def build_host(source, output, workers=None, game_library=None):
         export_source = output/'mk8_exports.c'
         directives = ''.join(' -export:'+name.replace(' DATA', ',data') for name in exported)
         export_source.write_text('__asm__(".section .drectve\\n.ascii \\"'+directives+'\\"\\n.text\\n");\n', encoding='utf-8')
+    malloc_sites = os.environ.get('MK8_MALLOC_SITES') == '1'
     common = [*TARGET_FLAGS, '-O2', '-fno-strict-aliasing', '-D_FILE_OFFSET_BITS=64',
               *(['-D_POSIX_THREAD_SAFE_FUNCTIONS', '-D_CRT_RAND_S', '-DWIN32_LEAN_AND_MEAN', '-DNOMINMAX']
                 if WINDOWS else ['-Wno-format', '-pthread', '-DGAMELIB_ID="'+GAME_ABI_ID+'"', *linux_pkg_config('--cflags')]),
               '-DGAME_ID="mk8d"',
+              # MK8_MALLOC_SITES=1: diagnostic build counting heap bytes by allocation site (malloc_sites.c, #206)
+              *(['-DMK8_MALLOC_SITES=1'] if malloc_sites else []),
               '-DGAME_TITLE="Mario Kart 8 Deluxe - experimental"', '-DGAME_TITLE_ID=0x0100152000022000ull',
               '-DGAME_DISPLAY_VERSION="4.0.1"', '-DGAME_BUNDLE_ID="org.mk8online.mk8d"',
               '-DMBEDTLS_USER_CONFIG_FILE="mbedtls_user_config.h"',
@@ -793,6 +796,8 @@ def build_host(source, output, workers=None, game_library=None):
                 return obj
         cpp = src.suffix in ('.mm', '.cpp')
         flags = ['-x', 'c++', '-std=c++17'] if cpp else []
+        if malloc_sites and not cpp and src.name != 'malloc_sites.c':  # (diagnostic build, #206)
+            flags.extend(['-include', str(ROOT/'runtime/mk8/support/malloc_sites.h')])
         if not WINDOWS and src.name == 'option_rows.mm':
             flags.extend(['-include', 'cstdint'])
         pending = obj.with_suffix('.pending.o')

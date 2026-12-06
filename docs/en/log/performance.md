@@ -15,7 +15,11 @@
 - **Programs' GLSL source:** only 14 MB for 578 programs.
 - **Recorded command lists:** retiring the lists of finalized memory pools (5,527 lists in 49 pools) did not change the default heap (993 MB vs 974).
 
-**Next step:** identify the call site of these allocations. A diagnostic build can record the runtime's `malloc` by file and line in a side table, or VMMap/WPR can be used with the maintainer's permission. New trace lines: `host` (programs, source, pipelines, private), `committed` (game window, outside it, heaps) and `default heap blocks`/`common 64K-1M sizes` every 30 s.
+**Cause found (2026-12-06).** A diagnostic build (`MK8_MALLOC_SITES=1` when preparing the runtime, `runtime/mk8/support/malloc_sites.c`) records the runtime's `malloc` by file and line. Almost all of it comes from a single line: the copy of each command list in `nvnCommandBufferEndRecording` (`cmdbuf.c:300`). It holds 57–79 MB during the first course and 555–597 MB after the second loads. The block count stays at ~25 thousand (about 20 thousand in the graveyard), but the second course's lists are much larger. The graveyard keeps retired lists by **count** (`GRAVE_DELAY` = 20,000 lists, about 3 s of play), not by bytes. So memory follows the course's command volume per frame.
+
+**Unsafe attempt, reverted:** freeing a retired list as soon as asynchronous translation passes its retirement ticket (256-list margin) crashed the game with `0xc0000005` at 46 s. Retired lists are still called (`CMD_CALL`) by other lists through the old copy's pointer after retirement. The 20,000-list delay masks that use, which also means the call reads stale content.
+
+**Next step:** measure the oldest age, in lists, at which a retired list is still executed or called, to shorten the delay with a proven margin or cap it by bytes. Another option is to make calls resolve to the newest list recorded at the same guest address, as on the console. The original first question was: identify the call site of these allocations. A diagnostic build can record the runtime's `malloc` by file and line in a side table, or VMMap/WPR can be used with the maintainer's permission. New trace lines: `host` (programs, source, pipelines, private), `committed` (game window, outside it, heaps) and `default heap blocks`/`common 64K-1M sizes` every 30 s.
 
 ## Texture uploads at track entry (28 November 2026)
 

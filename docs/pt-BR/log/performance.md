@@ -15,7 +15,11 @@
 - **Código-fonte GLSL dos programas:** só 14 MB para 578 programas.
 - **Listas de comandos gravadas:** aposentar as listas dos memory pools finalizados (5.527 listas em 49 pools) não mudou o heap padrão (993 MB contra 974).
 
-**Próximo passo:** identificar o ponto de chamada dessas alocações. Uma build de diagnóstico pode registrar o `malloc` do runtime por arquivo e linha numa tabela lateral, ou o VMMap/WPR pode ser usado com permissão do mantenedor. Linhas novas do rastreio: `host` (programas, código-fonte, pipelines, privada), `committed` (janela do jogo, fora dela, heaps) e `default heap blocks`/`common 64K-1M sizes` a cada 30 s.
+**Causa encontrada (06/12/2026).** Uma build de diagnóstico (`MK8_MALLOC_SITES=1` na preparação do runtime, `runtime/mk8/support/malloc_sites.c`) registra o `malloc` do runtime por arquivo e linha. Quase tudo vem de uma linha só: a cópia de cada lista de comandos em `nvnCommandBufferEndRecording` (`cmdbuf.c:300`). Ela ocupa 57–79 MB durante a 1ª pista e 555–597 MB depois da carga da 2ª. O número de blocos fica em ~25 mil (cerca de 20 mil no cemitério), mas as listas da 2ª pista são muito maiores. O cemitério guarda as listas aposentadas por **contagem** (`GRAVE_DELAY` = 20.000 listas, uns 3 s de jogo), não por bytes. Então a memória acompanha o volume de comandos por quadro da pista.
+
+**Tentativa insegura, desfeita:** liberar a lista aposentada assim que a tradução assíncrona passa do ticket da aposentadoria (margem de 256 listas) derrubou o jogo com `0xc0000005` aos 46 s. Listas aposentadas ainda são chamadas (`CMD_CALL`) por outras listas pelo ponteiro da cópia antiga depois de aposentadas. O atraso de 20.000 listas encobre esse uso, que também significa que a chamada lê conteúdo velho.
+
+**Próximo passo:** medir a maior idade, em listas, com que uma lista aposentada ainda é executada ou chamada, para encurtar o atraso com margem comprovada ou limitá-lo por bytes. Outra opção é fazer a chamada resolver para a lista mais nova gravada no mesmo endereço guest, como no console. A primeira pergunta original era: identificar o ponto de chamada dessas alocações. Uma build de diagnóstico pode registrar o `malloc` do runtime por arquivo e linha numa tabela lateral, ou o VMMap/WPR pode ser usado com permissão do mantenedor. Linhas novas do rastreio: `host` (programas, código-fonte, pipelines, privada), `committed` (janela do jogo, fora dela, heaps) e `default heap blocks`/`common 64K-1M sizes` a cada 30 s.
 
 ## Envio de texturas no início da pista (28 de novembro de 2026)
 

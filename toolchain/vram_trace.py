@@ -67,7 +67,12 @@ void mk8_vram_report(void) {
             guest_mapped / 1048576.0, host_private / 1048576.0, default_heap / 1048576.0, heaps - 1,
             other_heaps / 1048576.0);
     static int walks;
-    if (walks++ % 3 == 0) mk8_default_heap_sizes();  // (every 30 s: the walk locks the heap)
+    if (walks++ % 3 == 0) {  // (every 30 s: the walk locks the heap)
+        mk8_default_heap_sizes();
+#ifdef MK8_MALLOC_SITES
+        mk8_malloc_sites_report();  // (diagnostic build: runtime/mk8/support/malloc_sites.c)
+#endif
+    }
     extern void mk8_texture_age_report(void);
     static int every;
     if (every++ % 3 == 0) mk8_texture_age_report();  // (every 30 s)
@@ -98,6 +103,9 @@ static void mk8_process_split(double *guest_private, double *guest_mapped, doubl
         at = hi;
     }
 }
+#ifdef MK8_MALLOC_SITES
+void mk8_malloc_sites_report(void);
+#endif
 // The default heap's busy blocks by size: how much of it is a few big buffers and how much many small records.
 static void mk8_default_heap_sizes(void) {
     static const char *names[] = {"<4K", "4K-64K", "64K-1M", "1M-16M", ">=16M"};
