@@ -19,15 +19,23 @@ freed, so it lives as long as it is read. MK8_TRACE_VRAM=1 adds the read ages to
 
 MAP = '''// MK8 (toolchain/list_graveyard.py): buried lists by address: retirement and last read (list clock), and the
 // newest translation ticket when retired. A leaf lock: no other lock is taken while it is held.
+#include <pthread.h>
+#include <stdatomic.h>
+#include <stdbool.h>
+#ifndef LOG  // (rt.h's, in the runtime; a test compiling this part alone may have none)
+#define LOG(...) ((void)0)
+#endif
 #define MK8_GRAVE_MAP (1u << 18)
 static struct { uintptr_t mem; uint64_t at, read, ticket; } mk8_grave_map[MK8_GRAVE_MAP];
 static pthread_mutex_t mk8_grave_map_lock = PTHREAD_MUTEX_INITIALIZER;
 static int mk8_grave_traced = -1;
 static uint64_t mk8_grave_reads, mk8_grave_oldest, mk8_grave_ages[6];
 static _Atomic uint64_t mk8_list_clock_now;
-uint64_t mk8_q_issued_ticket(void);
-uint64_t mk8_q_done_ticket(void);
-bool mk8_q_translating_async(void);
+// (weak: defined by nvn/objects.c's translation queue; absent, the graveyard behaves as with synchronous translation)
+extern uint64_t mk8_q_issued_ticket(void) __attribute__((weak));
+extern uint64_t mk8_q_done_ticket(void) __attribute__((weak));
+extern bool mk8_q_translating_async(void) __attribute__((weak));
+static bool mk8_grave_async(void) { return mk8_q_translating_async && mk8_q_done_ticket && mk8_q_translating_async(); }
 static uint32_t mk8_grave_slot(uintptr_t p) { return (uint32_t)((p >> 4) * 0x9E3779B97F4A7C15ull >> 46) & (MK8_GRAVE_MAP - 1); }
 static uint32_t mk8_grave_find(uintptr_t p) {  // (map lock held) the slot of p, or the empty slot it would take
     uint32_t i = mk8_grave_slot(p);
@@ -36,7 +44,7 @@ static uint32_t mk8_grave_find(uintptr_t p) {  // (map lock held) the slot of p,
 }
 static void mk8_grave_remember(uint8_t *mem, uint64_t at) {
     if (!mem) return;
-    uint64_t ticket = mk8_q_issued_ticket();
+    uint64_t ticket = mk8_q_issued_ticket ? mk8_q_issued_ticket() : 0;
     pthread_mutex_lock(&mk8_grave_map_lock);
     uint32_t i = mk8_grave_find((uintptr_t)mem);
     mk8_grave_map[i].mem = (uintptr_t)mem, mk8_grave_map[i].at = mk8_grave_map[i].read = at;
@@ -96,7 +104,7 @@ static int mk8_grave_state(uint8_t *mem, uint64_t clock) {
     uint64_t ticket = mk8_grave_map[i].mem ? mk8_grave_map[i].ticket : 0;
     pthread_mutex_unlock(&mk8_grave_map_lock);
     if (clock - read <= GRAVE_IDLE) return read > at && clock - at > GRAVE_IDLE ? 2 : 1;
-    if (mk8_q_translating_async() && mk8_q_done_ticket() < ticket) return 1;
+    if (mk8_grave_async() && mk8_q_done_ticket() < ticket) return 1;
     return 0;
 }
 '''
@@ -125,11 +133,14 @@ REPORT = 'void mk8_command_lifetime_report(void) {\n'
 REPORT_NEW = REPORT + '    mk8_list_touch_report();  // MK8 (toolchain/list_graveyard.py)\n'
 EXEC = 'static void exec_list(uint64_t handle, int depth) {\n'
 SCAN = 'static void scan_list(uint64_t handle, int depth) {\n'
-TOUCH = '    extern void mk8_list_touch(uint64_t handle); mk8_list_touch(handle);  // MK8 (toolchain/list_graveyard.py)\n'
+# (weak: a file compiled without nvn/cmdbuf.c, as some tests do, still links and simply reports nothing)
+TOUCH = ('    extern void mk8_list_touch(uint64_t handle) __attribute__((weak));  // MK8 (toolchain/list_graveyard.py)\n'
+         '    if (mk8_list_touch) mk8_list_touch(handle);\n')
 FENCES = 'static int mk8_scan_fences(uint64_t p, int depth, NvnSync **out, int n, int cap) {\n'
-FENCES_NEW = FENCES + '    extern void mk8_list_touch(uint64_t handle); mk8_list_touch(p);  // MK8 (toolchain/list_graveyard.py)\n'
-TICKETS = '''
-// MK8 (toolchain/list_graveyard.py): the translation queue's progress for nvn/cmdbuf.c's graveyard.
+FENCES_NEW = FENCES + ('    extern void mk8_list_touch(uint64_t handle) __attribute__((weak));  // MK8 (toolchain/list_graveyard.py)\n'
+                       '    if (mk8_list_touch) mk8_list_touch(p);\n')
+QUEUE = 'static uint64_t mk8_q_issued, mk8_q_done;'
+TICKETS = '''// MK8 (toolchain/list_graveyard.py): the translation queue's progress for nvn/cmdbuf.c's graveyard.
 uint64_t mk8_q_issued_ticket(void) { return __atomic_load_n(&mk8_q_issued, __ATOMIC_ACQUIRE); }
 uint64_t mk8_q_done_ticket(void) { return __atomic_load_n(&mk8_q_done, __ATOMIC_ACQUIRE); }
 bool mk8_q_translating_async(void) { return mk8_async_on(); }
@@ -148,7 +159,7 @@ def prepare(runtime):
     for old, new in ((FREE, FREE_NEW), (BURY, BURY_NEW), (CLOCK, CLOCK_NEW), (DRAIN, DRAIN_NEW), (COPY, COPY_NEW),
                      (REPORT, REPORT_NEW)):
         text = replace(text, old, new)
-    commands.write_text('#include <stdatomic.h>\n#include <stdbool.h>\n' + text, encoding='utf-8')
+    commands.write_text(text, encoding='utf-8')
     execute = runtime/'nvn/vulkan/exec.c'
     text = execute.read_text(encoding='utf-8')
     text = replace(text, EXEC, EXEC + TOUCH)
@@ -156,6 +167,9 @@ def prepare(runtime):
     execute.write_text(text, encoding='utf-8')
     objects = runtime/'nvn/objects.c'
     text = objects.read_text(encoding='utf-8')
-    if text.count('static uint64_t mk8_q_issued, mk8_q_done;') != 1 or 'static bool mk8_async_on(void) {' not in text:
+    on = text.find('static bool mk8_async_on(void) {')
+    if text.count(QUEUE) != 1 or on < 0 or on > text.index(QUEUE):
         raise ValueError('Command list graveyard boundary changed: the translation queue (async_submit.py)')
-    objects.write_text(replace(text, FENCES, FENCES_NEW) + TICKETS, encoding='utf-8')
+    end = text.index('\n', text.index(QUEUE)) + 1  # in the queue's own section, right after its counters
+    text = text[:end] + TICKETS + text[end:]
+    objects.write_text(replace(text, FENCES, FENCES_NEW), encoding='utf-8')

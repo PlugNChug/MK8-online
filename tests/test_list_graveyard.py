@@ -25,7 +25,13 @@ class ListGraveyardTests(unittest.TestCase):
         self.assertIn(list_graveyard.DRAIN_NEW, commands)
         self.assertNotIn('list_clock - graveyard[grave_tail % NGRAVE].at > GRAVE_DELAY', commands)
         self.assertIn('#define GRAVE_IDLE 5000', commands)
-        self.assertIn('if (mk8_q_translating_async() && mk8_q_done_ticket() < ticket) return 1;', commands)
+        self.assertIn('if (mk8_grave_async() && mk8_q_done_ticket() < ticket) return 1;', commands)
+        # cross-file calls are weak, so a file compiled alone (as tests do) still links
+        self.assertIn('extern uint64_t mk8_q_issued_ticket(void) __attribute__((weak));', commands)
+        # the tickets live in the queue's own section, right after its counters, not at the end of the file
+        queue = objects.index(list_graveyard.QUEUE)
+        self.assertEqual(objects.index(list_graveyard.TICKETS), objects.index('\n', queue) + 1)
+        self.assertLess(objects.index(list_graveyard.TICKETS), objects.index('NvnTexture *mk8_texture_retain('))
         # the translation, the prefetch scan, CopyCommands and the fence scan all count as reads
         self.assertEqual(execute.count(list_graveyard.TOUCH), 2)
         self.assertIn(list_graveyard.COPY_NEW, commands)
