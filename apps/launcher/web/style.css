@@ -306,7 +306,8 @@ main > #play { flex: 1 0 auto; position: relative; isolation: isolate; }
   mask: url(/play-track.svg) center / contain no-repeat;
   pointer-events: none;
 }
-.play-top { position: relative; isolation: isolate; }
+/* (z-index: the start-options dropdown must stay above the shortcuts below it) */
+.play-top { position: relative; isolation: isolate; z-index: 2; }
 .play-top::before {
   content: "";
   position: absolute;
