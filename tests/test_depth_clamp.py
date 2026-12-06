@@ -164,6 +164,9 @@ int main(int argc,char **argv) {
             CHECK(!memcmp(&key,(values[i]&1)?&on:&off,sizeof key));
             ExecState before=st;
             CHECK(apply_state(&st,append_clamp(cpu,values[i])));
+            /* pipeline_key_cache.py counts every clamp record as a possible key change; the state itself is unchanged. */
+            CHECK(st.pipe_revision==before.pipe_revision+1);
+            before.pipe_revision=st.pipe_revision;
             CHECK(!memcmp(&before,&st,sizeof st));
         }
         CHECK(apply_state(&st,append_clamp(cpu,1)));
