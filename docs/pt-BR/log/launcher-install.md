@@ -437,6 +437,10 @@ As configurações do jogo têm descrições curtas e cada grupo de mapeamento e
 
 Os créditos do projeto passaram de Jogar para o fim da página Suporte. Os links dos contribuidores usam o mesmo mecanismo de links da comunidade.
 
+## Python 3.12 no Linux com uv
+
+O launcher procura um Python 3.12 de 64 bits no diretório gerenciado do uv, incluindo `UV_PYTHON_INSTALL_DIR` e um `XDG_DATA_HOME` absoluto. Quando não encontra um interpretador adequado, a preparação baixa ou reaproveita o Python independente verificado de fix-chore.
+
 ## Mods RomFS no Windows e escolha de início com o Nextendo
 
 O launcher 0.7.0 publicado abria Documentos ao passar para o Explorer o caminho de mods com separadores misturados. Um teste com os pacotes Windows e o arranjo do instalador em Local AppData reproduziu o problema e confirmou a abertura de `data/user-no-mii/mods` após normalizar o caminho. O log da instalação mostrou que uma sessão do Nextendo omitiu um mod ativo. A candidata 0.7.1 oferece uma escolha explícita na inicialização. Só um runtime compatível aceita carregar os mods com Nextendo. Testes de navegador e de processo sintético cobrem o cancelamento, a preferência após reinício e a restauração da pergunta. O leitor RomFS compilado aplicou o arquivo de teste com a autorização e o omitiu por padrão no Nextendo. No Windows offline, o runtime atualizado reaproveitou a biblioteca do jogo e indexou 6.598 arquivos com o mod de teste e 6.597 com ele desativado. Falta verificar uma corrida ao vivo no Nextendo com mods.

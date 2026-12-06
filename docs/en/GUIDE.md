@@ -250,4 +250,4 @@ If the game freezes, leave its window open and switch back to the launcher with 
 | Steam friends list is empty or `SteamAPI_SteamFriends_v017` is missing | See [Steam DLL](#steam-rooms-with-friends). |
 | `discord_unlinked` on Nextendo | Link Discord to the same Nextendo account and try again. |
 | Controller does not respond | Include its model and connection type with the report from **Support**. |
-| Linux: **Tools** says Python 3.12 was not found | Since 0.7.1 the launcher downloads a private Python 3.12 when the system has none. If the error still appears, check the connection, or set `MK8_PYTHON312` to a Python 3.12 path and reopen the launcher. |
+| Linux: **Tools** says Python 3.12 was not found | Since 0.7.1 the launcher downloads a private Python 3.12 when the system has none. If the error still appears, check the connection, or set `MK8_PYTHON312` to a Python 3.12 path and reopen the launcher. The launcher also checks uv installs in `UV_PYTHON_INSTALL_DIR` or `XDG_DATA_HOME/uv/python`. |
