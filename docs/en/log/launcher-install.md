@@ -424,6 +424,10 @@ The launcher adapts Gohanlevi7’s controller diagrams, single volume slider and
 
 Game settings have short descriptions and each bindings group explains how to capture input. Play uses the same heading style for the three add-on switches. The Mii selector confirms deletion by name. Deleting the active Mii selects the first remaining saved profile or opens creation when the library is empty. The operation validates the target profile folder and leaves game saves and shared Mii resources in place.
 
+## Linux Python 3.12 with uv
+
+The launcher searches for a 64-bit Python 3.12 in uv’s managed install directory, including `UV_PYTHON_INSTALL_DIR` and an absolute `XDG_DATA_HOME`. When no suitable interpreter is present, setup downloads or reuses the verified standalone Python supported by fix-chore.
+
 ## Windows RomFS mods and the Nextendo launch choice
 
 The released 0.7.0 launcher opened Documents when it passed the mixed-separator mods path to Explorer. A packaged test using the Windows installer layout under Local AppData reproduced it, then confirmed Explorer opened `data/user-no-mii/mods` after normalizing the directory. The installed log showed an enabled mod omitted from a Nextendo session. The 0.7.1 candidate offers an explicit choice at launch, and only a compatible runtime accepts the opt-in. Browser and synthetic process tests cover cancellation, the remembered preference across restarts and the reset. The compiled RomFS reader applied the test asset with the opt-in and left it out by default on Nextendo. An offline Windows launch with the updated runtime and reused game library indexed 6,598 files with the test mod and 6,597 with it off. Live Nextendo racing with mods remains untested.
