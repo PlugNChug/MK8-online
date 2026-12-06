@@ -41,7 +41,7 @@
 }
 
 :root[data-corners=rounded] { --radius: 18px; --control-radius: 9px; }
-:root[data-palette=classic] {
+:root[data-palette=blue] {
   --bg: #10121a; --surface: #191d29; --surface-2: #222738;
   --line: #30374b; --line-2: #475169; --text: #f2f4ff; --muted: #aab4ca;
   --accent: #75bcff; --accent-red: #ef374c; --accent-ink: #101223;

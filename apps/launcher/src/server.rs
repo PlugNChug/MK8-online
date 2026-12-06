@@ -2466,19 +2466,28 @@ const CREDIT_PROFILES: [&str; 8] = [
     "https://github.com/Gohanlevi7",
 ];
 
+/// "classic" is the orange/black theme; the former blue one is "blue".
 fn valid_launcher_color(color: &str) -> bool {
-    matches!(color, "classic" | "orange" | "light" | "dark")
+    matches!(color, "classic" | "blue" | "light" | "dark")
 }
 
 fn launcher_color(local: &Path) -> String {
     mk8_manifest::load::<String>(&local.join("launcher-color.json"))
         .ok()
+        // (0.7.0 saved the orange theme as "orange".)
+        .map(|color| {
+            if color == "orange" {
+                "classic".into()
+            } else {
+                color
+            }
+        })
         .filter(|color| valid_launcher_color(color))
-        .unwrap_or_else(|| "orange".into())
+        .unwrap_or_else(|| "classic".into())
 }
 
 fn launcher_appearance(html: &str, local: &Path) -> String {
-    let rounded = mk8_manifest::load::<bool>(&local.join("launcher-corners.json")).unwrap_or(false);
+    let rounded = mk8_manifest::load::<bool>(&local.join("launcher-corners.json")).unwrap_or(true);
     html.replace("__LAUNCHER_COLOR__", &launcher_color(local))
         .replace(
             "__LAUNCHER_CORNERS__",
@@ -2632,7 +2641,9 @@ pub fn serve(mut app: App, server: Server, authority: String, url: String, token
                     "image/svg+xml",
                 )),
                 "/logo.svg" => Some((include_bytes!("../web/logo.svg"), "image/svg+xml")),
-                "/play-track.svg" => Some((include_bytes!("../web/play-track.svg"), "image/svg+xml")),
+                "/play-track.svg" => {
+                    Some((include_bytes!("../web/play-track.svg"), "image/svg+xml"))
+                }
                 "/fonts/orbitron.ttf" => {
                     Some((include_bytes!("../web/fonts/orbitron.ttf"), "font/ttf"))
                 }
@@ -2932,6 +2943,22 @@ pub fn serve(mut app: App, server: Server, authority: String, url: String, token
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn launcher_defaults_to_classic_orange_with_rounded_corners() {
+        let local = std::env::temp_dir().join(format!("mk8-appearance-{}", std::process::id()));
+        fs::create_dir_all(&local).unwrap();
+        let page = "__LAUNCHER_COLOR__ __LAUNCHER_CORNERS__";
+        assert_eq!(launcher_appearance(page, &local), "classic rounded");
+        // 0.7.0 stored the orange theme as "orange"; it is now the classic one.
+        save(&local.join("launcher-color.json"), &"orange").unwrap();
+        assert_eq!(launcher_color(&local), "classic");
+        save(&local.join("launcher-color.json"), &"blue").unwrap();
+        save(&local.join("launcher-corners.json"), &false).unwrap();
+        assert_eq!(launcher_appearance(page, &local), "blue square");
+        assert!(!valid_launcher_color("orange"));
+        fs::remove_dir_all(local).unwrap();
+    }
 
     #[test]
     fn every_credit_link_can_be_opened() {

@@ -579,8 +579,8 @@ class SettingsModulesTests(unittest.TestCase):
         page.locator('#config-tab-launcher').click()
         expect(page.locator('#settings #font-mode')).to_have_count(0)
         colors = page.locator('#launcher-color')
-        expect(colors).to_have_value('orange')
-        for color in ('classic', 'light', 'dark'):
+        expect(colors).to_have_value('classic')
+        for color in ('blue', 'light', 'dark'):
             with page.expect_response('**/api/launcher-color'):
                 colors.select_option(color)
             expect(colors).to_be_enabled()
@@ -820,24 +820,32 @@ class SettingsModulesTests(unittest.TestCase):
         install = page.locator('[data-tab="install"]')
         play = page.locator('[data-tab="play"]')
         settings = page.locator('[data-tab="settings"]')
+        # Rounded corners are the default.
+        expect(page.locator('html')).to_have_attribute('data-corners', 'rounded')
         install.click()
         expect(page.locator('#install .flow-steps > button')).to_have_count(2)
         expect(page.locator('#install #build-state')).to_have_count(0)
         expect(page.locator('#step-files')).to_have_css('overflow', 'visible')
+        expect(page.locator('.game-source-option').first).to_have_css('border-radius', '9px')
+        settings.click()
+        page.locator('#config-tab-launcher').click()
+        toggle = page.locator('#launcher-corners')
+        expect(toggle).to_be_checked()
+        with page.expect_response('**/api/launcher-corners'):
+            toggle.uncheck()
+        expect(page.locator('html')).to_have_attribute('data-corners', 'square')
+        page.reload()
+        expect(page.locator('html')).to_have_attribute('data-corners', 'square')
+        install.click()
         expect(page.locator('.game-source-option').first).to_have_css('border-radius', '0px')
         expect(page.locator('#tile-base .ft-icon')).to_have_css('border-radius', '0px')
         settings.click()
         page.locator('#config-tab-launcher').click()
-        toggle = page.locator('#launcher-corners')
         expect(toggle).not_to_be_checked()
         with page.expect_response('**/api/launcher-corners'):
             toggle.check()
-        expect(page.locator('html')).to_have_attribute('data-corners', 'rounded')
         page.reload()
         expect(page.locator('html')).to_have_attribute('data-corners', 'rounded')
-        install.click()
-        expect(page.locator('#step-files')).to_have_css('overflow', 'visible')
-        expect(page.locator('.game-source-option').first).to_have_css('border-radius', '9px')
         play.click()
         page.locator('#play-content').click()
         buttons = page.locator('[data-play-addon]')
@@ -849,13 +857,6 @@ class SettingsModulesTests(unittest.TestCase):
             self.assertAlmostEqual(buttons.nth(1).evaluate(
                 "el => parseFloat(getComputedStyle(el, '::before').height) / el.clientHeight"), .5, delta=.015)
             expect(buttons.nth(1)).to_have_css('border-inline-start-width', '0px')
-        settings.click()
-        page.locator('#config-tab-launcher').click()
-        expect(toggle).to_be_checked()
-        with page.expect_response('**/api/launcher-corners'):
-            toggle.uncheck()
-        page.reload()
-        expect(page.locator('html')).to_have_attribute('data-corners', 'square')
 
     def test_content_switches_and_mobile(self):
         page = self.page

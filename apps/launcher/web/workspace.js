@@ -18,7 +18,7 @@
   const launcher = document.createElement('section');
   launcher.id = 'config-panel-launcher';
   launcher.className = 'config-module-panel';
-  i18n.html(launcher, '<label class="launcher-color-row" for="launcher-color">Esquema de cores<select id="launcher-color"><option value="classic">Clássico</option><option value="orange">Laranja</option><option value="light">Claro</option><option value="dark">Escuro</option></select></label><label class="launcher-color-row" for="launcher-corners">Cantos arredondados<input id="launcher-corners" type="checkbox" role="switch"></label>');
+  i18n.html(launcher, '<label class="launcher-color-row" for="launcher-color">Esquema de cores<select id="launcher-color"><option value="classic">Clássico</option><option value="blue">Azul</option><option value="light">Claro</option><option value="dark">Escuro</option></select></label><label class="launcher-color-row" for="launcher-corners">Cantos arredondados<input id="launcher-corners" type="checkbox" role="switch"></label>');
   game.after(launcher);
   for (const section of [game, launcher]) {
     section.setAttribute('role', 'tabpanel');
@@ -26,7 +26,7 @@
   }
   const palette = get('launcher-color');
   const page = document.documentElement;
-  palette.value = page.dataset.palette || 'orange';
+  palette.value = page.dataset.palette || 'classic';
   palette.onchange = async () => {
     const color = palette.value, previous = page.dataset.palette;
     page.dataset.palette = color;
@@ -37,7 +37,7 @@
   };
 
   const corners = get('launcher-corners');
-  corners.checked = page.dataset.corners === 'rounded';
+  corners.checked = page.dataset.corners !== 'square';
   corners.onchange = async () => {
     const previous = page.dataset.corners;
     page.dataset.corners = corners.checked ? 'rounded' : 'square';
