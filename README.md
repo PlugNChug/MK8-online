@@ -79,7 +79,7 @@ Bring existing 4.0.1 progress over with **Play → Saves → Import save**. Choo
 
 Use **Play → Additional Content** to import and enable Booster Course Pass or CTGP Deluxe, import console fonts, or install and manage RomFS mods.
 
-Reimport an existing CTGP Deluxe pack to pick up the 0.7.1 course audio fixes. Your CTGP save stays in place.
+Reimport an existing CTGP Deluxe pack to pick up the 0.7.1 course audio fixes, including the assigned soundtracks for courses that reuse the original game's music. Your CTGP save stays in place.
 After a mod-related startup crash, the launcher checks which mods reproduce the crash and shows what it disabled. [RomFS mod recovery](docs/en/GUIDE.md#romfs-mods)
 **Start game** opens CTGP Deluxe offline and continues offline if a Nextendo startup times out in the regular game.
 The in-game **Online Play** notice tells you to turn off CTGP Deluxe to restore online play.

@@ -453,3 +453,19 @@ The added-cup DS Rainbow Road now uses 3DS Rainbow Road's six-channel event, con
 Windows Time Trial captures on MK8 4.0.1 compared the rendered audio with the CTGP stream. DS Rainbow Road matched throughout the first ten seconds after the change. Lakeside Park matched before and after. Both courses loaded only their shared course bank with revision 4. The ordinary kart boost sound shares its opening with Pinball's custom cue. Comparing only that opening cannot distinguish the two.
 
 Windows 100cc VS Race separately verified both full flyovers and the start of each race. The game loaded the shared flyover music and did not open Pinball's or Moo Moo Meadows' course banks. The race audio matched the custom themes. This pass did not cover the final lap or the full set of CTGP courses.
+
+### Courses that reuse Mario Kart 8 Deluxe music
+
+The verified CTGP 1.1.1 pack ships 57 normal/final-lap stream pairs. Its seven other courses use music from Mario Kart 8 Deluxe. Revision 4 had no redirected file for these courses, so the inherited event played the tune assigned to the borrowed slot. Revision 5 uses the assigned Mario Kart 8 Deluxe stream from the prepared RomFS for each missing file. The existing stream redirect retains the course IDs, and the importer clears the borrowed event's prefetch so it starts on the assigned stream. Explicit CTGP files take precedence. [CTGP Deluxe track credits](https://www.ctgpdx.com/credits)
+
+| CTGP course | Assigned music |
+| --- | --- |
+| GBA Broken Pier | GBA Boo Lake |
+| SNES Mario Circuit 2 | SNES Mario Circuit 3 |
+| 3DS Mario Circuit | 3DS Toad Circuit |
+| GCN Mario Circuit | GCN Yoshi Circuit |
+| RMX Rainbow Road 1 | SNES Rainbow Road |
+| SNES Donut Plains 2 | SNES Donut Plains 3 |
+| GBA Luigi Circuit | GBA Mario Circuit |
+
+Windows Time Trial recordings matched the assigned music at the start of all seven races. The revision 4 control played Sweet Sweet Canyon's music on Broken Pier. In revision 5, the original Sweet Sweet Canyon still played that music with CTGP enabled. The verified overlay has the original course IDs and all 128 expected audio files. The final-lap files were compared to their sources by hash.

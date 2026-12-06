@@ -8,6 +8,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 IMPORTED = Path(os.environ.get('MK8_TEST_DATA', ROOT/'local'))/'imports/mk8-4.0.1'
@@ -207,6 +208,44 @@ def texts(sarc_bytes):
 
 
 class CtgpPackTests(unittest.TestCase):
+    def test_ctgp_111_routes_stock_music_to_each_course(self):
+        songs = {
+            2: 'Cnsw_33', 5: 'Cnsw_22', 10: 'Cnsw_12', 13: 'GC_YOSHICIRCUIT',
+            43: 'SFC_RAINBOWROAD', 45: 'SFC_DONUTS_PLAIN3', 61: 'AGB_MARIO_CIRCUIT',
+        }
+        with tempfile.TemporaryDirectory() as folder:
+            romfs, sd = fixture(Path(folder))
+            title = P.locate(sd)
+            plugin = title/'romfs/skyline/plugins/CTGPDX.nro'
+            write(plugin, b'1.1.1 test plugin')
+            stream = Path('Audio/Resource/Stream')
+            custom = title/'romfs'/stream
+            for index, song in songs.items():
+                for kind in ('N', 'F'):
+                    (custom/f'pBGM_CT_{index:02X}_{kind}.bfstm').unlink()
+                    write(romfs/stream/f'pBGM_{song}_{kind}.bfstm', f'{song}_{kind}'.encode())
+            (romfs/'UI/cmn/menu.sarc').unlink()
+
+            unknown = P.plan(title, romfs, 'added')
+            self.assertNotIn((stream/'CTGP03_N.bfstm').as_posix(), unknown)
+            with patch.object(P, 'PLUGIN_111', P.sha256(plugin)):
+                added = P.plan(title, romfs, 'added')
+                for index, song in songs.items():
+                    for kind in ('N', 'F'):
+                        path = (stream/f'CTGP{index+1:02d}_{kind}.bfstm').as_posix()
+                        self.assertEqual(added[path], romfs/stream/f'pBGM_{song}_{kind}.bfstm')
+                self.assertNotIn((stream/'pBGM_Cnsw_33_N.bfstm').as_posix(), added)
+                self.assertEqual(added[(stream/'CTGP01_N.bfstm').as_posix()], custom/'pBGM_CT_00_N.bfstm')
+                base = P.plan(title, romfs, 'base')
+                self.assertEqual(base[(stream/'pBGM_WU_CAKE_N.bfstm').as_posix()],
+                                 romfs/stream/'pBGM_Cnsw_33_N.bfstm')
+                for season in ('SPRING', 'SUMMER', 'AUTUMN', 'WINTER'):
+                    self.assertEqual(base[(stream/f'pBGM_WU_ANIMAL{season}_F.bfstm').as_posix()],
+                                     romfs/stream/'pBGM_SFC_RAINBOWROAD_F.bfstm')
+                write(custom/'pBGM_CT_02_N.bfstm', b'custom override')
+                self.assertEqual(P.plan(title, romfs, 'added')[(stream/'CTGP03_N.bfstm').as_posix()],
+                                 custom/'pBGM_CT_02_N.bfstm')
+
     def test_ctgp_music_uses_stream_instead_of_the_borrowed_prefetch(self):
         def metadata(name):
             strings = b'STRG' + struct.pack('<I', len(name) + 1) + name + b'\0'

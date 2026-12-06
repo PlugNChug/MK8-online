@@ -454,3 +454,19 @@ Nas copas acrescentadas, DS Rainbow Road usa o evento de seis canais de 3DS Rain
 Capturas no Contra o Relógio do MK8 4.0.1 no Windows compararam o áudio reproduzido com o stream do CTGP. DS Rainbow Road correspondeu nos primeiros dez segundos após a correção. Lakeside Park correspondeu antes e depois. Ambas carregaram somente o banco compartilhado de pista na revisão 4. O impulso normal do kart tem o mesmo início do efeito personalizado de Pinball. Só esse trecho não permite distinguir os dois.
 
 Em Corrida VS de 100cc no Windows, o ensaio verificou separadamente as duas apresentações das pistas e o início das corridas. O jogo carregou a música comum da apresentação e não abriu os bancos de Pinball ou de Moo Moo Meadows. O áudio da corrida correspondeu às músicas personalizadas. O ensaio não cobriu a última volta nem todas as pistas do CTGP.
+
+### Pistas que reaproveitam músicas de Mario Kart 8 Deluxe
+
+O pacote CTGP 1.1.1 verificado inclui 57 pares de streams para a corrida e para a última volta. As outras sete pistas usam músicas de Mario Kart 8 Deluxe. Na revisão 4, sem redirecionamento para essas pistas, o evento herdado tocava a música da vaga emprestada. A revisão 5 usa o stream selecionado de Mario Kart 8 Deluxe na RomFS preparada para cada arquivo ausente. O redirecionamento existente mantém os IDs das pistas, e o importador retira o pré-carregamento do evento emprestado para tocar o stream correto desde o início. Arquivos fornecidos pelo CTGP têm prioridade. [Créditos das pistas do CTGP Deluxe](https://www.ctgpdx.com/credits)
+
+| Pista do CTGP | Música selecionada |
+| --- | --- |
+| GBA Broken Pier | GBA Boo Lake |
+| SNES Mario Circuit 2 | SNES Mario Circuit 3 |
+| 3DS Mario Circuit | 3DS Toad Circuit |
+| GCN Mario Circuit | GCN Yoshi Circuit |
+| RMX Rainbow Road 1 | SNES Rainbow Road |
+| SNES Donut Plains 2 | SNES Donut Plains 3 |
+| GBA Luigi Circuit | GBA Mario Circuit |
+
+As gravações do Contra o Relógio no Windows corresponderam às músicas selecionadas no início das sete corridas. No controle da revisão 4, Broken Pier tocou a música de Sweet Sweet Canyon. Na revisão 5, a Sweet Sweet Canyon original continuou tocando sua própria música com o CTGP ativo. A sobreposição verificada mantém os IDs das pistas e contém os 128 arquivos de áudio esperados. Os arquivos da última volta foram comparados às fontes pelo hash.

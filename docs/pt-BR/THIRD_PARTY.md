@@ -341,7 +341,7 @@ pasta de dados dele. O repositório guarda apenas números (qual rótulo de nome
 estaticamente o plugin 1.1.1 do usuário, sem executá-lo) e nomes de arquivo. Os formatos SARC, MSBT e BYAML foram
 lidos/escritos por implementação própria (`toolchain/ctgp_pack.py`); os testes usam somente arquivos sintéticos.
 
-As origens das pistas foram associadas aos rótulos de console do jogo com base nos [créditos das pistas do CTGP Deluxe](https://www.ctgpdx.com/credits).
+As origens das pistas e as sete músicas reaproveitadas seguem os [créditos das pistas do CTGP Deluxe](https://www.ctgpdx.com/credits). O importador usa os arquivos de música do 4.0.1 preparado localmente.
 
 ## Áudio — volume inicial de vozes, 12/11/2026
 

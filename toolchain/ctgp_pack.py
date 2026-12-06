@@ -62,6 +62,17 @@ CT_CONSOLES = {
     6: (1, 5, 12, 24, 45, 56),           # SNES
     7: (13, 60),                         # GCN
 }
+# The CTGP 1.1.1 soundtrack assignments that reuse songs already in MK8.
+# https://www.ctgpdx.com/credits
+CT_STOCK_MUSIC = {
+    0x02: 'Cnsw_33',            # GBA Broken Pier: GBA Boo Lake
+    0x05: 'Cnsw_22',            # SNES Mario Circuit 2: SNES Mario Circuit 3
+    0x0A: 'Cnsw_12',            # 3DS Mario Circuit: 3DS Toad Circuit
+    0x0D: 'GC_YOSHICIRCUIT',    # GCN Mario Circuit: GCN Yoshi Circuit
+    0x2B: 'SFC_RAINBOWROAD',    # RMX Rainbow Road 1: SNES Rainbow Road
+    0x2D: 'SFC_DONUTS_PLAIN3',  # SNES Donut Plains 2: SNES Donut Plains 3
+    0x3D: 'AGB_MARIO_CIRCUIT',  # GBA Luigi Circuit: GBA Mario Circuit
+}
 CTGP_CUP_LABEL = 700000  # 16 cups, 700000..700015, four CT courses each in order
 CTGP_CUP_ICONS = ['Boo', 'Blooper', 'Penguin', 'Packun', 'CloudFlower', 'SuperCrown', 'GrandStar', 'MultiMoon',
                   'SuperLeaf', 'Squid', 'Heart', 'ShineSprite', 'ExtraMushroom', 'IceFlower', 'PranksterComet', 'Coin']
@@ -140,7 +151,7 @@ EXTRAS = ['Audio/Resource/Stream/BGM_MENU_LOCAL.bfstm', 'Audio/Resource/Stream/B
           'Audio/Resource/Stream/BGM_TITLE.bfstm', 'Audio/Resource/Stream/BGM_TITLE_SHORT.bfstm',
           'Audio/Static/StaticSysMenu.bars', 'RaceCommon/JugemObj/JugemObj.bfres']
 BGM_BANK = 'Audio/Static/BGM.bars'
-PACK_REVISION = 4
+PACK_REVISION = 5
 CONSOLE_FILE = 'mk8-ctgp-platforms.bin'
 LANGUAGES = ['CNzh', 'EUde', 'EUen', 'EUes', 'EUfr', 'EUit', 'EUnl', 'EUpt', 'EUru', 'JPja', 'KRko', 'TWzh', 'USen',
              'USes', 'USfr']
@@ -1058,9 +1069,22 @@ def omit_music_prefetch(romfs, files, streams):
         files[BGM_BANK] = bytes(bank)
 
 
-def plan_added(title, romfs, notes=None):
+def course_music(ct_romfs, base_stream, index, kind, stock_music):
+    custom = ct_romfs / f'Audio/Resource/Stream/pBGM_CT_{index:02X}_{kind}.bfstm'
+    if custom.is_file():
+        return custom
+    if index in stock_music:
+        stock = base_stream / f'pBGM_{stock_music[index]}_{kind}.bfstm'
+        if stock.is_file():
+            return stock
+        raise PackError(f'Música original ausente no RomFS: {stock.name}')
+    return None
+
+
+def plan_added(title, romfs, stock_music, notes=None):
     """The 'added' layout's overlay files (see LAYOUTS). Expects plan's validation done."""
     ct_romfs, files = title / 'romfs', {CONSOLE_FILE: console_data('added')}
+    base_stream = romfs / 'Audio/Resource/Stream'
     streams = set()
     for ct, _, folders, _, music_bases, _ in slots('added'):
         src, borrowed, name = ct_romfs / f'Course/CT_{ct:02X}', romfs / 'Course' / folders[0], added_folder(ct)
@@ -1070,8 +1094,8 @@ def plan_added(title, romfs, notes=None):
                     files[f'Course/{name}/{path.relative_to(tree).as_posix()}'] = path
         plan_course_audio(files, src, borrowed, name, ct, 'added')
         for kind in ('N', 'F'):
-            music = ct_romfs / f'Audio/Resource/Stream/pBGM_CT_{ct:02X}_{kind}.bfstm'
-            if music.is_file():
+            music = course_music(ct_romfs, base_stream, ct, kind, stock_music)
+            if music is not None:
                 files[f'Audio/Resource/Stream/{name}_{kind}.bfstm'] = music
                 streams.update(f'pBGM_{base}_{kind}'.encode() for base in music_bases)
         pict = ct_romfs / f'UI/cmn/menu/ym_CoursePict_CT_{ct:02X}_00^u.bntx'
@@ -1101,8 +1125,10 @@ def plan(title, romfs, layout='base', notes=None):
                 raise PackError(f'CTGP incompleto: Course/CT_{i:02X}/{name}')
     if not (romfs / 'Course/Gu_FirstCircuit/course_model.szs').is_file():
         raise PackError('RomFS do MK8 4.0.1 não encontrado.')
+    plugin = ct_romfs / 'skyline/plugins/CTGPDX.nro'
+    stock_music = CT_STOCK_MUSIC if plugin.is_file() and sha256(plugin) == PLUGIN_111 else {}
     if layout == 'added':
-        return plan_added(title, romfs, notes)
+        return plan_added(title, romfs, stock_music, notes)
     files = {CONSOLE_FILE: console_data(layout)}
     stream = romfs / 'Audio/Resource/Stream'
     streams = set()
@@ -1120,8 +1146,8 @@ def plan(title, romfs, layout='base', notes=None):
             # the slot's every music stream (N, F, LAP2, REPLAY...) plays CTGP's normal or final-lap theme
             for target in sorted(stream.glob(f'pBGM_{base}_*.bfstm')):
                 kind = 'F' if target.stem.endswith('_F') else 'N'
-                ct_music = ct_romfs / f'Audio/Resource/Stream/pBGM_CT_{ct:02X}_{kind}.bfstm'
-                if ct_music.is_file():
+                ct_music = course_music(ct_romfs, stream, ct, kind, stock_music)
+                if ct_music is not None:
                     files[f'Audio/Resource/Stream/{target.name}'] = ct_music
                     streams.add(target.stem.encode())
         pict = ct_romfs / f'UI/cmn/menu/ym_CoursePict_CT_{ct:02X}_00^u.bntx'

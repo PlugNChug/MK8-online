@@ -174,7 +174,7 @@ Consulted Ryubing's [decoders](https://github.com/Leuconoe/Ryubing/blob/7231e00e
 
 [CTGP Deluxe](https://www.ctgpdx.com/download) (CTGP Deluxe Team and the authors of each course and song, credited in the pack itself) is a personal-use mod, not for sale or redistribution. None of it is in this repository, public tests, releases or the setup: `toolchain/import_ctgp.py` reads the copy the player downloaded and assembles the overlay only in their data folder. The repository stores only numbers (which name label each CT course uses, obtained by statically reading the user's 1.1.1 plugin, without running it) and file names. SARC, MSBT and BYAML are read/written by an original implementation (`toolchain/ctgp_pack.py`); tests use only synthetic files.
 
-The course origins are mapped to the game's native console labels using the [CTGP Deluxe track credits](https://www.ctgpdx.com/credits).
+The course origins and the seven reused soundtrack assignments follow the [CTGP Deluxe track credits](https://www.ctgpdx.com/credits). The importer uses the locally prepared 4.0.1 music files.
 
 ## Local manual and OfflineWeb — 2026-11-13
 
