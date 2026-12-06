@@ -547,6 +547,19 @@ class SettingsModulesTests(unittest.TestCase):
         ini.write_text(saved.replace('split_screen_60fps = 1','split_screen_60fps = 0'))
         expect(split).not_to_be_checked()
 
+    def test_frame_skipping_defaults_off_and_survives_reload(self):
+        page = self.page
+        page.locator('#language').select_option('en')
+        skip = page.get_by_role('checkbox', name='Frame skipping')
+        expect(skip).not_to_be_checked()
+        skip.check()
+        with page.expect_response(lambda r: r.url.endswith('/api/settings') and r.request.method == 'POST') as response:
+            page.locator('#settings-save').click()
+        self.assertTrue(response.value.json()['ok'])
+        page.reload()
+        expect(skip).to_be_checked()
+        self.assertIn('frame_skipping = 1', (self.local/'user-no-mii/mk8d.ini').read_text())
+
     def test_bloom_reads_and_writes_the_shared_ini(self):
         page = self.page
         bloom = page.locator('#config-field-bloom')

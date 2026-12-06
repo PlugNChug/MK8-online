@@ -875,6 +875,8 @@
   "Configurações salvas. As alterações valem ao iniciar o jogo.": "Configuración guardada. Los cambios se aplican al iniciar el juego.",
   "Restaurar mapeamento padrão": "Restaurar asignación predeterminada",
   "Atualize a build usada para jogar para ajustar os 60 FPS em tela dividida.": "Actualiza la compilación que usas para jugar para ajustar los 60 FPS en pantalla dividida.",
+  "Pular quadros": "Salto de fotogramas",
+  "Reduz a frequência de atualização das vistas quando uma corrida de 5 a 8 jogadores perde desempenho.": "Reduce la frecuencia de actualización de las vistas si una carrera de 5 a 8 jugadores se ralentiza.",
   "60 FPS em tela dividida com 3 ou 4 jogadores": "60 FPS en pantalla dividida con 3 o 4 jugadores",
   "Substitui o limite de 30 FPS ao jogar com 3 ou 4 jogadores. Recomenda-se uma GPU potente.": "Anula el límite de 30 FPS al jugar con 3 o 4 jugadores. Se recomienda una GPU potente.",
   "Ativa a tela dividida local experimental para 5 a 8 jogadores na próxima abertura do jogo.": "Activa la pantalla dividida local experimental para 5 a 8 jugadores la próxima vez que se abra el juego.",

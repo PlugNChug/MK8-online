@@ -716,3 +716,9 @@ Five Windows replays of the same Mario Kart Stadium Grand Prix sequence used eig
 | Single binding scan and graphics driver uniform cache | 57.79 | 2.31 | 21.58 |
 
 The Vulkan set caches reused 39.7% of draw sets. Lookup and payload preparation absorbed the saved driver calls in these replays. The single scan collects scale, tint and global-memory-map bindings, then writes them after textures and storage buffers have been resolved. The shared zero uniforms were unused in the measured segment. The private test branch retains the single reflection scan and immutable zero-uniform sharing. Presentation occasionally exceeded the 16.67 ms budget in both single-scan runs. Physical controllers and other GPUs remain unverified. `gameplay_verified=false`.
+
+#### Adaptive frame skipping in 5–8 player races (2026-12-05)
+
+Video → Frame skipping defaults to Off. On uses the existing cached-view path when several updates miss their budget, from a normal two-tick cycle to four ticks per view until the renderer can recover. It keeps the original simulation step and uses the native first-draw path when no image is cached.
+
+In the isolated Windows Balloon Battle test on Battle Stadium, eight virtual controllers used the same script and warm cache at 2× scale. With a synthetic 7 µs cost per draw, 33 seconds elapsed on the HUD clock over 61.2 seconds of real time with the option Off and 36.7 seconds with it On. From frames 5150–7148 the presentation rate rose from 32.7 to 54.4 FPS. The renderer returned to its normal cadence after the extra cost ended. The unperturbed runs both held about 59.6 FPS over the measured segment. The experiment measured one eight-player case. Physical input and Linux gameplay remain unverified. `gameplay_verified=false`.

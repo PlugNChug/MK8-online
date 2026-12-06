@@ -102,6 +102,7 @@
     eight_players: 'Ativa a tela dividida local experimental para 5 a 8 jogadores na próxima abertura do jogo.',
     bloom: 'Cria um halo ao redor de objetos brilhantes.',
     auto_hide_cursor: 'Oculta o cursor parado em tela cheia.',
+    frame_skipping: 'Reduz a frequência de atualização das vistas quando uma corrida de 5 a 8 jogadores perde desempenho.',
     show_fps: 'Mostra as taxas de quadros do jogo e da imagem exibida.',
     show_memory: 'Mostra quanto de memória o jogo está usando.',
     resolution: 'Equilíbrio entre detalhe e custo de renderização.',

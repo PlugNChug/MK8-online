@@ -21,6 +21,13 @@ EXTRA_VIEWS = '''static void mk8_split_set_wide_phases(uint64_t renderer, _Bool 
     }
 }
 '''
+SCHEDULER_UNIT = 'main_237.c'
+SCHEDULER_SHA256 = '884ce0e95ae1c0aab8c0bec615372c54b31743d37ca919a3ec438855962766eb'
+SCHEDULER_ENTRY = 'void f_7000afecc8(Cpu *c) {\n'
+SCHEDULER_LOOP = 'L_7000afece0:;'
+SCHEDULER_INTERVAL = '    (void)(subs32(c, (uint32_t)c->x[10], 0x2ull));'
+SCHEDULER_PHASE = '    (void)(adds32(c, (uint32_t)c->x[11], 0x1ull));'
+
 BLOOM_UNIT = 'main_154.c'
 BLOOM_SHA256 = 'c8617aec96557549cebc7abb879ce5a10eaa2c7fe2075dcb4e432ba0ee5f1449'
 BLOOM_ENTRY = 'void f_70006b5a20(Cpu *c) {\n'
@@ -34,7 +41,29 @@ BLOOM_HOOK = ('    if (COND_HI(c) && (c->x[10] & 0x801) == 0x801 && mk8_split_ra
               '    }\n')
 
 
+def patch_scheduler(text):
+    if text.count(SCHEDULER_ENTRY) != 1 or 'mk8_frame_skip_cadence' in text:
+        raise ValueError('Split-screen view scheduler entry changed')
+    start = text.index(SCHEDULER_ENTRY)
+    end = text.index('\n}\n', start) + 3
+    fn = text[start:end]
+    for marker in (SCHEDULER_LOOP, SCHEDULER_INTERVAL, SCHEDULER_PHASE):
+        if fn.count(marker) != 1:
+            raise ValueError('Split-screen view scheduler layout changed')
+    fn = fn.replace(SCHEDULER_LOOP, '''    const uint32_t views = (uint32_t)c->x[8];
+    const unsigned adaptive = mk8_frame_skip_cadence(c->x[0], views, LD8(c->x[0] + 0x19));
+''' + SCHEDULER_LOOP)
+    fn = fn.replace(SCHEDULER_INTERVAL, '    if (adaptive) c->x[10] = adaptive;\n' + SCHEDULER_INTERVAL)
+    fn = fn.replace(SCHEDULER_PHASE, '''    // Preserve the native alternating groups and split each across two turns.
+    if (adaptive && c->x[11] <= 1) c->x[11] += ((views - (uint32_t)c->x[8]) & 1) * 2;
+''' + SCHEDULER_PHASE)
+    declaration = 'unsigned mk8_frame_skip_cadence(uint64_t, uint32_t, unsigned);\n'
+    return text[:start] + declaration + fn + text[end:]
+
+
 def patch(text, unit=UNIT):
+    if unit == SCHEDULER_UNIT:
+        return patch_scheduler(text)
     entry, boundary, replacement, label = ENTRY, BOUNDARY, HOOK + BOUNDARY.split('\n', 1)[1], 'L_70003cd688:;'
     if unit == BLOOM_UNIT:
         entry, boundary = BLOOM_ENTRY, BLOOM_BOUNDARY
@@ -63,9 +92,10 @@ def patch(text, unit=UNIT):
 
 def patch_unit(src, output, original=None):
     original = src if original is None else original
-    if original.name not in (UNIT, BLOOM_UNIT) or original.parent.name != 'main':
+    hashes = {UNIT: SHA256, BLOOM_UNIT: BLOOM_SHA256, SCHEDULER_UNIT: SCHEDULER_SHA256}
+    if original.name not in hashes or original.parent.name != 'main':
         return src
-    expected = SHA256 if original.name == UNIT else BLOOM_SHA256
+    expected = hashes[original.name]
     if src.name != original.name:
         raise ValueError('Split-screen cadence received an unexpected generated unit')
     verified_bytes(original, expected, 'Split-screen cadence requires the verified MK8 4.0.1 generated unit')

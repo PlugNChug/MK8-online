@@ -88,7 +88,7 @@ O instalador na `fix-chore` reúne as mudanças desde a versão pública 0.6.3. 
 - Prévia do Mii diferente depois de trocar o save por outro (o save guarda uma cópia do Mii).
 - GPUs integradas Intel, monitor 4K em tela cheia e monitor 32:9 real precisam de reteste com logs de jogadores.
 - Corrida Steam entre dois PCs e reconexão no Nextendo.
-- Tela dividida com 5–8 jogadores (#261): port experimental do mk8dx-8p, opcional com `MK8_EIGHT_PLAYERS=1`. Oito controles virtuais completaram um Grand Prix no Windows na branch de teste. Os dois grupos de vistas agora se alternam nas corridas. Ainda faltam uma corrida com controles físicos e a concordância do autor do mod com a licença. [Registro](log/controllers.md#tela-dividida-local-com-58-jogadores-port-do-mk8dx-8p-261--05122026)
+- Tela dividida com 5–8 jogadores (#261): port experimental do mk8dx-8p, opcional com `MK8_EIGHT_PLAYERS=1`. Oito controles virtuais completaram um Grand Prix no Windows na branch de teste. Os dois grupos de vistas agora se alternam nas corridas. A opção Pular quadros reduz ainda mais a frequência das vistas quando a renderização acumula atrasos. Ainda faltam uma corrida com controles físicos e a concordância do autor do mod com a licença. [Registro](log/controllers.md#tela-dividida-local-com-58-jogadores-port-do-mk8dx-8p-261--05122026)
 
 ## Medições
 

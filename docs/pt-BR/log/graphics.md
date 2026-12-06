@@ -839,3 +839,9 @@ Cinco ensaios no Windows repetiram a mesma sequência de Grand Prix em Mario Kar
 | Varredura única e cache dos uniforms de driver gráfico | 57,79 | 2,31 | 21,58 |
 
 Os caches de conjuntos Vulkan reaproveitaram 39,7% dos conjuntos dos draws. Nesses ensaios, a busca e a preparação dos dados consumiram o ganho obtido ao economizar chamadas ao driver. A varredura única reúne as vinculações de escala, cor e mapeamento de memória global, depois as escreve após resolver as texturas e os buffers de armazenamento. Os uniforms de zero compartilhados ficaram sem uso no trecho medido. A branch de teste mantém a varredura única da reflexão e o reaproveitamento dos uniforms de zero. Nos dois ensaios com varredura única, alguns intervalos de apresentação excederam 16,67 ms. Ainda faltam testes com controles físicos e outras GPUs. `gameplay_verified=false`.
+
+#### Salto adaptativo de quadros em corridas com 5–8 jogadores (05/12/2026)
+
+Vídeo → Pular quadros começa desativado. Ao ativar a opção, o jogo reutiliza as imagens das vistas quando vários quadros atrasam. O ciclo normal de dois quadros por vista passa para quatro até a renderização se recuperar. O passo de simulação continua o original. Uma vista sem imagem anterior usa o caminho nativo de primeira renderização.
+
+No ensaio Windows isolado de Batalha de Balões no Estádio de Batalha, oito controles virtuais usaram o mesmo roteiro e cache aquecido em escala 2×. Com custo sintético de 7 µs por draw, 33 segundos no cronômetro levaram 61,2 segundos reais com a opção desativada e 36,7 segundos com a opção ativada. Entre os quadros 5150–7148, a apresentação subiu de 32,7 para 54,4 FPS. O renderer voltou à cadência normal quando terminou a carga adicional. Os dois ensaios sem a carga sintética mantiveram cerca de 59,6 FPS no trecho medido. O ensaio cobre um cenário de oito jogadores. Controles físicos e gameplay no Linux ainda precisam de verificação. `gameplay_verified=false`.

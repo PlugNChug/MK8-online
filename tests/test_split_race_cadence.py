@@ -61,6 +61,9 @@ HARNESS = r'''
 #include <assert.h>
 #include <stdlib.h>
 #include "settings.h"
+static uint64_t now_ns;
+uint64_t plat_now_ns(void) { return now_ns; }
+unsigned mk8_frame_skip_cadence(uint64_t, uint32_t, unsigned);
 const char *const g_tunic_colours[N_TUNIC_COLOURS] = {0};
 const char *const g_heart_colours[N_HEART_COLOURS] = {0};
 void rt_log(const char *fmt, ...) { (void)fmt; }
@@ -140,6 +143,25 @@ int main(int argc, char **argv) {
             assert(bloom_depth(0x801, true, false, false) == 1);
             assert(bloom_depth(0x801, false, false, true) == 1);
         }
+    }
+    assert(!g_settings.frame_skipping);
+    for (unsigned i = 0; i < 10; ++i) {
+        now_ns += 25000000;
+        assert(mk8_frame_skip_cadence(0x100, 8, 2) == 0);
+    }
+    __atomic_store_n(&g_settings.frame_skipping, true, __ATOMIC_RELAXED);
+    assert(mk8_frame_skip_cadence(0x100, 8, 2) == 0);
+    for (unsigned i = 0; i < 4; ++i) {
+        now_ns += 25000000;
+        assert(mk8_frame_skip_cadence(0x100, 8, 2) == (i == 3 ? 4 : 0));
+    }
+    for (unsigned i = 0; i < 120; ++i) {
+        now_ns += 16666667;
+        assert(mk8_frame_skip_cadence(0x100, 8, 2) == (i == 119 ? 0 : 4));
+    }
+    for (unsigned i = 0; i < 5; ++i) {
+        now_ns += 25000000;
+        assert(mk8_frame_skip_cadence(0x100, 4, 2) == 0);
     }
     LD32(rules + 0x19c) = 4;
     __atomic_store_n(&g_settings.split_screen_60fps,!enabled,__ATOMIC_RELAXED);
