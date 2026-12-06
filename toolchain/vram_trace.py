@@ -44,10 +44,35 @@ void mk8_vram_report(void) {
             s->allocationBytes / 1048576.0, s->allocationCount, budget[i].usage / 1048576.0, budget[i].budget / 1048576.0,
             vc_bytes / 1048576.0, mk8_live_textures());
     }
+    // (#206) Host memory: the driver's compiled pipelines and shader modules count in the process's private bytes,
+    // not in any device heap above. Players on 8 GB report slow motion once the process passes ~3 GB.
+    // (toolchain/shader_storage.py's growable tables count their entries)
+    LOG("[mk8:vram] host: %u programs, %u graphics pipelines, process private %.0f MB\\n", prog_tab_count,
+        pipe_tab_count, mk8_process_private_bytes() / 1048576.0);
     extern void mk8_texture_age_report(void);
     static int every;
     if (every++ % 3 == 0) mk8_texture_age_report();  // (every 30 s)
 }
+'''
+PRIVATE_BYTES = '''
+// MK8 (toolchain/vram_trace.py): committed private memory of this process.
+#ifdef _WIN32
+#include <windows.h>
+#include <psapi.h>
+static double mk8_process_private_bytes(void) {
+    PROCESS_MEMORY_COUNTERS_EX pmc = {.cb = sizeof pmc};
+    return GetProcessMemoryInfo(GetCurrentProcess(), (PROCESS_MEMORY_COUNTERS *)&pmc, sizeof pmc)
+               ? (double)pmc.PrivateUsage : 0;
+}
+#else
+#include <unistd.h>
+static double mk8_process_private_bytes(void) {  // (resident set: /proc/self/statm field 2, in pages)
+    FILE *f = fopen("/proc/self/statm", "r");
+    unsigned long size = 0, resident = 0;
+    if (f) { if (fscanf(f, "%lu %lu", &size, &resident) != 2) resident = 0; fclose(f); }
+    return (double)resident * (double)sysconf(_SC_PAGESIZE);
+}
+#endif
 '''
 LIVE = '''static void live_remove(TexBackend *b) {'''
 LIVE_COUNT = '''int mk8_unlisted_images(uint64_t *bytes);
@@ -209,7 +234,7 @@ def prepare(runtime):
     text = exec_c.read_text(encoding='utf-8')
     if text.count(STATS) != 1 or text.count('static uint64_t vc_bytes;') != 1:
         raise ValueError('Renderer statistics boundary changed upstream')
-    exec_c.write_text(text.replace(STATS, STATS_TRACED) + REPORT, encoding='utf-8')
+    exec_c.write_text(text.replace(STATS, STATS_TRACED) + PRIVATE_BYTES + REPORT, encoding='utf-8')
     textures = runtime/'nvn/vulkan/textures.c'
     text = textures.read_text(encoding='utf-8')
     if text.count(LIVE) != 1 or text.count(USE) != 1 or text.count(CREATED) != 1:
