@@ -11,7 +11,7 @@ existing course slots:
   contents.dat and version.txt; the courses are in the base RomFS), so the DLC stays optional;
 - layout 'dlc': the 12 Booster Course Pass cups take CTGP cups 1-12 and the base game stays original: with the DLC
   enabled, the 48 original courses and 48 CTGP courses at once; 'dlc-late' places CTGP cups 5-16 there instead;
-- per slot: the course folder (minus CTGP's own sound bank, the slot's stays), its music (N/F and variants), its
+- per slot: the course folder and its sound banks, its music (N/F and variants), its
   course picture; the cup icons; and the names in every language's message.sarc (the 4.0.1 file with CTGP's course
   and cup names written into the slot's labels; CTGP's own message.sarc, built for 3.0.3, is not used);
 - CTGP's title/menu music, menu sounds and Lakitu model (verified to load on 4.0.1);
@@ -140,7 +140,7 @@ EXTRAS = ['Audio/Resource/Stream/BGM_MENU_LOCAL.bfstm', 'Audio/Resource/Stream/B
           'Audio/Resource/Stream/BGM_TITLE.bfstm', 'Audio/Resource/Stream/BGM_TITLE_SHORT.bfstm',
           'Audio/Static/StaticSysMenu.bars', 'RaceCommon/JugemObj/JugemObj.bfres']
 BGM_BANK = 'Audio/Static/BGM.bars'
-PACK_REVISION = 3
+PACK_REVISION = 4
 CONSOLE_FILE = 'mk8-ctgp-platforms.bin'
 LANGUAGES = ['CNzh', 'EUde', 'EUen', 'EUes', 'EUfr', 'EUit', 'EUnl', 'EUpt', 'EUru', 'JPja', 'KRko', 'TWzh', 'USen',
              'USes', 'USfr']
@@ -913,9 +913,13 @@ def slots(layout='base'):
         for k, course in enumerate(courses):
             folders, label, music = course[0], course[1], course[2]
             picture = course[3] if len(course) > 3 else folders
+            ct = 4 * (c + LAYOUT_FIRST_CUP[layout]) + k
+            if layout == 'added' and ct == 0x3B:
+                # DS Rainbow Road uses the six-channel event of 3DS Rainbow Road.
+                folders = music = 'Cnsw_38'
             folders = folders if isinstance(folders, tuple) else (folders,)
             music = music if isinstance(music, tuple) else (music,)
-            out.append((4 * (c + LAYOUT_FIRST_CUP[layout]) + k, c, folders, label, music, picture))
+            out.append((ct, c, folders, label, music, picture))
     return out
 
 
@@ -944,24 +948,6 @@ def added_folder(ct):
     return f'CTGP{ct + 1:02d}'
 
 
-def barslist_renamed(data, old, new):
-    """A course's sound bank list (ARSL) under another course name: Course_<old> and its own bank Course_<old>.bars
-    become Course_<new> and Course_<new>.bars; the other banks stay."""
-    if data[:6] != b'ARSL\xff\xfe' or struct.unpack_from('<HI', data, 6) != (1, 0):
-        raise PackError('barslist inválido')
-    count = struct.unpack_from('<I', data, 12)[0]
-    strings = data[16 + 4 * count:].split(b'\0')[:count + 1]
-    if len(strings) != count + 1 or strings[0] != f'Course_{old}'.encode():
-        raise PackError('barslist inesperado')
-    rename = {f'Course_{old}'.encode(): f'Course_{new}'.encode(), f'Course_{old}.bars'.encode(): f'Course_{new}.bars'.encode()}
-    strings = [rename.get(s, s) for s in strings]
-    offsets, at = [], len(strings[0]) + 1
-    for s in strings[1:]:
-        offsets.append(at)
-        at += len(s) + 1
-    return (data[:16] + b''.join(struct.pack('<I', o) for o in offsets) + b''.join(s + b'\0' for s in strings))
-
-
 def barslist(name, own=True):
     """A course's sound bank list (ARSL), as the game's: Course_<name>, then its banks (its own .bars, when it has
     one, and Course.bars)."""
@@ -972,6 +958,33 @@ def barslist(name, own=True):
         at += len(s) + 1
     head = b'ARSL\xff\xfe' + struct.pack('<HII', 1, 0, len(offsets)) + b''.join(struct.pack('<I', o) for o in offsets)
     return head + b''.join(s + b'\0' for s in strings)
+
+
+def course_audio_file(path, directory):
+    return path.parent == directory and (path.name == 'Course.bars' or
+        (path.name.startswith('Course_') and path.suffix in ('.bars', '.barslist')))
+
+
+def plan_course_audio(files, source, borrowed, destination, ct, layout):
+    banks = sorted(path for path in source.glob('Course_*.bars') if path.is_file())
+    named = source / f'Course_CT_{ct:02X}.bars'
+    bank = named if named.is_file() else banks[0] if len(banks) == 1 else None
+    if bank is None and banks:
+        raise PackError(f'Bancos de áudio ambíguos em {source.name}')
+    directory = f'Course/{destination}/'
+    common = source / 'Course.bars'
+    if not common.is_file():
+        common = borrowed / 'Course.bars'
+    if common.is_file():
+        files[directory + common.name] = common
+    for alias in dict.fromkeys((destination, borrowed.name)):
+        files[directory + f'Course_{alias}.barslist'] = barslist(alias, bank is not None)
+        filename = f'Course_{alias}.bars'
+        if bank is not None:
+            files[directory + filename] = bank
+        elif layout != 'added' and (borrowed / filename).is_file():
+            # Stock sound IDs can request the old slot bank directly, even with a common-only list.
+            files[directory + filename] = struct.pack('<4sIHHI', b'BARS', 16, 0xfeff, 0x0101, 0)
 
 
 def cups_extra():
@@ -1051,16 +1064,11 @@ def plan_added(title, romfs, notes=None):
     streams = set()
     for ct, _, folders, _, music_bases, _ in slots('added'):
         src, borrowed, name = ct_romfs / f'Course/CT_{ct:02X}', romfs / 'Course' / folders[0], added_folder(ct)
-        for tree, skip in ((borrowed, ()), (src, (f'Course_CT_{ct:02X}.bars', f'Course_CT_{ct:02X}.barslist'))):
+        for tree in (borrowed, src):
             for path in sorted(tree.rglob('*')):
-                if path.is_file() and path.name not in skip:
+                if path.is_file() and not course_audio_file(path, tree):
                     files[f'Course/{name}/{path.relative_to(tree).as_posix()}'] = path
-        bank = borrowed / f'Course_{folders[0]}.bars'  # (the course's own sound bank, under its new name as well)
-        if bank.is_file():
-            files[f'Course/{name}/Course_{name}.bars'] = bank
-        listed = borrowed / f'Course_{folders[0]}.barslist'
-        files[f'Course/{name}/Course_{name}.barslist'] = (
-            barslist_renamed(listed.read_bytes(), folders[0], name) if listed.is_file() else barslist(name, bank.is_file()))
+        plan_course_audio(files, src, borrowed, name, ct, 'added')
         for kind in ('N', 'F'):
             music = ct_romfs / f'Audio/Resource/Stream/pBGM_CT_{ct:02X}_{kind}.bfstm'
             if music.is_file():
@@ -1101,11 +1109,13 @@ def plan(title, romfs, layout='base', notes=None):
     for ct, cup, folders, label, music, picture in slots(layout):
         src = ct_romfs / f'Course/CT_{ct:02X}'
         for folder in folders:
-            if not (romfs / 'Course' / folder).is_dir():
+            borrowed = romfs / 'Course' / folder
+            if not borrowed.is_dir():
                 raise PackError(f'Vaga ausente no 4.0.1: {folder}')
             for path in sorted(src.rglob('*')):
-                if path.is_file() and path.name not in (f'Course_CT_{ct:02X}.bars', f'Course_CT_{ct:02X}.barslist'):
+                if path.is_file() and not course_audio_file(path, src):
                     files[f'Course/{folder}/{path.relative_to(src).as_posix()}'] = path
+            plan_course_audio(files, src, borrowed, folder, ct, layout)
         for base in music:
             # the slot's every music stream (N, F, LAP2, REPLAY...) plays CTGP's normal or final-lap theme
             for target in sorted(stream.glob(f'pBGM_{base}_*.bfstm')):

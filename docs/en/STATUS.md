@@ -17,6 +17,8 @@ The 0.7.1 hotfix opens the installed RomFS mods folder on Windows. **Play → Ad
 
 New CTGP imports preserve cup icon colors, play custom course music directly from the matching stream, and restore localized course names and the console badges for retro tracks. Existing packs can be reimported without replacing their saves. **Video → Frame skipping** works in solo and split-screen races and defaults to Off.
 
+CTGP pack revision 4 uses each custom course's sound bank when available and shares the generic race effects. In the added cups layout, DS Rainbow Road uses the native six-channel music event.
+
 The **Online** page separates the Nextendo account and live MK8 Deluxe rooms from Steam status, invites and friends' rooms. The updated runtime keeps Nextendo sign-in across restarts in Windows Credential Manager or the Linux desktop keyring. **Sign out** removes the saved grant. Linux can keep a session in memory when the keyring is unavailable. The launcher shows the last room sample while the game holds the session. First-time sign-in asks the player to confirm the racing server key. Live rows show mode and occupancy.
 
 **Mii Profile** uses a dropdown for saved profiles and a confirmation dialog to delete the selected profile. **Settings** separates in-game controls from the launcher color scheme and corner style. First-run defaults are Original 16:9, 10% stick dead zone, 25% rumble intensity, and the original 30 FPS cap in three- and four-player split-screen. The Bloom setting previews N64 Rainbow Road in 16:9.

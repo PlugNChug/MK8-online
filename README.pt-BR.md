@@ -78,6 +78,8 @@ As configurações do jogo no launcher incluem descrições curtas, ficam bloque
 Traga seu progresso da versão 4.0.1 por **Jogar → Saves → Importar save**. Escolha o jogo normal ou o CTGP Deluxe. [Guia de importação](docs/pt-BR/GUIDE.md#importar-saves)
 
 Use **Jogar → Conteúdo adicional** para importar e ativar o Booster Course Pass ou o CTGP Deluxe, importar fontes do console ou instalar e gerenciar mods RomFS.
+
+Importe novamente o CTGP Deluxe para aplicar as correções de áudio das pistas da 0.7.1. Seu save do CTGP é preservado.
 Após uma falha de inicialização com mods, o launcher verifica quais mods reproduzem a falha e mostra o que desativou. [Recuperação de mods RomFS](docs/pt-BR/GUIDE.md#mods-de-romfs)
 Com mods ativos, **Iniciar jogo** pergunta se deve carregá-los com o Nextendo. Restaure a pergunta em **Configurações do launcher**.
 **Iniciar jogo** abre o CTGP Deluxe offline e continua offline se o Nextendo não responder a tempo no jogo normal.

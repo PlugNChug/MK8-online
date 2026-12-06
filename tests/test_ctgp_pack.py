@@ -371,11 +371,18 @@ class CtgpPackTests(unittest.TestCase):
     def test_plan_maps_ctgp_courses_into_the_slots(self):
         with tempfile.TemporaryDirectory() as folder:
             romfs, sd = fixture(Path(folder))
-            files = P.plan(P.locate(sd), romfs)
+            title = P.locate(sd)
+            (title/'romfs/Course/CT_04/Course_CT_04.bars').unlink()
+            files = P.plan(title, romfs)
             src = lambda rel: files[rel].read_bytes() if isinstance(files[rel], Path) else files[rel]
             self.assertEqual(src('Course/Gu_FirstCircuit/course_model.szs'), b'ct0-course_model.szs')
             self.assertEqual(src('Course/Gu_FirstCircuit/MapObj/Thing/Thing.bfres'), b'obj0')
-            self.assertNotIn('Course/Gu_FirstCircuit/Course_CT_00.bars', files)  # the slot's own sound bank stays
+            self.assertEqual(src('Course/Gu_FirstCircuit/Course_Gu_FirstCircuit.bars'), b'ct0-Course_CT_00.bars')
+            self.assertNotIn('Course/Gu_FirstCircuit/Course_CT_00.bars', files)
+            self.assertEqual(src('Course/Gu_MarioCircuit/Course_Gu_MarioCircuit.barslist'),
+                             P.barslist('Gu_MarioCircuit', own=False))
+            self.assertEqual(src('Course/Gu_MarioCircuit/Course_Gu_MarioCircuit.bars'),
+                             struct.pack('<4sIHHI', b'BARS', 16, 0xfeff, 0x0101, 0))
             self.assertEqual(src('Course/Gu_MarioCircuit/course_model.szs'), b'ct4-course_model.szs')
             for season in ('Spring', 'Summer', 'Autumn', 'Winter'):  # one course, four folders
                 self.assertEqual(src(f'Course/Du_Animal_{season}/course_kcl.szs'), b'ct43-course_kcl.szs')
@@ -538,11 +545,10 @@ class CtgpPackTests(unittest.TestCase):
             root = Path(folder)
             romfs, sd = fixture(root)
             (romfs/'UI/cmn/menu.sarc').unlink()  # (its icons: with the game's own file, test_cup_icon_textures_...)
-            names = [b'Course_Du_Animal_Spring', b'Course_Du_Animal_Spring.bars', b'Course_Du_Animal.bars', b'Course.bars']
-            offsets = [len(names[0]) + 1, len(names[0]) + len(names[1]) + 2,
-                       len(names[0]) + len(names[1]) + len(names[2]) + 3]
-            write(romfs/'Course/Du_Animal_Spring/Course_Du_Animal_Spring.barslist',  # (three banks, as Animal's)
-                  b'ARSL\xff\xfe' + struct.pack('<HIIIII', 1, 0, 3, *offsets) + b''.join(n + b'\0' for n in names))
+            title = P.locate(sd)
+            (title/'romfs/Course/CT_3B/Course_CT_3B.bars').unlink()
+            write(romfs/'Course/Cnsw_38/Course_Cnsw_38.barslist', P.barslist('Cnsw_38'))
+            write(romfs/'Course/Cnsw_38/Course_Cnsw_38.bars', b'stock effects')
             manifest = import_ctgp.import_pack(sd, romfs, root/'data', layout='added')
             pack = root/'data/ctgp/pack/romfs'
             self.assertEqual((manifest['layout'], manifest['courses']), ('added', 64))
@@ -553,21 +559,23 @@ class CtgpPackTests(unittest.TestCase):
                 ids = [int(c.split(':')[0]) for c in courses.split(',')]
                 self.assertEqual(len(set(ids)), 4)
                 self.assertTrue(all(16 <= i < 123 and P.COURSE_ORDER[i - 16][0] != 'B' for i in ids))
-            first = pack/'Course/CTGP01'  # (CT 0 over Mario Kart Stadium's files, its sound bank under its name)
+            first = pack/'Course/CTGP01'
             self.assertEqual((first/'course_model.szs').read_bytes(), b'ct0-course_model.szs')
-            self.assertEqual((first/'Course_Gu_FirstCircuit.bars').read_bytes(), b'original')
-            self.assertEqual((first/'Course_CTGP01.bars').read_bytes(), b'original')
+            self.assertEqual((first/'Course_Gu_FirstCircuit.bars').read_bytes(), b'ct0-Course_CT_00.bars')
+            self.assertEqual((first/'Course_CTGP01.bars').read_bytes(), b'ct0-Course_CT_00.bars')
             self.assertEqual((first/'Course_CTGP01.barslist').read_bytes(), P.barslist('CTGP01'))
             self.assertTrue((first/'MapObj/Thing/Thing.bfres').is_file())
             self.assertFalse((first/'Course_CT_00.bars').exists())
-            animal = next(P.added_folder(ct) for ct, _, f, *_ in P.slots('added') if f[0] == 'Du_Animal_Spring')
-            listed = (pack/'Course'/animal/f'Course_{animal}.barslist').read_bytes()
-            self.assertEqual(struct.unpack_from('<I', listed, 12)[0], 3)
-            self.assertTrue(listed.endswith(f'Course_{animal}\0Course_{animal}.bars\0Course_Du_Animal.bars\0'
-                                            'Course.bars\0'.encode()))
+            rainbow = pack/'Course/CTGP60'
+            self.assertEqual(list(rainbow.glob('*.bars')), [rainbow/'Course.bars'])
+            self.assertIn(f"{P.COURSE_IDS['Cnsw_38']}:31059:CTGP60", manifest['cups_extra'])
+            for alias in ('CTGP60', 'Cnsw_38'):
+                self.assertEqual((rainbow/f'Course_{alias}.barslist').read_bytes(), P.barslist(alias, own=False))
             self.assertFalse((pack/'Course/Gu_FirstCircuit').exists())  # (no game course replaced)
             self.assertFalse(any(p.name.startswith('pBGM_') for p in (pack/'Audio/Resource/Stream').iterdir()))
             self.assertEqual((pack/'Audio/Resource/Stream/CTGP01_N.bfstm').read_bytes(), b'music0N')
+            self.assertEqual((pack/'Audio/Resource/Stream/CTGP60_N.bfstm').read_bytes(), b'music59N')
+            self.assertEqual((pack/'Audio/Resource/Stream/CTGP60_F.bfstm').read_bytes(), b'music59F')
             self.assertEqual((pack/'Audio/Resource/Stream/CTGP64_F.bfstm').read_bytes(), b'music63F')
             self.assertEqual((pack/'UI/cmn/menu/ym_CoursePict_CTGP01_00^u.bntx').read_bytes(), b'pict0')
             values, _ = texts((pack/'UI/USen/message.sarc').read_bytes())

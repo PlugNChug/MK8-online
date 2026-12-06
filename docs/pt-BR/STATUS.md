@@ -19,6 +19,8 @@ A correção da 0.7.1 abre a pasta de mods RomFS da instalação no Windows. **J
 
 Novas importações do CTGP preservam as cores das copas, reproduzem as músicas diretamente do stream correspondente e recuperam os nomes localizados e os rótulos dos consoles das pistas retrô. Pacotes existentes podem ser importados novamente sem substituir seus saves. **Vídeo → Pular quadros** funciona em corridas solo e em tela dividida e começa desativado.
 
+A revisão 4 do pacote CTGP usa o banco de sons de cada pista personalizada quando disponível e mantém os efeitos compartilhados de corrida. No layout de copas acrescentadas, DS Rainbow Road usa o evento nativo de música de seis canais.
+
 A página **Online** separa a conta e as salas do MK8 Deluxe no Nextendo do estado, dos convites e das salas de amigos na Steam. O runtime atualizado mantém o login do Nextendo após reiniciar o launcher pelo Gerenciador de Credenciais do Windows ou pelo chaveiro do ambiente gráfico no Linux. **Sair do Nextendo** remove o acesso salvo. Se o chaveiro estiver indisponível, a sessão no Linux pode continuar em memória. Enquanto o jogo usa a sessão, o launcher mostra a última consulta de salas. No primeiro login, o jogador confirma a chave do servidor de corrida. As salas mostram a modalidade e a ocupação.
 
 **Perfil Mii** usa um menu suspenso para os perfis salvos e pede confirmação para excluir o perfil selecionado. **Configurações** separa os controles do jogo da paleta e do estilo dos cantos do launcher. Os padrões do primeiro uso são Original 16:9, zona morta de 10%, vibração de 25% e o limite original de 30 FPS em tela dividida com três ou quatro jogadores. A opção Bloom mostra a N64 Rainbow Road em 16:9.
