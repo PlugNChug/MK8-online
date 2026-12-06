@@ -34,6 +34,10 @@ Referências para o serviço nativo de amigos e o formato da presença: [emulado
 
 O [formato usado pelo cliente de referência](https://git.nextendo.network/NextendoNetwork/Ryujinx-Nextendo/src/commit/95b8be0b486f0321e3667d39a0317f456c37e5af/src/Ryujinx.HLE/HOS/Services/Account/Acc/AccountService/CachedAccountInfo.cs) documenta o registro da conta Nintendo de 0x68 bytes e o país no deslocamento 0x20. O MK8-online implementa a resposta em seu próprio serviço de contas e lê o país do jogador pela sessão OAuth existente.
 
+## Tela dividida com 5–8 jogadores (branch experimental)
+
+`runtime/mk8/eight_players/mk8dx8p.cpp` é o mod [mk8dx-8p](https://github.com/LorenzoMorelli/mk8dx-8p) de LorenzoMorelli, commit `87856f9b5ce6e8043a61af39b4c78acd628694a1`, adaptado para rodar dentro do jogo recompilado (alterações marcadas com `MK8-online:`). Ele é distribuído sob a [GPL-2.0](../licenses/mk8dx-8p-GPL-2.0.txt); não foi encontrado aviso de "versão posterior", então o port fica fora das versões públicas até o autor concordar com uma licença compatível com GPL-3.0-or-later. [Notas do port](../../runtime/mk8/eight_players/README.md)
+
 ## Códigos de idioma do jogo
 
 Os nomes dos idiomas de sistema e os índices do NACP para espanhol latino-americano e português europeu foram conferidos na libnx. [Declarações de idiomas do sistema](https://github.com/switchbrew/libnx/blob/master/nx/include/switch/services/set.h) · [Tabela de idiomas do NACP](https://github.com/switchbrew/libnx/blob/master/nx/source/runtime/nacp.c)
@@ -336,6 +340,8 @@ públicos, releases ou no setup: `toolchain/import_ctgp.py` lê a cópia que o j
 pasta de dados dele. O repositório guarda apenas números (qual rótulo de nome cada pista CT usa, obtidos lendo
 estaticamente o plugin 1.1.1 do usuário, sem executá-lo) e nomes de arquivo. Os formatos SARC, MSBT e BYAML foram
 lidos/escritos por implementação própria (`toolchain/ctgp_pack.py`); os testes usam somente arquivos sintéticos.
+
+As origens das pistas e as sete músicas reaproveitadas seguem os [créditos das pistas do CTGP Deluxe](https://www.ctgpdx.com/credits). O importador usa os arquivos de música do 4.0.1 preparado localmente.
 
 ## Áudio — volume inicial de vozes, 12/11/2026
 

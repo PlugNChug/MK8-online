@@ -291,6 +291,32 @@ impl Setup {
         self.start_steps_guarded(root, local, vec![step], &local.join("ctgp.log"))
     }
 
+    pub fn start_mod_import(
+        &mut self,
+        root: &Path,
+        local: &Path,
+        package: &Path,
+        target: &Path,
+    ) -> Result<(), String> {
+        let python = local_python(root);
+        if !python.is_file() {
+            return Err("Prepare as ferramentas antes de instalar um mod.".into());
+        }
+        let step = Step::new(
+            "Instalação de mod RomFS",
+            python,
+            &[
+                &"-I",
+                &"-u",
+                &"-c",
+                &include_str!("../../../toolchain/import_mod.py"),
+                &package,
+                &target,
+            ],
+        );
+        self.start_steps_guarded(root, local, vec![step], &local.join("mods-import.log"))
+    }
+
     fn start_steps_guarded(
         &mut self,
         root: &Path,
