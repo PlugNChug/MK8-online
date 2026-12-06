@@ -624,3 +624,17 @@ main > #support > footer { text-align: center; color: var(--muted); font-size: 0
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 }
+
+/* (#143) Keyboard and controller navigation (Steam Input maps the pad to keys): one clear focus ring. */
+:is(button, a, summary, select, [tabindex]):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 5px color-mix(in srgb, var(--accent) 22%, transparent);
+}
+main:focus-visible { box-shadow: none; }
+.nav .tab:focus-visible { color: var(--text); background: var(--surface); outline-offset: -2px; box-shadow: none; }
+label:has(> input:is([type=radio], [type=checkbox]):focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: var(--control-radius);
+}

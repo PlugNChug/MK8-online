@@ -367,6 +367,24 @@ class SettingsModulesTests(unittest.TestCase):
         choose('resolution', '75%')
         expect(hint).to_be_hidden()
 
+    def test_keyboard_focus_is_visible_on_tabs_and_option_cards(self):
+        # (#143) Controllers usually reach the launcher as keyboard input (Steam Input).
+        page = self.page
+        accent = page.evaluate("() => getComputedStyle(document.documentElement).getPropertyValue('--accent').trim()")
+        def ring(selector):
+            return page.locator(selector).evaluate("el => { const s = getComputedStyle(el); return [s.outlineStyle, s.outlineWidth, s.outlineColor]; }")
+        page.locator('[data-tab="online"], [data-tab="session"]').first.focus()
+        page.keyboard.press('Shift+Tab'); page.keyboard.press('Tab')
+        style, width, color = ring('.nav .tab:focus-visible')
+        self.assertEqual((style, width), ('solid', '2px'))
+        self.assertEqual(color, page.evaluate("c => { const d = document.createElement('i'); d.style.color = c; document.body.append(d); const v = getComputedStyle(d).color; d.remove(); return v; }", accent))
+        page.locator('[data-tab="install"]').click()
+        page.locator('#source-packages').focus()
+        page.keyboard.press('Shift+Tab'); page.keyboard.press('Tab')
+        expect(page.locator('#source-packages')).to_be_focused()
+        style, width, _ = ring('label.game-source-option:has(#source-packages)')
+        self.assertEqual((style, width), ('solid', '2px'))
+
     def test_optional_graphics_component_requires_reading_and_acceptance(self):
         page = self.page
         caps = {'gpu':'Radeon test GPU', 'rdna4':False, 'rtx':False, 'amd':False,
