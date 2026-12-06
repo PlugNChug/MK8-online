@@ -47,8 +47,16 @@ void mk8_vram_report(void) {
     // (#206) Host memory: the driver's compiled pipelines and shader modules count in the process's private bytes,
     // not in any device heap above. Players on 8 GB report slow motion once the process passes ~3 GB.
     // (toolchain/shader_storage.py's growable tables count their entries)
-    LOG("[mk8:vram] host: %u programs, %u graphics pipelines, process private %.0f MB\\n", prog_tab_count,
-        pipe_tab_count, mk8_process_private_bytes() / 1048576.0);
+    double glsl = 0;  // (translated shader sources the programs keep)
+    for (uint32_t i = 0; i < prog_tab_capacity; i++) {
+        const Prog *p = prog_tab[i].prog;
+        if (!p) continue;
+        const ShaderInfo *stages[3] = {p->vi, p->fi, p->gi};
+        for (int s = 0; s < 3; s++)
+            if (stages[s] && stages[s]->msl) glsl += (double)strlen(stages[s]->msl);
+    }
+    LOG("[mk8:vram] host: %u programs (%.0f MB of shader source), %u graphics pipelines, process private %.0f MB\\n",
+        prog_tab_count, glsl / 1048576.0, pipe_tab_count, mk8_process_private_bytes() / 1048576.0);
     extern void mk8_texture_age_report(void);
     static int every;
     if (every++ % 3 == 0) mk8_texture_age_report();  // (every 30 s)

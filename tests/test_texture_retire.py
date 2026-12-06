@@ -108,6 +108,7 @@ class TextureRetireTests(unittest.TestCase):
             # (#206) the traced report also names the host side: shader tables and the process's private memory
             execute = (vulkan/'exec.c').read_text(encoding='utf-8')
             self.assertIn('graphics pipelines, process private %.0f MB', execute)
+            self.assertIn('MB of shader source', execute)
             self.assertIn('static double mk8_process_private_bytes(void)', execute)
             self.assertIn('b->mk8_used = renderer_present_count();  // MK8 (toolchain/texture_retire.py): made now', textures)
             self.assertIn('if (a->addr == t->addr && !alias_match(a, t)) a->b->mk8_superseded = renderer_present_count();', textures)
