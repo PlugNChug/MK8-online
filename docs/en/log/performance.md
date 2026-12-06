@@ -2,6 +2,21 @@
 
 [Index](README.md) · [Português](../../pt-BR/log/performance.md)
 
+## Process memory growing per course (#206) — 2026-12-05/06
+
+**Measurement (RX 580, 0.7.1 runtime, four-race Grand Prix, `MK8_TRACE_VRAM=1`).** Private memory goes from 4.4 to 6.5–6.7 GB and the working set from 2.4 to 3.6 GB. The growth comes in steps at each new course load and stays flat during races. The trace now splits committed memory by owner:
+- **Game window** (`GUEST_LO..GUEST_HI`): fixed at 3,164 MB from start to finish.
+- **Outside it:** 457 → 3,128 MB.
+- **Process default heap** (the runtime's `malloc`): 356 → 974 MB at the second course load alone. The other heaps, for drivers and libraries, stay around 1 MB. The VMA-managed system memory barely changes (32 MB).
+- **Default heap histogram:** the jump is in 64 KB–1 MB blocks, which go from 1,197 (206 MB) to 2,621 (700 MB), with varied sizes (many near 320 KB). It is not a fixed-size structure.
+
+**Hypotheses ruled out by measurement (none of this was kept in the code):**
+- **Graphics pipelines:** they track memory (660 → 1,675, r=0.93). Releasing those idle for 120 s kept only 560–1,000 alive, but private memory ended the same (6.45 GB). The driver does not give that memory back.
+- **Programs' GLSL source:** only 14 MB for 578 programs.
+- **Recorded command lists:** retiring the lists of finalized memory pools (5,527 lists in 49 pools) did not change the default heap (993 MB vs 974).
+
+**Next step:** identify the call site of these allocations. A diagnostic build can record the runtime's `malloc` by file and line in a side table, or VMMap/WPR can be used with the maintainer's permission. New trace lines: `host` (programs, source, pipelines, private), `committed` (game window, outside it, heaps) and `default heap blocks`/`common 64K-1M sizes` every 30 s.
+
 ## Texture uploads at track entry (28 November 2026)
 
 The Windows combined build showed a 532 ms frame at the start of Berlin Byways in Moon Cup. In a separate scripted 50 cc Grand Prix test, rearranging the game's tiled texture data for Vulkan uploads took 26–27 ms of the slowest frame even with a warm shader cache. Copying all four 16-byte sectors of a complete 64-byte row together reduced that work to 10–11 ms. Partial rows use the original copy loop.

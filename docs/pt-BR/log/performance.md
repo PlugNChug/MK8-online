@@ -2,6 +2,21 @@
 
 [Índice](README.md) · [English](../../en/log/performance.md)
 
+## Memória do processo crescendo por pista (#206) — 05–06/12/2026
+
+**Medição (RX 580, runtime 0.7.1, GP de 4 corridas, `MK8_TRACE_VRAM=1`).** A memória privada vai de 4,4 para 6,5–6,7 GB e o working set de 2,4 para 3,6 GB. O crescimento acontece em degraus na carga de cada pista nova e fica estável durante a corrida. O rastreio agora divide a memória comprometida por dono:
+- **Janela do jogo** (`GUEST_LO..GUEST_HI`): fixa em 3.164 MB do início ao fim.
+- **Fora dela:** 457 → 3.128 MB.
+- **Heap padrão do processo** (o `malloc` do runtime): 356 → 974 MB só na carga da 2ª pista. Os outros heaps, de driver e bibliotecas, ficam em cerca de 1 MB. A memória do sistema gerenciada pela VMA quase não muda (32 MB).
+- **Histograma do heap padrão:** o salto está em blocos de 64 KB a 1 MB, que passam de 1.197 (206 MB) para 2.621 (700 MB), com tamanhos variados (muitos perto de 320 KB). Não é uma estrutura de tamanho fixo.
+
+**Hipóteses descartadas por medição (nada disso foi mantido no código):**
+- **Pipelines gráficos:** acompanham a memória (660 → 1.675, r=0,93). Liberar os ociosos por 120 s manteve só 560–1.000 vivos, mas a memória privada terminou igual (6,45 GB). O driver não devolve essa memória.
+- **Código-fonte GLSL dos programas:** só 14 MB para 578 programas.
+- **Listas de comandos gravadas:** aposentar as listas dos memory pools finalizados (5.527 listas em 49 pools) não mudou o heap padrão (993 MB contra 974).
+
+**Próximo passo:** identificar o ponto de chamada dessas alocações. Uma build de diagnóstico pode registrar o `malloc` do runtime por arquivo e linha numa tabela lateral, ou o VMMap/WPR pode ser usado com permissão do mantenedor. Linhas novas do rastreio: `host` (programas, código-fonte, pipelines, privada), `committed` (janela do jogo, fora dela, heaps) e `default heap blocks`/`common 64K-1M sizes` a cada 30 s.
+
 ## Envio de texturas no início da pista (28 de novembro de 2026)
 
 A build combinada para Windows registrou um quadro de 532 ms no início de Berlin Byways, na Moon Cup. Em um teste separado de Grand Prix automatizado a 50 cc, reorganizar as texturas do jogo para enviá-las ao Vulkan consumiu 26–27 ms do quadro mais lento, mesmo com o cache de shaders aquecido. Copiar juntos os quatro setores de 16 bytes de cada linha completa de 64 bytes reduziu esse trabalho para 10–11 ms. As linhas parciais usam o laço de cópia original.
