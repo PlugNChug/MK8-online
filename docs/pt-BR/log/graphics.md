@@ -2,6 +2,18 @@
 
 [Índice](README.md) · [English](../../en/log/graphics.md)
 
+## FSR no Linux parecia indisponível com geração de quadros ligada (#273)
+
+No Bazzite, com a 0.6.5 e uma Radeon 8060S, o relator compilou os provedores FSR e viu apenas Bilinear e FSR 1 nas Configurações. No Linux, essa lista sempre esconde FSR 3, FSR 4 e DLSS, e o botão ao lado leva à página FSR, onde a escolha é feita. O `game.log` mostrou a geração de quadros FSR 3 ativa e `MK8_FSR_FG is set: the FSR upscaler stays off`. Com a geração de quadros ligada, o runtime usa a imagem nativa e desliga a ampliação. A 8060S é RDNA 3.5, então o FSR 4 não estaria disponível de qualquer forma.
+
+A página FSR agora avisa isso quando a geração de quadros está pronta e uma ampliação FSR está escolhida. O texto foi traduzido para inglês e espanhol, e `fsr.js` passa na análise sintática. Os testes de catálogo de idiomas passaram, menos um que também falha no baseline por exigir o launcher compilado.
+
+## Perda do dispositivo na largada em GPUs NVIDIA Maxwell (#157, #234, #246)
+
+A GTX 960 (`10de:1406`, #157 na 0.6.5), a GeForce 940MX (#234) e a GeForce 840M (#246) perdem o dispositivo Vulkan (`vkWaitSemaphores: -4`) ao carregar a primeira pista. Na #234, o rastreio sincronizado termina no desenho da máscara de sombra, e pular esse shader evita o fechamento. O desenho é o mesmo que a leitura antecipada de `textureSize` corrige na Pascal (#7, #114) e no Quadro M5000M (#165). Até aqui, a correção só valia para a Pascal e para o ID do M5000M.
+
+A leitura antecipada preserva os valores. Agora ela vale para toda a família Maxwell: GM108 (`0x1340-0x137f`, MX110/MX130 `0x174d-0x174e`), GM107, GM204, GM206 (`0x1380-0x143f`) e GM200 (`0x17c0-0x17ff`). O `game.log` registra uma vez `[mk8] texture size hoist on|off for vendor:device`, para que os relatórios mostrem se a GPU recebeu a correção. O teste nativo do tradutor cobre nove IDs Maxwell e mantém Kepler, Volta, Turing e Ada com o shader original. O `exec.c` preparado compila para Windows. Falta o reteste numa GPU Maxwell.
+
 ## Controles de ampliação temporal no Linux (#273)
 
 O relatório da 0.6.5 no Bazzite mostrou a geração de quadros FSR em execução e o runtime ignorando a ampliação temporal. O seletor geral de Vídeo mantém os provedores temporais do Linux na aba FSR. As configurações de Vídeo agora oferecem um atalho direto para essa aba no Linux. Com uma resposta de status simulando Linux, o Chromium confirmou a ausência do atalho antes da mudança e abriu o seletor de versão existente após a mudança. A Radeon 8060S do relator não estava disponível para reteste.
@@ -785,3 +797,29 @@ O testador confirmou o clique e a aparência do painel com Joy-Cons físicos na 
 A prévia portátil 0.7.0 para Windows mostra o seletor na inicialização normal. Cada uma das quatro posições de jogador local começa em terceira pessoa. O runtime só avalia a câmera de primeira pessoa após um jogador escolher essa vista. Em uma Batalha de Balões de dois jogadores no Battle Stadium, os dois começaram em terceira pessoa na seleção de kart e escolheram veículo e personagem independentemente. A pausa mostrou essas escolhas e permitiu mudar a vista de cada jogador novamente. O ensaio usou o runtime embarcado verificado e um guest 4.0.1 compatível.
 
 O Contra o Relógio solo usa o layout compacto `rc_Pause_Cmn_00` na mesma página de pausa registrada. O seletor fica abaixo dos botões de assistência e acompanha a visibilidade deles. Com o ZIP portátil 0.7.0 para Windows e o guest 4.0.1, entradas automatizadas no Mario Kart Stadium mostraram o painel em terceira pessoa a 1280 × 720, selecionaram a vista do veículo com o analógico direito e retomaram a corrida na vista escolhida. O jogo isolado encerrou normalmente.
+
+### Reuso de chaves de pipeline Vulkan inalteradas (05/12/2026)
+
+A baseline de trabalho com oito jogadores é o relatório `1796501339`, na RTX 2060 a 1280 × 720; o usuário pediu que sua build quase inalterada fosse considerada equivalente à atual. Janelas estáveis de corrida mediram 19,87, 23,07 e 24,35 FPS de apresentação, com 43,03, 36,97 e 34,21 ms de execução do backend por quadro, 4.556–5.248 draws por quadro e cerca de 0,28 ms de apresentação. Em 1.581 quadros selecionados da corrida, a execução média foi 37,83 ms e a mediana da apresentação 0,256 ms. Intervalos detalhados do profiler atribuíram cerca de 24 ms por quadro à preparação dos draws e 3,5–4 ms à etapa de chave medida, além do trabalho de prefetch. As contagens de cerca de 8–9 envios por quadro seguem os flushes das listas de comandos e não representam um envio por vista.
+
+`toolchain/pipeline_key_cache.py`, chamado por `toolchain/host.py`, agora reutiliza a `PipeKey` anterior e seu hash não nulo enquanto todas as entradas que definem a pipeline permanecem inalteradas. O cache thread-local de uma entrada inclui identidade e revisão do `ExecState`, identidade do programa, layout completo do passe e classe de topologia. Mudanças de blend, máscara de canais, cor, multisample, polígono, atributos/streams de vértices, render targets, depth clamp e tamanho de ponto avançam a revisão; bindings de recursos não relacionados preservam o cache. O reset avança a revisão ao limpar o estado. Draws reais e prefetch de shaders usam o helper. Consulta/criação de pipelines, envio de comandos, ciclo de vida dos recursos, renderização, tempo de simulação e padrões normais de 1–4 jogadores não mudam.
+
+A regressão nativa focada executa o cache preparado e a função real de hash com um construtor de chaves instrumentado. Uma execução com Clang 18 mediu 100.000 consultas repetidas em 27,443 ms no laço original de construção e hash, contra 8,467 ms com cache e exatamente uma construção real; é um microbenchmark de CPU, não FPS do jogo. Também verifica todos os comandos que avançam a revisão, bindings não relacionados, mudanças de passe/programa/topologia/identidade do estado e caches independentes por thread. A build Linux real `--runtime-only` concluiu as 236 unidades, gerando o candidato `c9d0de4870225fffc6d5f89ff9357cfeac6222829f484226ec0ff82a2209f894` e o executável com SHA-256 `1efffe252702fbb46e02a78a7f17a5813dac3af560d72ab834b8add5933ea482`; o fonte compilado contém as duas chamadas do cache. Passaram os testes de fronteira de envio assíncrono, hot paths e pipeline warm, a sintaxe Python e `git diff --check`. O harness nativo existente de pipeline warm continua retornando status 2 com o adaptador ativado ou desativado; portanto, essa falha preexistente não é atribuída a esta mudança. Outros harnesses nativos próximos mantêm neste contêiner Linux sua invocação de compilador específica do Windows.
+
+### Preparação de descritores no roteiro com oito jogadores (05/12/2026)
+
+Cinco ensaios no Windows repetiram a mesma sequência de Grand Prix em Mario Kart Stadium com oito controles virtuais, alvos a 1,000×, janela de 1280 × 720, GPU RTX 5070 Ti Laptop e cópias do mesmo cache aquecido. Cada amostra cobre os quadros 5650–6850. As posições dos corredores e as contagens de draws variaram entre as execuções.
+
+| Variante | FPS de apresentação | Preparação dos descritores (ms/quadro) | P95 do intervalo entre quadros (ms) |
+| --- | ---: | ---: | ---: |
+| Controle | 58,30 | 2,42 | 21,34 |
+| Reaproveitamento de conjuntos Vulkan idênticos | 57,31 | 2,50 | 22,56 |
+| Montagem das escritas quando o cache falha | 58,13 | 2,41 | 21,31 |
+| Varredura única das vinculações e uniforms de zero compartilhados | 58,57 | 2,25 | 21,27 |
+| Varredura única e cache dos uniforms de driver gráfico | 57,79 | 2,31 | 21,58 |
+
+Os caches de conjuntos Vulkan reaproveitaram 39,7% dos conjuntos dos draws. Nesses ensaios, a busca e a preparação dos dados consumiram o ganho obtido ao economizar chamadas ao driver. A varredura única reúne as vinculações de escala, cor e mapeamento de memória global, depois as escreve após resolver as texturas e os buffers de armazenamento. Os uniforms de zero compartilhados ficaram sem uso no trecho medido. A branch de teste mantém a varredura única da reflexão e o reaproveitamento dos uniforms de zero. Nos dois ensaios com varredura única, alguns intervalos de apresentação excederam 16,67 ms. Ainda faltam testes com controles físicos e outras GPUs. `gameplay_verified=false`.
+
+### Salto adaptativo de quadros no modo solo e em tela dividida
+
+Vídeo → Pular quadros começa desativado. Se a renderização acumular atrasos, o agendador dobra o intervalo de atualização das vistas até se recuperar. O passo da simulação permanece igual. Os testes compilados cobrem uma a quatro vistas nos dois intervalos compatíveis.

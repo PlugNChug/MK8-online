@@ -2,6 +2,12 @@
 
 [Índice](README.md) · [English](../../en/log/controllers.md)
 
+## Zona morta sem efeito numa build antiga (#238)
+
+Na 0.6.5, o relator ajustou a zona morta para 20% no launcher, e o kart continuou puxando para a direita. A opção não aparecia no menu F1 do jogo, onde existe desde a 0.6.4 (`aaf4bed`), então a build do jogo era anterior. O candidate não tinha um indicador de suporte à zona morta. Por isso o launcher aceitava o valor sem avisar que ele não chegava ao runtime nem pedia uma nova preparação.
+
+As builds novas gravam `stick_deadzone_supported`. Quando o indicador falta, o launcher marca a build como desatualizada, que é o mesmo caminho de vibração e música. O campo fica desativado com o aviso "Atualize a build do jogo para ajustar a zona morta dos analógicos", e a API recusa uma alteração do valor. Testes: Rust (`candidate_stale` e o suporte), `test_pipeline` e `test_settings_modules`.
+
 ## Movimento do Switch Pro Controller com Entrada Steam (#164)
 
 No Windows, o controle SDL mapeado pela Steam identificou o Switch Pro Controller via Bluetooth e repassou botões e analógicos. Os dois sensores de movimento ficaram indisponíveis nesse processo. Um processo SDL da área de trabalho conseguiu ler o acelerômetro e o giroscópio físicos ao mesmo tempo. A integração inicia o leitor pelo [shell da área de trabalho do Windows](https://learn.microsoft.com/en-us/windows/win32/shell/samples-execinexplorer) quando a Steam apresenta um controle compatível. Ela envia pares completos de amostras ao jogador correspondente e limpa as leituras quando param de chegar. O leitor redetecta o controle após uma desconexão e encerra com o jogo.
