@@ -433,3 +433,11 @@ Two runs through the real interface/API, with copied saves, reached the captures
 Limits: there is no toggling during a game session, automatic update/removal, generic support for other NSPs/NSZs or qualification of the 48 tracks. Audio, physical controller, clock speed and multiplayer with DLC were not qualified in this round; the 60 FPS indicator in the captures does not replace those measurements. Pre-existing visual defects remain visible. `gameplay_verified` remains false. The DLC changes are recorded on the `explore/dlc-support` branch for review; there was no PR or release. Instructions in `README.md`.
 
 In the local Windows 0.7.1 runtime, selecting **Online Play** with CTGP Deluxe mounted shows a notice to disable the pack to restore online play. The MK8 4.0.1 check reached Online Play with the same guest library with and without CTGP. The original offline notice appeared with CTGP disabled.
+
+## 0.7.1 cup colors and course music
+
+The 4.0.1 cup-select BNTX stores RGB565 red in bits 0–4. The CTGP converter now matches that order when generating icons for replacement and added cups.
+
+CTGP imports retain the event metadata in the 4.0.1 music bank and clear the optional prefetch reference for the streams they replace. Added cups share stock course IDs, so those streams now start from their files for both the stock and custom courses in that layout. Other bank entries are preserved. Existing packs can be reimported. [BARS resource format](https://nintendo-formats.com/libs/aal/bars.html)
+
+On Windows in Omatsuri Circuit Time Trial, process audio in the control run matched the borrowed Mario Kart Stadium track for approximately 1.5 seconds. The corrected import matched Omatsuri Circuit from the opening in both replacement and added cups. All runs used the same host and private 4.0.1 data. The updated cup menu showed the new icons in their expected colors.

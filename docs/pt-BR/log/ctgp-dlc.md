@@ -434,3 +434,11 @@ Limites: não há alternância durante uma sessão do jogo, atualização/remoç
 
 
 No runtime Windows local da 0.7.1, selecionar **Online Play** com o CTGP Deluxe montado mostra um aviso para desativar o pacote e voltar a jogar online. O ensaio do MK8 4.0.1 chegou ao Online Play com a mesma biblioteca guest, com e sem CTGP. O aviso offline original apareceu com o CTGP desativado.
+
+## Cores das copas e músicas das pistas na 0.7.1
+
+O BNTX de seleção de copas do 4.0.1 guarda o canal vermelho de RGB565 nos bits 0–4. O conversor CTGP segue essa ordem ao gerar ícones para copas substituídas ou acrescentadas.
+
+A importação do CTGP mantém os metadados dos eventos no banco de músicas do 4.0.1 e desativa a referência opcional de pré-carregamento dos streams substituídos. As copas acrescentadas compartilham os IDs das pistas originais, então nesse layout os dois tipos de pista leem desde o início dos arquivos correspondentes. As outras entradas do banco são preservadas. Pacotes existentes podem ser importados novamente. [Formato de recursos BARS](https://nintendo-formats.com/libs/aal/bars.html)
+
+No contra o relógio de Omatsuri Circuit no Windows, o áudio do processo no ensaio de controle correspondeu à música de Mario Kart Stadium por cerca de 1,5 segundo. Com a importação corrigida, o áudio correspondeu à música de Omatsuri desde o início, tanto em copas substituídas quanto acrescentadas. Todos os ensaios usaram o mesmo host e dados privados 4.0.1. O menu de copas mostrou os ícones com as cores esperadas.

@@ -129,6 +129,8 @@ PLATFORM_LABELS = range(1461, 1469)  # Wii, GBA, DS, 3DS, N64, SNES, GCN, Tour: 
 EXTRAS = ['Audio/Resource/Stream/BGM_MENU_LOCAL.bfstm', 'Audio/Resource/Stream/BGM_MENU_SINGLE_MULTI.bfstm',
           'Audio/Resource/Stream/BGM_TITLE.bfstm', 'Audio/Resource/Stream/BGM_TITLE_SHORT.bfstm',
           'Audio/Static/StaticSysMenu.bars', 'RaceCommon/JugemObj/JugemObj.bfres']
+BGM_BANK = 'Audio/Static/BGM.bars'
+PACK_REVISION = 2
 LANGUAGES = ['CNzh', 'EUde', 'EUen', 'EUes', 'EUfr', 'EUit', 'EUnl', 'EUpt', 'EUru', 'JPja', 'KRko', 'TWzh', 'USen',
              'USes', 'USfr']
 
@@ -834,7 +836,8 @@ def icon_rgb565(rgba, width, height, size, block_height, out_w, out_h):
                     r, g, b, n = r + pr * pa, g + pg * pa, b + pb * pa, n + 1
             r, g, b = r // (255 * n), g // (255 * n), b // (255 * n)
             at = _gob(x, y, out_w * 2, 2, block_height)
-            struct.pack_into('<H', surface, at, (r >> 3) << 11 | (g >> 2) << 5 | (b >> 3))
+            # BNTX 0x0701 stores red in the low five bits, like the original cup textures.
+            struct.pack_into('<H', surface, at, (b >> 3) << 11 | (g >> 2) << 5 | (r >> 3))
     return bytes(surface)
 
 
@@ -985,10 +988,49 @@ def messages_added(target, ctgp_sarc, fallback):
     return sarc_write(parsed, {'Common.msbt': msbt_add(common, values)})
 
 
+def omit_music_prefetch(romfs, files, streams):
+    """Keep each stream's event metadata and let the game read its opening blocks from the stream."""
+    bank_path = romfs / BGM_BANK
+    if not streams or not bank_path.is_file():
+        return
+    bank = bytearray(bank_path.read_bytes())
+    if len(bank) < 16 or bank[:4] != b'BARS' or bank[8:12] != b'\xff\xfe\x01\x01':
+        raise PackError('Banco de música BARS inválido')
+    size, count = struct.unpack_from('<I4xI', bank, 4)
+    end = 16 + count * 12
+    if size != len(bank) or end > size:
+        raise PackError('Banco de música BARS truncado')
+    changed = False
+    for entry in range(16 + count * 4, end, 8):
+        meta, audio = struct.unpack_from('<II', bank, entry)
+        if audio == 0xffffffff:
+            continue
+        if not end <= audio <= size - 4:
+            raise PackError('Áudio fora do banco BARS')
+        if bank[audio:audio + 4] != b'FSTP':
+            continue
+        if not end <= meta <= size - 28 or bank[meta:meta + 4] != b'AMTA':
+            raise PackError('Metadados de música AMTA inválidos')
+        length = struct.unpack_from('<I', bank, meta + 8)[0]
+        strings = meta + struct.unpack_from('<I', bank, meta + 24)[0]
+        if not meta + 28 <= strings <= meta + length - 9 or meta + length > size or bank[strings:strings + 4] != b'STRG':
+            raise PackError('Nomes de música fora do banco AMTA')
+        start = strings + 8
+        stop = bank.find(b'\0', start, meta + length)
+        if stop < 0:
+            raise PackError('Nome de música inválido no banco AMTA')
+        if bytes(bank[start:stop]) in streams:
+            struct.pack_into('<I', bank, entry + 4, 0xffffffff)
+            changed = True
+    if changed:
+        files[BGM_BANK] = bytes(bank)
+
+
 def plan_added(title, romfs, notes=None):
     """The 'added' layout's overlay files (see LAYOUTS). Expects plan's validation done."""
     ct_romfs, files = title / 'romfs', {}
-    for ct, _, folders, _, _, _ in slots('added'):
+    streams = set()
+    for ct, _, folders, _, music_bases, _ in slots('added'):
         src, borrowed, name = ct_romfs / f'Course/CT_{ct:02X}', romfs / 'Course' / folders[0], added_folder(ct)
         for tree, skip in ((borrowed, ()), (src, (f'Course_CT_{ct:02X}.bars', f'Course_CT_{ct:02X}.barslist'))):
             for path in sorted(tree.rglob('*')):
@@ -1004,9 +1046,11 @@ def plan_added(title, romfs, notes=None):
             music = ct_romfs / f'Audio/Resource/Stream/pBGM_CT_{ct:02X}_{kind}.bfstm'
             if music.is_file():
                 files[f'Audio/Resource/Stream/{name}_{kind}.bfstm'] = music
+                streams.update(f'pBGM_{base}_{kind}'.encode() for base in music_bases)
         pict = ct_romfs / f'UI/cmn/menu/ym_CoursePict_CT_{ct:02X}_00^u.bntx'
         if pict.is_file():
             files[f'UI/cmn/menu/ym_CoursePict_{name}_00^u.bntx'] = pict
+    omit_music_prefetch(romfs, files, streams)
     if (romfs / 'UI/cmn/menu.sarc').is_file():
         icons = [ct_romfs / f'UI/cmn/race/ym_CupIcon{CTGP_CUP_ICONS[c]}_130x130^h.bntx' for c in range(16)]
         files['UI/cmn/menu.sarc'] = cup_select_add_icons((romfs / 'UI/cmn/menu.sarc').read_bytes(), icons, 25, 24,
@@ -1034,6 +1078,7 @@ def plan(title, romfs, layout='base', notes=None):
         return plan_added(title, romfs, notes)
     files = {}
     stream = romfs / 'Audio/Resource/Stream'
+    streams = set()
     for ct, cup, folders, label, music, picture in slots(layout):
         src = ct_romfs / f'Course/CT_{ct:02X}'
         for folder in folders:
@@ -1049,9 +1094,11 @@ def plan(title, romfs, layout='base', notes=None):
                 ct_music = ct_romfs / f'Audio/Resource/Stream/pBGM_CT_{ct:02X}_{kind}.bfstm'
                 if ct_music.is_file():
                     files[f'Audio/Resource/Stream/{target.name}'] = ct_music
+                    streams.add(target.stem.encode())
         pict = ct_romfs / f'UI/cmn/menu/ym_CoursePict_CT_{ct:02X}_00^u.bntx'
         if pict.is_file() and (romfs / f'UI/cmn/menu/ym_CoursePict_{picture}_00^u.bntx').is_file():
             files[f'UI/cmn/menu/ym_CoursePict_{picture}_00^u.bntx'] = pict
+    omit_music_prefetch(romfs, files, streams)
     for c, (_, icon, _) in enumerate(LAYOUTS[layout]):
         for variant in ICON_VARIANTS:
             src = ct_romfs / f'UI/cmn/race/ym_CupIcon{CTGP_CUP_ICONS[c + LAYOUT_FIRST_CUP[layout]]}{variant}'
@@ -1133,7 +1180,7 @@ def build(title, romfs, output, link=True, layout='base'):
             record[rel] = {'bytes': target.stat().st_size}
         plugin = title / 'romfs/skyline/plugins/CTGPDX.nro'
         manifest = {
-            'schema': 1, 'kind': 'ctgp-deluxe', 'title': TITLE, 'source': str(title),
+            'schema': 1, 'revision': PACK_REVISION, 'kind': 'ctgp-deluxe', 'title': TITLE, 'source': str(title),
             'plugin_sha256': sha256(plugin) if plugin.is_file() else None,
             'names_verified': sha256(plugin) == PLUGIN_111 if plugin.is_file() else False,
             'layout': layout, 'courses': len(slots(layout)),
@@ -1142,7 +1189,7 @@ def build(title, romfs, output, link=True, layout='base'):
         }
         if layout == 'added':
             manifest['cups_extra'] = cups_extra()  # (the launcher gives it to the game as MK8_CUPS_EXTRA)
-        manifest['identity'] = hashlib.sha256(json.dumps({k: manifest[k] for k in ('plugin_sha256', 'layout', 'files')},
+        manifest['identity'] = hashlib.sha256(json.dumps({k: manifest[k] for k in ('plugin_sha256', 'layout', 'revision', 'files')},
                                                          sort_keys=True).encode()).hexdigest()
         (stage / 'manifest.json').write_text(json.dumps(manifest, indent=1), encoding='utf-8')
         rename_folder(stage, output)

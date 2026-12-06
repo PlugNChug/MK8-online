@@ -206,6 +206,36 @@ def texts(sarc_bytes):
 
 
 class CtgpPackTests(unittest.TestCase):
+    def test_ctgp_music_uses_stream_instead_of_the_borrowed_prefetch(self):
+        def metadata(name):
+            strings = b'STRG' + struct.pack('<I', len(name) + 1) + name + b'\0'
+            return b'AMTA\xff\xfe\x00\x04' + struct.pack('<IIIII', 28 + len(strings), 0, 0, 0, 28) + strings
+
+        with tempfile.TemporaryDirectory() as folder:
+            romfs, sd = fixture(Path(folder))
+            title = P.locate(sd)
+            names = [b'pBGM_WU_FIRST_CIRCUIT_N', b'pBGM_WU_FIRST_CIRCUIT_F', b'BGM_START_GRID']
+            assets = [metadata(name) for name in names]
+            offsets = [52, 52 + len(assets[0]), 52 + len(assets[0]) + len(assets[1])]
+            audio = 52 + sum(map(len, assets))
+            bank = b'BARS' + struct.pack('<IHHI', audio + 4, 0xfeff, 0x0101, 3) + bytes(12)
+            bank += b''.join(struct.pack('<II', meta, audio) for meta in offsets)
+            bank += b''.join(assets) + b'FSTP'
+            write(romfs/P.BGM_BANK, bank)
+            (title/'romfs/Audio/Resource/Stream/pBGM_CT_00_F.bfstm').unlink()
+            (romfs/'UI/cmn/menu.sarc').unlink()
+
+            for layout in ('base', 'added'):
+                with self.subTest(layout=layout):
+                    files = P.plan(title, romfs, layout)
+                    fixed = files[P.BGM_BANK]
+                    self.assertEqual(fixed, bank[:32] + b'\xff'*4 + bank[36:])
+                    self.assertEqual((romfs/P.BGM_BANK).read_bytes(), bank)
+            self.assertNotIn(P.BGM_BANK, P.plan(title, romfs, 'dlc'))
+            write(romfs/P.BGM_BANK, bank[:-3])
+            with self.assertRaises(P.PackError):
+                P.plan(title, romfs, 'base')
+
     def test_texture_dictionary_and_pattern_frames(self):
         names = [b'ym_CupIconMushroom^h', b'ym_CupIconFlower^h', b'ym_CupIconStar^h', b'ym_CupIconCT00^h', b'a', b'ab']
         nodes = P._dic_build(names)
@@ -369,7 +399,7 @@ class CtgpPackTests(unittest.TestCase):
             fmt, w, h, mips, size, layout, at = textures['ym_CupIconMushroom^h']
             texels = {struct.unpack_from('<H', inner[1][3], at + P._gob(x, y, 16, 2, 1))[0]
                       for y in range(8) for x in range(8)}
-            self.assertEqual(texels, {0xF800})  # Boo's (red) icon, decoded and scaled, as RGB565 in every texel
+            self.assertEqual(texels, {0x001F})  # Boo's red stays in the low five bits.
             fmt, w, h, mips, size, layout, at = textures['ym_CupIconCharger04^h']
             self.assertEqual(inner[1][3][at:at + size], bytes(SLOT))  # (a cup this layout leaves alone: unchanged)
             self.assertEqual(src('RaceCommon/JugemObj/JugemObj.bfres'), b'ctgp extra')
@@ -422,7 +452,7 @@ class CtgpPackTests(unittest.TestCase):
         rgba = P.bc3_rgba(bytes(data), 8, 8, 1)
         self.assertEqual(set(rgba[i:i + 4] for i in range(0, len(rgba), 4)), {bytes((255, 0, 0, 255))})
         half = P.icon_rgb565(bytes((0, 0, 255, 255)) * 4, 2, 2, SLOT, 1, 8, 8)  # (and an upscale stays exact)
-        self.assertEqual(struct.unpack_from('<H', half, 0)[0], 0x001F)
+        self.assertEqual(struct.unpack_from('<H', half, 0)[0], 0xF800)
 
     def test_bc7_blocks_decode(self):
         def bits(*fields):  # (value, width) pairs, least significant first
