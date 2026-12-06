@@ -158,7 +158,7 @@ Native is the default in-game menu theme. Neon pairs violet with teal, Glacier u
 
 Open the menu with **Home/Guide**, **Back + Start**, **F1** or the wrench. In **Settings → Video → Menu theme**, use left and right to try the colors. The shoulder buttons (L/R or LB/RB) switch sections. B goes back one level. You can also choose a theme under **Settings → Video** in the launcher.
 
-Press **F1** or **Back + Start** to open the in-game menu. **Play** resumes or opens your Mii profile; **Settings** has video, audio, controls and mods. After signing in to Nextendo, it also lists live MK8 rooms and friends. The optional **native settings menu** adds a wrench entry to the game's main menu.
+Press **F1** or **Back + Start** to open the in-game menu. **Play** resumes or opens your Mii profile; **Settings** has video, audio, controls and mods. Open **Quit** from the main menu to restart, return to the start screen, or quit to desktop. Each action asks for confirmation. After signing in to Nextendo, it also lists live MK8 rooms and friends. The optional **native settings menu** adds a wrench entry to the game's main menu.
 
 The main menu's **Info** button opens a local **How to Play** window covering controls, drifting, items, assists and modes. Close it with **Back to game** or Esc.
 

@@ -2,6 +2,10 @@
 
 [Index](README.md) · [Português](../../pt-BR/log/launcher-install.md)
 
+## Quit on the main F1 menu (#313) — 2026-12-06
+
+Quit is below Settings in the native F1 menu and in the fallback sidebar. The three actions still require confirmation and save settings before exiting. In the Windows 4.0.1 runtime, scripted input opened the new row, cancelled the desktop confirmation and returned focus to Quit. With the private menu layout omitted from an isolated copy, the fallback also exposed the three actions. Ten compiled regressions passed, including confirmation, failed saves, and keyboard, controller and pointer navigation.
+
 ## Notice when DLSS/FSR does not upscale
 
 The runtime only applies FSR 3, FSR 4 or DLSS when the display is larger than the internal resolution. Otherwise it logs `display ... is smaller than render ...: not an upscale`, as in the #303 log (1920x1080 render in a 1280x720 window). The launcher accepted that combination without a notice. It now shows a notice under the upscaler in two cases. With a fixed resolution (1x to 4x) at or above the screen height, it says upscaling has no effect. With "Match display", it says upscaling only smooths edges. In both cases it suggests 50% or 75%. FSR 1, the default, never shows the notice. Test: `test_upscaler_hint_flags_resolutions_without_upscaling`.

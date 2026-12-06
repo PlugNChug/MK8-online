@@ -2,6 +2,10 @@
 
 [Índice](README.md) · [English](../../en/log/launcher-install.md)
 
+## Sair no menu principal do F1 (#313) — 06/12/2026
+
+Sair fica abaixo de Ajustes no menu nativo do F1 e na barra lateral do menu alternativo. As três ações ainda pedem confirmação e salvam os ajustes antes de sair. No runtime 4.0.1 para Windows, entradas automatizadas abriram a nova opção, cancelaram a confirmação de saída e voltaram com o foco em Sair. Sem o layout privado numa cópia isolada, o menu alternativo também mostrou as três ações. Passaram dez regressões compiladas, incluindo confirmação, falha ao salvar e navegação por teclado, controle e ponteiro.
+
 ## Aviso quando o DLSS/FSR não amplia a imagem
 
 O runtime só aplica FSR 3, FSR 4 ou DLSS quando a tela é maior que a resolução interna. Caso contrário, registra `display ... is smaller than render ...: not an upscale`, como no log da #303 (render 1920x1080 numa janela de 1280x720). O launcher aceitava essa combinação sem aviso. Agora mostra um aviso abaixo da ampliação em dois casos. Com resolução fixa (1x a 4x) igual ou maior que a altura da tela, avisa que a ampliação não tem efeito. Com resolução "Igual à tela", avisa que ela só suaviza as bordas. Nos dois casos, sugere 50% ou 75%. FSR 1, o padrão, nunca mostra o aviso. Teste: `test_upscaler_hint_flags_resolutions_without_upscaling`.
