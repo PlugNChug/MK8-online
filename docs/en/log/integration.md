@@ -375,3 +375,5 @@ Prioritized pending items for publication: [docs/ROADMAP.md](../ROADMAP.md). The
 ## Repacked Booster Course Pass archive sizes (#257)
 
 The reported package listed the Booster Course Pass ticket and the two expected types of content files. Its archives did not pass the original size filter. A local copy with 512 bytes of padding on its metadata NCA reproduced the rejection on 0.7.0. The new bounded two-entry fallback passed the native title, metadata and integrity checks and matched both extracted RomFS hashes. The reporter's exact package remains untested.
+
+The conflict resolution retains the broader upstream fallback and the native tool’s diagnostics. Tests cover a two-entry package with changed sizes, rejection of mismatched RomFS data and a fresh-dump hint for a known DLC package that exceeds the member limit.

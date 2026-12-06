@@ -2,6 +2,12 @@
 
 [Index](README.md) · [Português](../../pt-BR/log/controllers.md)
 
+## Dead zone without effect on an older build (#238)
+
+On 0.6.5 the reporter set the dead zone to 20% in the launcher, and the kart still pulled right. The option was missing from the in-game F1 menu, where it has existed since 0.6.4 (`aaf4bed`), so the game build was older. The candidate had no dead zone capability flag. The launcher therefore accepted the value without warning that it never reached the runtime, and did not ask for a new preparation.
+
+New builds record `stick_deadzone_supported`. When the flag is missing, the launcher marks the build as outdated, the same path as rumble and music. The field is disabled with the notice "Update the game build to adjust the stick dead zone", and the API refuses a changed value. Tests: Rust (`candidate_stale` and the support check), `test_pipeline` and `test_settings_modules`.
+
 ## Switch Pro Controller motion with Steam Input (#164)
 
 On Windows, the Steam-mapped SDL gamepad identified the Bluetooth Switch Pro Controller and delivered buttons and sticks, but exposed neither motion sensor. A desktop SDL process could read the physical accelerometer and gyroscope at the same time. The integration starts that reader through the [Windows desktop shell](https://learn.microsoft.com/en-us/windows/win32/shell/samples-execinexplorer) when Steam presents one eligible gamepad. It sends complete sensor pairs to the assigned player and clears them when input stops. The reader rediscovers the controller after disconnect and exits with the game.

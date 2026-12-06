@@ -389,6 +389,8 @@ static void camera_input(unsigned seat, uint64_t *buttons, int32_t *rx, int32_t 
     prepare_gpu_sync(runtime)
     from lan import prepare as prepare_lan
     prepare_lan(runtime)
+    from udp_icmp_reset import prepare as prepare_udp_icmp_reset
+    prepare_udp_icmp_reset(runtime)
     from compute_flush import prepare as prepare_compute_flush
     prepare_compute_flush(runtime)
     from hot_paths import prepare as prepare_hot_paths
@@ -468,6 +470,8 @@ static void camera_input(unsigned seat, uint64_t *buttons, int32_t *rx, int32_t 
     prepare_vertex_cache_age(runtime)
     from texture_retire import prepare as prepare_texture_retire
     prepare_texture_retire(runtime)
+    from list_graveyard import prepare as prepare_list_graveyard
+    prepare_list_graveyard(runtime)
     from compact_commands import prepare as prepare_compact_commands
     prepare_compact_commands(runtime)
     from output_aspect import prepare as prepare_output_aspect
@@ -478,6 +482,8 @@ static void camera_input(unsigned seat, uint64_t *buttons, int32_t *rx, int32_t 
     prepare_snapshot_memory(runtime)
     from depth_clamp import prepare as prepare_depth_clamp
     prepare_depth_clamp(runtime)
+    from pipeline_key_cache import prepare as prepare_pipeline_key_cache
+    prepare_pipeline_key_cache(runtime)
     # Local Vulkan-path experiments run after the upstream runtime patches above.
     # toolchain/view_batch.py (parallel attachment views, Linux branch) is not applied: it predates the
     # view-table and attachment changes of toolchain/shadow_fallback.py (#105) and bc_render.py (#104),
@@ -674,6 +680,8 @@ static void camera_input(unsigned seat, uint64_t *buttons, int32_t *rx, int32_t 
     prepare_castle_blur(runtime)
     from diagnostic_capture import prepare as prepare_diagnostic_capture
     prepare_diagnostic_capture(runtime)
+    from descriptor_sets import prepare as prepare_descriptor_sets
+    prepare_descriptor_sets(runtime)
     return runtime
 
 
@@ -715,7 +723,7 @@ def build_host(source, output, workers=None, game_library=None):
         # Export only the shared runtime ABI used by the generated game code.
         exported = ['rt_dispatch', 'rt_svc', 'rt_brk', 'rt_udf', 'rt_ticks', 'fnprof_hit', 'g_fnprof DATA', 'mk8_no_mii_renderer', 'mk8_setjmp_arm', 'mk8_yaz0_loop', 'mk8_cup_entry', 'mk8_cup_select', 'mk8_cup_select_gp', 'mk8_cup_by_course', 'mk8_cup_by_slot', 'mk8_course_folder', 'mk8_cups_built', 'mk8_cup_page_id', 'mk8_cup_page_turn', 'mk8_cup_owned', 'mk8_cup_label', 'mk8_stream_path', 'mk8_course_pictures', 'mk8_course_picture_places', 'mk8_course_picture', 'mk8_panel_record', 'mk8_panel_picture', 'mk8_course_picture_id']
         exports = output/'exports.def'
-        exported.append('mk8_split_race_full_speed')
+        exported.extend(['mk8_split_race_full_speed', 'mk8_frame_skip_cadence'])
         exported.extend(['mk8_ultrawide_camera', 'mk8_driver_camera_distance', 'mk8_first_person_pose', 'mk8_driver_eye_hide_shape', 'mk8_driver_eye_hide_draw', 'mk8_ultrawide_hud', 'mk8_settings_top_event',
                          'mk8_settings_navigation', 'mk8_settings_shared_build', 'mk8_settings_fader_build', 'mk8_settings_page_frame',
                          'mk8_guest_lan_start', 'mk8_guest_lan_hide_boot_logo', 'mk8_guest_lan_hold_boot'])
@@ -723,11 +731,14 @@ def build_host(source, output, workers=None, game_library=None):
         export_source = output/'mk8_exports.c'
         directives = ''.join(' -export:'+name.replace(' DATA', ',data') for name in exported)
         export_source.write_text('__asm__(".section .drectve\\n.ascii \\"'+directives+'\\"\\n.text\\n");\n', encoding='utf-8')
+    malloc_sites = os.environ.get('MK8_MALLOC_SITES') == '1'
     common = [*TARGET_FLAGS, '-O2', '-fno-strict-aliasing', '-D_FILE_OFFSET_BITS=64',
               *(['-D_POSIX_THREAD_SAFE_FUNCTIONS', '-D_CRT_RAND_S', '-DWIN32_LEAN_AND_MEAN', '-DNOMINMAX']
                 if WINDOWS else ['-Wno-format', '-pthread', '-DGAMELIB_ID="'+GAME_ABI_ID+'"', *linux_pkg_config('--cflags')]),
               '-DGAME_ID="mk8d"',
-              '-DGAME_TITLE="Mario Kart 8 Deluxe - experimental"', '-DGAME_TITLE_ID=0x0100152000022000ull',
+              # MK8_MALLOC_SITES=1: diagnostic build counting heap bytes by allocation site (malloc_sites.c, #206)
+              *(['-DMK8_MALLOC_SITES=1'] if malloc_sites else []),
+              '-DGAME_TITLE="Mario Kart 8 Deluxe - MK8-online"', '-DGAME_TITLE_ID=0x0100152000022000ull',
               '-DGAME_DISPLAY_VERSION="4.0.1"', '-DGAME_BUNDLE_ID="org.mk8online.mk8d"',
               '-DMBEDTLS_USER_CONFIG_FILE="mbedtls_user_config.h"',
               # Only __FILE__ text (assertion messages) changes: the code is the same, and a prebuilt runtime carries
@@ -758,7 +769,8 @@ def build_host(source, output, workers=None, game_library=None):
     sources = [runtime/p.relative_to(source/'runtime') if p.is_relative_to(source/'runtime') else p for p in sources]
     headers = {str(p.relative_to(source)): digest(p) for folder in ['runtime', 'third_party', 'games/mk8d'] for p in (source/folder).rglob('*.h')}
     headers.update(prepared_headers(runtime))
-    headers.update({str(p.relative_to(ROOT)): digest(p) for p in (ROOT/'runtime/mk8').rglob('*.h')})
+    headers.update({str(p.relative_to(ROOT)): digest(p) for pattern in ('*.h', '*.hpp', '*.inc')
+                    for p in (ROOT/'runtime/mk8').rglob(pattern)})  # (C++ and included sources too)
     # Linux uses the SDK/pkg-config headers, not the Windows ucrt64 tree, so record their versions and
     # the one header our overlay compiles against directly.
     dep_headers = ({str(p.relative_to(DEPS)): digest(p) for p in (DEPS/'include').rglob('*.h')}
@@ -791,6 +803,8 @@ def build_host(source, output, workers=None, game_library=None):
                 return obj
         cpp = src.suffix in ('.mm', '.cpp')
         flags = ['-x', 'c++', '-std=c++17'] if cpp else []
+        if malloc_sites and not cpp and src.name != 'malloc_sites.c':  # (diagnostic build, #206)
+            flags.extend(['-include', str(ROOT/'runtime/mk8/support/malloc_sites.h')])
         if not WINDOWS and src.name == 'option_rows.mm':
             flags.extend(['-include', 'cstdint'])
         pending = obj.with_suffix('.pending.o')

@@ -2,6 +2,18 @@
 
 [Index](README.md) · [Português](../../pt-BR/log/graphics.md)
 
+## Linux FSR looked unavailable with frame generation on (#273)
+
+On Bazzite with 0.6.5 and a Radeon 8060S, the reporter built the FSR providers and saw only Bilinear and FSR 1 in Settings. On Linux that list always hides FSR 3, FSR 4 and DLSS, and the button next to it opens the FSR page, where the choice is made. `game.log` showed FSR 3 frame generation active and `MK8_FSR_FG is set: the FSR upscaler stays off`. With frame generation on, the runtime uses the native image and turns upscaling off. The 8060S is RDNA 3.5, so FSR 4 would not be available in any case.
+
+The FSR page now says so when frame generation is ready and an FSR upscaler is selected. The text is translated to English and Spanish, and `fsr.js` parses. The language catalog tests passed, except one that also fails on the baseline because it needs a built launcher.
+
+## Device loss at race start on NVIDIA Maxwell GPUs (#157, #234, #246)
+
+The GTX 960 (`10de:1406`, #157 on 0.6.5), GeForce 940MX (#234) and GeForce 840M (#246) lose the Vulkan device (`vkWaitSemaphores: -4`) while the first course loads. In #234 the synchronized trace ends on the shadow-mask draw, and skipping that shader avoids the crash. It is the same draw that the early `textureSize` read fixes on Pascal (#7, #114) and on the Quadro M5000M (#165). Until now the fix applied only to Pascal and to the M5000M ID.
+
+The early read preserves the values. It now covers the whole Maxwell family: GM108 (`0x1340-0x137f`, MX110/MX130 `0x174d-0x174e`), GM107, GM204, GM206 (`0x1380-0x143f`) and GM200 (`0x17c0-0x17ff`). `game.log` records `[mk8] texture size hoist on|off for vendor:device` once, so reports show whether the GPU received the fix. The native translator test covers nine Maxwell IDs and keeps Kepler, Volta, Turing and Ada on the original shader. The prepared `exec.c` compiles for Windows. A retest on a Maxwell GPU is still needed.
+
 ## Linux temporal upscaling controls (#273)
 
 The 0.6.5 Bazzite report showed FSR frame generation running and the runtime skipping the temporal upscaler. The general Video selector intentionally leaves the Linux temporal providers on the separate FSR page. Video settings now link directly to that page on Linux. Chromium with a Linux status fixture confirmed the link was absent before the change, then opened the existing version selector after the change. The reporter’s Radeon 8060S was not available for a hardware retest.
@@ -662,3 +674,29 @@ The tester confirmed the stick press and panel appearance with physical sideways
 The Windows 0.7.0 portable preview exposes the selector on normal launches. Each of the four local player slots starts in Third Person. The runtime skips first-person camera evaluation until a player selects a first-person view. In a two-player Balloon Battle at Battle Stadium, both players started in Third Person in kart selection and selected Vehicle and Character independently. Pause showed those selections and let each player change their view again. The package test used its verified embedded runtime and a compatible 4.0.1 guest.
 
 Solo Time Trial uses the compact `rc_Pause_Cmn_00` layout on the same registered pause page. The selector sits below the assist buttons and follows their visibility. With the Windows 0.7.0 portable ZIP and the 4.0.1 guest, scripted inputs in Mario Kart Stadium showed the default Third Person panel at 1280 × 720, selected Vehicle with the right stick, and resumed in the selected view. The isolated game exited normally.
+
+### Reuse unchanged Vulkan pipeline keys (2026-12-05)
+
+The working eight-player baseline is report `1796501339` on the RTX 2060 at 1280 × 720; the user asked that its nearly unchanged build be treated as equivalent to the current one. Stable race windows measured 19.87, 23.07 and 24.35 presentation FPS, with 43.03, 36.97 and 34.21 ms of backend execution per frame, 4,556–5,248 draws per frame and about 0.28 ms of presentation. Across 1,581 selected race frames, mean execution was 37.83 ms and median presentation 0.256 ms. Detailed profiler intervals attributed roughly 24 ms per frame to draw preparation and 3.5–4 ms to the measured key stage, with additional prefetch work. Submission counts of about 8–9 per frame follow command-list flushes and are not one submission per view.
+
+`toolchain/pipeline_key_cache.py`, invoked by `toolchain/host.py`, now reuses the previous `PipeKey` and nonzero hash while every pipeline-defining input is unchanged. The thread-local single-entry cache includes the `ExecState` identity and revision, program identity, complete pass layout and topology class. Blend, channel mask, color, multisample, polygon, vertex attribute/stream, render-target, depth-clamp and point-size changes advance the revision; unrelated resource bindings retain the cache. Reset advances the revision across the state clear. Both actual draws and shader prefetch use the helper. Pipeline lookup/creation, command submission, resource lifetimes, rendering, simulation timing and the normal 1–4 player defaults are unchanged.
+
+The focused native regression executes the prepared cache and real hash function with an instrumented key builder. One run under Clang 18 measured 100,000 repeated lookups at 27.443 ms for the original build-and-hash loop versus 8.467 ms cached, with exactly one real key build; this is a CPU microbenchmark, not game FPS. It also checks all revision-producing commands, unrelated bindings, pass/program/topology/state identity changes and independent thread-local caches. The real Linux `--runtime-only` build completed all 236 units, producing candidate `c9d0de4870225fffc6d5f89ff9357cfeac6222829f484226ec0ff82a2209f894` and executable SHA-256 `1efffe252702fbb46e02a78a7f17a5813dac3af560d72ab834b8add5933ea482`; the built source contains both cache call sites. Async-submission, hot-path and pipeline-warm boundary tests, Python syntax and `git diff --check` passed. The existing pipeline-warm native harness still returns status 2 with the adapter either enabled or disabled, so that pre-existing failure is not attributed to this change. Other nearby native harnesses retain their Windows-only compiler invocation on this Linux container.
+
+### Descriptor setup in the eight-player replay (2026-12-05)
+
+Five Windows replays of the same Mario Kart Stadium Grand Prix sequence used eight virtual controllers, 1.000× render targets, a 1280 × 720 output window, the RTX 5070 Ti Laptop GPU, and copies of the same warm cache. Each sample covers frames 5650–6850. Race positions and draw counts varied across runs.
+
+| Variant | Presentation FPS | Descriptor setup (ms/frame) | P95 frame interval (ms) |
+| --- | ---: | ---: | ---: |
+| Control | 58.30 | 2.42 | 21.34 |
+| Reuse identical Vulkan sets | 57.31 | 2.50 | 22.56 |
+| Build writes only on cache misses | 58.13 | 2.41 | 21.31 |
+| Single binding scan and zero uniform sharing | 58.57 | 2.25 | 21.27 |
+| Single binding scan and graphics driver uniform cache | 57.79 | 2.31 | 21.58 |
+
+The Vulkan set caches reused 39.7% of draw sets. Lookup and payload preparation absorbed the saved driver calls in these replays. The single scan collects scale, tint and global-memory-map bindings, then writes them after textures and storage buffers have been resolved. The shared zero uniforms were unused in the measured segment. The private test branch retains the single reflection scan and immutable zero-uniform sharing. Presentation occasionally exceeded the 16.67 ms budget in both single-scan runs. Physical controllers and other GPUs remain unverified. `gameplay_verified=false`.
+
+### Adaptive frame skipping in solo and split-screen races
+
+Video → Frame skipping defaults to Off. Under sustained rendering delays, the scheduler doubles the active view interval until it can recover. The simulation step stays unchanged. Compiled tests cover one through four views at both supported intervals.

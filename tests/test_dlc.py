@@ -327,7 +327,7 @@ class DlcImportTests(unittest.TestCase):
                 self.assertNotIn(".tik", log.getvalue())
 
                 # A two-entry repack can change the container sizes while preserving its RomFS.
-                resized = {("c" * 32 + ".nca").encode(): header + body,
+                resized = {("c" * 32 + ".nca").encode(): header + body + b"padding",
                            ("d" * 32 + ".cnmt.nca").encode(): b"M" * 4096}
                 package_path.write_bytes(package(resized))
                 staged.clear()
@@ -336,6 +336,78 @@ class DlcImportTests(unittest.TestCase):
                 (authored / "contents.dat").write_bytes(b"unverified")
                 with self.assertRaisesRegex(ValueError, "arquivo não corresponde ao perfil"):
                     import_dlc.install(package_path, root / "fixture.keys", local, reinstall=True)
+
+    def test_repack_with_other_sizes_goes_to_the_native_tool_by_header(self):
+        # (#257) A BCP package whose cnmt and data NCAs have other sizes than the pinned ones.
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            local = root / "local"
+            data = local / "game-data/test"
+            data.mkdir(parents=True)
+            executable = local / "runtime.exe"
+            executable.write_bytes(b"executavel autoral")
+            records, inputs = {}, {}
+            for name in ("main", "sdk", "subsdk0", "main.npdm"):
+                path = local / name
+                path.write_bytes(name.encode())
+                records["npdm" if name == "main.npdm" else name] = import_dlc.file_record(path)
+                inputs[name] = records["npdm" if name == "main.npdm" else name]["sha256"]
+            candidate = {"schema": 2, "profile": "mk8d-smm2-experimental", "gameplay_verified": False,
+                         "files": records, "executable": import_dlc.file_record(executable), "data_root": str(data)}
+            (local / "candidate.json").write_text(json.dumps(candidate))
+            (local / "generation.json").write_text(json.dumps({"identity": "a" * 64}))
+            (root / "fixture.keys").write_bytes(b"authored keys fixture")
+            profile = root / "games/mk8d/profiles"
+            profile.mkdir(parents=True)
+            (profile / "4.0.1.json").write_text(json.dumps({"input_sha256": inputs}))
+            authored = root / "authored"
+            files = fixture_files(authored)
+            pinned = {"a" * 32 + ".nca": (114688, "0" * 64), "b" * 32 + ".cnmt.nca": (3584, "0" * 64)}
+            archive = {("9" * 32 + ".nca").encode(): b"D" * 5000, ("7" * 32 + ".cnmt.nca").encode(): b"M" * 4096,
+                       b"0100152000023001000000000000000a.tik": b"ticket autoral"}
+            package_path = root / "dlc.nsp"
+            package_path.write_bytes(package(archive))
+            staged = {}
+
+            def run(args, **kwargs):
+                if "--dlc" in args:
+                    stage = Path(args[-1]).parent
+                    staged.update({p.name: p.read_bytes() for p in stage.iterdir() if p.is_file()})
+                    shutil.copytree(authored, Path(args[-1]) / "romfs")
+                return subprocess.CompletedProcess(args, 0, b"", b"")
+
+            with patch.multiple(import_dlc, ROOT=root, FILES=files, CONTENTS=pinned), \
+                    patch.object(import_dlc, "require_space"), patch.object(import_dlc.subprocess, "run", side_effect=run):
+                log = io.StringIO()
+                with redirect_stdout(log):
+                    import_dlc.install(package_path, root / "fixture.keys", local)
+                self.assertIn("identifica o conteúdo pelo cabeçalho", log.getvalue())
+                self.assertIn("9" * 32 + ".nca (5000 bytes)", log.getvalue())
+                self.assertEqual(staged, {"9" * 32 + ".nca": b"D" * 5000, "7" * 32 + ".cnmt.nca": b"M" * 4096,
+                                          "content.tik": b"ticket autoral"})
+                self.assertIn("dlc-contents", json.loads((local / "candidate.json").read_text())["files"])
+                # Another edition: the tool's own diagnosis reaches the log.
+                refused = subprocess.CompletedProcess([], 22, b"", b"DLC: metadata v131072, 1 contents\n")
+                log = io.StringIO()
+                with patch.object(import_dlc.subprocess, "run", return_value=refused), redirect_stdout(log), \
+                        self.assertRaisesRegex(ValueError, "v65536"):
+                    import_dlc.install(package_path, root / "fixture.keys", local, reinstall=True)
+                self.assertIn("DLC (ferramenta): DLC: metadata v131072, 1 contents", log.getvalue())
+                # Only the update's ticket: still the "select the DLC" error, nothing staged.
+                staged.clear()
+                package_path.write_bytes(package({("9" * 32 + ".nca").encode(): b"D" * 5000,
+                                                  b"0100152000022800000000000000000a.tik": b"ticket da atualizacao"}))
+                with redirect_stdout(io.StringIO()), self.assertRaisesRegex(ValueError, "não o do jogo"):
+                    import_dlc.install(package_path, root / "fixture.keys", local, reinstall=True)
+                self.assertEqual(staged, {})
+
+                # A DLC ticket in an oversized member set gets the fresh-dump hint.
+                too_many = {f"{i:032x}.nca".encode(): b"D" * 5000 for i in range(import_dlc.REPACK_LIMIT + 1)}
+                too_many[b"0100152000023001000000000000000a.tik"] = b"ticket autoral"
+                package_path.write_bytes(package(too_many))
+                with redirect_stdout(io.StringIO()), self.assertRaisesRegex(ValueError, "Extraia uma nova cópia"):
+                    import_dlc.install(package_path, root / "fixture.keys", local, reinstall=True)
+                self.assertEqual(staged, {})
 
     def test_adaptation_rejects_upstream_drift(self):
         with tempfile.TemporaryDirectory() as temporary:
