@@ -216,8 +216,8 @@ class LauncherTests(unittest.TestCase):
             archive = Path(self.temporary.name) / (mod_name + ".zip")
             with ZipFile(archive, "w", ZIP_DEFLATED) as package:
                 package.writestr(file_name, b"authored mod fixture")
-            page.get_by_role("button", name="Install ZIP mod").click()
-            dialog = page.get_by_role("dialog", name="Install ZIP mod")
+            page.get_by_role("button", name="Install from ZIP").click()
+            dialog = page.get_by_role("dialog", name="Install from ZIP")
             dialog.get_by_role("textbox", name="Mod name").fill(mod_name)
             dialog.get_by_role("textbox", name="ZIP file").fill(str(archive))
             dialog.get_by_role("button", name="Install", exact=True).click()
@@ -227,6 +227,7 @@ class LauncherTests(unittest.TestCase):
             expect(switch).not_to_be_checked()
 
         table = page.get_by_role("table", name="RomFS mods")
+        expect(page.locator("#romfs-mods-list")).to_have_css("border-top-width", "0px")
         sound = table.get_by_role("row", name=re.compile("Engine sounds"))
         sound.get_by_role("button", name="Move up").click()
         expect(table.locator("tbody tr").first).to_contain_text("Engine sounds")

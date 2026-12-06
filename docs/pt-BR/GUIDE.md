@@ -211,9 +211,11 @@ O CTGP Deluxe 1.1.1 foi feito para o MK8 3.0.3. O MK8-online adapta seus recurso
 
 Com o CTGP Deluxe ativado, **Iniciar jogo** abre offline e mantém a configuração da DLC. Os menus próprios e o botão aleatório do CTGP não estão disponíveis. Os fantasmas de staff são os da pista original. O MK8-online não distribui o CTGP.
 
+Se você importou o pacote antes da 0.7.1, selecione a mesma pasta extraída do CTGP em **Importar novamente…** para atualizar as cores das copas e as músicas das pistas. Seu save do CTGP é preservado.
+
 ## Mods de RomFS
 
-Use mods feitos para o MK8 Deluxe 4.0.1. Em **Jogar → Conteúdo adicional → Mods RomFS**, escolha **Instalar mod ZIP**, informe um nome e selecione o ZIP. Ele pode conter uma pasta `romfs/` ou pastas de recursos como `Driver/`, `Audio/` e `Model/`, inclusive dentro de outra pasta. Mods novos começam desativados. **Abrir pasta de mods** também permite instalar manualmente em `<nome do mod>/romfs/`.
+Use mods feitos para o MK8 Deluxe 4.0.1. Em **Jogar → Conteúdo adicional → Mods RomFS**, escolha **Instalar de um ZIP**, informe um nome e selecione o ZIP. Ele pode conter uma pasta `romfs/` ou pastas de recursos como `Driver/`, `Audio/` e `Model/`, inclusive dentro de outra pasta. Mods novos começam desativados. **Abrir pasta de mods** também permite instalar manualmente em `<nome do mod>/romfs/`.
 
 Use a tabela para ativar, renomear, excluir ou mudar a ordem dos mods. As mudanças valem na próxima execução. Os mods mais abaixo têm prioridade quando substituem o mesmo arquivo. Quando uma falha deixa um registro de mods, o launcher tenta reproduzi-la automaticamente até a tela de título, offline e num perfil de teste. Ele desativa o mod ou a combinação que conseguiu isolar e mostra o resultado com a opção **Abrir log**. Se o teste não isolar a falha, a mensagem lista todos os mods ativos que foram desativados para recuperar o jogo. Falhas durante uma corrida ou online podem exigir o cenário original para reprodução.
 

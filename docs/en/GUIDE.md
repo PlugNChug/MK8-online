@@ -209,9 +209,11 @@ CTGP Deluxe 1.1.1 targets MK8 3.0.3. MK8-online adapts its course resources to 4
 
 When CTGP Deluxe is enabled, **Start game** opens offline and keeps your DLC setting. CTGP's own menus and random button are unavailable. Time Trial staff ghosts are the original course's. MK8-online does not distribute CTGP.
 
+If you imported the pack before 0.7.1, choose the same extracted CTGP folder with **Import again…** to refresh the cup colors and course music. Your CTGP save is kept.
+
 ## RomFS mods
 
-Use mods for MK8 Deluxe 4.0.1. In **Play → Additional Content → RomFS mods**, choose **Install ZIP mod**, enter a name, and choose the ZIP. It can contain a `romfs/` folder or loose asset folders such as `Driver/`, `Audio/`, or `Model/`, including inside a wrapper folder. New mods start disabled. **Open mods folder** also supports manual installs in `<mod name>/romfs/`.
+Use mods for MK8 Deluxe 4.0.1. In **Play → Additional Content → RomFS mods**, choose **Install from ZIP**, enter a name, and choose the ZIP. It can contain a `romfs/` folder or loose asset folders such as `Driver/`, `Audio/`, or `Model/`, including inside a wrapper folder. New mods start disabled. **Open mods folder** also supports manual installs in `<mod name>/romfs/`.
 
 Use the table to enable, rename, delete or reorder mods. Changes take effect at the next launch. Mods lower in the list take priority when they replace the same file. When a crash leaves a mod report, the launcher automatically tries to reproduce it through the title screen in an offline test profile. It disables the mod or combination it isolates and shows the result with **Open log**. If the startup check cannot isolate the crash, the message lists all the active mods it disabled for recovery. Crashes during a race or online may need the original scenario to reproduce.
 

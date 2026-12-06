@@ -159,14 +159,23 @@ int main(int argc, char **argv) {
         now_ns += 16666667;
         assert(mk8_frame_skip_cadence(0x100, 8, 2) == (i == 119 ? 0 : 4));
     }
-    for (unsigned i = 0; i < 5; ++i) {
-        now_ns += 25000000;
-        assert(mk8_frame_skip_cadence(0x100, 4, 2) == 0);
+    for (unsigned views = 1; views <= 8; ++views) {
+        for (unsigned stock = 1; stock <= 2; ++stock) {
+            now_ns += 16666667;
+            assert(mk8_frame_skip_cadence(0x100, views, stock) == 0);
+            for (unsigned i = 0; i < 4; ++i) {
+                now_ns += 25000000;
+                assert(mk8_frame_skip_cadence(0x100, views, stock) == (i == 3 ? stock * 2 : 0));
+            }
+            now_ns += 16666667;
+            assert(mk8_frame_skip_cadence(0x100, views, stock) == stock * 2);
+        }
     }
     LD32(rules + 0x19c) = 4;
     __atomic_store_n(&g_settings.split_screen_60fps,!enabled,__ATOMIC_RELAXED);
     assert(interval(false) == (!enabled ? 1 : 2));
     LD32(scene + 0x184) = 0;
+    assert(mk8_frame_skip_cadence(0x100, 8, 2) == 0);
     assert(interval(false) == 2);
     assert(bloom_depth(0x801, true, false, true) == 1);
     LD32(scene + 0x184) = 4;

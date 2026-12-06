@@ -35,10 +35,11 @@ bool mk8_split_race_full_speed(void) {
 unsigned mk8_frame_skip_cadence(uint64_t scheduler, uint32_t views, unsigned interval) {
     // Called by the race renderer's scheduler on the game thread.
     static uint64_t previous, active_scheduler, probe_at;
-    static unsigned late;
+    static unsigned late, active_interval;
+    static uint32_t active_views;
     static bool reduced;
     if (!__atomic_load_n(&g_settings.frame_skipping, __ATOMIC_RELAXED) ||
-        views < 5 || views > 8 || interval != 2 || !race_rules()) {
+        !views || views > 8 || (interval != 1 && interval != 2) || !race_rules()) {
         active_scheduler = 0;
         return 0;
     }
@@ -46,15 +47,18 @@ unsigned mk8_frame_skip_cadence(uint64_t scheduler, uint32_t views, unsigned int
     const uint64_t now = plat_now_ns();
     const uint64_t elapsed = now - previous;
     previous = now;
-    if (scheduler != active_scheduler || elapsed > 100000000 || elapsed < 2000000) {
+    if (scheduler != active_scheduler || interval != active_interval || views != active_views ||
+        elapsed > 100000000 || elapsed < 2000000) {
         active_scheduler = scheduler;
+        active_interval = interval;
+        active_views = views;
         late = 0;
         reduced = false;
         return 0;
     }
 
     if (reduced) {
-        if (now < probe_at) return 4;
+        if (now < probe_at) return interval * 2;
         // Try the normal cadence again once reduced views have had time to clear the backlog.
         late = 0;
         reduced = false;
@@ -67,5 +71,5 @@ unsigned mk8_frame_skip_cadence(uint64_t scheduler, uint32_t views, unsigned int
     if (late < 4) return 0;
     reduced = true;
     probe_at = now + 2000000000ull;
-    return 4;
+    return interval * 2;
 }
