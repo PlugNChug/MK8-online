@@ -13,6 +13,16 @@ No modo portátil, o **Suporte** mostra qual pasta mover e avisa quando os dados
 A etapa Arquivos do jogo oferece pacotes e pasta já extraída como escolhas separadas. Para uma pasta, ela mostra o executável, os recursos e a versão detectada nos metadados antes da preparação. Instalar tem duas etapas, Arquivos do jogo e Preparar jogo. Instalações e atualizações posteriores de conteúdo ficam em Jogar.
 **Iniciar jogo** tenta usar o Nextendo e conecta à Steam se o cliente estiver aberto. A seta abre **Iniciar offline** sobre a página Jogar. Saves, Idioma e Conteúdo adicional se expandem sob demanda. A navegação lateral fica no lugar quando o painel principal rola. A barra de rolagem fica sobre o painel. Conteúdo adicional reúne DLC, CTGP, mods RomFS e fontes do jogo. Os interruptores de DLC e CTGP liberam as opções após a verificação e começam em Desativado após uma nova importação. O banner da tela de título da N64 Rainbow Road vem dos arquivos 4.0.1 da build e fica no cache local. Multijogador reúne salas Steam e Nextendo.
 
+Na 0.7.1, o launcher abre offline após um timeout do Nextendo na inicialização. O CTGP Deluxe sempre abre offline. O aviso de Online Play orienta a desativar o CTGP Deluxe para voltar a jogar online. O aviso de inicialização mostra a configuração de DLC.
+
+A correção da 0.7.1 abre a pasta de mods RomFS da instalação no Windows. **Jogar → Conteúdo adicional → Mods RomFS** instala mods ZIP e gerencia seus nomes, ordem e estado. Após uma falha com mods ativos, testes offline de inicialização tentam isolar a causa. O launcher desativa o conjunto confirmado ou o conjunto ativo, quando o teste é inconclusivo, e mostra o resultado. **Iniciar jogo** pergunta se deve carregar os mods RomFS ativos com o Nextendo. A escolha guardada pode ser restaurada nas **Configurações do launcher**.
+
+Novas importações do CTGP preservam as cores das copas, reproduzem as músicas diretamente do stream correspondente e recuperam os nomes localizados e os rótulos dos consoles das pistas retrô. Pacotes existentes podem ser importados novamente sem substituir seus saves. **Vídeo → Pular quadros** funciona em corridas solo e em tela dividida e começa desativado.
+
+A revisão 4 do pacote CTGP usa o banco de sons de cada pista personalizada quando disponível e mantém os efeitos compartilhados de corrida. No layout de copas acrescentadas, DS Rainbow Road usa o evento nativo de música de seis canais.
+
+A revisão 5 restaura as sete músicas do jogo original selecionadas pelo CTGP 1.1.1. Para atualizar um pacote existente, importe-o novamente.
+
 A página **Online** separa a conta e as salas do MK8 Deluxe no Nextendo do estado, dos convites e das salas de amigos na Steam. O runtime atualizado mantém o login do Nextendo após reiniciar o launcher pelo Gerenciador de Credenciais do Windows ou pelo chaveiro do ambiente gráfico no Linux. **Sair do Nextendo** remove o acesso salvo. Se o chaveiro estiver indisponível, a sessão no Linux pode continuar em memória. Enquanto o jogo usa a sessão, o launcher mostra a última consulta de salas. No primeiro login, o jogador confirma a chave do servidor de corrida. As salas mostram a modalidade e a ocupação.
 
 **Perfil Mii** usa um menu suspenso para os perfis salvos e pede confirmação para excluir o perfil selecionado. **Configurações** separa os controles do jogo da paleta e do estilo dos cantos do launcher. Os padrões do primeiro uso são Original 16:9, zona morta de 10%, vibração de 25% e o limite original de 30 FPS em tela dividida com três ou quatro jogadores. A opção Bloom mostra a N64 Rainbow Road em 16:9.
@@ -84,6 +94,7 @@ O instalador na `fix-chore` reúne as mudanças desde a versão pública 0.6.3. 
 - Prévia do Mii diferente depois de trocar o save por outro (o save guarda uma cópia do Mii).
 - GPUs integradas Intel, monitor 4K em tela cheia e monitor 32:9 real precisam de reteste com logs de jogadores.
 - Corrida Steam entre dois PCs e reconexão no Nextendo.
+- Tela dividida com 5–8 jogadores (#261): port experimental do mk8dx-8p, opcional com `MK8_EIGHT_PLAYERS=1`. Oito controles virtuais completaram um Grand Prix no Windows na branch de teste. Os dois grupos de vistas agora se alternam nas corridas. A opção Pular quadros reduz ainda mais a frequência das vistas quando a renderização acumula atrasos. Ainda faltam uma corrida com controles físicos e a concordância do autor do mod com a licença. [Registro](log/controllers.md#tela-dividida-local-com-58-jogadores-port-do-mk8dx-8p-261--05122026)
 
 ## Medições
 

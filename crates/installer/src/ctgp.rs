@@ -36,7 +36,7 @@ fn pack(local: &Path) -> PathBuf {
     local.join("ctgp/pack")
 }
 
-fn enabled(local: &Path) -> Result<bool> {
+pub fn enabled(local: &Path) -> Result<bool> {
     match fs::read(local.join("ctgp.json")) {
         Ok(bytes) => serde_json::from_slice::<Preference>(&bytes)
             .map(|value| value.enabled)
@@ -282,6 +282,7 @@ mod tests {
             romfs_long_paths_supported: false,
             nextendo_session_supported: false,
             nextendo_launcher_supported: false,
+            nextendo_romfs_mods_supported: false,
             live_settings_supported: false,
             menu_themes_supported: false,
             menu_light_themes_supported: false,

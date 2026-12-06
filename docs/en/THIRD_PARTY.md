@@ -36,6 +36,10 @@ Native friends IPC and presence format references: [Nextendo reference emulator]
 
 The [reference client's account layout](https://git.nextendo.network/NextendoNetwork/Ryujinx-Nextendo/src/commit/95b8be0b486f0321e3667d39a0317f456c37e5af/src/Ryujinx.HLE/HOS/Services/Account/Acc/AccountService/CachedAccountInfo.cs) documents the 0x68-byte Nintendo account record and the country at offset 0x20. MK8-online implements the response in its own account service and reads the signed-in player's country through the existing OAuth session.
 
+## 5–8 player split screen (experimental branch)
+
+`runtime/mk8/eight_players/mk8dx8p.cpp` is the [mk8dx-8p](https://github.com/LorenzoMorelli/mk8dx-8p) mod by LorenzoMorelli, commit `87856f9b5ce6e8043a61af39b4c78acd628694a1`, adapted to run inside the recompiled game (changes marked `MK8-online:`). It is distributed under the [GPL-2.0](../licenses/mk8dx-8p-GPL-2.0.txt); no "or later" notice was found, so the port stays out of public releases until the author agrees to a licence compatible with GPL-3.0-or-later. [Port notes](../../runtime/mk8/eight_players/README.md)
+
 ## Game language codes
 
 The system language names and NACP indices for Latin American Spanish and European Portuguese were checked against libnx. [System language declarations](https://github.com/switchbrew/libnx/blob/master/nx/include/switch/services/set.h) · [NACP language table](https://github.com/switchbrew/libnx/blob/master/nx/source/runtime/nacp.c)
@@ -169,6 +173,8 @@ Consulted Ryubing's [decoders](https://github.com/Leuconoe/Ryubing/blob/7231e00e
 ## CTGP Deluxe — optional course pack, 2026-11-15
 
 [CTGP Deluxe](https://www.ctgpdx.com/download) (CTGP Deluxe Team and the authors of each course and song, credited in the pack itself) is a personal-use mod, not for sale or redistribution. None of it is in this repository, public tests, releases or the setup: `toolchain/import_ctgp.py` reads the copy the player downloaded and assembles the overlay only in their data folder. The repository stores only numbers (which name label each CT course uses, obtained by statically reading the user's 1.1.1 plugin, without running it) and file names. SARC, MSBT and BYAML are read/written by an original implementation (`toolchain/ctgp_pack.py`); tests use only synthetic files.
+
+The course origins and the seven reused soundtrack assignments follow the [CTGP Deluxe track credits](https://www.ctgpdx.com/credits). The importer uses the locally prepared 4.0.1 music files.
 
 ## Local manual and OfflineWeb — 2026-11-13
 

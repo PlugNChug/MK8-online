@@ -11,7 +11,15 @@ In portable mode, **Support** shows the folder to move and flags data stored out
 **Play → Saves → Import save** validates an extracted 4.0.1 account save, backs up the selected destination, and replaces the Regular or CTGP save. [Save import guide](GUIDE.md#importing-save-data)
 
 The Game files step offers packages and an already extracted folder as separate choices. It shows the executable, game assets and detected metadata version for the selected folder before preparation. Install has two steps, Game files and Prepare game. Later add-on installs and updates are under Play.
-**Start game** attempts Nextendo and connects to Steam if its client is running. The arrow opens **Start offline** over the Play page. Saves, Language, and Additional Content expand on demand. The scrollbar overlays the main panel, and the sidebar stays in place as you scroll. Additional Content groups DLC, CTGP, RomFS mods and game fonts. The DLC and CTGP switches unlock after verification and default to Disabled on a new import. The N64 Rainbow Road title banner comes from the prepared game's 4.0.1 files and is cached locally. Multiplayer includes Steam rooms and Nextendo.
+**Start game** attempts Nextendo and connects to Steam if its client is running. The arrow opens **Start offline** over the Play page. A Nextendo startup timeout continues offline. CTGP Deluxe always starts offline. Selecting Online Play with CTGP enabled shows how to restore online play. The startup notice shows the DLC setting. Saves, Language, and Additional Content expand on demand. The scrollbar overlays the main panel, and the sidebar stays in place as you scroll. Additional Content groups DLC, CTGP, RomFS mods and game fonts. The DLC and CTGP switches unlock after verification and default to Disabled on a new import. The N64 Rainbow Road title banner comes from the prepared game's 4.0.1 files and is cached locally. Multiplayer includes Steam rooms and Nextendo.
+
+The 0.7.1 hotfix opens the installed RomFS mods folder on Windows. **Play → Additional Content → RomFS mods** installs ZIP mods and manages their names, order and switches. After a crash with active mods, offline startup checks try to isolate the cause. The launcher disables the confirmed set, or the active set if the check is inconclusive, and shows the result. **Start game** asks whether to load enabled RomFS mods with Nextendo. A remembered choice can be reset in **Launcher settings**.
+
+New CTGP imports preserve cup icon colors, play custom course music directly from the matching stream, and restore localized course names and the console badges for retro tracks. Existing packs can be reimported without replacing their saves. **Video → Frame skipping** works in solo and split-screen races and defaults to Off.
+
+CTGP pack revision 4 uses each custom course's sound bank when available and shares the generic race effects. In the added cups layout, DS Rainbow Road uses the native six-channel music event.
+
+CTGP pack revision 5 restores the seven soundtrack assignments that CTGP 1.1.1 reuses from Mario Kart 8 Deluxe. Existing packs pick up the assignments on reimport.
 
 The **Online** page separates the Nextendo account and live MK8 Deluxe rooms from Steam status, invites and friends' rooms. The updated runtime keeps Nextendo sign-in across restarts in Windows Credential Manager or the Linux desktop keyring. **Sign out** removes the saved grant. Linux can keep a session in memory when the keyring is unavailable. The launcher shows the last room sample while the game holds the session. First-time sign-in asks the player to confirm the racing server key. Live rows show mode and occupancy.
 
@@ -84,6 +92,7 @@ The installer on `fix-chore` includes the changes since the public 0.6.3 release
 - Mii preview differs after swapping in another save (the save keeps a copy of the Mii).
 - Intel integrated GPUs, a 4K monitor in fullscreen and a real 32:9 monitor need retests with player logs.
 - A Steam race between two PCs and Nextendo reconnection.
+- 5–8 player split screen (#261): experimental port of mk8dx-8p, opt-in with `MK8_EIGHT_PLAYERS=1`. Eight virtual controllers completed a Windows Grand Prix in the test branch. The two groups of views now alternate in races. The opt-in Frame skipping setting further reduces view refresh during sustained rendering delays. A physical-controller run and the mod author’s licence agreement are still pending. [Log](log/controllers.md#58-player-local-split-screen-port-of-mk8dx-8p-261--2026-12-05)
 
 ## Benchmarks
 
