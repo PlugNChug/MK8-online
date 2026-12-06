@@ -734,7 +734,7 @@ def build_host(source, output, workers=None, game_library=None):
               '-DGAME_ID="mk8d"',
               # MK8_MALLOC_SITES=1: diagnostic build counting heap bytes by allocation site (malloc_sites.c, #206)
               *(['-DMK8_MALLOC_SITES=1'] if malloc_sites else []),
-              '-DGAME_TITLE="Mario Kart 8 Deluxe - experimental"', '-DGAME_TITLE_ID=0x0100152000022000ull',
+              '-DGAME_TITLE="Mario Kart 8 Deluxe - MK8-online"', '-DGAME_TITLE_ID=0x0100152000022000ull',
               '-DGAME_DISPLAY_VERSION="4.0.1"', '-DGAME_BUNDLE_ID="org.mk8online.mk8d"',
               '-DMBEDTLS_USER_CONFIG_FILE="mbedtls_user_config.h"',
               # Only __FILE__ text (assertion messages) changes: the code is the same, and a prebuilt runtime carries
