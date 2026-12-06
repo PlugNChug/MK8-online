@@ -579,8 +579,8 @@ class SettingsModulesTests(unittest.TestCase):
         page.locator('#config-tab-launcher').click()
         expect(page.locator('#settings #font-mode')).to_have_count(0)
         colors = page.locator('#launcher-color')
-        expect(colors).to_have_value('classic')
-        for color in ('orange', 'light', 'dark'):
+        expect(colors).to_have_value('orange')
+        for color in ('classic', 'light', 'dark'):
             with page.expect_response('**/api/launcher-color'):
                 colors.select_option(color)
             expect(colors).to_be_enabled()

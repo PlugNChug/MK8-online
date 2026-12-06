@@ -2239,7 +2239,8 @@ impl App {
                     if !matches!(
                         link,
                         "https://github.com/Vnnc1/MK8-online" | "https://discord.gg/Ge6uuhhd7s"
-                    ) {
+                    ) && !CREDIT_PROFILES.contains(&link)
+                    {
                         return Err("Link da comunidade inválido.".into());
                     }
                     tauri::Url::parse(link).map_err(|e| e.to_string())?
@@ -2453,6 +2454,18 @@ fn browse(req: Request, body: &str, parent: &DialogParent) {
     });
 }
 
+/// GitHub profiles linked from the Play screen credits (the only other pages the launcher opens).
+const CREDIT_PROFILES: [&str; 8] = [
+    "https://github.com/Vnnc1",
+    "https://github.com/PlugNChug",
+    "https://github.com/tbarnavon",
+    "https://github.com/yurimg31",
+    "https://github.com/SoyArtemis",
+    "https://github.com/lorenzo-zurini",
+    "https://github.com/mitch030504",
+    "https://github.com/Gohanlevi7",
+];
+
 fn valid_launcher_color(color: &str) -> bool {
     matches!(color, "classic" | "orange" | "light" | "dark")
 }
@@ -2461,7 +2474,7 @@ fn launcher_color(local: &Path) -> String {
     mk8_manifest::load::<String>(&local.join("launcher-color.json"))
         .ok()
         .filter(|color| valid_launcher_color(color))
-        .unwrap_or_else(|| "classic".into())
+        .unwrap_or_else(|| "orange".into())
 }
 
 fn launcher_appearance(html: &str, local: &Path) -> String {
@@ -2618,6 +2631,8 @@ pub fn serve(mut app: App, server: Server, authority: String, url: String, token
                     include_bytes!("../web/service-icons/steam.svg"),
                     "image/svg+xml",
                 )),
+                "/logo.svg" => Some((include_bytes!("../web/logo.svg"), "image/svg+xml")),
+                "/play-track.svg" => Some((include_bytes!("../web/play-track.svg"), "image/svg+xml")),
                 "/fonts/orbitron.ttf" => {
                     Some((include_bytes!("../web/fonts/orbitron.ttf"), "font/ttf"))
                 }
@@ -2917,6 +2932,22 @@ pub fn serve(mut app: App, server: Server, authority: String, url: String, token
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn every_credit_link_can_be_opened() {
+        let html = include_str!("../web/index.html");
+        let credits = &html[html.find("play-credits").unwrap()..];
+        let credits = &credits[..credits.find("</aside>").unwrap()];
+        let links: Vec<&str> = credits
+            .split("href=\"")
+            .skip(1)
+            .map(|rest| &rest[..rest.find('"').unwrap()])
+            .collect();
+        assert!(!links.is_empty());
+        for link in links {
+            assert!(CREDIT_PROFILES.contains(&link), "{link}");
+        }
+    }
 
     #[cfg(windows)]
     #[test]

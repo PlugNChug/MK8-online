@@ -1618,5 +1618,14 @@
   "Cantos arredondados": "Esquinas redondeadas",
   "Preferência de cantos inválida.": "Preferencia de esquinas no válida.",
   "MK8 online é um projeto experimental sem vínculo com a Nintendo.": "MK8 online es un proyecto experimental sin afiliación con Nintendo.",
-  "A pasta de dados fica fora da pasta portable. Ela inclui seus saves e não acompanha a mudança.": "La carpeta de datos está fuera de la carpeta portátil. Contiene tus partidas y permanece en su ubicación actual."
+  "A pasta de dados fica fora da pasta portable. Ela inclui seus saves e não acompanha a mudança.": "La carpeta de datos está fuera de la carpeta portátil. Contiene tus partidas y permanece en su ubicación actual.",
+  "MK8 online é um projeto da comunidade, sem vínculo com a Nintendo.": "MK8 online es un proyecto de la comunidad, sin afiliación con Nintendo.",
+  "Projeto da comunidade, sem vínculo com a Nintendo. O jogo e as chaves nunca são baixados nem distribuídos.": "Proyecto de la comunidad, sin afiliación con Nintendo. El juego y las claves nunca se descargan ni se distribuyen.",
+  "Concluída em {0}.": "Completado en {0}.",
+  "Build do jogo pronta para jogar.": "Compilación del juego lista para jugar.",
+  "Build do jogo pronta. Teste solo disponível.": "Compilación del juego lista. El modo individual está disponible.",
+  "Créditos": "Créditos",
+  "Criado por": "Creado por",
+  "Desenvolvimento": "Desarrollo",
+  "Contribuições": "Contribuciones"
 }

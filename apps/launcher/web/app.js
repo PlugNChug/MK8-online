@@ -1073,8 +1073,8 @@ function renderInstall(status) {
     if (build.state === "failed") $("build-idle").hidden = false;
   }
   i18n.text($("build-took"), build.duration_s && build.state === "candidate"
-    ? "Concluída em " + clock(build.duration_s) + ". Gameplay ainda experimental."
-    : "Build experimental; gameplay ainda em validação.");
+    ? "Concluída em " + clock(build.duration_s) + "."
+    : "Build do jogo pronta para jogar.");
   i18n.text($("build-detail"), dlcRunning || status.dlc_import?.state === "failed" ? status.dlc_import.detail
     : !setupRunning && (build.state === "failed" || build.state === "cancelled") ? build.detail : "", { translateFields: true });
   $("build-detail").classList.toggle("error", build.state === "failed");
@@ -1359,7 +1359,7 @@ function confirmNextendo(start) {
   return viewOnly;
 }
 $("nextendo-cancel").onclick = () => $("nextendo-consent").close();
-$("community-links").onclick = event => {
+$("community-links").onclick = document.querySelector(".play-credits").onclick = event => {
   const link = event.target.closest("a");
   if (!link || (!window.__TAURI_INTERNALS__ && $("community-links").dataset.native !== "true")) return;
   event.preventDefault();

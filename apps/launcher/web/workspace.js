@@ -26,7 +26,7 @@
   }
   const palette = get('launcher-color');
   const page = document.documentElement;
-  palette.value = page.dataset.palette || 'classic';
+  palette.value = page.dataset.palette || 'orange';
   palette.onchange = async () => {
     const color = palette.value, previous = page.dataset.palette;
     page.dataset.palette = color;
