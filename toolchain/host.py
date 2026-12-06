@@ -470,6 +470,8 @@ static void camera_input(unsigned seat, uint64_t *buttons, int32_t *rx, int32_t 
     prepare_vertex_cache_age(runtime)
     from texture_retire import prepare as prepare_texture_retire
     prepare_texture_retire(runtime)
+    from list_graveyard import prepare as prepare_list_graveyard
+    prepare_list_graveyard(runtime)
     from compact_commands import prepare as prepare_compact_commands
     prepare_compact_commands(runtime)
     from output_aspect import prepare as prepare_output_aspect

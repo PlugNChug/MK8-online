@@ -19,7 +19,26 @@
 
 **Unsafe attempt, reverted:** freeing a retired list as soon as asynchronous translation passes its retirement ticket (256-list margin) crashed the game with `0xc0000005` at 46 s. Retired lists are still called (`CMD_CALL`) by other lists through the old copy's pointer after retirement. The 20,000-list delay masks that use, which also means the call reads stale content.
 
-**Next step:** measure the oldest age, in lists, at which a retired list is still executed or called, to shorten the delay with a proven margin or cap it by bytes. Another option is to make calls resolve to the newest list recorded at the same guest address, as on the console. The original first question was: identify the call site of these allocations. A diagnostic build can record the runtime's `malloc` by file and line in a side table, or VMMap/WPR can be used with the maintainer's permission. New trace lines: `host` (programs, source, pipelines, private), `committed` (game window, outside it, heaps) and `default heap blocks`/`common 64K-1M sizes` every 30 s.
+**Fix (2026-12-06, `toolchain/list_graveyard.py`).** First I measured the re-reads. Every read of a list in the graveyard is now recorded: translation, prefetch scan, `CopyCommands` and fence scan. A four-race GP had 689,900 re-reads, between 0 and 1,325 lists after retirement. 98% came before 256 lists and none went past 4,000.
+
+The graveyard now frees a list when two conditions hold:
+- 5,000 lists have passed since its retirement or its last read;
+- with asynchronous translation, the translator has finished the newest item that was queued when the list was retired.
+
+A list read again after 5,000 lists (retired by the estimate but still in use) goes back to the end of the queue instead of being freed.
+
+Measured on the same four-race GP, on the RX 580:
+
+| | Before | After |
+|---|---|---|
+| Default heap at the end | 1,213 MB | 631 MB |
+| Memory outside the game window | 2,749 MB | 2,126 MB |
+| Process private memory | 6,207 MB | 5,338 MB |
+| Retired lists kept | ~17–20 thousand | ~6 thousand |
+
+The race stays at 60 FPS at the same pace (frame 46,000 at ~790 s in both), with no crash and a correct image. The remaining per-course growth is the driver's (pipelines), which this does not change.
+
+**Investigation (history):** measure the oldest age, in lists, at which a retired list is still executed or called, to shorten the delay with a proven margin or cap it by bytes. Another option is to make calls resolve to the newest list recorded at the same guest address, as on the console. The original first question was: identify the call site of these allocations. A diagnostic build can record the runtime's `malloc` by file and line in a side table, or VMMap/WPR can be used with the maintainer's permission. New trace lines: `host` (programs, source, pipelines, private), `committed` (game window, outside it, heaps) and `default heap blocks`/`common 64K-1M sizes` every 30 s.
 
 ## Texture uploads at track entry (28 November 2026)
 

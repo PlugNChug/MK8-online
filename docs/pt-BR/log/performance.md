@@ -19,7 +19,26 @@
 
 **Tentativa insegura, desfeita:** liberar a lista aposentada assim que a tradução assíncrona passa do ticket da aposentadoria (margem de 256 listas) derrubou o jogo com `0xc0000005` aos 46 s. Listas aposentadas ainda são chamadas (`CMD_CALL`) por outras listas pelo ponteiro da cópia antiga depois de aposentadas. O atraso de 20.000 listas encobre esse uso, que também significa que a chamada lê conteúdo velho.
 
-**Próximo passo:** medir a maior idade, em listas, com que uma lista aposentada ainda é executada ou chamada, para encurtar o atraso com margem comprovada ou limitá-lo por bytes. Outra opção é fazer a chamada resolver para a lista mais nova gravada no mesmo endereço guest, como no console. A primeira pergunta original era: identificar o ponto de chamada dessas alocações. Uma build de diagnóstico pode registrar o `malloc` do runtime por arquivo e linha numa tabela lateral, ou o VMMap/WPR pode ser usado com permissão do mantenedor. Linhas novas do rastreio: `host` (programas, código-fonte, pipelines, privada), `committed` (janela do jogo, fora dela, heaps) e `default heap blocks`/`common 64K-1M sizes` a cada 30 s.
+**Correção (06/12/2026, `toolchain/list_graveyard.py`).** Primeiro medi as releituras. Toda leitura de uma lista no cemitério passou a ser registrada: tradução, varredura de prefetch, `CopyCommands` e varredura de fences. Num GP de 4 corridas houve 689.900 releituras, entre 0 e 1.325 listas depois da aposentadoria. 98% vieram antes de 256 listas e nenhuma passou de 4.000.
+
+O cemitério agora libera uma lista quando duas condições valem:
+- passaram 5.000 listas desde a aposentadoria ou desde a última leitura;
+- com tradução assíncrona, o tradutor já terminou o item mais novo que estava na fila quando a lista foi aposentada.
+
+Uma lista lida de novo depois de 5.000 listas (aposentada pela estimativa, mas ainda em uso) volta para o fim da fila em vez de ser liberada.
+
+Medição no mesmo GP de 4 corridas, na RX 580:
+
+| | Antes | Depois |
+|---|---|---|
+| Heap padrão no fim | 1.213 MB | 631 MB |
+| Memória fora da janela do jogo | 2.749 MB | 2.126 MB |
+| Memória privada do processo | 6.207 MB | 5.338 MB |
+| Listas aposentadas guardadas | ~17–20 mil | ~6 mil |
+
+A corrida segue a 60 FPS, no mesmo ritmo (quadro 46.000 aos ~790 s nos dois), sem crash e com imagem correta. O restante do crescimento por pista é do driver (pipelines) e não muda com isso.
+
+**Investigação (histórico):** medir a maior idade, em listas, com que uma lista aposentada ainda é executada ou chamada, para encurtar o atraso com margem comprovada ou limitá-lo por bytes. Outra opção é fazer a chamada resolver para a lista mais nova gravada no mesmo endereço guest, como no console. A primeira pergunta original era: identificar o ponto de chamada dessas alocações. Uma build de diagnóstico pode registrar o `malloc` do runtime por arquivo e linha numa tabela lateral, ou o VMMap/WPR pode ser usado com permissão do mantenedor. Linhas novas do rastreio: `host` (programas, código-fonte, pipelines, privada), `committed` (janela do jogo, fora dela, heaps) e `default heap blocks`/`common 64K-1M sizes` a cada 30 s.
 
 ## Envio de texturas no início da pista (28 de novembro de 2026)
 
