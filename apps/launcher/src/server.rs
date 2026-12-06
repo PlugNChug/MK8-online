@@ -101,6 +101,7 @@ pub struct App {
     resources_state: &'static str,
     resources_detail: String,
     mii_download: crate::mii_download::Download,
+    nextendo_ping: crate::nextendo_ping::Ping,
     graphics: crate::graphics::Components,
     /// The child running the terms-gated FSR SDK download/build.
     fsr_job: Option<crate::fsr::install::Job>,
@@ -244,6 +245,7 @@ impl App {
             resources_state: "idle",
             resources_detail: String::new(),
             mii_download: Default::default(),
+            nextendo_ping: Default::default(),
             graphics: Default::default(),
             fsr_job: None,
             steam_invites: Vec::new(),
@@ -1491,6 +1493,7 @@ impl App {
                 "text": crate::fsr::install::log_tail(&crate::fsr::data_dir(), 200),
             })),
             ("GET", "/api/status") => Ok(self.status()),
+            ("GET", "/api/nextendo/ping") => Ok(self.nextendo_ping.status()),
             ("GET", "/api/nextendo/state") => {
                 self.poll_game();
                 let install = self.installation().or_else(|| self.candidate());

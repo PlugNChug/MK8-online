@@ -21,6 +21,7 @@ mod language;
 mod managed;
 mod manual;
 mod mii_download;
+mod nextendo_ping;
 mod nextendo_session;
 mod portable;
 #[cfg(windows)]

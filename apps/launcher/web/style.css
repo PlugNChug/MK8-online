@@ -316,6 +316,10 @@ main > #play { flex: 1 0 auto; position: relative; isolation: isolate; }
   pointer-events: none;
 }
 .upscale-hint { color: var(--warn); }
+.nextendo-ping::before { content: ""; display: inline-block; width: .55rem; height: .55rem; margin-inline-end: .45rem; border-radius: 50%; background: var(--line-2); vertical-align: .05rem; }
+.nextendo-ping[data-quality=good]::before { background: var(--ok); }
+.nextendo-ping[data-quality=fair]::before { background: var(--warn); }
+.nextendo-ping[data-quality=poor]::before, .nextendo-ping[data-quality=down]::before { background: var(--bad); }
 .play-credits {
   margin-top: auto;
   align-self: flex-end;

@@ -1194,6 +1194,18 @@ async function loadNextendo() {
   } finally {
     nextendoLoading = false;
   }
+  loadNextendoPing().catch(() => {});
+}
+// (#283) TCP connect time to Nextendo's game server and account service, measured by the launcher.
+async function loadNextendoPing() {
+  const ping = await api("nextendo/ping");
+  const line = $("nextendo-ping");
+  line.dataset.quality = !ping.measured ? "" : ping.game_ms == null ? "down" : ping.game_ms < 80 ? "good" : ping.game_ms < 150 ? "fair" : "poor";
+  if (!ping.measured) i18n.text(line, "Medindo o ping do Nextendo…");
+  else if (ping.game_ms == null) i18n.text(line, "O servidor de jogo do Nextendo não respondeu.");
+  else if (ping.account_ms == null) i18n.text(line, `Ping do servidor de jogo: ${ping.game_ms} ms`);
+  else i18n.text(line, `Ping do servidor de jogo: ${ping.game_ms} ms · contas: ${ping.account_ms} ms`);
+  if (!ping.measured || ping.running) setTimeout(() => loadNextendoPing().catch(() => {}), 1500);
 }
 async function changeNextendoAccount(command) {
   await api(`nextendo/${command}`, {});

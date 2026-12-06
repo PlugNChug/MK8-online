@@ -2,6 +2,10 @@
 
 [Index](README.md) · [Português](../../pt-BR/log/nextendo.md)
 
+## Nextendo ping on the Online page (#283)
+
+The Online page shows the Nextendo ping in the account panel. The launcher measures the TCP connect time, best of three attempts with a 1.5 s limit, to the game server the runtime uses (`51.178.29.194:443`, from `net/netcfg.c`) and to `nextendo.network:443`. Measuring runs on its own thread, at most every 10 s, and only while the page asks (`GET /api/nextendo/ping`). Nothing is sent beyond the handshake. Up to 80 ms the indicator is green, up to 150 ms yellow, and above that or with no answer, red. A real measurement from Brazil gave 193 ms to the game server and 54 ms to the account service. Tests: two Rust tests with a local listener and `test_online_page_shows_nextendo_ping`.
+
 ## Error 2618-0006 in Worldwide search on Windows (#252, #271, #303)
 
 The socket trace from #271 (0.6.5, Windows) shows the game opening the matchmaking UDP socket and setting `setsockopt IPPROTO_IP IP_TTL` before each send. These are PIA's low-TTL NAT probes. A `recvfrom` on that socket returned `errno 102` (`ENETRESET`), and the search ended with 2618-0006. On Windows, an ICMP *time exceeded* makes the next `recvfrom` on a UDP socket fail with `WSAENETRESET`, and a *port unreachable* makes it fail with `WSAECONNRESET`. The console's socket service does not report ICMP on unconnected UDP, so the game does not expect these errors.

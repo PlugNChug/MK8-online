@@ -1630,5 +1630,9 @@
   "Contribuições": "Contribuciones",
   "Azul": "Azul",
   "Com a resolução interna igual à tela, a ampliação só suaviza as bordas. Para ganhar desempenho, use 50% ou 75%.": "Con la resolución interna igual a la pantalla, el escalado solo suaviza los bordes. Para ganar rendimiento, usa 50% o 75%.",
-  "A resolução interna ({0}p) é igual ou maior que a da tela ({1}p), então a ampliação não tem efeito. Use 50% ou 75%.": "La resolución interna ({0}p) es igual o mayor que la de la pantalla ({1}p), así que el escalado no tiene efecto. Usa 50% o 75%."
+  "A resolução interna ({0}p) é igual ou maior que a da tela ({1}p), então a ampliação não tem efeito. Use 50% ou 75%.": "La resolución interna ({0}p) es igual o mayor que la de la pantalla ({1}p), así que el escalado no tiene efecto. Usa 50% o 75%.",
+  "Medindo o ping do Nextendo…": "Midiendo el ping de Nextendo…",
+  "O servidor de jogo do Nextendo não respondeu.": "El servidor de juego de Nextendo no respondió.",
+  "Ping do servidor de jogo: {0} ms": "Ping del servidor de juego: {0} ms",
+  "Ping do servidor de jogo: {0} ms · contas: {1} ms": "Ping del servidor de juego: {0} ms · cuentas: {1} ms"
 }

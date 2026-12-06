@@ -1630,5 +1630,9 @@
   "Contribuições": "Contributions",
   "Azul": "Blue",
   "Com a resolução interna igual à tela, a ampliação só suaviza as bordas. Para ganhar desempenho, use 50% ou 75%.": "With the internal resolution matching the display, upscaling only smooths edges. For better performance, use 50% or 75%.",
-  "A resolução interna ({0}p) é igual ou maior que a da tela ({1}p), então a ampliação não tem efeito. Use 50% ou 75%.": "The internal resolution ({0}p) is equal to or above the display's ({1}p), so upscaling has no effect. Use 50% or 75%."
+  "A resolução interna ({0}p) é igual ou maior que a da tela ({1}p), então a ampliação não tem efeito. Use 50% ou 75%.": "The internal resolution ({0}p) is equal to or above the display's ({1}p), so upscaling has no effect. Use 50% or 75%.",
+  "Medindo o ping do Nextendo…": "Measuring Nextendo ping…",
+  "O servidor de jogo do Nextendo não respondeu.": "Nextendo's game server did not respond.",
+  "Ping do servidor de jogo: {0} ms": "Game server ping: {0} ms",
+  "Ping do servidor de jogo: {0} ms · contas: {1} ms": "Game server ping: {0} ms · accounts: {1} ms"
 }
