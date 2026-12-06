@@ -209,7 +209,7 @@ CTGP Deluxe 1.1.1 targets MK8 3.0.3. MK8-online adapts its course resources to 4
 
 When CTGP Deluxe is enabled, **Start game** opens offline and keeps your DLC setting. CTGP's own menus and random button are unavailable. Time Trial staff ghosts are the original course's. MK8-online does not distribute CTGP.
 
-If you imported the pack before 0.7.1, choose the same extracted CTGP folder with **Import again…** to refresh the cup colors and course music. Your CTGP save is kept.
+If you imported the pack before 0.7.1, choose the same extracted CTGP folder with **Import again…** to refresh the cup colors, course music, localized names and console labels. Your CTGP save is kept.
 
 ## RomFS mods
 

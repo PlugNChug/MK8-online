@@ -211,7 +211,7 @@ O CTGP Deluxe 1.1.1 foi feito para o MK8 3.0.3. O MK8-online adapta seus recurso
 
 Com o CTGP Deluxe ativado, **Iniciar jogo** abre offline e mantém a configuração da DLC. Os menus próprios e o botão aleatório do CTGP não estão disponíveis. Os fantasmas de staff são os da pista original. O MK8-online não distribui o CTGP.
 
-Se você importou o pacote antes da 0.7.1, selecione a mesma pasta extraída do CTGP em **Importar novamente…** para atualizar as cores das copas e as músicas das pistas. Seu save do CTGP é preservado.
+Se você importou o pacote antes da 0.7.1, selecione a mesma pasta extraída do CTGP em **Importar novamente…** para atualizar as cores das copas, músicas, nomes localizados das pistas e rótulos dos consoles. Seu save do CTGP é preservado.
 
 ## Mods de RomFS
 

@@ -37,20 +37,31 @@ TITLE = '0100152000022000'
 CT_COUNT = 64
 # CTGPDX.nro 1.1.1 (sha256 of the plugin): CT index -> CTGPText.msbt course-name label (5001xx) and origin prefix
 # (50000x: GP, GP2, GPDX, -, DKR, RMX), recovered by reading the plugin's ARM code statically (docs/STATUS.md).
-# None: the plugin builds that label in a way the static read did not resolve; a neutral name is used.
+# Labels below 500000 reuse the localized game names (DK Jungle, Mario Circuit and Rainbow Road).
 PLUGIN_111 = '66771c3c609330649e95c30226528880e060ad649eadaf37db0356044d351345'
 CT_NAMES = [
     (500100, 500002), (500102, None), (500141, None), (500103, None), (500105, 500000), (500131, None),
-    (500106, None), (500152, None), (None, 500002), (500108, None), (None, None), (500110, 500004), (500125, None),
-    (None, None), (500113, None), (500151, None), (500148, None), (500118, None), (500115, None), (500117, None),
+    (500106, None), (500152, None), (1448, 500002), (500108, None), (1406, None), (500110, 500004), (500125, None),
+    (1406, None), (500113, None), (500151, None), (500148, None), (500118, None), (500115, None), (500117, None),
     (500134, None), (500119, None), (500120, None), (500116, 500004), (500121, None), (500122, None), (500123, None),
     (500124, None), (500107, None), (500127, 500005), (500140, None), (500142, None), (500130, None), (500147, None),
     (500101, 500002), (500137, None), (500133, None), (500149, None), (500128, None), (500126, None),
     (500111, 500004), (500146, None), (500112, None), (500104, 500005), (500135, None), (500136, None),
     (500150, 500000), (500145, None), (500143, None), (500144, 500002), (500114, None), (500101, None),
-    (500139, 500002), (500132, None), (500101, None), (None, None), (500127, None), (500129, 500004), (500101, None),
-    (None, None), (500153, None), (500107, None), (500154, None), (500109, None),
+    (500139, 500002), (500132, None), (500101, None), (1416, None), (500127, None), (500129, 500004), (500101, None),
+    (1416, None), (500153, None), (500107, None), (500154, None), (500109, None),
 ]
+# Original consoles for the CTGP 1.1.1 cup order, per the mod's track credits.
+# These indices select MK8's existing localized console labels 1461–1468.
+CT_CONSOLES = {
+    1: (28, 54),                         # Wii
+    2: (2, 16, 42, 55, 61),              # GBA
+    3: (14, 41, 59, 62),                 # DS
+    4: (10, 21, 50, 58),                 # 3DS
+    5: (9, 18, 20, 35, 51),              # N64
+    6: (1, 5, 12, 24, 45, 56),           # SNES
+    7: (13, 60),                         # GCN
+}
 CTGP_CUP_LABEL = 700000  # 16 cups, 700000..700015, four CT courses each in order
 CTGP_CUP_ICONS = ['Boo', 'Blooper', 'Penguin', 'Packun', 'CloudFlower', 'SuperCrown', 'GrandStar', 'MultiMoon',
                   'SuperLeaf', 'Squid', 'Heart', 'ShineSprite', 'ExtraMushroom', 'IceFlower', 'PranksterComet', 'Coin']
@@ -124,13 +135,13 @@ COURSE_ORDER = [
 COURSE_IDS = {name: 16 + i for i, name in enumerate(COURSE_ORDER)}
 ADDED_CUP_LABEL = 30000     # the added cups' names: 30000 + cup
 ADDED_COURSE_LABEL = 31000  # the CT courses' names: 31000 + CT index, and + 100 the race intro's
-PLATFORM_LABELS = range(1461, 1469)  # Wii, GBA, DS, 3DS, N64, SNES, GCN, Tour: retro prefixes shown before a name
 # CTGP files verified to load on 4.0.1 outside the course slots (race-time-trial-ssw00gbi, -lzz6p1u3)
 EXTRAS = ['Audio/Resource/Stream/BGM_MENU_LOCAL.bfstm', 'Audio/Resource/Stream/BGM_MENU_SINGLE_MULTI.bfstm',
           'Audio/Resource/Stream/BGM_TITLE.bfstm', 'Audio/Resource/Stream/BGM_TITLE_SHORT.bfstm',
           'Audio/Static/StaticSysMenu.bars', 'RaceCommon/JugemObj/JugemObj.bfres']
 BGM_BANK = 'Audio/Static/BGM.bars'
-PACK_REVISION = 2
+PACK_REVISION = 3
+CONSOLE_FILE = 'mk8-ctgp-platforms.bin'
 LANGUAGES = ['CNzh', 'EUde', 'EUen', 'EUes', 'EUfr', 'EUit', 'EUnl', 'EUpt', 'EUru', 'JPja', 'KRko', 'TWzh', 'USen',
              'USes', 'USfr']
 
@@ -908,6 +919,14 @@ def slots(layout='base'):
     return out
 
 
+def console_data(layout):
+    """First destination cup, cup count, then one console index per course in cup order."""
+    consoles = {ct: console for console, tracks in CT_CONSOLES.items() for ct in tracks}
+    first = {'base': 0, 'dlc': 12, 'dlc-late': 12, 'added': 25}[layout]
+    return b'CTGPPLT1' + bytes((first, len(LAYOUTS[layout]))) + bytes(
+        consoles.get(ct, 0) for ct, *_ in slots(layout))
+
+
 def rename_folder(source, target, attempts=20):
     """source renamed to target. On Windows a folder of files just written may be refused for a moment (an open
     handle, an antivirus scan): retried for a few seconds before the error is passed on."""
@@ -976,10 +995,10 @@ def _retag(old, new):
 def messages_added(target, ctgp_sarc, fallback):
     """The 4.0.1 message.sarc of one language with the added cups' and CT courses' names as new labels (the
     game's own texts unchanged); the race intro's form takes the tags of the game's (label 1501)."""
-    names, cups = ctgp_names(ctgp_sarc if Path(ctgp_sarc).is_file() else fallback)
     parsed = sarc_read(Path(target).read_bytes())
     common = next(blob for name, _, _, blob, _ in parsed['files'] if name == 'Common.msbt')
     labels, texts = msbt_read(common)
+    names, cups = ctgp_names(ctgp_sarc, fallback, {int(k): texts[v].rstrip('\0') for k, v in labels.items() if k.isdigit()})
     intro = texts[labels['1501']] if '1501' in labels else ''
     values = {str(ADDED_CUP_LABEL + c): cups[c] for c in range(16)}
     for ct in range(CT_COUNT):
@@ -1028,7 +1047,7 @@ def omit_music_prefetch(romfs, files, streams):
 
 def plan_added(title, romfs, notes=None):
     """The 'added' layout's overlay files (see LAYOUTS). Expects plan's validation done."""
-    ct_romfs, files = title / 'romfs', {}
+    ct_romfs, files = title / 'romfs', {CONSOLE_FILE: console_data('added')}
     streams = set()
     for ct, _, folders, _, music_bases, _ in slots('added'):
         src, borrowed, name = ct_romfs / f'Course/CT_{ct:02X}', romfs / 'Course' / folders[0], added_folder(ct)
@@ -1076,7 +1095,7 @@ def plan(title, romfs, layout='base', notes=None):
         raise PackError('RomFS do MK8 4.0.1 não encontrado.')
     if layout == 'added':
         return plan_added(title, romfs, notes)
-    files = {}
+    files = {CONSOLE_FILE: console_data(layout)}
     stream = romfs / 'Audio/Resource/Stream'
     streams = set()
     for ct, cup, folders, label, music, picture in slots(layout):
@@ -1120,16 +1139,23 @@ def plan(title, romfs, layout='base', notes=None):
     return files
 
 
-def ctgp_names(ctgp_sarc):
+def ctgp_text(ctgp_sarc):
     files = {name: blob for name, _, _, blob, _ in sarc_read(Path(ctgp_sarc).read_bytes())['files']}
     if 'CTGPText.msbt' not in files:
         raise PackError('CTGPText.msbt ausente no message.sarc do CTGP')
     labels, texts = msbt_read(files['CTGPText.msbt'])
-    text = {int(k): texts[v].rstrip('\0') for k, v in labels.items() if k.isdigit()}
+    return {int(k): texts[v].rstrip('\0') for k, v in labels.items() if k.isdigit() and
+            texts[v].rstrip('\0') and not texts[v].startswith('-')}
+
+
+def ctgp_names(ctgp_sarc, fallback, common):
+    text = ctgp_text(fallback)
+    if ctgp_sarc != fallback and Path(ctgp_sarc).is_file():
+        text.update(ctgp_text(ctgp_sarc))
     names = []
     for i, (name, prefix) in enumerate(CT_NAMES):
-        value = text.get(name) if name else None
-        if not value or value.startswith('-'):
+        value = (common if name < 500000 else text).get(name)
+        if not value:
             value = f'CTGP {i + 1:02d}'
         elif prefix in (500000, 500001, 500002, 500004, 500005) and text.get(prefix):
             value = f'{text[prefix]} {value}'
@@ -1140,11 +1166,11 @@ def ctgp_names(ctgp_sarc):
 
 def messages(target, ctgp_sarc, fallback, layout='base'):
     """The 4.0.1 message.sarc of one language with CTGP's course and cup names in the slots' labels."""
-    names, cups = ctgp_names(ctgp_sarc if Path(ctgp_sarc).is_file() else fallback)
     parsed = sarc_read(Path(target).read_bytes())
     common = next(blob for name, _, _, blob, _ in parsed['files'] if name == 'Common.msbt')
-    # (the retro prefixes, Wii, GBA..., belong to the base game's slots: emptied only when CTGP takes them)
-    values = {str(label): '' for label in PLATFORM_LABELS} if layout == 'base' else {}
+    labels, texts = msbt_read(common)
+    names, cups = ctgp_names(ctgp_sarc, fallback, {int(k): texts[v].rstrip('\0') for k, v in labels.items() if k.isdigit()})
+    values = {}
     for c, (cup_label, _, _) in enumerate(LAYOUTS[layout]):
         values[str(cup_label)] = cups[c + LAYOUT_FIRST_CUP[layout]]
     for ct, _, _, label, _, _ in slots(layout):

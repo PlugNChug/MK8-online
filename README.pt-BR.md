@@ -38,7 +38,7 @@ O MK8-online é uma recompilação estática experimental do **Mario Kart 8 Delu
 - **Pular quadros:** ative nos ajustes de vídeo para reutilizar vistas quando a renderização da corrida atrasa. Funciona no modo solo e em tela dividida e começa desativado.
 - **Tela cheia:** o ponteiro do mouse é ocultado por padrão quando fica parado. A opção fica nos ajustes de vídeo.
 - **Música das pistas:** desligue a opção nos ajustes de áudio para silenciar as faixas e a música da Superestrela, mantendo os efeitos sonoros.
-- **Conteúdo extra:** DLC Booster Course Pass opcional e pacote de pistas CTGP Deluxe experimental, ambos a partir dos seus arquivos, além de mods de RomFS que você mesmo instala (texturas, modelos, músicas). Por padrão, o launcher adiciona 16 copas do CTGP.
+- **Conteúdo extra:** DLC Booster Course Pass opcional e pacote de pistas CTGP Deluxe experimental, ambos a partir dos seus arquivos, além de mods de RomFS que você mesmo instala (texturas, modelos, músicas). Por padrão, o launcher adiciona 16 copas do CTGP com nomes localizados para as pistas e rótulos dos consoles.
 
 O menu nativo **Online → Amigos** pode consultar a lista de amigos da conta Nextendo conectada. Use o ID da sala para entrar em uma sala privada quando o botão de entrar pelo amigo estiver desativado. [Estado do teste](docs/pt-BR/log/nextendo.md)
 

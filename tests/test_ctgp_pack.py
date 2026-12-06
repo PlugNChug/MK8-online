@@ -141,8 +141,9 @@ def common_labels():
     for _, _, _, label, _, _ in all_slots():
         values[str(label)] = f'Course {label}'
         values[str(label + 100)] = f'{TAG}Course {label}{END}'
-    for label in P.PLATFORM_LABELS:
+    for label in range(1461, 1469):
         values[str(label)] = 'Wii'
+    values.update({'1406': 'Mario Circuit', '1416': 'Rainbow Road', '1448': 'DK Jungle'})
     values['9999'] = 'Untouched'
     return values
 
@@ -193,7 +194,7 @@ def fixture(root):
         write(ctgp/rel, b'ctgp extra')
     write(ctgp/'UI/cmn/menu.sarc', b'never used')  # crashes 4.0.1: must stay out of the pack
     names = {str(P.CTGP_CUP_LABEL + c): f'CTGP cup {c}' for c in range(16)}
-    names.update({str(n): f'Name {n}' for n, _ in P.CT_NAMES if n})
+    names.update({str(n): f'Name {n}' for n, _ in P.CT_NAMES if n >= 500100})
     names.update({'500000': 'GP', '500002': 'GPDX', '500004': 'DKR', '500005': 'RMX'})
     write(ctgp/'UI/USen/message.sarc', sarc({'CTGPText.msbt': msbt(names)}))
     return romfs, root/'CTGPDX'
@@ -414,13 +415,18 @@ class CtgpPackTests(unittest.TestCase):
             self.assertEqual(names['1404'], 'Name 500103')
             self.assertEqual(names['11701'], 'Name 500143')
             self.assertEqual(names['1406'], 'Name 500105'.replace('Name', 'GP Name'))
-            self.assertEqual(names['1461'], '')
+            self.assertEqual(names['1461'], 'Wii')  # Stock platform labels still serve unmodified cups.
             self.assertEqual(names['9999'], 'Untouched')
             self.assertEqual(archive['Menu.msbt'], msbt({'1': 'Menu'}))
-            unresolved = [i for i, (n, _) in enumerate(P.CT_NAMES) if n is None]
-            self.assertTrue(unresolved)
-            label = next(s[3] for s in P.slots() if s[0] == unresolved[0])
-            self.assertEqual(names[str(label)], f'CTGP {unresolved[0] + 1:02d}')
+            platforms = src(P.CONSOLE_FILE)
+            self.assertEqual(platforms[:10], b'CTGPPLT1\x00\x10')
+            self.assertEqual(platforms[10:14], bytes((0, 6, 2, 0)))
+            for ct, title in {8:'GPDX DK Jungle', 10:'Mario Circuit', 13:'Mario Circuit',
+                              55:'Rainbow Road', 59:'Rainbow Road'}.items():
+                label = P.slots()[ct][3]
+                self.assertEqual(names[str(label)], title)
+                self.assertEqual(names[str(label + 100)], f'{TAG}{title}{END}')
+            self.assertEqual([platforms[10 + ct] for ct in (10, 13, 55, 59)], [4, 7, 2, 3])
 
     def test_dlc_layout_keeps_the_base_game_original(self):
         with tempfile.TemporaryDirectory() as folder:
@@ -565,7 +571,8 @@ class CtgpPackTests(unittest.TestCase):
             self.assertEqual((pack/'Audio/Resource/Stream/CTGP64_F.bfstm').read_bytes(), b'music63F')
             self.assertEqual((pack/'UI/cmn/menu/ym_CoursePict_CTGP01_00^u.bntx').read_bytes(), b'pict0')
             values, _ = texts((pack/'UI/USen/message.sarc').read_bytes())
-            names, cup_names = P.ctgp_names(sd/'atmosphere/contents'/P.TITLE/'romfs/UI/USen/message.sarc')
+            english = sd/'atmosphere/contents'/P.TITLE/'romfs/UI/USen/message.sarc'
+            names, cup_names = P.ctgp_names(english, english, {int(k): v for k, v in common_labels().items()})
             self.assertEqual((values['30000'], values['30015']), (cup_names[0], cup_names[15]))
             self.assertEqual((values['31000'], values['31063']), (names[0], names[63]))
             self.assertIn(names[0], values['31100'])

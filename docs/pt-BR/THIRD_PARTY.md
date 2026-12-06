@@ -341,6 +341,8 @@ pasta de dados dele. O repositório guarda apenas números (qual rótulo de nome
 estaticamente o plugin 1.1.1 do usuário, sem executá-lo) e nomes de arquivo. Os formatos SARC, MSBT e BYAML foram
 lidos/escritos por implementação própria (`toolchain/ctgp_pack.py`); os testes usam somente arquivos sintéticos.
 
+As origens das pistas foram associadas aos rótulos de console do jogo com base nos [créditos das pistas do CTGP Deluxe](https://www.ctgpdx.com/credits).
+
 ## Áudio — volume inicial de vozes, 12/11/2026
 
 Referências de comportamento do renderer Ryujinx, consultadas no histórico publicado, sem incorporar código C# ou dependência nova:
