@@ -2,6 +2,10 @@
 
 [Índice](README.md) · [English](../../en/log/launcher-install.md)
 
+## Aviso quando o DLSS/FSR não amplia a imagem
+
+O runtime só aplica FSR 3, FSR 4 ou DLSS quando a tela é maior que a resolução interna. Caso contrário, registra `display ... is smaller than render ...: not an upscale`, como no log da #303 (render 1920x1080 numa janela de 1280x720). O launcher aceitava essa combinação sem aviso. Agora mostra um aviso abaixo da ampliação em dois casos. Com resolução fixa (1x a 4x) igual ou maior que a altura da tela, avisa que a ampliação não tem efeito. Com resolução "Igual à tela", avisa que ela só suaviza as bordas. Nos dois casos, sugere 50% ou 75%. FSR 1, o padrão, nunca mostra o aviso. Teste: `test_upscaler_hint_flags_resolutions_without_upscaling`.
+
 ## Launcher cinza no Linux com WebKitGTK por DMA-BUF (#258)
 
 No Debian 13 com XFCE/X11, Intel Xe e WebKitGTK 2.54.3, o AppImage abria uma janela cinza. O terminal mostrava `GBM-DRV error` e `DRM_IOCTL_MODE_CREATE_DUMB failed: Permission denied`. Com `WEBKIT_DMABUF_RENDERER_FORCE_SHM=1`, o launcher desenhou normalmente, tanto na 0.6.5 quanto na 0.7.0.

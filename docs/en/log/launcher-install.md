@@ -2,6 +2,10 @@
 
 [Index](README.md) · [Português](../../pt-BR/log/launcher-install.md)
 
+## Notice when DLSS/FSR does not upscale
+
+The runtime only applies FSR 3, FSR 4 or DLSS when the display is larger than the internal resolution. Otherwise it logs `display ... is smaller than render ...: not an upscale`, as in the #303 log (1920x1080 render in a 1280x720 window). The launcher accepted that combination without a notice. It now shows a notice under the upscaler in two cases. With a fixed resolution (1x to 4x) at or above the screen height, it says upscaling has no effect. With "Match display", it says upscaling only smooths edges. In both cases it suggests 50% or 75%. FSR 1, the default, never shows the notice. Test: `test_upscaler_hint_flags_resolutions_without_upscaling`.
+
 ## Gray launcher on Linux with WebKitGTK DMA-BUF rendering (#258)
 
 On Debian 13 with XFCE/X11, Intel Xe and WebKitGTK 2.54.3, the AppImage opened a gray window. The terminal showed `GBM-DRV error` and `DRM_IOCTL_MODE_CREATE_DUMB failed: Permission denied`. With `WEBKIT_DMABUF_RENDERER_FORCE_SHM=1` the launcher drew normally, on both 0.6.5 and 0.7.0.

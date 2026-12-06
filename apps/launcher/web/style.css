@@ -315,6 +315,7 @@ main > #play { flex: 1 0 auto; position: relative; isolation: isolate; }
   background: radial-gradient(50% 60% at 50% 55%, color-mix(in srgb, var(--accent) 13%, transparent), transparent 72%);
   pointer-events: none;
 }
+.upscale-hint { color: var(--warn); }
 .play-credits {
   margin-top: auto;
   align-self: flex-end;

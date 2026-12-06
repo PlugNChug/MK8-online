@@ -229,7 +229,30 @@ async function loadGraphics() {
   updateSettingsLock();
   if (graphicsBusy) graphicsTimer = setTimeout(() => loadGraphics().catch(e => notice(e.message, true)), 1200);
 }
+// The temporal upscalers only work below the display resolution (runtime: "display is smaller than render").
+const temporalUpscalers = new Set(["fsr3", "fsr4", "dlss"]);
+function upscaleHint(mode, resolution, screenHeight) {
+  if (!temporalUpscalers.has(mode)) return "";
+  if (resolution === "match") return "Com a resolução interna igual à tela, a ampliação só suaviza as bordas. Para ganhar desempenho, use 50% ou 75%.";
+  const multiple = Number(resolution);
+  if (Number.isInteger(multiple) && multiple >= 1 && 1080 * multiple >= screenHeight)
+    return `A resolução interna (${1080 * multiple}p) é igual ou maior que a da tela (${screenHeight}p), então a ampliação não tem efeito. Use 50% ou 75%.`;
+  return "";
+}
+function updateUpscaleHint() {
+  const hint = $("upscale-hint");
+  if (!hint) return;
+  const mode = document.querySelector('[data-key="upscaler"]')?.value;
+  const resolution = document.querySelector('[data-key="resolution"]')?.value;
+  const message = upscaleHint(mode, resolution, Math.round(screen.height * (window.devicePixelRatio || 1)));
+  hint.hidden = !message;
+  if (message) i18n.text(hint, message);
+}
+document.addEventListener("change", (event) => {
+  if (["upscaler", "resolution"].includes(event.target?.dataset?.key)) updateUpscaleHint();
+});
 function updateGraphics() {
+  updateUpscaleHint();
   const scaler = document.querySelector('[data-key="upscaler"]'), panel = $("graphics-components");
   if (!panel || !scaler) return;
   $("graphics-linux-fsr").hidden = window.mk8Platform !== "linux";
@@ -499,6 +522,7 @@ async function loadGameSettings(force = false) {
           const panel = document.createElement("div");
           panel.id = "graphics-components"; panel.className = "graphics-components";
           i18n.html(panel, `<small id="graphics-gpu"></small><small id="graphics-active" role="status"></small>
+            <small id="upscale-hint" class="upscale-hint" role="status" hidden></small>
             <div id="graphics-install-row" hidden>
               <button id="graphics-license" type="button" class="link">Ler a licença</button>
               <pre id="graphics-license-text" hidden tabindex="0"></pre>

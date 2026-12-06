@@ -346,6 +346,27 @@ class SettingsModulesTests(unittest.TestCase):
         expect(page.locator('#fsr-upscaling')).to_be_visible()
         expect(page.locator('[data-tab="fsr"]')).to_have_attribute('aria-selected', 'true')
 
+    def test_upscaler_hint_flags_resolutions_without_upscaling(self):
+        page = self.page
+        hint = page.locator('#upscale-hint')
+        decide = "([mode, res, h]) => upscaleHint(mode, res, h)"
+        self.assertEqual(page.evaluate(decide, ['fsr1', '1', 1080]), '')  # (the default spatial upscaler)
+        self.assertEqual(page.evaluate(decide, ['dlss', '50%', 1080]), '')
+        self.assertEqual(page.evaluate(decide, ['fsr3', '1', 2160]), '')  # 1080p on a 4K screen upscales
+        self.assertIn('1080p', page.evaluate(decide, ['dlss', '1', 1080]))
+        self.assertIn('2160p', page.evaluate(decide, ['fsr4', '2', 1440]))
+        self.assertIn('suaviza', page.evaluate(decide, ['fsr3', 'match', 1440]))
+        expect(hint).to_be_hidden()
+        def choose(key, value):
+            page.evaluate("""([key, value]) => { const s = document.querySelector(`[data-key="${key}"]`);
+                s.value = value; s.dispatchEvent(new Event('change', {bubbles: true})); }""", [key, value])
+        choose('upscaler', 'dlss')
+        choose('resolution', '1')  # the 1000 px test screen is below 1080p
+        expect(hint).to_be_visible()
+        expect(hint).to_contain_text('1080p')
+        choose('resolution', '75%')
+        expect(hint).to_be_hidden()
+
     def test_optional_graphics_component_requires_reading_and_acceptance(self):
         page = self.page
         caps = {'gpu':'Radeon test GPU', 'rdna4':False, 'rtx':False, 'amd':False,

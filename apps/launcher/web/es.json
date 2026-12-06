@@ -1628,5 +1628,7 @@
   "Criado por": "Creado por",
   "Desenvolvimento": "Desarrollo",
   "Contribuições": "Contribuciones",
-  "Azul": "Azul"
+  "Azul": "Azul",
+  "Com a resolução interna igual à tela, a ampliação só suaviza as bordas. Para ganhar desempenho, use 50% ou 75%.": "Con la resolución interna igual a la pantalla, el escalado solo suaviza los bordes. Para ganar rendimiento, usa 50% o 75%.",
+  "A resolução interna ({0}p) é igual ou maior que a da tela ({1}p), então a ampliação não tem efeito. Use 50% ou 75%.": "La resolución interna ({0}p) es igual o mayor que la de la pantalla ({1}p), así que el escalado no tiene efecto. Usa 50% o 75%."
 }

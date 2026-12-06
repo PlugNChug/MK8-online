@@ -1628,5 +1628,7 @@
   "Criado por": "Created by",
   "Desenvolvimento": "Development",
   "Contribuições": "Contributions",
-  "Azul": "Blue"
+  "Azul": "Blue",
+  "Com a resolução interna igual à tela, a ampliação só suaviza as bordas. Para ganhar desempenho, use 50% ou 75%.": "With the internal resolution matching the display, upscaling only smooths edges. For better performance, use 50% or 75%.",
+  "A resolução interna ({0}p) é igual ou maior que a da tela ({1}p), então a ampliação não tem efeito. Use 50% ou 75%.": "The internal resolution ({0}p) is equal to or above the display's ({1}p), so upscaling has no effect. Use 50% or 75%."
 }
