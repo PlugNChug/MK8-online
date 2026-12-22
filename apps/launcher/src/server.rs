@@ -1888,7 +1888,7 @@ impl App {
                 self.poll_rustendo();
                 Ok(self.status())
             }
-            // `brief` is the Play page: it does not ask for servers without an account.
+            // Only the full view is an explicit request to contact the provider.
             ("GET", "/api/infinity/state" | "/api/infinity/brief") => {
                 self.poll_game();
                 self.poll_infinity();

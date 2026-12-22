@@ -684,8 +684,7 @@ impl Infinity {
         std::thread::spawn(move || work(&inner));
     }
 
-    /// What the Online and Play pages show. Looks after the account and the server list in the background. `browsing`:
-    /// the player is looking at the servers. Otherwise only who has an account needs them.
+    /// Brief status is local, including when there is a saved account.
     pub fn status(&self, browsing: bool) -> Value {
         let mut state = self.0.state();
         if state.ends.is_some_and(|ends| ends <= Instant::now()) {
@@ -705,14 +704,13 @@ impl Infinity {
             }
         }
         let due = |last: Option<Instant>, every| last.is_none_or(|at| at.elapsed() >= every);
-        if !state.checking && due(state.checked, RECHECK) {
+        if browsing && !state.checking && state.play.is_none() && due(state.checked, RECHECK) {
             if let Some(account) = state.account.clone() {
                 state.checking = true;
                 self.spawn(move |inner| inner.check(account));
             }
         }
-        let wanted = browsing || state.account.is_some();
-        if wanted && !state.listing && due(state.listed, RELIST) {
+        if browsing && !state.listing && due(state.listed, RELIST) {
             state.listing = true;
             self.spawn(Inner::list);
         }

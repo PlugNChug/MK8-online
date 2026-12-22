@@ -101,6 +101,8 @@ class Handler(BaseHTTPRequestHandler):
         if self.path.startswith("/seat/v1/sessions/"):
             known = self.path.endswith(f"/{fake.seat}") and self.headers["Authorization"] == f"Bearer key{fake.seat}"
             return self.answer(200, fake.view()) if known else self.refuse(404, "SESSION_NOT_FOUND")
+        if self.path.endswith("/listings"):
+            fake.calls.append(("listings", None))
         self.answer(200, {"kind": "server", "items": fake.servers})
 
     def do_DELETE(self):
@@ -178,7 +180,7 @@ class InfinityTests(unittest.TestCase):
         self.addCleanup(self.fake.server_close)
         self.addCleanup(self.fake.shutdown)
 
-    def launcher(self, name="a"):
+    def launcher(self, name="a", online=True):
         """A launcher of its own, with the account store shared by all of this test, on its Online page."""
         folder = self.folder / name
         env = dict(os.environ)
@@ -205,6 +207,8 @@ class InfinityTests(unittest.TestCase):
         self.addCleanup(page.close)
         page.goto(self.url)
         self.page = page
+        if not online:
+            return page
         page.locator('[data-tab="session"]').click()
         # Online opens on Steam: Infinity asks nothing of its services until it is chosen.
         expect(page.locator("#online-steam")).to_have_attribute("aria-pressed", "true")
@@ -317,11 +321,11 @@ class InfinityTests(unittest.TestCase):
         page.wait_for_timeout(2500)
         self.assertFalse((self.folder / "store/accounts.dat").exists())
 
-    def restart(self):
+    def restart(self, online=True):
         self.page.close()
         self.process.terminate()
         self.process.wait(timeout=10)
-        return self.launcher()
+        return self.launcher(online=online)
 
     def rustendo_login(self, page):
         self.assertTrue(self.post(page, "/api/rustendo/login", {})["ok"])
@@ -333,6 +337,22 @@ class InfinityTests(unittest.TestCase):
         self.assertTrue(page.request.get(callback, params={"code": "fixture", "state": fields["state"][0]}).ok)
         if not self.fake.delay:
             self.wait(lambda: page.evaluate("api('rustendo/state')")["signed_in"])
+
+    def test_saved_account_stays_local_until_online_is_requested(self):
+        self.fake.sign_in = {"state": "done", "name": "Kart_1", "deviceKey": DEVICE_KEY}
+        page = self.launcher()
+        page.locator("#infinity-login").click()
+        self.wait(lambda: page.evaluate("api('infinity/state')")["verified"])
+        self.fake.calls.clear()
+        page = self.restart(online=False)
+        page.locator('[data-tab="play"]').click()
+        self.assertEqual(page.evaluate("api('infinity/brief')")["name"], "Kart_1")
+        page.wait_for_timeout(2500)
+        for path in ("presence", "listings", "tokens", "/seat/v1/sessions"):
+            self.assertEqual(self.fake.called(path), [], path)
+        page.locator('[data-tab="session"]').click()
+        page.locator("#online-infinity").click()
+        self.wait(lambda: self.fake.called("presence") and self.fake.called("listings"))
 
     def test_canceled_infinity_name_is_not_saved(self):
         self.fake.sign_in = {"state": "choose", "suggested": "Pilot"}

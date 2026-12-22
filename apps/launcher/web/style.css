@@ -818,7 +818,7 @@ dialog#online-notice.online-notice { width:min(40rem, 94vw); max-height:92vh; ov
 .server-advice { margin:0 0 .6rem; padding:.55rem .75rem; border:1px solid var(--accent); border-radius:var(--control-radius); }
 .server-advice p { margin:0; }
 .server-advice strong { margin-inline-end:.4rem; color:var(--accent); }
-#server-advice-text span + span, #online-notice-advice span + span { margin-inline-start:.3rem; }
+#server-advice-text span + span { margin-inline-start:.3rem; }
 
 .play-spark {
   position: absolute;

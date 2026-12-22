@@ -2076,7 +2076,11 @@ $("rustendo-play").onclick = () => action(async () => {
 });
 $("online-steam").onclick = () => chooseOnline("steam");
 window.addEventListener("launchertabchange", ({detail}) => {
-  if (detail === "session") chooseOnline(onlineService);
+  clearTimeout(latencyTimer);
+  if (detail === "session") {
+    chooseOnline(onlineService);
+    checkServers();
+  }
   else if (detail === "play") {
     loadInfinity();
     if (chosenNetwork() === "rustendo") refreshRustendo();
@@ -2938,15 +2942,14 @@ $("vote-poll").onclick = async () => {
   }
 };
 */
-// Once per launcher version: online play has two servers, and the launcher suggests the one that answers faster.
+// The notice is local. Measure the servers only when the player visits Online.
 const onlineNotice = $("online-notice");
 function noticeSeen() {
   api("vote/notice", {}).catch(() => {});
 }
 onlineNotice.addEventListener("close", noticeSeen);
 $("online-notice-online").onclick = () => { onlineNotice.close(); showTab("session"); };
-// Which server answers faster from here (server_latency.rs): only a suggestion, both stay open. Shown in Online and in
-// the startup notice, and as a notification once per new suggestion.
+// A latency suggestion never overrides the player's choice.
 const serverNames = { infinity: "Infinity", rustendo: "Rustendo" };
 function adviceSentences(info) {
   const i = info.infinity_ms, r = info.rustendo_ms;
@@ -2970,8 +2973,9 @@ function renderAdvice(element, info) {
 let latencyTimer = null;
 async function checkServers() {
   clearTimeout(latencyTimer);
+  if ($("session").hidden) return;
   const info = await api("servers/latency").catch(() => null);
-  if (!info) return;
+  if (!info || $("session").hidden) return;
   if (!info.measured) {
     latencyTimer = setTimeout(checkServers, 1500);
     return;
@@ -2980,10 +2984,8 @@ async function checkServers() {
   renderPlayServer();
   renderAdvice($("server-advice-text"), info);
   $("server-advice").hidden = !info.best;
-  renderAdvice($("online-notice-advice"), info);
-  if (info.best && info.new) {
-    // (the startup notice already shows it)
-    if (!onlineNotice.open) notice(info.best === "both"
+  if (info.best && info.new && !playNetwork) {
+    notice(info.best === "both"
       ? "Infinity e Rustendo respondem de forma parecida da sua conexão. Você pode usar os dois; veja a aba Online."
       : `Servidor recomendado para a sua conexão: ${serverNames[info.best]}. Você pode usar os dois; veja a aba Online.`);
     api("servers/advised", { best: info.best }).catch(() => {});
@@ -2993,7 +2995,6 @@ async function checkServers() {
 async function onlineAtStartup() {
   const info = await api("vote").catch(() => null); // (the startup notice is kept with the paused vote's state)
   if (info?.notice && !document.querySelector("dialog[open]")) onlineNotice.showModal();
-  checkServers();
 }
 (async () => {
   try {
