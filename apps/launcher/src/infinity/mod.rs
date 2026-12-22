@@ -177,6 +177,7 @@ struct Inner {
     state: Mutex<State>,
 }
 
+#[derive(Clone)]
 pub struct Infinity(Arc<Inner>);
 
 pub(crate) struct Answer {
@@ -794,6 +795,13 @@ impl Infinity {
         Ok(())
     }
 
+    /// None while the saved account or directory is still being checked.
+    pub fn preferred_server(&self) -> Option<Option<String>> {
+        self.status(true);
+        let state = self.0.state();
+        (!state.checking && !state.listing).then(|| state.selected().map(str::to_owned))
+    }
+
     /// Enters a listed server. The game starts once [`Self::seated`] gives the seat.
     pub fn play(&self, endpoint: &str) -> Result<()> {
         let mut state = self.0.state();
@@ -848,8 +856,12 @@ impl Infinity {
 
     /// The game did not start: the seat goes back.
     pub fn give_back(&self, seat: Seat, error: String) {
-        self.0.state().play_error = Some(error);
+        self.fail(error);
         self.spawn(move |_| seat.leave());
+    }
+
+    pub fn fail(&self, error: String) {
+        self.0.state().play_error = Some(error);
     }
 
     /// Leaves the line, or the seat the game has not started with.

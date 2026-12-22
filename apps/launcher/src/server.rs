@@ -1,3 +1,4 @@
+mod entry;
 use mk8_build_manager::Manager;
 use mk8_manifest::{load, save, Config, Installation, Result};
 use mk8_session::{
@@ -120,6 +121,8 @@ pub struct App {
     /// Which online server answers faster from here (only a suggestion: both stay open).
     latency: crate::server_latency::Latency,
     provider: Option<Provider>,
+    entry: Option<entry::Entry>,
+    keep_window: Option<Arc<std::sync::atomic::AtomicBool>>,
     /// What Rustendo gave for the game starting now (taken by start_game).
     rustendo_next: Option<crate::rustendo::Session>,
     /// The Infinity server the last game started on.
@@ -313,6 +316,8 @@ impl App {
             mii_download: Default::default(),
             infinity_server: None,
             rustendo_active: false,
+            entry: None,
+            keep_window: None,
             mod_import: Default::default(),
             mod_diagnosis: None,
             mod_crash_notice: None,
@@ -730,7 +735,7 @@ impl App {
         &mut self,
         online: bool,
         play: Option<PendingPlay>,
-        skip_romfs_mods: bool,
+        on_demand: bool,
         infinity: Option<crate::infinity::Seat>,
     ) -> Result<u32> {
         if self.mod_diagnosis.is_some() {
@@ -739,9 +744,8 @@ impl App {
         if self.joining_server() {
             return Err("Você já está entrando em um servidor.".into());
         }
-        if (online || infinity.is_some() || self.rustendo_next.is_some())
-            && mk8_installer::ctgp::enabled(&self.local)?
-        {
+        let ctgp = mk8_installer::ctgp::enabled(&self.local)?;
+        if (online || infinity.is_some() || self.rustendo_next.is_some()) && ctgp {
             return Err(
                 "O CTGP Deluxe funciona offline. Desative-o antes de entrar em uma sala.".into(),
             );
@@ -793,6 +797,9 @@ impl App {
         };
         let infinity_server = infinity.as_ref().map(|seat| seat.server.clone());
         let rustendo_active = self.rustendo_next.is_some();
+        let entry = (on_demand && install.infinity_supported && install.online_entry_supported)
+            .then(|| entry::Entry::new(&self.local))
+            .transpose()?;
         let started = SystemTime::now();
         let incidents = self
             .next_debug
@@ -809,12 +816,13 @@ impl App {
             username: pilot,
             candidate,
             launcher_pid: self.window.as_ref().map(|_| std::process::id()),
+            online_entry: entry.as_ref().map(|e| e.directory.clone()),
             browser_language: self.browser_language.clone(),
             debug_profile: self.next_debug,
             capture: incidents.as_ref().map(|s| s.capture),
             auto_lan: play.and_then(PendingPlay::auto_lan).map(str::to_owned),
             two_player_guest: play.is_some_and(|p| p.two_player_guest),
-            skip_romfs_mods,
+            skip_romfs_mods: false,
             infinity,
             rustendo: self.rustendo_next.take(),
         })?;
@@ -826,6 +834,8 @@ impl App {
         self.game = Some(child);
         self.infinity_server = infinity_server;
         self.rustendo_active = rustendo_active;
+        self.entry = entry;
+        self.keep_entry_window();
         self.game_runtime_pid = Some(runtime_pid);
         self.game_started = Some(started);
         self.mod_crash_notice = None;
@@ -835,7 +845,7 @@ impl App {
     fn check_account_idle(&self, active: bool) -> Result<()> {
         if active
             || (self.game.is_none()
-                && ["infinity-session", "rustendo-session"]
+                && ["infinity-session", "rustendo-session", "online-session"]
                     .iter()
                     .any(|p| self.local.join(p).exists())
                 && mk8_build_manager::acquire_game(&self.root, &self.local).is_err())
@@ -868,6 +878,9 @@ impl App {
 
     /// Starts the game once the server gave a seat.
     fn poll_infinity(&mut self) {
+        if self.entry.is_some() {
+            return;
+        }
         let Some(seat) = self.infinity.seated() else {
             return;
         };
@@ -883,6 +896,9 @@ impl App {
 
     /// Starts the game once Rustendo gave one (see Rustendo::play).
     fn poll_rustendo(&mut self) {
+        if self.entry.is_some() {
+            return;
+        }
         let Some(session) = self.rustendo.take_ready() else {
             return;
         };
@@ -1271,6 +1287,7 @@ impl App {
                 }
             }
         }
+        self.poll_entry();
     }
 
     fn start_mod_diagnosis(&mut self, mods: Vec<String>) {
@@ -1304,6 +1321,7 @@ impl App {
     }
 
     fn finish_game(&mut self, exit: std::process::ExitStatus) -> String {
+        self.close_entry();
         self.infinity_server = None;
         self.rustendo_active = false;
         if std::mem::take(&mut self.offline_play) {
@@ -1413,7 +1431,8 @@ impl App {
                 || !game.course_music_supported
                 || (!game.temporal_upscaling_supported
                     || !game.romfs_long_paths_supported
-                    || !game.live_settings_supported)
+                    || !game.live_settings_supported
+                    || !game.online_entry_supported)
                     && !load::<Value>(&self.root.join("prebuilt/host/manifest.json")).is_ok_and(
                         |host| {
                             host["files"]["mk8drecomp.exe"].as_str()
@@ -1508,6 +1527,10 @@ impl App {
         status["steam_join_after_mii"] =
             json!(!self.offline_play && self.steam_join_after_mii.is_some());
         status["online_provider"] = json!(self.provider);
+        status["online_entry"] = self
+            .entry
+            .as_ref()
+            .map_or(Value::Null, entry::Entry::status);
         status["session"]["room_connecting"] = json!(self.room_deadline.is_some());
         status["mods_crash"] = json!(crate::romfs_mods::recovery_pending(&self.local));
         status["mod_diagnosing"] = json!(self.mod_diagnosis.is_some());
@@ -1900,8 +1923,11 @@ impl App {
                     .as_ref()
                     .filter(|_| self.game.is_some());
                 status["connected"] = json!(connected);
-                if connected.is_some() && self.local.join("infinity-session/disconnected").exists()
-                {
+                let profile = self
+                    .entry
+                    .as_ref()
+                    .map_or(&self.local, |entry| &entry.directory);
+                if connected.is_some() && profile.join("infinity-session/disconnected").exists() {
                     status["play_error"] = json!(
                         "A conexão com o servidor mudou. Saia da partida e conecte-se de novo."
                     );
@@ -1916,9 +1942,12 @@ impl App {
             }
             ("POST", "/api/infinity/play") => {
                 let value: Value = serde_json::from_str(body).map_err(|e| e.to_string())?;
-                self.check_infinity()?;
-                self.infinity
-                    .play(value["endpoint"].as_str().unwrap_or(""))?;
+                self.join_provider(Provider::Infinity, &value)?;
+                Ok(json!({}))
+            }
+            ("POST", "/api/online/cancel") => {
+                let value: Value = serde_json::from_str(body).map_err(|e| e.to_string())?;
+                self.cancel_entry(value["entry"].as_str())?;
                 Ok(json!({}))
             }
             ("POST", "/api/infinity/leave") => {
@@ -2004,8 +2033,12 @@ impl App {
                 Ok(self.vote.status())
             }
             ("POST", "/api/rustendo/play") => {
-                self.check_infinity()?; // (Rustendo plays through the runtime's Infinity network base)
-                self.rustendo.play()?;
+                let value: Value = if body.is_empty() {
+                    json!({})
+                } else {
+                    serde_json::from_str(body).map_err(|e| e.to_string())?
+                };
+                self.join_provider(Provider::Rustendo, &value)?;
                 Ok(json!({}))
             }
             ("GET", "/api/config") => Ok(serde_json::to_value(&self.config).unwrap()),
@@ -2716,7 +2749,7 @@ impl App {
                 let ctgp = mk8_installer::ctgp::enabled(&self.local)?;
                 let offline = startup == Some("offline") || (ctgp && startup == Some("auto"));
                 let dlc = self.dlc_active()?;
-                // Infinity starts through /api/infinity/play; here the game is local or a Steam/LAN room.
+                // A connected room wins. Only the normal local Play action can connect in-game.
                 let online = match startup {
                     Some("auto") => !offline && self.gateway.is_some(),
                     Some("offline") => false,
@@ -2726,7 +2759,8 @@ impl App {
                 if self.pending_play.is_some() || (!online && self.session_busy()) {
                     return Err("Feche o jogo e encerre a sala antes de jogar offline.".into());
                 }
-                self.start_game(online, None, false, None)?;
+                let on_demand = startup == Some("auto") && !offline && !online;
+                self.start_game(online, None, on_demand, None)?;
                 self.offline_play = offline || ctgp;
                 if self.steam_integration && startup == Some("auto") && !offline {
                     self.steam_retry = Some(Instant::now());
@@ -3107,6 +3141,7 @@ pub fn serve(mut app: App, server: Server, authority: String, url: String, token
         // A minimized webview may stop requesting status while the game is running.
         let mut req = if app.room_deadline.is_some()
             || app.steam_join_job.is_some()
+            || app.entry.is_some()
             || app.window.is_some() && app.game.is_some()
         {
             match server.recv_timeout(Duration::from_millis(250)) {
@@ -4509,6 +4544,7 @@ mod tests {
             temporal_upscaling_supported: false,
             romfs_long_paths_supported: false,
             infinity_supported: false,
+            online_entry_supported: false,
             live_settings_supported: false,
             menu_themes_supported: false,
             menu_light_themes_supported: false,

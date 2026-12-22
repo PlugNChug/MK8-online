@@ -82,6 +82,8 @@ bool mk8_auto_lan_requested(void) { return auto_lan; }
 static unsigned lan_room_players;
 unsigned mk8_guest_lan_editor_players(uint64_t manager) { (void)manager; return lan_room_players; }
 void mk8_auto_lan_menu_tick(uint64_t manager) { (void)manager; }
+bool mk8_online_rustendo(void) { return false; }
+void mk8_online_tick(bool entry, bool home, bool cancel) { (void)entry; (void)home; (void)cancel; }
 void mk8_title_input_phase(enum Mk8TitlePhase phase) { title_active=phase; }
 static unsigned race_input_players;
 static int eight_enabled;
@@ -1554,7 +1556,7 @@ int main(void) {
     assert(pane_float(HEAP_BASE+14800,0x48)==.54f && cursor_width==850.f/.54f && cursor_height==79.f/.54f);
     for(unsigned i=1;i<=3;i++) assert(LD8(HEAP_BASE+26900+i*96+0x59)==105);
     assert(!(LD8(HEAP_BASE+26900+0x58)&1) && !(LD8(HEAP_BASE+26900+4*96+0x58)&1) && !(LD8(HEAP_BASE+26900+5*96+0x58)&1));
-    assert(!strcmp(rendered_labels[4],"Steam: LAN Play") && !strcmp(rendered[4],"Infinity: Online Play"));
+    assert(!strcmp(rendered_labels[4],"Steam: LAN Play") && !strcmp(rendered[4],"Online Play: Infinity / Rustendo"));
     press(2); finish_play_pulse();
     assert((LD8(HEAP_BASE+27536+0x58)&1) && pane_float(panes->row_focus,0x34)==75);
     assert(pane_float(panes->row_fills[4],0x34)==-65);

@@ -257,7 +257,7 @@ static void mk8_hub_draw(float scale) {
         ImGui::PushStyleColor(ImGuiCol_Button, style.Colors[ImGuiCol_Header]);
         if (ImGui::Button(mk8_menu_label(language,mk8_play_back), ImVec2(300*scale,64*scale))) set_open(false);
         ImGui::PopStyleColor();
-        // A game that was not started on Infinity can't join it.
+        // Service details are available once Online Play connects.
         if (session.nextendo || session.infinity) {
             if (ImGui::GetContentRegionAvail().x > 630*scale) ImGui::SameLine();
             if(focus_play) { ImGui::SetKeyboardFocusHere(); focus_play=false; }

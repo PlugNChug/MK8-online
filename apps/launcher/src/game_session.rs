@@ -20,6 +20,8 @@ pub struct Request {
     pub candidate: bool,
     #[serde(default)]
     pub launcher_pid: Option<u32>,
+    #[serde(default)]
+    pub online_entry: Option<PathBuf>,
     #[cfg(target_os = "linux")]
     #[serde(default)]
     pub steam_shortcut: Option<SteamShortcut>,
@@ -264,6 +266,41 @@ pub fn run() -> Result<i32> {
         (None, Some(files)) => Some(files.environment()),
         (None, None) => None,
     };
+    for key in [
+        "MK8_ONLINE_REQUEST",
+        "MK8_ONLINE_REPLY",
+        "RECOMP_RUSTENDO_NAT",
+    ] {
+        std::env::remove_var(key);
+    }
+    if let Some(root) = &request.online_entry {
+        let files = root.join("infinity-session");
+        std::env::set_var("MK8_ONLINE_REQUEST", root.join("request"));
+        std::env::set_var("MK8_ONLINE_REPLY", root.join("reply"));
+        for (key, file) in [
+            ("RECOMP_NET_ID_TOKEN_FILE", "ticket"),
+            ("RECOMP_NET_TLS_CA", "server.pem"),
+            ("RECOMP_INFINITY_FRIENDS", "friends"),
+            ("RECOMP_INFINITY_SHOWN", "shown"),
+            ("RECOMP_INFINITY_STATUS", "status"),
+            ("RECOMP_INFINITY_RACE", "race"),
+        ] {
+            std::env::set_var(key, files.join(file));
+        }
+    }
+    if online.is_none() && std::env::var("MK8_NEXTENDO_TEST").as_deref() != Ok("1") {
+        std::env::set_var("RECOMP_NET_BACKEND", "ours");
+        std::env::set_var("RECOMP_PRETEND_ONLINE", "0");
+        for key in [
+            "RECOMP_INFINITY_NAME",
+            "RECOMP_INFINITY_SERVER",
+            "RECOMP_NET_HOSTS",
+            "RECOMP_NET_TLS_TRUST",
+            "RECOMP_NET_NEX_TOKEN_FILE",
+        ] {
+            std::env::remove_var(key);
+        }
+    }
     if let Some(environment) = online {
         for key in [
             "RECOMP_NET_HOSTS",

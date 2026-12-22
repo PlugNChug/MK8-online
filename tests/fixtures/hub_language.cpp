@@ -73,6 +73,10 @@ static void SDL_PushEvent(SDL_Event *) { abort(); }
 #undef ImGui
 static NxStatus state;
 static bool romfs_active, infinity_active;
+extern "C" bool mk8_online_rustendo(void) {
+    const char *nat = getenv("RECOMP_RUSTENDO_NAT");
+    return infinity_active && nat && *nat;
+}
 extern "C" bool mk8_mods_detail_back() { return false; }
 extern "C" bool mk8_active_romfs_mods() { return romfs_active; }
 static Mk8Social social;

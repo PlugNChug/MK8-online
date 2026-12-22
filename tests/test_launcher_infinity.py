@@ -26,7 +26,8 @@ fn main() {
         "RECOMP_NET_ID_TOKEN_FILE", "RECOMP_INFINITY_FRIENDS", "RECOMP_INFINITY_SHOWN",
         "RECOMP_INFINITY_STATUS", "RECOMP_INFINITY_RACE", "SteamAppId", "SteamGameId",
         "ENABLE_VK_LAYER_VALVE_steam_fossilize_1", "DISABLE_VK_LAYER_VALVE_steam_fossilize_1",
-        "MK8_STEAM_INPUT", "LARECOMP_LAN_RELAY", "LARECOMP_LAN_ROOM", "LARECOMP_LAN_SLOT"];
+        "MK8_STEAM_INPUT", "LARECOMP_LAN_RELAY", "LARECOMP_LAN_ROOM", "LARECOMP_LAN_SLOT",
+        "MK8_ONLINE_REQUEST", "MK8_ONLINE_REPLY"];
     let told: Vec<_> = keys.iter().map(|k| env::var(k).unwrap_or_default()).collect();
     fs::write("told.tmp", told.join("\n")).unwrap();
     fs::rename("told.tmp", "told.txt").unwrap();
@@ -54,6 +55,7 @@ class FakeInfinity(ThreadingHTTPServer):
         self.rooms = None  # the rooms the server lists; an older one does not
         self.ends = False  # the sign-in is over
         self.delay = None
+        self.refreshes = []
         self.received = threading.Event()
         self.reply = threading.Event()
         self.lobby = {"lobbyEndpoint": "127.0.0.1:44300", "lobbyCa": "a certificate"}
@@ -124,8 +126,10 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         fake = self.server
         if self.path == "/api/oauth/token":
-            self.rfile.read(int(self.headers["Content-Length"]))
-            return self.answer(200, {"access_token": "test", "refresh_token": "local"})
+            form = urllib.parse.parse_qs(self.rfile.read(int(self.headers["Content-Length"])).decode())
+            if "refresh_token" in form:
+                fake.refreshes.append(form["refresh_token"][0])
+            return self.answer(200, {"access_token": "test", "refresh_token": f"local{len(fake.refreshes)}"})
         body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
         path = self.path.removeprefix("/identity/v1/")
         fake.calls.append((path, body))
@@ -410,7 +414,7 @@ class InfinityTests(unittest.TestCase):
         (folder / "candidate.json").write_text(json.dumps({
             "schema": 2, "identity": "fixture", "profile": "mk8d-smm2-experimental", "gameplay_verified": False,
             "menu_themes_supported": True, "menu_light_themes_supported": True, "native_menu_palettes": True,
-            "infinity_supported": infinity,
+            "infinity_supported": infinity, "online_entry_supported": infinity,
             "executable": record(game), "files": files, "data_root": str(folder / "game"), "shader_root": str(folder)}))
         # Built by this launcher: a build from another version is refused and locks the other tabs.
         version = self.page.evaluate("api('status')")["version"]
@@ -433,6 +437,80 @@ class InfinityTests(unittest.TestCase):
         page.locator("#infinity-login").click()
         self.wait(lambda: page.evaluate("api('infinity/state')")["selected"])
         return page
+
+    def local_game(self, page):
+        folder = self.folder / "a"
+        result = self.post(page, "/api/play", {"startup": "auto"})
+        self.assertTrue(result["ok"], result)
+        def finish():
+            (folder / "user-no-mii/finish").touch()
+            self.wait(lambda: not page.evaluate("api('status')")["game_pid"])
+        self.addCleanup(finish)
+        told = folder / "user-no-mii/told.txt"
+        self.wait(told.exists)
+        settings = told.read_text().splitlines()
+        self.assertEqual(settings[:3], ["ours", "", ""])
+        request, answer = map(Path, settings[-2:])
+        self.assertEqual(request.parent, answer.parent)
+        self.assertTrue(request.is_relative_to(folder / "online-session"))
+        self.assertFalse(request.exists())
+        return request, answer, page.evaluate("api('status')")["game_pid"]
+
+    @unittest.skipUnless(os.name == "nt", "the stand-in game is prepared for Windows")
+    def test_native_queue_cancel_retry_and_disconnect_keep_the_game(self):
+        page = self.ready()
+        self.fake.line = 3
+        request, answer, pid = self.local_game(page)
+        self.assertEqual(self.fake.seats, 0)
+        request.write_bytes(b"17\n")
+        self.wait(lambda: self.fake.seats == 1)
+        self.assertFalse(answer.exists())
+        self.assertFalse(self.post(page, "/api/online/cancel", {"entry": "16"})["ok"])
+        request.unlink()  # Native B
+        self.wait(lambda: self.fake.called("DELETE /seat/v1/sessions/seat1"))
+        self.fake.line = 0
+        request.write_bytes(b"18\n")
+        self.wait(answer.exists)
+        self.assertEqual(answer.read_text().split(), ["18", "127.0.0.1:44300", "127.0.0.1", "-", "1"])
+        ticket = request.parent / "infinity-session/ticket"
+        self.assertEqual(ticket.read_text(), "ticket.seat2")
+        self.assertFalse(self.post(page, "/api/infinity/logout", {})["ok"])
+        request.unlink()
+        self.wait(lambda: not ticket.exists())
+        self.assertTrue(self.fake.called("DELETE /seat/v1/sessions/seat2"))
+        self.assertTrue(self.post(page, "/api/infinity/logout", {})["ok"])
+        self.assertEqual(page.evaluate("api('status')")["game_pid"], pid)
+
+    @unittest.skipUnless(os.name == "nt", "the stand-in game is prepared for Windows")
+    def test_native_request_signed_out_and_rustendo_refresh_cancel(self):
+        page = self.launcher()
+        self.assertTrue(self.post(page, "/api/mii/create", {"name": "Pilot", "color": 0, "gender": 0})["ok"])
+        self.build(self.folder / "a", infinity=True)
+        request, answer, pid = self.local_game(page)
+        request.write_bytes(b"123\n")
+        self.wait(lambda: (page.evaluate("api('status')")["online_entry"] or {}).get("stage") == "choose")
+        self.assertTrue(self.post(page, "/api/online/cancel", {"entry": "123"})["ok"])
+        self.assertEqual(answer.read_text(), "123 cancel\n")
+        request.unlink()
+        self.rustendo_login(page)
+        self.fake.delay = "/api/oauth/token"
+        request.write_bytes(b"124\n")
+        self.assertTrue(self.fake.received.wait(5))
+        self.assertFalse(self.post(page, "/api/rustendo/play", {"entry": "123"})["ok"])
+        request.unlink()
+        self.wait(lambda: page.evaluate("api('status')")["online_entry"] is None)
+        self.fake.reply.set()
+        page.wait_for_timeout(500)
+        self.assertEqual(answer.read_text(), "123 cancel\n")
+        self.assertTrue(page.evaluate("api('rustendo/state')")["signed_in"])
+        request.write_bytes(b"125\n")
+        self.wait(lambda: answer.read_text().startswith("125 "))
+        self.assertEqual(answer.read_text(), "125 127.0.0.1:443 - 127.0.0.2 1\n")
+        self.assertEqual(self.fake.refreshes, ["local0", "local1"])
+        self.assertEqual((request.parent / "infinity-session/ticket").read_text(), "local.ticket")
+        self.assertEqual(page.evaluate("api('status')")["game_pid"], pid)
+        request.unlink()
+        self.wait(lambda: not (request.parent / "infinity-session").exists())
 
     @unittest.skipUnless(os.name == "nt", "the stand-in game is prepared for Windows")
     def test_queue_owns_one_start_and_logout_releases_it(self):
@@ -626,7 +704,7 @@ class InfinityTests(unittest.TestCase):
         told = (saves / "told.txt").read_text().split("\n")
         backend, server, name, certificates, ticket, friends, shown, status, race = told[:9]
         # Steam does not take the game for its test application, and its controllers are still read.
-        self.assertEqual(told[9:], ["", "", "", "1", "1", "", "", ""])
+        self.assertEqual(told[9:], ["", "", "", "1", "1", "", "", "", "", ""])
         self.assertEqual((backend, server, name), ("infinity", "127.0.0.1:44300", "127.0.0.1"))
         self.assertEqual(Path(certificates).read_text(), "a certificate")
         self.assertEqual(Path(ticket).read_text(), "ticket.seat2")
@@ -688,7 +766,9 @@ class InfinityTests(unittest.TestCase):
             page.locator(button).click()
             try:
                 self.wait((saves / "told.txt").exists)
-                launches.append((saves / "told.txt").read_text().split("\n")[-3:])
+                told = (saves / "told.txt").read_text().split("\n")
+                self.assertEqual(told[-2:], ["", ""])  # A LAN game never arms Internet entry.
+                launches.append(told[-5:-2])
             finally:
                 (saves / "finish").touch()
                 self.wait(lambda: not page.evaluate("api('status')")["game_pid"])

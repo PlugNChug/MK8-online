@@ -89,6 +89,7 @@ struct State {
     name: Option<String>,
     /// Asking Rustendo for a game ([`Rustendo::play`]).
     connecting: bool,
+    refreshing: bool,
     /// A game Rustendo gave, for the launcher to start ([`Rustendo::take_ready`]), and when.
     ready: Option<(Session, std::time::Instant)>,
 }
@@ -425,10 +426,18 @@ impl Rustendo {
         state.attempt += 1;
         state.url = None;
         state.join += 1;
+        state.refreshing = false;
         state.connecting = false;
         state.error = None;
         state.ready = None;
         self.0.forget(&mut state)
+    }
+
+    pub fn leave(&self) {
+        let mut state = self.0.state();
+        // A refresh already in flight must still save the rotated single-use token.
+        state.connecting = false;
+        state.ready = None;
     }
 
     pub fn pending(&self) -> bool {
@@ -441,7 +450,7 @@ impl Rustendo {
     pub fn play(&self) -> Result<()> {
         let (join, saved) = {
             let mut state = self.0.state();
-            if state.connecting || state.ready.is_some() {
+            if state.connecting || state.refreshing || state.ready.is_some() {
                 return Err("Você já está entrando em um servidor.".into());
             }
             let saved = self
@@ -451,6 +460,7 @@ impl Rustendo {
                 .ok_or("Entre no Rustendo na aba Online.")?;
             state.join += 1;
             state.connecting = true;
+            state.refreshing = true;
             state.error = None;
             (state.join, saved)
         };
@@ -459,6 +469,10 @@ impl Rustendo {
             let session = rustendo.session(join, saved);
             let mut state = rustendo.0.state();
             if state.join != join {
+                return;
+            }
+            state.refreshing = false;
+            if !state.connecting {
                 return;
             }
             state.connecting = false;
@@ -530,6 +544,10 @@ impl Rustendo {
                 );
             }
         }
+        state.refreshing = false;
+        if !state.connecting {
+            return Err("Entrada cancelada.".into());
+        }
         drop(state);
         let nex = crate::infinity::request_get(&format!("{}/api/nex-token", target.api), access);
         if nex.status == 403 {
@@ -589,10 +607,14 @@ impl Files {
     pub fn new(session: &Session, local: &Path) -> Result<Self> {
         let folder = local.join("rustendo-session");
         let _ = fs::remove_dir_all(&folder); // left by a launcher that was ended
+        Self::write(session, folder, "ca.pem")
+    }
+
+    pub fn write(session: &Session, folder: PathBuf, ca: &str) -> Result<Self> {
         let path = |name: &str| folder.join(name);
-        let written = fs::create_dir_all(&folder)
-            .and_then(|()| fs::write(path("ticket"), &session.token))
-            .and_then(|()| fs::write(path("ca.pem"), &session.certificates))
+        fs::create_dir(&folder).map_err(|e| e.to_string())?;
+        let written = fs::write(path("ticket"), &session.token)
+            .and_then(|()| fs::write(path(ca), &session.certificates))
             .and_then(|()| fs::write(path("friends"), &session.friends))
             .and_then(|()| fs::write(path("shown"), ""))
             .and_then(|()| fs::write(path("status"), status_lines(&session.player)));
@@ -605,7 +627,7 @@ impl Files {
             ("RECOMP_INFINITY_SERVER", session.server.clone().into()),
             ("RECOMP_INFINITY_NAME", OsString::new()),
             ("RECOMP_RUSTENDO_NAT", session.nat.clone().into()),
-            ("RECOMP_NET_TLS_CA", path("ca.pem").into()),
+            ("RECOMP_NET_TLS_CA", path(ca).into()),
             ("RECOMP_NET_ID_TOKEN_FILE", path("ticket").into()),
             ("RECOMP_INFINITY_FRIENDS", path("friends").into()),
             ("RECOMP_INFINITY_SHOWN", path("shown").into()),

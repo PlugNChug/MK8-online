@@ -45,7 +45,7 @@ static void check_native_pages() {
     io.ConfigFlags|=ImGuiConfigFlags_NavEnableKeyboard|ImGuiConfigFlags_NavEnableGamepad;
     io.BackendFlags|=ImGuiBackendFlags_HasGamepad;
     assert(native_frame().find("Nextendo")==std::string::npos);
-    press(ImGuiKey_E); visible("Infinity: use Start game.");
+    press(ImGuiKey_E); visible("Online Play: Infinity or Rustendo.");
     press(ImGuiKey_E); visible("Quick settings"); visible("Display"); visible("Graphics");
     visible("Gameplay"); visible("Interface"); visible("Advanced");
     assert(native_frame().find("Nextendo")==std::string::npos && native_frame().find("Account")==std::string::npos);
@@ -123,7 +123,7 @@ static void check_native_pages() {
     online=false; // The default: no Nextendo row or button.
     visible("Resume"); press(ImGuiKey_E);
     std::string off=native_frame();
-    assert(off.find("Nextendo")==std::string::npos && off.find("Infinity: use Start game.")!=std::string::npos);
+    assert(off.find("Nextendo")==std::string::npos && off.find("Online Play: Infinity or Rustendo.")!=std::string::npos);
     online=true;
 }
 
@@ -144,7 +144,7 @@ static void check_infinity_pages() {
     bool connected,account_available;
     set_variable("MK8_NEXTENDO_TEST","0");
     online=false; seconds=1;
-    visible("Infinity: use Start game.");
+    visible("Online Play: Infinity or Rustendo.");
     assert(native_frame().find("Open Infinity")==std::string::npos);
     visible("Back to game");
     assert(native_frame().find("Nextendo")==std::string::npos);
