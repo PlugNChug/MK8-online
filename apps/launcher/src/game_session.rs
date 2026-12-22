@@ -127,6 +127,9 @@ pub fn spawn(request: &Request) -> Result<(supervisor::GameProcess, u32)> {
 
 pub fn run() -> Result<i32> {
     let mut request: Request = supervisor::read_request()?;
+    // Session files are shared by every launcher using this profile. Keep the lock through cleanup.
+    let _guards = acquire_game(&request.root, &request.local)
+        .map_err(|e| format!("acquire game locks: {e}"))?;
     // Before the checks below, which take a while. Given back however this ends.
     let seat = match request.infinity.take() {
         Some(seat) => {
@@ -142,8 +145,6 @@ pub fn run() -> Result<i32> {
     if let Some(shortcut) = &request.steam_shortcut {
         shortcut.configure_game(request.network.is_none());
     }
-    let _guards = acquire_game(&request.root, &request.local)
-        .map_err(|e| format!("acquire game locks: {e}"))?;
     if request.candidate {
         mk8_installer::validate_candidate(&request.install, &request.local)
     } else {

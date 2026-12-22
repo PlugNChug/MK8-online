@@ -8,6 +8,7 @@ import tempfile
 import threading
 import time
 import unittest
+import urllib.parse
 from unittest import mock
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -52,6 +53,10 @@ class FakeInfinity(ThreadingHTTPServer):
         self.shown = []  # what the friends on the server show
         self.rooms = None  # the rooms the server lists; an older one does not
         self.ends = False  # the sign-in is over
+        self.delay = None
+        self.received = threading.Event()
+        self.reply = threading.Event()
+        self.lobby = {"lobbyEndpoint": "127.0.0.1:44300", "lobbyCa": "a certificate"}
 
     def view(self):
         seat = {"sessionId": self.seat, "nextPollMs": 1000, "state": "queued" if self.line else "seated"}
@@ -66,6 +71,9 @@ class Handler(BaseHTTPRequestHandler):
         pass
 
     def answer(self, status, body=None):
+        if self.path == self.server.delay:
+            self.server.received.set()
+            self.server.reply.wait(8)
         data = b"" if body is None else json.dumps(body).encode()
         self.send_response(status)
         self.send_header("Content-Length", str(len(data)))
@@ -77,13 +85,19 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         fake = self.server
+        if self.path == "/api/me":
+            return self.answer(200, {"username": "TestPilot"})
+        if self.path == "/api/nex-token":
+            return self.answer(200, {"nex_token": "local.ticket"})
+        if self.path.startswith("/api/developers/network-config"):
+            return self.answer(200, {"ca_pem": "test certificate"})
         if self.path == "/identity/v1/friends":
             if fake.ends:
                 fake.ends, fake.signed_in = False, False  # the sign-in it ended is free again
                 return self.refuse(401, "PRESENCE_NOT_FOUND")
             return self.answer(200, {"friends": fake.friends, "incoming": [], "outgoing": []})
         if self.path == "/seat/v1/status":
-            return self.answer(200, {"lobbyEndpoint": "127.0.0.1:44300", "lobbyCa": "a certificate"})
+            return self.answer(200, fake.lobby)
         if self.path.startswith("/seat/v1/sessions/"):
             known = self.path.endswith(f"/{fake.seat}") and self.headers["Authorization"] == f"Bearer key{fake.seat}"
             return self.answer(200, fake.view()) if known else self.refuse(404, "SESSION_NOT_FOUND")
@@ -107,6 +121,9 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         fake = self.server
+        if self.path == "/api/oauth/token":
+            self.rfile.read(int(self.headers["Content-Length"]))
+            return self.answer(200, {"access_token": "test", "refresh_token": "local"})
         body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
         path = self.path.removeprefix("/identity/v1/")
         fake.calls.append((path, body))
@@ -166,10 +183,12 @@ class InfinityTests(unittest.TestCase):
         folder = self.folder / name
         env = dict(os.environ)
         env.update(MK8_INFINITY_ACCOUNTS=self.fake.url, MK8_INFINITY_DIRECTORY=self.fake.url,
+                   MK8_RUSTENDO_API=self.fake.url,
                    MK8_INFINITY_STORE=str(self.folder / "store"),
                    # What a Steam room leaves in the launcher.
                    SteamAppId="480", SteamGameId="480", ENABLE_VK_LAYER_VALVE_steam_fossilize_1="1")
-        process = subprocess.Popen(
+        (folder / "launcher.json").unlink(missing_ok=True)
+        process = self.process = subprocess.Popen(
             [os.environ.get("MK8_LAUNCHER_EXE", str(ROOT / "target/release/Launcher.exe")),
              "--headless", "--data-dir", str(folder)], env=env,
             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
@@ -298,6 +317,60 @@ class InfinityTests(unittest.TestCase):
         page.wait_for_timeout(2500)
         self.assertFalse((self.folder / "store/accounts.dat").exists())
 
+    def restart(self):
+        self.page.close()
+        self.process.terminate()
+        self.process.wait(timeout=10)
+        return self.launcher()
+
+    def rustendo_login(self, page):
+        self.assertTrue(self.post(page, "/api/rustendo/login", {})["ok"])
+        url = page.evaluate("api('rustendo/state')")["url"]
+        self.assertTrue(url.startswith(self.fake.url + "/"))
+        fields = urllib.parse.parse_qs(urllib.parse.urlparse(url).query)
+        callback = fields["redirect_uri"][0]
+        self.assertEqual(callback, "http://127.0.0.1:47823/callback")
+        self.assertTrue(page.request.get(callback, params={"code": "fixture", "state": fields["state"][0]}).ok)
+        if not self.fake.delay:
+            self.wait(lambda: page.evaluate("api('rustendo/state')")["signed_in"])
+
+    def test_canceled_infinity_name_is_not_saved(self):
+        self.fake.sign_in = {"state": "choose", "suggested": "Pilot"}
+        self.fake.delay = "/identity/v1/discord/oauth/finish"
+        page = self.launcher()
+        page.locator("#infinity-login").click()
+        expect(page.locator("#infinity-name")).to_have_value("Pilot")
+        page.locator("#infinity-create").click()
+        self.assertTrue(self.fake.received.wait(5))
+        self.assertTrue(self.post(page, "/api/infinity/cancel", {})["ok"])
+        self.fake.reply.set()
+        page.wait_for_timeout(500)
+        self.assertIsNone(self.restart().evaluate("api('infinity/state')")["name"])
+
+    def test_canceled_rustendo_login_is_not_saved(self):
+        self.fake.delay = "/api/me"
+        page = self.launcher()
+        self.rustendo_login(page)
+        self.assertTrue(self.fake.received.wait(5))
+        self.assertTrue(self.post(page, "/api/rustendo/cancel", {})["ok"])
+        self.fake.reply.set()
+        page.wait_for_timeout(500)
+        self.assertFalse(self.restart().evaluate("api('rustendo/state')")["signed_in"])
+
+    @unittest.skipUnless(os.name == "nt", "the stand-in game is prepared for Windows")
+    def test_logout_during_rustendo_refresh_survives_restart(self):
+        page = self.launcher()
+        self.assertTrue(self.post(page, "/api/mii/create", {"name": "Pilot", "color": 0, "gender": 0})["ok"])
+        self.build(self.folder / "a", infinity=True)
+        self.rustendo_login(page)
+        self.fake.delay = "/api/oauth/token"
+        self.assertTrue(self.post(page, "/api/rustendo/play", {})["ok"])
+        self.assertTrue(self.fake.received.wait(5))
+        self.assertTrue(self.post(page, "/api/rustendo/logout", {})["ok"])
+        self.fake.reply.set()
+        page.wait_for_timeout(500)
+        self.assertFalse(self.restart().evaluate("api('rustendo/state')")["signed_in"])
+
     def build(self, folder, infinity=False):
         """A prepared game that is only the stand-in."""
         source, game = self.folder / "game.rs", self.folder / "game.exe"
@@ -328,6 +401,86 @@ class InfinityTests(unittest.TestCase):
         while not condition():
             self.assertLess(time.monotonic(), until)
             time.sleep(0.05)
+
+    def ready(self):
+        self.fake.servers = [{"name": "Test", "endpoint": self.fake.url, "identity": self.fake.url,
+                              "capacity": 50, "official": True}]
+        self.fake.sign_in = {"state": "done", "name": "Kart_1", "deviceKey": DEVICE_KEY}
+        page = self.launcher()
+        self.assertTrue(self.post(page, "/api/mii/create", {"name": "Pilot", "color": 0, "gender": 0})["ok"])
+        folder = self.folder / "a"
+        self.build(folder, infinity=True)
+        page.locator("#infinity-login").click()
+        self.wait(lambda: page.evaluate("api('infinity/state')")["selected"])
+        return page
+
+    @unittest.skipUnless(os.name == "nt", "the stand-in game is prepared for Windows")
+    def test_queue_owns_one_start_and_logout_releases_it(self):
+        self.fake.line = 2
+        page = self.ready()
+        self.rustendo_login(page)
+        self.assertTrue(self.post(page, "/api/infinity/play", {"endpoint": self.fake.url})["ok"])
+        self.wait(lambda: (page.evaluate("api('infinity/state')")["play"] or {}).get("position") == 2)
+        for path, body in (("rustendo/play", {}), ("play", {"startup": "auto"}), ("session/host", {})):
+            self.assertFalse(self.post(page, "/api/" + path, body)["ok"], path)
+        self.assertTrue(self.post(page, "/api/infinity/logout", {})["ok"])
+        self.fake.line = 0
+        self.wait(lambda: self.fake.called("DELETE /seat/v1/sessions/seat1"))
+        self.assertIsNone(page.evaluate("api('infinity/brief')")["play"])
+        self.assertIsNone(page.evaluate("api('status')")["game_pid"])
+
+    @unittest.skipUnless(os.name == "nt", "the stand-in game is prepared for Windows")
+    def test_incomplete_seat_does_not_block_play(self):
+        page = self.ready()
+        self.fake.view = lambda: {"sessionId": self.fake.seat}
+        self.assertTrue(self.post(page, "/api/infinity/play", {"endpoint": self.fake.url})["ok"])
+        self.wait(lambda: page.evaluate("api('infinity/state')")["play_error"])
+        self.assertIsNone(page.evaluate("api('infinity/state')")["play"])
+        self.assertTrue(self.fake.called("DELETE /seat/v1/sessions/seat1"))
+
+    @unittest.skipUnless(os.name == "nt", "the stand-in game is prepared for Windows")
+    def test_a_second_launcher_cannot_replace_active_session_files(self):
+        page = self.launcher()
+        self.assertTrue(self.post(page, "/api/mii/create", {"name": "Pilot", "color": 0, "gender": 0})["ok"])
+        folder = self.folder / "a"
+        self.build(folder, infinity=True)
+        self.rustendo_login(page)
+        self.assertTrue(self.post(page, "/api/rustendo/play", {})["ok"])
+        self.wait(lambda: page.evaluate("api('status')")["game_pid"])
+        try:
+            ticket = folder / "rustendo-session/ticket"
+            self.assertFalse(self.post(page, "/api/rustendo/logout", {})["ok"])
+            second = self.launcher()
+            self.assertFalse(self.post(second, "/api/rustendo/play", {})["ok"])
+            self.assertFalse(self.post(second, "/api/rustendo/logout", {})["ok"])
+            self.assertEqual(ticket.read_text(), "local.ticket")
+            self.assertIsNotNone(page.evaluate("api('status')")["game_pid"])
+        finally:
+            (folder / "user-no-mii/finish").touch()
+            self.wait(lambda: not page.evaluate("api('status')")["game_pid"])
+
+    @unittest.skipUnless(os.name == "nt", "the stand-in game is prepared for Windows")
+    def test_requeue_drops_ticket_and_changed_server_requires_reconnect(self):
+        page = self.ready()
+        self.assertTrue(self.post(page, "/api/infinity/play", {"endpoint": self.fake.url})["ok"])
+        self.wait(lambda: page.evaluate("api('status')")["game_pid"])
+        folder = self.folder / "a"
+        ticket = folder / "infinity-session/ticket"
+        try:
+            self.assertFalse(self.post(page, "/api/infinity/logout", {})["ok"])
+            self.assertEqual(ticket.read_text(), "ticket.seat1")
+            self.fake.line, self.fake.seat = 2, None
+            self.wait(lambda: self.fake.seats == 2 and not ticket.exists())
+            self.fake.line = 0
+            self.wait(lambda: ticket.exists() and ticket.read_text() == "ticket.seat2")
+            self.fake.lobby["lobbyCa"] = "different"
+            self.fake.seat = None
+            self.wait(lambda: self.fake.called("DELETE /seat/v1/sessions/seat3"))
+            self.wait(lambda: page.evaluate("api('infinity/state')")["play_error"])
+            self.assertFalse(ticket.exists())
+        finally:
+            (folder / "user-no-mii/finish").touch()
+            self.wait(lambda: not page.evaluate("api('status')")["game_pid"])
 
     @unittest.skipUnless(os.name == "nt", "the stand-in game is prepared for Windows")
     def test_play_on_infinity_is_its_own_button(self):
@@ -487,7 +640,8 @@ class InfinityTests(unittest.TestCase):
         # The server starts again: another seat, and its ticket for the game, asked for with the sign-in the friends
         # hold (the Identity Provider refuses a second one while the game runs).
         self.fake.seat = None
-        self.wait(lambda: Path(ticket).read_text() == "ticket.seat3")
+        # When the server forgets us, the old ticket is unavailable until it gives us another.
+        self.wait(lambda: Path(ticket).exists() and Path(ticket).read_text() == "ticket.seat3")
         self.wait(lambda: ("Bearer keyseat3", {"data": room}) in self.fake.called(exchanged.replace("seat2", "seat3")))
 
         (saves / "finish").touch()

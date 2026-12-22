@@ -185,8 +185,16 @@ impl Store {
     }
 
     pub fn put(&self, account: &Account) -> Result<()> {
+        self.update(account, None)
+    }
+
+    /// A presence reply must not restore or replace an account changed by another game.
+    pub fn update(&self, account: &Account, expected: Option<&Account>) -> Result<()> {
         self.change(|doc, key| {
-            if doc.account(key).as_ref() == Some(account) {
+            let current = doc.account(key);
+            if current.as_ref() == Some(account)
+                || expected.is_some() && expected != current.as_ref()
+            {
                 return false;
             }
             let flag = |on| if on { "1" } else { "" };
@@ -439,6 +447,9 @@ mod tests {
             "another game's newer account"
         );
         store.remove("PEPPY").unwrap();
+        store
+            .update(&account("Peppy"), Some(&account("Peppy")))
+            .unwrap();
         assert_eq!(store.get(), Ok(None));
         let doc = Doc::load(&store.file()).unwrap();
         let key = key(&store.origin);

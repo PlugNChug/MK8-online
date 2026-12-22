@@ -112,6 +112,7 @@ pub struct App {
     rustendo_next: Option<crate::rustendo::Session>,
     /// The Infinity server the last game started on.
     infinity_server: Option<String>,
+    rustendo_active: bool,
     mod_import: setup::Setup,
     mod_diagnosis: Option<mod_diagnosis::Job>,
     mod_crash_notice: Option<mod_diagnosis::Notice>,
@@ -296,6 +297,7 @@ impl App {
             resources_detail: String::new(),
             mii_download: Default::default(),
             infinity_server: None,
+            rustendo_active: false,
             mod_import: Default::default(),
             mod_diagnosis: None,
             mod_crash_notice: None,
@@ -324,8 +326,13 @@ impl App {
         Ok(name)
     }
 
+    fn joining_server(&self) -> bool {
+        self.infinity.pending() || self.rustendo.pending()
+    }
+
     fn session_busy(&self) -> bool {
-        self.gateway.is_some()
+        self.joining_server()
+            || self.gateway.is_some()
             || self.host.is_some()
             || self.internet_room.is_some()
             || self.steam_room.is_some()
@@ -651,7 +658,12 @@ impl App {
         if self.mod_diagnosis.is_some() {
             return Err("Aguarde o diagnóstico de mods RomFS.".into());
         }
-        if (online || infinity.is_some()) && mk8_installer::ctgp::enabled(&self.local)? {
+        if self.joining_server() {
+            return Err("Você já está entrando em um servidor.".into());
+        }
+        if (online || infinity.is_some() || self.rustendo_next.is_some())
+            && mk8_installer::ctgp::enabled(&self.local)?
+        {
             return Err(
                 "O CTGP Deluxe funciona offline. Desative-o antes de entrar em uma sala.".into(),
             );
@@ -702,6 +714,7 @@ impl App {
             None => load(&self.local.join("candidate.json"))?,
         };
         let infinity_server = infinity.as_ref().map(|seat| seat.server.clone());
+        let rustendo_active = self.rustendo_next.is_some();
         let started = SystemTime::now();
         let incidents = self
             .next_debug
@@ -734,10 +747,24 @@ impl App {
         self.game_exit = None;
         self.game = Some(child);
         self.infinity_server = infinity_server;
+        self.rustendo_active = rustendo_active;
         self.game_runtime_pid = Some(runtime_pid);
         self.game_started = Some(started);
         self.mod_crash_notice = None;
         Ok(pid)
+    }
+
+    fn check_account_idle(&self, active: bool) -> Result<()> {
+        if active
+            || (self.game.is_none()
+                && ["infinity-session", "rustendo-session"]
+                    .iter()
+                    .any(|p| self.local.join(p).exists())
+                && mk8_build_manager::acquire_game(&self.root, &self.local).is_err())
+        {
+            return Err("Saia da partida online antes de trocar de conta.".into());
+        }
+        Ok(())
     }
 
     /// Why the game can't go online with Infinity now.
@@ -746,6 +773,8 @@ impl App {
         if self.session_busy() {
             return Err("Encerre o jogo e a sessão atual antes de entrar em um servidor.".into());
         }
+        // Another launcher may own this profile. The supervisor repeats this check at launch.
+        drop(mk8_build_manager::acquire_game(&self.root, &self.local)?);
         let install = self.installation().or_else(|| self.candidate());
         if !install.is_some_and(|game| game.infinity_supported) {
             return Err("Atualize a build do jogo para usar o Infinity.".into());
@@ -1197,6 +1226,8 @@ impl App {
     }
 
     fn finish_game(&mut self, exit: std::process::ExitStatus) -> String {
+        self.infinity_server = None;
+        self.rustendo_active = false;
         if std::mem::take(&mut self.offline_play) {
             steam::take_events();
         }
@@ -1772,7 +1803,8 @@ impl App {
                 "text": crate::fsr::install::log_tail(&crate::fsr::data_dir(), 200),
             })),
             ("GET", "/api/status") => {
-                // Polled by every page: a game Rustendo gave starts even when its tab is closed.
+                // A queued join must progress even if the player changes tabs.
+                self.poll_infinity();
                 self.poll_rustendo();
                 Ok(self.status())
             }
@@ -1788,6 +1820,12 @@ impl App {
                     .as_ref()
                     .filter(|_| self.game.is_some());
                 status["connected"] = json!(connected);
+                if connected.is_some() && self.local.join("infinity-session/disconnected").exists()
+                {
+                    status["play_error"] = json!(
+                        "A conexão com o servidor mudou. Saia da partida e conecte-se de novo."
+                    );
+                }
                 Ok(status)
             }
             ("POST", "/api/infinity/server") => {
@@ -1808,6 +1846,7 @@ impl App {
                 Ok(json!({}))
             }
             ("POST", "/api/infinity/login") => {
+                self.check_account_idle(self.infinity_server.is_some())?;
                 self.infinity.login(self.window.is_some())?;
                 Ok(json!({}))
             }
@@ -1828,15 +1867,19 @@ impl App {
                 Ok(json!({}))
             }
             ("POST", "/api/infinity/logout") => {
+                self.check_account_idle(self.infinity_server.is_some())?;
                 self.infinity.logout()?;
                 Ok(json!({}))
             }
             ("GET", "/api/rustendo/state") => {
                 self.poll_game();
                 self.poll_rustendo();
-                Ok(self.rustendo.status())
+                let mut status = self.rustendo.status();
+                status["connected"] = json!(self.rustendo_active);
+                Ok(status)
             }
             ("POST", "/api/rustendo/login") => {
+                self.check_account_idle(self.rustendo_active)?;
                 self.rustendo.login(self.window.is_some())?;
                 Ok(json!({}))
             }
@@ -1849,6 +1892,7 @@ impl App {
                 Ok(json!({}))
             }
             ("POST", "/api/rustendo/logout") => {
+                self.check_account_idle(self.rustendo_active)?;
                 self.rustendo.logout()?;
                 Ok(json!({}))
             }
@@ -1873,7 +1917,7 @@ impl App {
             }
             ("POST", "/api/rustendo/play") => {
                 self.check_infinity()?; // (Rustendo plays through the runtime's Infinity network base)
-                self.rustendo.play();
+                self.rustendo.play()?;
                 Ok(json!({}))
             }
             ("GET", "/api/config") => Ok(serde_json::to_value(&self.config).unwrap()),
@@ -2227,7 +2271,7 @@ impl App {
             }
             ("POST", "/api/session/discover") => Ok(json!(discover(&self.identity())?)),
             ("POST", "/api/session/host") => {
-                if self.gateway.is_some() || self.host.is_some() || self.game.is_some() {
+                if self.session_busy() {
                     return Err("Encerre a sessão atual antes de criar outra.".into());
                 }
                 let value: Value = serde_json::from_str(body).map_err(|e| e.to_string())?;
@@ -2257,12 +2301,7 @@ impl App {
                 )
             }
             ("POST", "/api/session/host-internet") => {
-                if self.gateway.is_some()
-                    || self.host.is_some()
-                    || self.internet_room.is_some()
-                    || self.steam_room.is_some()
-                    || self.game.is_some()
-                {
+                if self.session_busy() {
                     return Err("Encerre o jogo e a sessão atual antes de criar uma sala.".into());
                 }
                 if relay::url().is_some() {
@@ -2409,11 +2448,7 @@ impl App {
                 )
             }
             ("POST", "/api/session/join") => {
-                if self.gateway.is_some()
-                    || self.host.is_some()
-                    || self.steam_room.is_some()
-                    || self.game.is_some()
-                {
+                if self.session_busy() {
                     return Err("Encerre a sessão atual antes de entrar em outra.".into());
                 }
                 let value: Value = serde_json::from_str(body).map_err(|e| e.to_string())?;

@@ -2220,6 +2220,8 @@
   "Esta conta já está jogando em outro lugar. Feche o outro jogo e espere um minuto.": "This account is already playing somewhere else. Close the other game and wait a minute.",
   "O servidor e a fila estão cheios. Tente mais tarde.": "The server and its line are full. Try again later.",
   "Você já está entrando em um servidor.": "You are already joining a server.",
+  "Saia da partida online antes de trocar de conta.": "Leave the online game before switching accounts.",
+  "A conexão com o servidor mudou. Saia da partida e conecte-se de novo.": "The server connection changed. Leave the game and reconnect.",
   "Entre no Infinity com o Discord antes de jogar.": "Sign in to Infinity with Discord before playing.",
   "Encerre o jogo e a sessão atual antes de entrar em um servidor.": "Close the game and the current session before joining a server.",
   "Atualize a build do jogo para usar o Infinity.": "Update the game build to use Infinity.",

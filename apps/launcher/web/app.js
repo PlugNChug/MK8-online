@@ -2055,7 +2055,7 @@ async function loadRustendo() {
   $("rustendo-reopen").hidden = !signingIn;
   $("rustendo-cancel").hidden = !signingIn;
   $("rustendo-play").hidden = signingIn || !info.signed_in;
-  $("rustendo-play").disabled = info.connecting;
+  $("rustendo-play").disabled = info.connecting || !!infinityInfo?.play || !!gamePid;
   $("rustendo-logout").hidden = signingIn || !info.signed_in;
   i18n.text($("rustendo-profile"),
     signingIn ? "Conclua o login no navegador."
@@ -2063,7 +2063,7 @@ async function loadRustendo() {
     : info.signed_in ? `Jogando como: ${info.name}` : "Você não entrou no Rustendo.");
   i18n.text($("rustendo-error"), info.error || "");
   $("rustendo-error").hidden = !info.error;
-  if (signingIn || info.connecting) rustendoTimer = setTimeout(loadRustendo, info.connecting ? 1000 : 2000);
+  if (signingIn || info.connecting || info.connected || infinityInfo?.play) rustendoTimer = setTimeout(loadRustendo, info.connecting ? 1000 : 2000);
 }
 async function rustendoCommand(command) {
   await api(`rustendo/${command}`, {});
@@ -2150,6 +2150,7 @@ function renderInfinity(info) {
     : !info.servers ? "Não foi possível consultar os servidores."
     : servers.length ? "" : "Nenhum servidor no ar agora.");
   const play = info.play;
+  $("infinity-leave").hidden = !play;
   i18n.text($("infinity-play"), play ? (play.position ? `Na fila de ${play.name}: posição ${play.position}`
     : `Entrando em ${play.name}…`) : info.game ? "Jogo em execução" : "");
   i18n.text($("infinity-play-error"), info.play_error || "");
@@ -2161,8 +2162,6 @@ function renderInfinity(info) {
   const row = server => {
     const occupancy = document.createElement("span");
     occupancy.textContent = `${server.players}/${server.capacity}`;
-    if (play?.endpoint === server.endpoint)
-      return listItem(server.name, [occupancy, steamButton("Cancelar", () => infinityCommand("leave"))]);
     const connected = info.connected === server.endpoint;
     if (connected || !info.connected && info.selected === server.endpoint) {
       const mark = document.createElement("strong");
@@ -2268,8 +2267,14 @@ async function playRustendo() {
   }
   return withPilot("play", async () => {
     rustendoConnecting = true;
-    await api("rustendo/play", {});
-    await loadRustendo();
+    try {
+      await api("rustendo/play", {});
+      await loadRustendo();
+    } catch (error) {
+      rustendoConnecting = false;
+      renderStartButton();
+      throw error;
+    }
     return viewOnly;
   });
 }
@@ -2297,7 +2302,7 @@ async function infinityCommand(command, body = {}) {
   await loadInfinity();
   return viewOnly;
 }
-for (const command of ["login", "reopen", "cancel", "logout"])
+for (const command of ["login", "reopen", "cancel", "logout", "leave"])
   $(`infinity-${command}`).onclick = () => action(() => infinityCommand(command));
 $("infinity-name-form").onsubmit = event => {
   event.preventDefault();
