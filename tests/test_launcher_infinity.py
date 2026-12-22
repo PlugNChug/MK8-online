@@ -26,7 +26,7 @@ fn main() {
         "RECOMP_NET_ID_TOKEN_FILE", "RECOMP_INFINITY_FRIENDS", "RECOMP_INFINITY_SHOWN",
         "RECOMP_INFINITY_STATUS", "RECOMP_INFINITY_RACE", "SteamAppId", "SteamGameId",
         "ENABLE_VK_LAYER_VALVE_steam_fossilize_1", "DISABLE_VK_LAYER_VALVE_steam_fossilize_1",
-        "MK8_STEAM_INPUT"];
+        "MK8_STEAM_INPUT", "LARECOMP_LAN_RELAY", "LARECOMP_LAN_ROOM", "LARECOMP_LAN_SLOT"];
     let told: Vec<_> = keys.iter().map(|k| env::var(k).unwrap_or_default()).collect();
     fs::write("told.tmp", told.join("\n")).unwrap();
     fs::rename("told.tmp", "told.txt").unwrap();
@@ -606,7 +606,7 @@ class InfinityTests(unittest.TestCase):
         told = (saves / "told.txt").read_text().split("\n")
         backend, server, name, certificates, ticket, friends, shown, status, race = told[:9]
         # Steam does not take the game for its test application, and its controllers are still read.
-        self.assertEqual(told[9:], ["", "", "", "1", "1"])
+        self.assertEqual(told[9:], ["", "", "", "1", "1", "", "", ""])
         self.assertEqual((backend, server, name), ("infinity", "127.0.0.1:44300", "127.0.0.1"))
         self.assertEqual(Path(certificates).read_text(), "a certificate")
         self.assertEqual(Path(ticket).read_text(), "ticket.seat2")
@@ -650,6 +650,33 @@ class InfinityTests(unittest.TestCase):
         self.wait(lambda: not (folder / "infinity-session").exists())
         self.assertNotIn("ticket.seat", (folder / "game.log").read_text())
 
+    @unittest.skipUnless(os.name == "nt", "the stand-in game is prepared for Windows")
+    def test_main_play_uses_the_connected_room(self):
+        page = self.launcher()
+        self.assertTrue(self.post(page, "/api/mii/create", {"name": "Pilot", "color": 0, "gender": 0})["ok"])
+        folder = self.folder / "a"
+        self.build(folder, infinity=True)
+        self.assertTrue(self.post(page, "/api/session/host", {"bind": "127.0.0.1:0"})["ok"])
+        self.wait(lambda: page.evaluate("api('status')")["session"]["connected"])
+        saves = folder / "user-no-mii"
+        launches = []
+        for tab, button in (("play", "#play-main"), ("session", "#play-online")):
+            page.evaluate("refresh()")
+            page.locator(f'[data-tab="{tab}"]').click()
+            if tab == "session":
+                page.locator("#online-steam").click()
+            page.locator(button).click()
+            try:
+                self.wait((saves / "told.txt").exists)
+                launches.append((saves / "told.txt").read_text().split("\n")[-3:])
+            finally:
+                (saves / "finish").touch()
+                self.wait(lambda: not page.evaluate("api('status')")["game_pid"])
+            (saves / "finish").unlink()
+            (saves / "told.txt").unlink()
+        self.assertTrue(all(launches[0]))
+        self.assertEqual(launches[0], launches[1])
+
     def test_play_page_picks_infinity_or_rustendo(self):
         # Neither server answers the latency check here: Infinity until the player picks.
         with mock.patch.dict(os.environ, MK8_LATENCY_INFINITY="127.0.0.1:9", MK8_LATENCY_RUSTENDO="127.0.0.1:9"):
@@ -680,8 +707,10 @@ class InfinityTests(unittest.TestCase):
         self.assertEqual(self.fake.called("tokens"), [])
 
         # The choice is kept for the next start, and Infinity is one click away.
-        page.reload()
+        page = self.restart()
         page.locator('[data-tab="play"]').click()
+        choice = page.locator("#play-network")
+        infinity, rustendo = choice.locator('[data-network="infinity"]'), choice.locator('[data-network="rustendo"]')
         expect(rustendo).to_have_attribute("aria-checked", "true")
         infinity.click()
         expect(page.locator("#play-beta")).to_have_text(
