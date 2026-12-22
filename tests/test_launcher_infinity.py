@@ -258,9 +258,7 @@ class InfinityTests(unittest.TestCase):
         name.fill("Kart_1")
         page.locator("#infinity-create").click()
         expect(profile).to_have_text("Playing as: Kart_1")
-        # Back on the Play page, with the official server selected.
-        expect(page.locator("#play")).to_be_visible()
-        page.locator('[data-tab="session"]').click()
+        expect(page.locator("#session")).to_be_visible()
         expect(page.locator("#infinity-official-servers li")).to_have_text(["Official3/50Selected server"])
         expect(page.locator("#infinity-error")).to_be_hidden()
         expect(page.locator("#infinity-login")).to_be_hidden()
@@ -440,8 +438,10 @@ class InfinityTests(unittest.TestCase):
 
     def local_game(self, page):
         folder = self.folder / "a"
-        result = self.post(page, "/api/play", {"startup": "auto"})
-        self.assertTrue(result["ok"], result)
+        page.locator('[data-tab="play"]').click()
+        start = page.locator("#play-main")
+        expect(start).to_be_enabled()
+        start.press("Enter")
         def finish():
             (folder / "user-no-mii/finish").touch()
             self.wait(lambda: not page.evaluate("api('status')")["game_pid"])
@@ -489,7 +489,10 @@ class InfinityTests(unittest.TestCase):
         request, answer, pid = self.local_game(page)
         request.write_bytes(b"123\n")
         self.wait(lambda: (page.evaluate("api('status')")["online_entry"] or {}).get("stage") == "choose")
-        self.assertTrue(self.post(page, "/api/online/cancel", {"entry": "123"})["ok"])
+        expect(page.locator("#online-infinity-panel")).to_be_visible()
+        expect(page.locator("#online-connect")).to_be_hidden()
+        page.locator("#online-cancel").click()
+        expect(page.locator("#play")).to_be_visible()
         self.assertEqual(answer.read_text(), "123 cancel\n")
         request.unlink()
         self.rustendo_login(page)
@@ -581,7 +584,7 @@ class InfinityTests(unittest.TestCase):
             self.wait(lambda: not page.evaluate("api('status')")["game_pid"])
 
     @unittest.skipUnless(os.name == "nt", "the stand-in game is prepared for Windows")
-    def test_play_on_infinity_is_its_own_button(self):
+    def test_play_starts_locally_and_sign_in_connects_the_running_game(self):
         def server(name, players, official):
             endpoint = self.fake.url if name == "Free" else f"https://{name.lower()}.example.net"
             return {"name": name, "endpoint": endpoint, "identity": self.fake.url, "players": players, "capacity": 2,
@@ -592,54 +595,34 @@ class InfinityTests(unittest.TestCase):
         folder = self.folder / "a"
         self.assertTrue(self.post(page, "/api/mii/create", {"name": "Pilot", "color": 0, "gender": 0})["ok"])
         self.build(folder, infinity=True)
-        page.locator('[data-tab="play"]').click()
-        start = page.locator("#play-main")
-        name = page.locator("#play-server-name")
-        # Start game plays on Infinity: without an account it opens the sign-in, in Online.
-        expect(start).to_be_enabled()
-        page.wait_for_function("() => infinityInfo")
-        expect(page.locator("#play-server")).to_be_hidden()
-        expect(page.locator("#play-beta")).to_have_text("Start game plays online on Infinity. To play without internet, use Start offline from the arrow.")
-        start.click()
-        expect(page.locator("#session")).to_be_visible()
-        expect(page.locator("#notice")).to_have_text("Sign in with Discord to play on Infinity.")
-        expect(page.locator("#online-infinity-panel .beta-note")).to_have_count(0)
-
-        # After the sign-in: back, with the first official server that has a place.
+        request, answer, pid = self.local_game(page)
+        expect(page.locator("#play-main")).to_have_text("Stop game")
+        expect(page.locator("#play-network, #play-options, #play-offline")).to_have_count(0)
+        self.assertFalse(self.fake.called("tokens"))
+        request.write_bytes(b"87\n")
+        expect(page.locator("#online-infinity-panel")).to_be_visible()
+        expect(page.locator("#online-infinity")).to_be_focused()
+        expect(page.locator("#online-steam")).to_be_disabled()
+        expect(page.locator("#online-connect")).to_be_hidden()
         page.locator("#infinity-login").click()
-        expect(page.locator("#play")).to_be_visible()
-        expect(name).to_have_text("Server: Free (0/2)")
-        expect(start).to_have_text("Start game")
-
-        page.locator('[data-tab="session"]').click()
-        page.locator("#infinity-logout").click()
-        expect(page.locator("#infinity-login")).to_be_visible()
-        page.locator('[data-tab="play"]').click()
-        expect(page.locator("#play-server")).to_be_hidden()
-        page.locator('[data-tab="session"]').click()
-        page.locator("#infinity-login").click()
-        expect(name).to_have_text("Server: Free (0/2)")
-
-        # Another server, kept by the next launcher.
-        page.locator("#play-server-change").click()
-        expect(page.locator("#infinity-official-servers li")).to_have_text(["Full2/2Use this server", "Free0/2Selected server"])
-        page.locator("#infinity-official-servers button").click()
-        expect(page.locator("#play")).to_be_visible()
-        expect(name).to_have_text("Server: Full (2/2)")
+        servers = page.locator("#infinity-official-servers")
+        expect(servers.locator("li")).to_have_text(["Full2/2Use this server", "Free0/2Selected server"])
+        servers.locator("button").click()
+        expect(servers.locator("li").first).to_have_text("Full2/2Selected server")
         self.assertEqual(json.loads((folder / "infinity-server.json").read_text()), "https://full.example.net")
-        page.locator("#play-server-change").click()
-        page.locator("#infinity-official-servers button").click()
-        expect(name).to_have_text("Server: Free (0/2)")
-
-        # Signed in: Start game starts the game on it.
-        start.click()
-        self.wait((folder / "user-no-mii/told.txt").is_file)
-        expect(start).to_have_text("Stop game")
-        self.assertEqual(self.fake.called("tokens")[0], {"aud": self.fake.url})
+        servers.locator("button").click()
+        expect(servers.locator("li").last).to_have_text("Free0/2Selected server")
+        self.assertFalse(answer.exists())
+        page.locator("#online-connect").click()
+        self.wait(answer.exists)
+        self.assertTrue(answer.read_text().startswith("87 127.0.0.1:44300 "))
+        self.assertEqual(self.fake.called("tokens"), [{"aud": self.fake.url}])
+        expect(page.locator("#play-main")).to_be_focused()
+        self.assertEqual(page.evaluate("api('status')")["game_pid"], pid)
         page.locator('[data-tab="session"]').click()
-        expect(page.locator("#infinity-official-servers li")).to_have_text(["Full2/2Use this server", "Free0/2Connected"])
-        (folder / "user-no-mii/finish").touch()
-        expect(page.locator("#infinity-official-servers li").nth(1)).to_have_text("Free0/2Selected server")
+        expect(servers.locator("li").last).to_have_text("Free0/2Connected")
+        request.unlink()
+        expect(servers.locator("li").last).to_have_text("Free0/2Selected server")
 
     @unittest.skipUnless(os.name == "nt", "the stand-in game is prepared for Windows")
     def test_playing_on_a_server(self):
@@ -651,7 +634,7 @@ class InfinityTests(unittest.TestCase):
         expect(page.locator("#infinity-official-none")).to_have_text("No official servers are online right now.")
         page.locator("#infinity-community summary").click()
         row = page.locator("#infinity-community-servers li")
-        entering, start = page.locator("#play-server-name"), page.locator("#play-main")
+        entering = page.locator("#infinity-play")
         page.locator("#infinity-login").click()
         # Nobody is sent to a community server they did not choose.
         expect(row.get_by_role("button", name="Use this server")).to_be_enabled()
@@ -666,30 +649,24 @@ class InfinityTests(unittest.TestCase):
         (folder / "candidate.json").write_text(json.dumps(candidate))
         self.assertFalse(self.post(page, "/api/infinity/play", {"endpoint": "https://elsewhere.example.net"})["ok"])
 
-        page.locator('[data-tab="play"]').click()
-        expect(entering).to_have_text("No server selected.")
-        start.click()
-        expect(page.locator("#notice")).to_have_text("Choose a server to play online.")
+        # Old launchers can still request an explicit connected startup on a legacy runtime.
+        self.assertIsNone(page.evaluate("api('infinity/state')")["selected"])
         row.get_by_role("button", name="Use this server").click()
-        expect(entering).to_have_text("Server: Official (0/50)")
+        expect(row).to_have_text("Official0/50Selected server")
+        def start():
+            self.assertTrue(self.post(page, "/api/infinity/play", {"endpoint": self.fake.url})["ok"])
 
         self.fake.refused = "QUEUE_FULL"
-        start.click()
-        expect(page.locator("#play-server-error")).to_have_text("The server and its line are full. Try again later.")
+        start()
+        expect(page.locator("#infinity-play-error")).to_have_text("The server and its line are full. Try again later.")
         self.fake.refused = None
-
-        # In line, out again, in line again, then in.
         self.fake.line = 2
-        start.click()
+        start()
         expect(entering).to_have_text("In line for Official: position 2")
-        expect(page.locator("#play-server-error")).to_be_hidden()
-        expect(start).to_have_text("Leave the line")  # the seat's game is the one that starts
-        expect(page.locator("#play-options")).to_be_disabled()
-        start.click()
-        expect(start).to_have_text("Start game")
-        expect(start).to_be_enabled()
+        expect(page.locator("#infinity-play-error")).to_be_hidden()
+        page.locator("#infinity-leave").click()
         self.wait(lambda: self.fake.called("DELETE /seat/v1/sessions/seat1") == ["Bearer keyseat1"])
-        start.click()
+        start()
         expect(entering).to_have_text("In line for Official: position 2")
         # The wait goes on while another page is open.
         page.locator('[data-tab="settings"]').click()
@@ -777,45 +754,19 @@ class InfinityTests(unittest.TestCase):
         self.assertTrue(all(launches[0]))
         self.assertEqual(launches[0], launches[1])
 
-    def test_play_page_picks_infinity_or_rustendo(self):
-        # Neither server answers the latency check here: Infinity until the player picks.
-        with mock.patch.dict(os.environ, MK8_LATENCY_INFINITY="127.0.0.1:9", MK8_LATENCY_RUSTENDO="127.0.0.1:9"):
-            page = self.launcher()
-        folder = self.folder / "a"
-        self.assertTrue(self.post(page, "/api/mii/create", {"name": "Pilot", "color": 0, "gender": 0})["ok"])
-        self.build(folder, infinity=True)
-        page.locator('[data-tab="play"]').click()
-        choice = page.locator("#play-network")
-        infinity, rustendo = choice.locator('[data-network="infinity"]'), choice.locator('[data-network="rustendo"]')
-        expect(choice).to_be_visible()
-        expect(infinity).to_have_attribute("aria-checked", "true")
-        expect(rustendo.locator(".service-badge")).to_have_text("Experimental")
-        expect(page.locator("#play-beta")).to_have_text(
-            "Start game plays online on Infinity. To play without internet, use Start offline from the arrow.")
-
-        rustendo.click()
-        expect(rustendo).to_have_attribute("aria-checked", "true")
-        expect(infinity).to_have_attribute("aria-checked", "false")
-        expect(page.locator("#play-beta")).to_have_text(
-            "Start game plays online on Rustendo. To play without internet, use Start offline from the arrow.")
-        expect(page.locator("#play-server-name")).to_have_text("You are not signed in to Rustendo.")
-        expect(page.locator("#play-server-change")).to_have_text("Rustendo account")
-        # Without a Rustendo account, Start game opens its sign-in in Online (nothing of Infinity is asked).
-        page.locator("#play-main").click()
-        expect(page.locator("#online-rustendo-panel")).to_be_visible()
-        expect(page.locator("#notice")).to_have_text("Sign in to Rustendo to play.")
-        self.assertEqual(self.fake.called("tokens"), [])
-
-        # The choice is kept for the next start, and Infinity is one click away.
+    def test_online_preference_survives_restart_and_never_changes_by_browsing(self):
+        page = self.launcher()
+        self.assertIsNone(page.evaluate("api('status')")["online_provider"])
+        page.locator("#online-rustendo").click()
+        page.locator("#online-default").click()
+        expect(page.locator("#online-prompt")).to_have_text("Rustendo is your default for online play.")
         page = self.restart()
-        page.locator('[data-tab="play"]').click()
-        choice = page.locator("#play-network")
-        infinity, rustendo = choice.locator('[data-network="infinity"]'), choice.locator('[data-network="rustendo"]')
-        expect(rustendo).to_have_attribute("aria-checked", "true")
-        infinity.click()
-        expect(page.locator("#play-beta")).to_have_text(
-            "Start game plays online on Infinity. To play without internet, use Start offline from the arrow.")
-        expect(page.locator("#play-server-change")).to_have_text("Change server")
+        expect(page.locator("#online-prompt")).to_have_text("Rustendo is your default for online play.")
+        page.locator("#online-default").click()
+        expect(page.locator("#online-prompt")).to_have_text("Infinity is your default for online play.")
+        page.locator("#online-rustendo").click()
+        self.assertEqual(page.evaluate("api('status')")["online_provider"], "infinity")
+        self.assertFalse(self.fake.called("tokens"))
 
     def test_rustendo_tab_offers_sign_in(self):
         page = self.launcher()
@@ -825,7 +776,7 @@ class InfinityTests(unittest.TestCase):
         expect(page.locator("#online-rustendo-panel")).to_be_visible()
         expect(page.locator("#rustendo-profile")).to_have_text("You are not signed in to Rustendo.")
         expect(page.locator("#rustendo-login")).to_have_text("Sign in to Rustendo")
-        expect(page.locator("#rustendo-play")).to_be_hidden()
+        expect(page.locator("#online-connect")).to_be_hidden()
         self.assertEqual(page.request.get(self.url + "/service-icons/rustendo.png").status, 200)
 
 

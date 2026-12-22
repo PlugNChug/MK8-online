@@ -73,9 +73,9 @@ class MiiDesignFlowTests(unittest.TestCase):
             route.fulfill(json={'ok':True,'data':{}})
         page.route('**/api/play', play)
         page.route('**/api/steam/friends', lambda route: route.fulfill(json={'ok':True,'data':{}}))
+        page.evaluate("refresh()")
         page.locator('[data-tab="play"]').click()
-        page.locator('#play-options').click()
-        page.locator('#play-offline').click()
+        page.locator('#play-main').click()
         expect(page.locator('#mii-play-prompt')).to_be_visible()
         page.locator('#mii-play-cancel').click()
         expect(page.locator('#play')).to_be_visible()
@@ -86,8 +86,7 @@ class MiiDesignFlowTests(unittest.TestCase):
         page.locator('#mii-play-cancel').click()
         expect(page.locator('#session')).to_be_visible()
         page.locator('[data-tab="play"]').click()
-        page.locator('#play-options').click()
-        page.locator('#play-offline').click()
+        page.locator('#play-main').click()
         page.locator('#mii-name').fill('Piloto')
         page.locator('#mii-continue').click()
         expect(page.locator('#mii-workshop')).to_be_visible()
@@ -97,13 +96,12 @@ class MiiDesignFlowTests(unittest.TestCase):
         with page.expect_response('**/api/play'):
             page.locator('#mii-save').click()
         page.wait_for_function('() => !busy')
-        self.assertEqual(calls, [{'startup':'offline'}])
+        self.assertEqual(calls, [{'startup':'auto'}])
         page.locator('[data-tab="play"]').click()
-        page.locator('#play-options').click()
         with page.expect_response('**/api/play'):
-            page.locator('#play-offline').click()
+            page.locator('#play-main').click()
         page.wait_for_function('() => !busy')
-        self.assertEqual(calls, [{'startup':'offline'}, {'startup':'offline'}])
+        self.assertEqual(calls, [{'startup':'auto'}, {'startup':'auto'}])
 
     def test_direct_play_editor_can_be_cancelled_without_starting_a_game(self):
         page = self.page
