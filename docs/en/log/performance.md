@@ -773,3 +773,14 @@ What the GPU still does on a skipped tick: 3–4 screen-wide passes (composition
 Experiment, not kept: drawing the solo view one tick in three while behind (alternated runs, frame skipping on, 1x): 41.6 and 40.2 FPS (69% and 67% game speed) against 37.9 and 36.9 (63% and 61%) for one in two, with the scene updating ~15–20 times a second. Skipping the screen-wide passes too would save at most ~5 ms per two ticks. At 1x this GPU cannot hold full game speed.
 
 Medium preset (75% internal, FSR 1) on the same race: frame skipping off 52.8 FPS (88% game speed, 1% low 41); on 58.1 FPS (97%, 1% low 36).
+
+## Earlier RX 580 measurements
+
+The [0.9.0 status page](../STATUS.md#benchmarks) collected these measurements from earlier builds. The Mushroom Cup run used a Xeon E5-2666 v3, 16 GB of RAM and an RX 580 2048SP. Average FPS and 95th percentile frame time exclude capture windows.
+
+- Mario Kart Stadium — 59.99 FPS, 17.46 ms (p95)
+- Water Park — 59.98 FPS, 17.45 ms (p95)
+- Sweet Sweet Canyon — 59.97 FPS, 17.46 ms (p95)
+- Thwomp Ruins — 59.99 FPS, 17.33 ms (p95)
+
+In separate tests on the RX 580 2048SP, Mario Kart Stadium reached 60 FPS with an empty cache. Twisted Mansion at 2× (4K internal) ran three races without exhausting VRAM. Previously, three of four runs ran out. The 32:9 test produced 120 of 120 generated frames. Results depend on the scene, hardware and build.

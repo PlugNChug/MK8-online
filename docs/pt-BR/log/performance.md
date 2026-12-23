@@ -847,3 +847,14 @@ O que a GPU ainda faz num turno pulado: 3–4 passes de tela cheia (composição
 Experimento, não mantido: desenhar a vista solo um turno a cada três quando atrasa (corridas alternadas, pular quadros ligado, 1x): 41,6 e 40,2 FPS (69% e 67% da velocidade) contra 37,9 e 36,9 (63% e 61%) para um a cada dois, com a cena atualizando ~15–20 vezes por segundo. Pular também os passes de tela cheia economizaria no máximo ~5 ms a cada dois turnos. Em 1x esta GPU não mantém a velocidade total do jogo.
 
 Perfil Médio (75% interna, FSR 1) na mesma corrida: pular quadros desligado 52,8 FPS (88% da velocidade, 1% low 41); ligado 58,1 FPS (97%, 1% low 36).
+
+## Medições anteriores na RX 580
+
+O [resumo da versão 0.9.0](../STATUS.md#medições) reunia estas medições de builds anteriores. Nas corridas da Taça Cogumelo, o PC usava Xeon E5-2666 v3, 16 GB de RAM e RX 580 2048SP. As médias de FPS e o percentil 95 do tempo de quadro excluem os intervalos de captura.
+
+- Mario Kart Stadium — 59,99 FPS, 17,46 ms (p95)
+- Water Park — 59,98 FPS, 17,45 ms (p95)
+- Sweet Sweet Canyon — 59,97 FPS, 17,46 ms (p95)
+- Thwomp Ruins — 59,99 FPS, 17,33 ms (p95)
+
+Em outros testes com a RX 580 2048SP, Mario Kart Stadium atingiu 60 FPS com o cache vazio. Em Twisted Mansion a 2× (4K interno), nenhuma das três corridas esgotou a VRAM. Antes, isso acontecia em três de quatro corridas. Em 32:9, foram gerados 120 de 120 quadros. Esses resultados não garantem o mesmo desempenho em outras condições.
