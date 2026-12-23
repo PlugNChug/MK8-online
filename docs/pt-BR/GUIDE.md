@@ -30,7 +30,7 @@
 4. [Crie ou importe um Mii](#mii) e aguarde o fim da preparação. Para ocultar sua atividade, [desative o Discord Rich Presence](#discord-rich-presence) antes de iniciar o jogo.
 5. Para correr sem uma conta, abra **Jogar**, clique na seta ao lado de **Iniciar jogo** e selecione **Iniciar offline**. Na tela de título, pressione um botão do controle ou **K** no teclado.
 
-**Importou o Booster Course Pass?** Na versão 0.9.0, abra **Jogar → Conteúdo adicional → Booster Course Pass** e ative a opção. Se o interruptor estiver indisponível, escolha **Ver log**. [Ajuda com o DLC](#dlc-booster-course-pass)
+**Importou o Booster Course Pass?** Na versão 0.9.0, abra **Jogar → Conteúdo adicional → Booster Course Pass** e ative a opção. Nas builds de desenvolvimento, a importação já ativa o pacote. Se o interruptor estiver indisponível, escolha **Ver log**. [Ajuda com o DLC](#dlc-booster-course-pass)
 
 <details>
 <summary><strong>Idioma, verificação de arquivos e logs das ferramentas</strong></summary>
@@ -223,9 +223,9 @@ Você pode jogar sem abrir o Spacewar. Desative **Configurações → Configura�
 
 ## DLC Booster Course Pass
 
-**Já importou o pacote?** Abra **Jogar → Conteúdo adicional → Booster Course Pass** e ligue o interruptor. Na versão 0.9.0, as novas importações começam desativadas. Use **Ver log** para conferir a importação. O campo de arquivo opcional pode ficar vazio após reiniciar, mesmo com as pistas instaladas.
+**Já importou o pacote?** Confira o interruptor em **Jogar → Conteúdo adicional → Booster Course Pass**. Na versão 0.9.0, ative-o manualmente. Nas builds de desenvolvimento, a importação ou reinstalação bem-sucedida ativa o pacote. Se você o desativar, atualizar o jogo mantém a opção desligada. O campo de arquivo opcional pode ficar vazio após reiniciar, mesmo com as pistas instaladas.
 
-Para adicionar o pacote depois, selecione o NSP ou NSZ do Booster Course Pass v65536 e as chaves, se necessário. Escolha **Importar DLC NSP/NSZ…**, aguarde a verificação e ative o interruptor. Se a verificação falhar, deixe a opção desligada para jogar o jogo base. Use **Reinstalar ou selecionar outro NSP/NSZ** para tentar de novo sem remover uma instalação válida.
+Para adicionar o pacote depois, selecione o NSP ou NSZ do Booster Course Pass v65536 e as chaves, se necessário. Escolha **Importar DLC NSP/NSZ…** e aguarde a verificação. Confira o resultado em **Ver log**. Se a verificação falhar, deixe a opção desligada para jogar o jogo base. Use **Reinstalar ou selecionar outro NSP/NSZ** para tentar de novo sem remover uma instalação válida.
 
 ## Pacote de pistas CTGP Deluxe
 

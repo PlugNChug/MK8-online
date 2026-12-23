@@ -30,7 +30,7 @@
 4. [Create or import a Mii](#mii) and wait for preparation to finish. To keep play activity private, [turn off Discord Rich Presence](#discord-rich-presence) before starting.
 5. For a first race without an account, open **Play**, click the arrow beside **Start game** and choose **Start offline**. At the title screen, press a button on your controller or **K** on the keyboard.
 
-**Imported the Booster Course Pass?** In 0.9.0, open **Play → Additional content → Booster Course Pass** and turn it on. If the switch is unavailable, choose **Show log**. [DLC help](#booster-course-pass-dlc)
+**Imported the Booster Course Pass?** In 0.9.0, open **Play → Additional content → Booster Course Pass** and turn it on. Development builds turn it on after import. If the switch is unavailable, choose **Show log**. [DLC help](#booster-course-pass-dlc)
 
 <details>
 <summary><strong>Language, file checks and tool logs</strong></summary>
@@ -223,9 +223,9 @@ You can play without opening Spacewar. Turn off **Settings → Launcher settings
 
 ## Booster Course Pass DLC
 
-**Already imported it?** Open **Play → Additional content → Booster Course Pass** and turn on the switch. In 0.9.0, new imports start disabled. Choose **Show log** to check an import. The optional file picker can be empty after a restart even when the courses are installed.
+**Already imported it?** Check the switch under **Play → Additional content → Booster Course Pass**. In 0.9.0, turn it on manually. Development builds enable the pass after a successful import or reinstall. If you turn it off, updating the game keeps it off. The optional file picker can be empty after a restart even when the courses are installed.
 
-To add it later, select your Booster Course Pass v65536 NSP or NSZ and your keys if needed. Choose **Import DLC NSP/NSZ…**, wait for verification, then turn the switch on. If verification fails, leave the switch off to play the base game. **Reinstall or select another NSP/NSZ** lets you retry without removing a working installation.
+To add it later, select your Booster Course Pass v65536 NSP or NSZ and your keys if needed. Choose **Import DLC NSP/NSZ…**, then wait for verification. Choose **Show log** to check the result. If verification fails, leave the switch off to play the base game. **Reinstall or select another NSP/NSZ** lets you retry without removing a working installation.
 
 ## CTGP Deluxe course pack
 

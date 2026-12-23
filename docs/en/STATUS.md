@@ -18,6 +18,7 @@ When upgrading from 0.8.1, keep your data folder and choose **Install → Update
 ## Qualification
 
 - **Racing.** A full Mushroom Cup run preserved progress across a restart. All 160 courses loaded in Time Trial (48 base, 48 DLC and 64 CTGP). The course sweep only checked loading.
+- **DLC.** In 0.9.0, [turn on the Booster Course Pass](GUIDE.md#booster-course-pass-dlc) after import. Development builds [enable it automatically](log/ctgp-dlc.md) after verification.
 - **Split-screen.** In the [six-player test](log/controllers.md), players five and six kept control on the second course and quitting from pause returned to the menu on Windows and Ubuntu. This used scripted inputs. Five to eight players remain experimental.
 - **Multiplayer.** A Windows player completed an Infinity Worldwide race with local variants. The test identified all four opponents as remote. Rustendo variant coverage is limited to a simulated service. A full Steam race between two PCs still needs testing.
 - **Mods.** With both test collections enabled, the [selector](GUIDE.md#native-cosmetic-variants) registered 238 choices and preserved the original portraits.

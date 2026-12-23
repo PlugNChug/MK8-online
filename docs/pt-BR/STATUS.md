@@ -18,6 +18,7 @@ Ao atualizar da 0.8.1, mantenha a pasta de dados e escolha **Instalar → Atuali
 ## Qualificação
 
 - **Corridas.** A Taça Cogumelo foi concluída e o progresso persistiu após reiniciar. As 160 pistas abriram no Contrarrelógio (48 do jogo base, 48 do DLC e 64 do CTGP). Abrir uma pista só confirma o carregamento.
+- **DLC.** Na versão 0.9.0, [ative o Booster Course Pass](GUIDE.md#dlc-booster-course-pass) após importar. Nas builds de desenvolvimento, [a ativação é automática](log/ctgp-dlc.md) após a verificação.
 - **Tela dividida.** No [teste com seis jogadores](log/controllers.md), os jogadores cinco e seis mantiveram o controle na segunda pista e a saída pela pausa voltou ao menu no Windows e no Ubuntu. O teste usou comandos por script. O modo para cinco a oito jogadores continua experimental.
 - **Multijogador.** No Windows, um jogador concluiu uma corrida mundial no Infinity com variantes locais. O teste identificou os quatro adversários como remotos. Com variantes, o Rustendo só foi testado em simulação. Falta uma corrida Steam completa entre dois PCs.
 - **Mods.** Com as duas coleções de teste ativas, o [seletor](GUIDE.md#variantes-cosméticas-nativas) registrou 238 opções e preservou os retratos originais.
