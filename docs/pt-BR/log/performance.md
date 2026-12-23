@@ -2,6 +2,16 @@
 
 [Índice](README.md) · [English](../../en/log/performance.md)
 
+## Tempos de quadro no Windows (#460)
+
+MK8 4.0.1, Copa Cogumelo a 200 cc, RTX 5070 Ti Laptop, 1×, janela de 1280×720, sem geração nem salto de quadros. Usamos `scripts/test-race.py` com tempos de quadro e excluímos as capturas e os três quadros de cada lado. As taxas medem a apresentação. Não medimos o relógio da corrida nem comparamos com o console.
+
+Com a mesma cache aquecida e apresentação automática (Mailbox), o perfil **Desempenho** anterior examinava a memória do Windows na thread de renderização a cada dez segundos. Em Mario Kart Stadium, cada um dos seis relatórios antecedeu um quadro de 57–72 ms. Com `MK8_TRACE_VRAM=summary`, esses quadros levaram 16–17 ms. Entre os quadros 3600 e 6196, o total acima de 50 ms caiu de cinco para zero. O log mantém as alocações da GPU, a contagem de texturas ativas, os shaders, os pipelines e os bytes privados. **Gráficos** e `MK8_TRACE_VRAM=1` mantêm a análise detalhada. Reativá-la no mesmo executável reproduziu os dois picos no menu.
+
+Sem perfil de depuração, ao reutilizar a cache do jogo, o pior quadro na entrada de Mario Kart Stadium caiu de 411 para 128 ms e o de Water Park, de 324 para 85 ms. Uma copa completa com FIFO e cache do jogo vazia teve média de 59,83 FPS em 45.996 quadros. Os quatro quadros mais longos ocorreram na entrada das pistas (375, 297, 255 e 234 ms). Houve também um engasgo de 107 ms durante a corrida em Mario Kart Stadium, sem compilações de shaders pendentes. A causa permanece desconhecida.
+
+Não reproduzimos a queda persistente para 30 FPS no monitor de alta frequência, mesmo após provocar uma pausa de 133 ms com uma captura. Os 120 quadros seguintes à janela da captura tiveram média de 60 FPS. O relato não informa se a depuração estava ativa. Não testamos a configuração de G-SYNC, RTSS e OBS do autor.
+
 ## Inicialização das threads gráficas
 
 O teste serial dos pacotes de desenho passou a conferir o pipeline escolhido pelo renderizador preparado (`mk8_gpl_use`). Depois da correção do teste, `MK8_DRAW_PACKET_TSAN=1` no Ubuntu mostrou duas condições de corrida nas caches sem sincronização da prioridade e do número de núcleos disponíveis. Como as consultas ocorrem na inicialização, cada thread agora lê os valores diretamente. Os limites das threads e o comportamento de `MK8_BUILD_PRIORITY=0` continuam iguais.

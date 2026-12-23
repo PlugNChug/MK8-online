@@ -99,6 +99,8 @@ Start with the [user guide](docs/en/GUIDE.md), [troubleshooting](docs/en/GUIDE.m
 
 **If the game freezes, leave it open.** Choose **Support → Create report** in the launcher. Check the ZIP for personal information and screenshots. [Open an issue](https://github.com/Vnnc1/MK8-online/issues/new) with the steps to reproduce the problem and attach the reviewed ZIP. [How to capture a recurring problem with F10](docs/en/GUIDE.md#reporting-a-problem)
 
+For stutters on Windows, select **Support → Debug mode → Performance**. Mention the course and whether the pause happened during loading or while driving.
+
 ## Contributing
 
 [Build from source or send a change](CONTRIBUTING.md) · [Roadmap](docs/en/ROADMAP.md) · [Support the project on Ko-fi](https://ko-fi.com/vnnic)

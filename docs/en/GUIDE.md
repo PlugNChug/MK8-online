@@ -505,6 +505,8 @@ Before launching, choose **Support → Debug mode** and select a profile for one
 
 Under **Support → Debug mode**, choose a profile before starting the game. **General** logs thread state during prolonged waits. **Performance** also logs video memory and texture usage. **Graphics** adds render target details during long shader waits. **Controls** counts controller reads and records which buttons Player 2 used in each interval.
 
+For stutters on Windows, choose **Performance**. With the updated runtime it records memory totals. **Graphics** scans memory in detail every ten seconds and can cause a brief pause of its own.
+
 Debug mode can affect performance. It applies to one launch. Choose **Disabled** to cancel. If the launcher asks for an update to use **F10**, prepare the game again once. Switching profiles requires no rebuild. Keep at least 4.25 GiB free.
 
 1. To include a game window screenshot, check the option before playing. It defaults to off. Capturing an image may briefly pause the game and can show player names without redaction.

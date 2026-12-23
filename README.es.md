@@ -99,6 +99,8 @@ Consulta la [guía rápida en español](docs/es/GUIDE.md) y la [solución de pro
 
 **Si el juego se bloquea, déjalo abierto.** Elige **Soporte → Crear informe** en el launcher. Comprueba si el ZIP contiene datos personales o capturas de pantalla que prefieras mantener en privado. [Informa del problema](https://github.com/Vnnc1/MK8-online/issues/new) con los pasos para reproducirlo y adjunta el informe revisado. [Cómo registrar un problema recurrente con F10](docs/es/GUIDE.md#enviar-un-informe)
 
+Para investigar tirones en Windows, elige **Soporte → Modo de depuración → Rendimiento**. Indica el circuito y si la pausa ocurrió durante la carga o la carrera.
+
 ## Cómo contribuir
 
 [Compilar el proyecto o enviar un cambio](docs/es/CONTRIBUTING.md) · [Hoja de ruta](docs/en/ROADMAP.md) · [Apoyar el proyecto en Ko-fi](https://ko-fi.com/vnnic)

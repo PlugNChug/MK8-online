@@ -86,6 +86,8 @@ En **Jugar → Partidas guardadas**, elige **Abrir partidas activas** para local
 
 ## Enviar un informe
 
+Para investigar tirones en Windows, elige el perfil **Rendimiento**. Con el runtime actualizado, este perfil registra los totales de memoria. **Gráficos** analiza la memoria en detalle cada diez segundos y puede provocar una breve pausa.
+
 Antes de iniciar otra partida, elige **Soporte → Crear informe**. Si puedes reproducir el problema, activa **Soporte → Modo de depuración** antes de iniciar el juego, elige un perfil, pulsa **F10** cuando ocurra y sigue jugando cinco segundos. Después crea el informe.
 
 **Revisa el ZIP antes de compartirlo.** Puede incluir registros anteriores, nombres, rutas y capturas opcionales sin ocultar datos. Elimina la información privada. Nunca publiques archivos del juego, partidas ni claves. [Abre una incidencia](https://github.com/Vnnc1/MK8-online/issues/new) con los pasos, la versión, el sistema, la CPU, la GPU y el informe revisado.

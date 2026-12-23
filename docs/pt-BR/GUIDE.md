@@ -505,6 +505,8 @@ Antes de iniciar o jogo, selecione **Suporte → Modo de depuração** e escolha
 
 Em **Suporte → Modo de depuração**, escolha um perfil antes de iniciar o jogo. **Geral** registra threads em esperas prolongadas. **Desempenho** também registra memória de vídeo e texturas. **Gráficos** acrescenta detalhes dos alvos de renderização em esperas longas por shaders. **Controles** conta leituras e registra os botões usados pelo jogador 2 em cada intervalo.
 
+Para investigar engasgos no Windows, escolha **Desempenho**. Com o runtime atualizado, esse perfil registra os totais de memória. **Gráficos** examina a memória em detalhe a cada dez segundos e pode causar uma breve pausa.
+
 A depuração pode afetar o desempenho. Vale para uma execução. Escolha **Desativado** para cancelar. Se o launcher indicar que o jogo precisa de atualização para usar **F10**, prepare-o novamente uma vez. Trocar de perfil dispensa recompilação. Mantenha pelo menos 4,25 GiB livres.
 
 1. Se quiser incluir uma imagem da janela do jogo, marque a opção antes de jogar. Ela vem desmarcada. A captura pode causar uma breve pausa e mostrar nomes de jogadores sem ocultá-los.
