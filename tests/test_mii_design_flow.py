@@ -10,6 +10,7 @@ import unittest
 from playwright.sync_api import expect, sync_playwright
 
 ROOT = Path(__file__).resolve().parents[1]
+LIBRARY_OFFLINE = 'Biblioteca indisponível neste teste offline.'
 
 # Infinity points at a closed local port: no test reaches the real services.
 os.environ["MK8_INFINITY_ACCOUNTS"] = os.environ["MK8_INFINITY_DIRECTORY"] = "http://127.0.0.1:9"
@@ -44,7 +45,7 @@ class MiiDesignFlowTests(unittest.TestCase):
         self.errors = []
         self.page.on('pageerror', lambda error: self.errors.append(str(error)))
         self.page.route('**/api/mii/composer/download', lambda route: route.fulfill(json={
-            'ok':True, 'data':{'state':'failed','detail':'Biblioteca indisponível neste teste offline.'}}))
+            'ok':True, 'data':{'state':'failed','detail':LIBRARY_OFFLINE}}))
         self.page.goto(self.url+'/#miis')
         expect(self.page.locator('#mii-continue')).to_be_enabled(timeout=30000)
         self.token = self.page.locator('meta[name="mk8-token"]').get_attribute('content')
@@ -287,6 +288,8 @@ class MiiDesignFlowTests(unittest.TestCase):
 
     def test_reopening_profile_retries_a_failed_library_download(self):
         page = self.page
+        # The initial page can still be fetching its library when the name field is ready.
+        expect(page.locator('#mii-library-status')).to_have_text(LIBRARY_OFFLINE)
         page.unroute('**/api/mii/composer/download')
         downloads = []
         offline = 'Falha de rede de teste.'
@@ -408,7 +411,7 @@ class MiiDesignFlowTests(unittest.TestCase):
             };
         })();''')
         page.route('**/api/mii/composer/download', lambda route: route.fulfill(json={
-            'ok':True, 'data':{'state':'failed','detail':'Biblioteca indisponível neste teste offline.'}}))
+            'ok':True, 'data':{'state':'failed','detail':LIBRARY_OFFLINE}}))
         page.goto(self.url+'/#miis')
         expect(page.locator('#mii-status')).to_contain_text('WebGL', timeout=30000)
         page.locator('#mii-name').fill('SemGL')
