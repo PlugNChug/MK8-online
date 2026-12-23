@@ -2244,7 +2244,7 @@ function renderPlayNetwork(hidden) {
 }
 function renderPlayServer() {
   const info = infinityInfo;
-  const offline = !canStartGame && !gamePid || ctgpOffline || steamSession;
+  const offline = !canStartGame && !gamePid || offlinePack || steamSession;
   const rustendo = chosenNetwork() === "rustendo" && !info?.play;
   // (no switching while a game, a line on Infinity or a Rustendo connection is under way)
   renderPlayNetwork(offline || !!gamePid || !!info?.play || rustendoConnecting);
@@ -2431,7 +2431,7 @@ setInterval(loadInfinity, 2000);
 
 /* ---------- Jogar e suporte ---------- */
 const playSolo = () => api("play", { online: false });
-// Steam rooms and CTGP start the game without Infinity (CTGP plays offline).
+// Steam rooms and offline course packs start without Infinity.
 const playAuto = () => api("play", { startup: "auto" });
 const playOffline = () => api("play", { startup: "offline" });
 const optionsPanel = $("play-options-panel");
@@ -2555,7 +2555,7 @@ $("play-main").onclick = () => {
     try { playSparkles(); } catch {}
     try { playShimmer(); } catch {}
   }
-  if (ctgpOffline || steamSession) return playAction("Iniciando jogo…", () => withPilot("play", playAuto));
+  if (offlinePack || steamSession) return playAction("Iniciando jogo…", () => withPilot("play", playAuto));
   if (chosenNetwork() === "rustendo" && !infinityInfo?.play) {
     if (busy || launchPending || rustendoConnecting) return;
     return action(playRustendo);
@@ -2574,7 +2574,7 @@ $("play-offline").onclick = () => {
   return playAction("Iniciando jogo…", () => withPilot("play", playOffline));
 };
 $("play-online").onclick = () => action(() => withPilot("session", () => api("play", { online: true })));
-let ctgpOffline = false;
+let offlinePack = false;
 $("community-links").onclick = $("support-credits").onclick = $("infinity-links").onclick = event => {
   const link = event.target.closest("a");
   if (!link || (!window.__TAURI_INTERNALS__ && $("community-links").dataset.native !== "true")) return;
@@ -2728,7 +2728,7 @@ function refresh() {
 async function refreshStatus() {
   const status = await api("status");
   setBuildOutdated(!!status.candidate_outdated);
-  ctgpOffline = !!status.ctgp?.enabled;
+  offlinePack = !!status.ctgp?.enabled || !!status.tracks_enabled;
   const nextGamePid = status.game_pid || null;
   if (gamePid && gamePid !== nextGamePid) settingsSyncPending = true;
   gamePid = nextGamePid;
@@ -2849,7 +2849,7 @@ async function refreshStatus() {
   const active = session.hosting || session.slot !== null;
   for (const id of ["steam-host", "steam-host-manual"]) {
     $(id).hidden = active;
-    $(id).disabled = ctgpOffline || !!status.game_pid || running || status.setup.state === "running" || miiBusy || dlcBusy;
+    $(id).disabled = offlinePack || !!status.game_pid || running || status.setup.state === "running" || miiBusy || dlcBusy;
   }
   if (!busy && document.activeElement !== $("steam-navigation")) {
     $("steam-navigation").value = session.steam_auto_join === false ? "manual" : "automatic";

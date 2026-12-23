@@ -2365,7 +2365,7 @@
   "Usa estes arquivos apenas com uma variante de piloto.": "Use these files only with a specific driver variant.",
   "Nome no jogo": "In-game name",
   "Pistas extras": "Extra courses",
-  "Adiciona copas offline e mantém as pistas originais. O jogo completa as copas parciais com pistas originais.": "Adds offline cups alongside the originals. Original courses fill any gaps.",
+  "Adiciona copas ao Grand Prix e ao VS offline. Pistas originais completam as vagas. O Contra o relógio mantém as pistas e os fantasmas originais.": "Adds cups to offline Grand Prix and VS Race. Original courses fill empty slots. Time Trials keep the original courses and ghosts.",
   "Pistas do pacote": "Courses in this pack",
   "Pista original": "Original course",
   "Filtrar por pista ou copa": "Filter by course or cup",

@@ -115,6 +115,7 @@ pub struct App {
     mod_import: setup::Setup,
     mod_diagnosis: Option<mod_diagnosis::Job>,
     mod_crash_notice: Option<mod_diagnosis::Notice>,
+    track_hint: Option<bool>,
     graphics: crate::graphics::Components,
     /// The child running the terms-gated FSR SDK download/build.
     fsr_job: Option<crate::fsr::install::Job>,
@@ -299,6 +300,7 @@ impl App {
             mod_import: Default::default(),
             mod_diagnosis: None,
             mod_crash_notice: None,
+            track_hint: None,
             graphics: Default::default(),
             fsr_job: None,
             steam_invites: Vec::new(),
@@ -1411,12 +1413,19 @@ impl App {
         status["steam_join_after_mii"] =
             json!(!self.offline_play && self.steam_join_after_mii.is_some());
         status["mods_crash"] = json!(crate::romfs_mods::recovery_pending(&self.local));
+        // Avoid rescanning every installed mod on each poll. Launch and room checks always read the disk.
+        status["tracks_enabled"] = json!(self.track_hint.get_or_insert_with(|| {
+            crate::romfs_mods::variants::tracks_enabled(&self.local).unwrap_or(false)
+        }));
         status["mod_diagnosing"] = json!(self.mod_diagnosis.is_some());
         status["mod_crash_notice"] = json!(self.mod_crash_notice);
         status["mod_import"] = self.mod_import.status();
         status
     }
     fn handle(&mut self, method: &Method, path: &str, body: &str) -> Result<Value> {
+        if path == "/api/mods" || path == "/api/mods/import" || self.mod_import.running() {
+            self.track_hint = None;
+        }
         const STEAM_DISABLED: &str =
             "Ative a integração com a Steam nas configurações do launcher.";
         if !self.steam_integration
@@ -3989,6 +3998,31 @@ mod tests {
         app.game.as_mut().unwrap().wait().unwrap();
         app.game = None;
         assert!(rejected && still_running);
+        drop(app);
+        fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn extra_courses_require_offline_play_before_creating_a_room_or_process() {
+        let root = std::env::temp_dir().join(format!("mk8-offline-tracks-{}", std::process::id()));
+        let mods = crate::romfs_mods::folder(&root);
+        fs::create_dir_all(mods.join("Pack/romfs")).unwrap();
+        fs::write(mods.join("Pack/variant.json"), r#"{"tracks":{}}"#).unwrap();
+        fs::write(mods.join("mods.ini"), "Pack=1\n").unwrap();
+        let mut app = App::new(root.clone(), root.clone(), Config::default(), None);
+        let reason = crate::romfs_mods::variants::OFFLINE;
+        assert_eq!(app.status()["tracks_enabled"], true);
+        assert_eq!(app.check_room_preparation().unwrap_err(), reason);
+        assert_eq!(app.start_game(true, None, false, None).unwrap_err(), reason);
+        assert!(!app.session_busy());
+        app.handle(
+            &Method::Post,
+            "/api/mods",
+            r#"{"id":"Pack","enabled":false}"#,
+        )
+        .unwrap();
+        assert_eq!(app.status()["tracks_enabled"], false);
+        app.check_room_preparation().unwrap();
         drop(app);
         fs::remove_dir_all(root).unwrap();
     }

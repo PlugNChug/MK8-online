@@ -719,6 +719,22 @@ class LauncherTests(unittest.TestCase):
         expect(page.locator("#notice")).to_have_text("Starting the game with CTGP Deluxe and DLC enabled. Please wait…")
         expect(page.locator("#play-beta")).to_be_hidden()  # CTGP plays offline, without Infinity
 
+    def test_extra_courses_route_primary_play_offline_without_sign_in(self):
+        page = self.page()
+        self.addCleanup(page.close)
+        page.locator("#language").select_option("en")
+        status = page.evaluate("api('status')")
+        status.update(candidate=True, tracks_enabled=True)
+        page.route("**/api/status", lambda route: route.fulfill(json={"ok": True, "data": status}))
+        page.route("**/api/mii/active", lambda route: route.fulfill(json={"ok": True, "data": "Pilot"}))
+        page.route("**/api/play", lambda route: route.fulfill(json={"ok": True, "data": {}}))
+        page.locator('[data-tab="play"]').click()
+        page.evaluate("refresh()")
+        expect(page.locator("#play-beta")).to_be_hidden()
+        with page.expect_request("**/api/play") as request:
+            page.locator("#play-main").click()
+        self.assertEqual(request.value.post_data_json, {"startup": "auto"})
+
     def test_play_feedback_prevents_duplicate_starts_and_stops_the_running_pid(self):
         page = self.page()
         page.locator("#language").select_option("en")

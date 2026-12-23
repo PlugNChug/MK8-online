@@ -77,6 +77,9 @@ UI = {
                     '    c->x[24] = (uint64_t)(uint32_t)mk8_cup_page_id(c->x[24]);' + _MARK)],
     '7000495564': [('    { uint64_t ea = c->sp + 0x38ull; ST32(ea, (uint32_t)c->x[25]); }', 'before',
                     '    c->x[25] = (uint64_t)(uint32_t)mk8_cup_page_id(c->x[25]);' + _MARK)],
+    # The offline cup menu reads service 3's state + 0x1fb0 before deciding whether to show Time Trial rules.
+    '70004958c8': [('    (void)(subs32(c, (uint32_t)c->x[8], 0x1ull));\n    if (COND_EQ(c)) { goto L_7000495a88; }',
+                    'before', '    mk8_cup_menu_mode(c->x[8]);' + _MARK)],
     '70004966c8': [('    { uint64_t ea = c->x[19] + 0x5a3ull; ST8(ea, (uint32_t)c->x[8]); }', 'after',
                     '    mk8_cup_page_turn(c->x[20]);' + _MARK),
                    ('    { uint64_t ea = c->x[19] + 0x5a3ull; ST8(ea, 0u); }', 'after',
@@ -88,7 +91,8 @@ UI = {
                     '    { int64_t mk8_label = mk8_cup_label(LD32(c->x[0])); if (mk8_label >= 0) '
                     '{ c->x[0] = (uint32_t)mk8_label; return; } }' + _MARK)],
 }
-UI_UNITS = {'main_099.c': {'7000494b44'}, 'main_100.c': {'7000495564', '70004966c8'}, 'main_182.c': {'7000863428'}, 'main_084.c': {'700041fd6c'}}
+UI_UNITS = {'main_099.c': {'7000494b44'}, 'main_100.c': {'7000495564', '70004958c8', '70004966c8'},
+            'main_182.c': {'7000863428'}, 'main_084.c': {'700041fd6c'}}
 
 
 # nn::fs::OpenFile(FileHandle *, const char *path, int mode) in the SDK (sdk+0x50080, by its exported name): the
@@ -133,6 +137,7 @@ def patch_ui(body, name):
 DECLARATIONS = ('uint64_t mk8_cup_entry(uint64_t base, uint64_t index);  // MK8 (toolchain/cup_relocation.py)\n'
                 'uint64_t mk8_cup_page_id(uint64_t id);  // MK8 (toolchain/cup_relocation.py)\n'
                 'void mk8_cup_page_turn(uint64_t input);  // MK8 (toolchain/cup_relocation.py)\n'
+                'void mk8_cup_menu_mode(uint64_t mode);  // MK8 (toolchain/cup_relocation.py)\n'
                 'int64_t mk8_cup_owned(uint64_t id);  // MK8 (toolchain/cup_relocation.py)\n'
                 'int64_t mk8_cup_label(uint64_t id);  // MK8 (toolchain/cup_relocation.py)\n'
                 'uint64_t mk8_stream_path(uint64_t path);  // MK8 (toolchain/cup_relocation.py)\n'

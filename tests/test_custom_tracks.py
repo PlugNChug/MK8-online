@@ -123,9 +123,9 @@ class TrackTests(unittest.TestCase):
         return entries
 
     def plan(self, cups):
-        menu = write(self.rom / 'UI/cmn/menu.sarc', b'original menu')
-        with patch.object(tracks.ct, 'cup_select_add_icons', return_value=b'combined menu'):
-            return tracks.plan(self.rom, menu, cups)
+        files, extra, icons = tracks.plan(self.rom, cups)
+        self.assertEqual(len(icons), len(cups))
+        return files, extra
 
     def test_original_and_extra_coexist_and_unrelated_assets_stay_out(self):
         cup = self.cup(4)
@@ -142,7 +142,7 @@ class TrackTests(unittest.TestCase):
         self.assertEqual((tree / 'Course/TK000/course_model.szs').read_bytes(), b'custom')
         self.assertEqual((tree / 'Course/TK000/course_kcl.szs').read_bytes(), b'original')
         self.assertEqual((tree / 'Course/TK000/Course_TK000.bars').read_bytes(), b'original')
-        self.assertEqual((tree / 'UI/cmn/menu.sarc').read_bytes(), b'combined menu')
+        self.assertFalse((tree / 'UI/cmn/menu.sarc').exists())
         for key in ['Course/Gwii_MooMooMeadows', 'Kart', 'UI/cmn/common.sarc']:
             self.assertFalse((tree / key).exists())
         display = tracks.embedded.messages(tree / 'UI/USen/message.sarc')
@@ -230,8 +230,12 @@ class TrackTests(unittest.TestCase):
         cache = self.local / 'derived/tracks/current/romfs'
         self.assertEqual((cache / 'Course/TK000/course_model.szs').read_bytes(), model.read_bytes())
         self.assertEqual((cache / 'Course/TK002/course_model.szs').read_bytes(), b'original')
-        with patch.object(tracks, 'stage', side_effect=AssertionError('unexpected rebuild')):
-            self.assertEqual(result, launch())
+        with patch.object(tracks, 'stage', side_effect=AssertionError('unexpected rebuild')), \
+             patch.object(tracks.ct, 'cup_select_add_icons', side_effect=AssertionError('icon conversion')):
+            self.assertEqual(result, tracks.prepare(self.local, self.rom, menu, 'en', False, markers))
+        (cache / tracks.MENU).write_bytes(b'broken')
+        self.assertEqual(launch(), result)
+        self.assertEqual((cache / tracks.MENU).read_bytes(), b'combined')
         markers['Test Pack']['tracks']['Gu_FirstCircuit'] = {'label': 'New'}
         with patch('custom_tracks.os.link', side_effect=OSError('different volume')):
             self.assertEqual(launch()['identity'], result['identity'])
@@ -244,3 +248,46 @@ class TrackTests(unittest.TestCase):
             launch()
         self.assertTrue(keep.is_file())
         self.assertTrue(source.is_dir())
+
+    def test_all_races_in_order_with_dlc_and_season_fallbacks(self):
+        for number in range(24):
+            for item in self.cup(number):
+                folder = item.slot.folders[0]
+                write(self.source / 'Course' / folder / 'course_model.szs', b'new course')
+        write(self.rom / 'Course/Du_Animal_Spring/Course_Du_Animal.bars', b'shared')
+        rows = [(self.source, 'All', {})]
+        base = tracks.assemble(rows, self.rom, 'en', False)
+        full = tracks.assemble(rows, self.rom, 'en', True)
+        self.assertEqual(len(base), 12)
+        self.assertEqual(full[:12], base)
+        self.assertEqual(len(full), 24)
+        self.assertEqual([t.key for c in full for t in c], [k for k, s in tracks.SLOTS.items() if not s.battle])
+        files, extra = self.plan(full)
+        self.assertIn('52:31043:TK043', extra)
+        self.assertEqual(len(extra.split(';')), 24)
+        self.assertEqual(len([p for p in files if p.endswith('/course_model.szs')]), 99)
+        for suffix, expected in [('', b'original'), ('_64', b'new course'), ('_65', b'original'), ('_66', b'original')]:
+            self.assertEqual(files[f'Course/TK043{suffix}/course_model.szs'].read_bytes(), expected)
+        self.assertIn(b'Course_Du_Animal.bars\0', files['Course/TK043_64/Course_TK043_64.barslist'])
+        self.assertEqual(tracks.assemble(rows, self.rom, 'en', False), base)
+
+    def test_intro_uses_only_the_active_cup_art_and_never_replaces_the_original(self):
+        cup = self.cup()
+        path = 'UI/cmn/race/ym_CupIconMushroom_130x130^h.bntx'
+        icon = write(self.source / path, bntx({'cup': (0x801, 210, 210, 4, bytes(114688))}))
+        files, _ = self.plan([cup])
+        self.assertNotIn(path, files)
+        self.assertEqual([files[f'Course/TK00{i}/cup.bntx'] for i in range(4)], [icon] * 4)
+        icon.write_bytes(bntx({'cup': (0x801, 210, 210, 4, bytes(90000))}))
+        self.assertNotIn('Course/TK000/cup.bntx', self.plan([cup])[0])
+
+    def test_packed_icons_preserve_red_and_blue_and_reject_truncation(self):
+        slot = (0x701, 8, 8, 1, 512, 0, 0)
+        for fmt, pixel in ((0x801, 0xf800), (0x701, 0x001f)):
+            data = struct.pack('<H', pixel) * 256
+            path = write(self.source / 'icon.bntx', bntx({'cup': (fmt, 8, 8, 0, data)}))
+            self.assertIsNone(tracks.texture(self.source, 'icon.bntx'))  # Too small for the native race intro.
+            self.assertEqual(tracks.ct.decode_icon(path, slot)[:2], b'\x1f\0')
+            path.write_bytes(bntx({'cup': (fmt, 8, 8, 0, data[:2])}))
+            with self.assertRaises(tracks.ct.PackError):
+                tracks.ct.decode_icon(path, slot)

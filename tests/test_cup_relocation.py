@@ -128,11 +128,11 @@ L_7000bbbb40:;
                 continue
             out = C.patch((folder/unit).read_bytes().decode('utf-8').replace('\r\n', '\n'), unit)
             for call in ('mk8_cup_page_id(c->x', 'mk8_cup_page_turn(c->x', 'mk8_cup_owned(LD32', 'mk8_cup_label(LD32',
-                         'mk8_course_picture(c->x', 'mk8_course_pictures()', 'mk8_panel_record(c->x',
+                         'mk8_cup_menu_mode(c->x', 'mk8_course_picture(c->x', 'mk8_course_pictures()', 'mk8_panel_record(c->x',
                          'mk8_panel_picture(c->x', 'mk8_course_picture_id(c->x', 'mk8_course_picture_places()'):
                 hooks[call] += out.count(call)
         self.assertEqual(hooks, Counter({'mk8_cup_page_id(c->x': 2, 'mk8_cup_page_turn(c->x': 2, 'mk8_cup_owned(LD32': 1,
-                                         'mk8_cup_label(LD32': 1, 'mk8_course_picture(c->x': 1,
+                                         'mk8_cup_label(LD32': 1, 'mk8_course_picture(c->x': 1, 'mk8_cup_menu_mode(c->x': 1,
                                          'mk8_course_pictures()': 1, 'mk8_panel_record(c->x': 1,
                                          'mk8_panel_picture(c->x': 1, 'mk8_course_picture_id(c->x': 1,
                                          'mk8_course_picture_places()': 1}))
@@ -254,6 +254,7 @@ static int platforms(unsigned first, int valid) {
 }
 uint64_t mk8_cup_page_id(uint64_t id);
 void mk8_cup_page_turn(uint64_t input);
+void mk8_cup_menu_mode(uint64_t mode);
 int64_t mk8_cup_owned(uint64_t id);
 static int page(int game, int expect) {  // (a button setup: the game's ids for its page; the cups it gets)
     for (int i = 0; i < 12; i++)
@@ -278,6 +279,14 @@ static int pages(int added) {  // (MK8_CUPS_EXTRA with one cup, or none)
     mk8_cup_select(base, 25);                                // (a race from the added cup; the screen opens again)
     if (page(1, 25)) return 48;
     if (mk8_cup_page_id(30) != 30) return 49;                // (a cup beyond the pages: unchanged)
+    mk8_cup_menu_mode(1);  // Time Trials: the regular profile's ghosts need their original courses.
+    if (getenv("MK8_CUSTOM_TRACKS")) {
+        if (page(0, 0) || mk8_cup_owned(25) != 1) return 102;
+        mk8_cup_page_turn(1 << 11); if (page(1, 12)) return 103;
+        mk8_cup_page_turn(1 << 11); if (page(0, 0)) return 104;
+        mk8_cup_menu_mode(2);
+        mk8_cup_page_turn(1 << 11); if (page(1, 25) || mk8_cup_owned(25)) return 105;
+    } else if (page(1, 25)) return 106;  // CTGP alone keeps its existing behaviour.
     return 0;
 }
 static int pages16(void) {  // (16 added cups, as CTGP Deluxe's: pages base, DLC, added 1-12, added 13-16)
@@ -401,7 +410,48 @@ static int refused(void) {
     if (mk8_cups_parse("0=27:1:A,28:2:B,19:3:C,17:4:D", entries, 16, reverse, ids, folders, labels) >= 0) return 39;
     return 0;
 }
+static int podium(void) {
+    game_cups();
+    uint64_t base = (uintptr_t)object, original = (uintptr_t)"original";
+    uint64_t icon = (uintptr_t)"content:/UI/cmn/race/ym_CupIconMushroom_130x130^h.bntx";
+    uint8_t settings[0x1a4] = {0};
+    mk8_cups_built(base);
+    mk8_cup_select_gp(base, 25);
+    if (mk8_cup_label(2) != -1 || mk8_stream_path(icon) != icon) return 96;
+    uint32_t courses[] = {27, 28, 19, 17, 19};
+    for (unsigned i = 0; i < 5; i++) {
+        memcpy(settings + 0x1a0, &courses[i], 4);
+        if (mk8_course_folder((uintptr_t)settings, original) == original) return 97;
+        if (mk8_cup_label((courses[i] - 16) / 4) != 30000) return 98;
+        if (!i && strcmp((const char *)(uintptr_t)mk8_stream_path(icon), "content:/Course/TK000/cup.bntx")) return 99;
+    }
+    memset(settings, 0, sizeof settings);
+    mk8_course_folder((uintptr_t)settings, original);
+    if (mk8_cup_label(0) != -1 || mk8_stream_path(icon) != icon) return 100;
+    memcpy(settings + 0x1a0, &courses[2], 4);
+    if (mk8_course_folder((uintptr_t)settings, original) != original) return 101;
+    return 0;
+}
+static int seasons(void) {
+    game_cups();
+    uint64_t base = (uintptr_t)object, name = (uintptr_t)"original";
+    uint8_t settings[0x1a4] = {0};
+    mk8_cups_built(base);
+    const char *folders[] = {"TK043", "TK043_64", "TK043_65", "TK043_66"};
+    for (int i = 0; i < 4; i++) {
+        uint32_t id = i ? 63 + i : 52;
+        memcpy(settings + 0x1a0, &id, 4);
+        mk8_cup_select(base, 25);
+        mk8_cup_by_course(base, (id - 16) / 4, id);
+        if (strcmp((const char *)(uintptr_t)mk8_course_folder((uintptr_t)settings, name), folders[i])) return 91 + i;
+        mk8_cup_select(base, 10);
+        if (mk8_course_folder((uintptr_t)settings, name) != name) return 95;
+    }
+    return 0;
+}
 int main(int argc, char **argv) {
+    if (argc > 1 && !strcmp(argv[1], "seasons")) return seasons();
+    if (argc > 1 && !strcmp(argv[1], "podium")) return podium();
     if (argc == 4 && !strcmp(argv[1], "platforms")) return platforms(atoi(argv[2]), atoi(argv[3]));
     if (argc > 1 && !strcmp(argv[1], "added")) return added_cup();
     if (argc > 1 && !strcmp(argv[1], "refused")) return refused();
@@ -453,8 +503,11 @@ class CupRuntimeTests(unittest.TestCase):
             self.assertEqual(subprocess.run([str(exe), 'off'], env=env, timeout=60).returncode, 0)
             env = dict(os.environ, MK8_CUPS_EXTRA='30000=27:20001:CTGP01,28:20002:CTGP02,19:20003:CTGP03,17:20004:CTGP04')
             self.assertEqual(subprocess.run([str(exe), 'added'], env=env, timeout=60).returncode, 0)
+            seasons = dict(env, MK8_CUPS_EXTRA='30010=61:31040:TK040,62:31041:TK041,54:31042:TK042,52:31043:TK043')
+            self.assertEqual(subprocess.run([str(exe), 'seasons'], env=seasons, timeout=60).returncode, 0)
             self.assertEqual(subprocess.run([str(exe), 'refused'], timeout=60).returncode, 0)
-            self.assertEqual(subprocess.run([str(exe), 'pages'], env=env, timeout=60).returncode, 0)
+            for active in (env, dict(env, MK8_CUSTOM_TRACKS='1')):
+                self.assertEqual(subprocess.run([str(exe), 'pages'], env=active, timeout=60).returncode, 0)
             self.assertEqual(subprocess.run([str(exe), 'pages'], timeout=60).returncode, 0)
             cups16 = ';'.join(','.join(f'{16 + 4 * c + s}:{20001 + 4 * c + s}:CT{c:02}{s}' for s in range(4))
                               for c in range(16))
@@ -481,6 +534,11 @@ class CupRuntimeTests(unittest.TestCase):
                        MK8_ROMFS_OVERLAY=str(overlay))
             for active in (env, dict(env, MK8_CUSTOM_TRACKS='1')):
                 self.assertEqual(subprocess.run([str(exe), 'music'], env=active, timeout=60).returncode, 0)
+            (overlay/'Course/TK000').mkdir()
+            (overlay/'Course/TK000/cup.bntx').write_bytes(b'BNTX')
+            extras = dict(env, MK8_CUSTOM_TRACKS='1',
+                          MK8_CUPS_EXTRA='30000=27:31000:TK000,28:31001:TK001,19:31002:TK002,17:31003:TK003')
+            self.assertEqual(subprocess.run([str(exe), 'podium'], env=extras, timeout=60).returncode, 0)
             pictures = out/'pictures'
             (pictures/'UI/cmn/menu').mkdir(parents=True)
             (pictures/'UI/cmn/menu/ym_CoursePict_CTGP02_00^u.bntx').write_bytes(b'BNTX')
