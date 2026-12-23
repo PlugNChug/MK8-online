@@ -2,6 +2,16 @@
 
 [Index](README.md) · [Português](../../pt-BR/log/performance.md)
 
+## Windows frame times (#460)
+
+MK8 4.0.1, 200cc Mushroom Cup, RTX 5070 Ti Laptop, 1×, 1280×720 window, frame generation and skipping off. We used `scripts/test-race.py` with frame timing enabled and excluded frames within three of each capture. Rates measure presentation. We did not measure the race clock or compare with a console.
+
+With the same warm cache and automatic presentation (Mailbox), the old **Performance** profile scanned Windows memory on the render thread every ten seconds. On Mario Kart Stadium, each of the six reports preceded a 57–72 ms frame. With `MK8_TRACE_VRAM=summary` those frames took 16–17 ms. Frames 3600–6196 went from five over 50 ms to zero. The log retains GPU allocations, live texture counts, shaders, pipelines and private bytes. **Graphics** and `MK8_TRACE_VRAM=1` retain the detailed scans. Restoring them in the same executable reproduced both menu spikes.
+
+Without a debug profile, reusing the game cache reduced the longest frame on entry to Stadium from 411 to 128 ms and Water Park from 324 to 85 ms. A full cup with FIFO and an empty game cache averaged 59.83 FPS over 45,996 frames. The four longest frames came on course entry (375, 297, 255 and 234 ms). A separate 107 ms hitch during Stadium had no pending shader builds. Its cause remains unknown.
+
+We saw no sustained 30 FPS lock on this high-refresh display, even after forcing a 133 ms stall with a capture. The next 120 frames outside the capture window averaged 60 FPS. The report does not say whether debug mode was on. We did not test the reporter’s G-SYNC, RTSS or OBS setup.
+
 ## Graphics worker startup
 
 The serial draw-packet test now checks the actual pipeline handle chosen by the prepared renderer (`mk8_gpl_use`). With the old test repaired, running `MK8_DRAW_PACKET_TSAN=1` on Ubuntu exposed two races in the unsynchronized caches for worker priority and usable cores. These queries run at startup, so workers now read the values directly. The worker limits and `MK8_BUILD_PRIORITY=0` behavior are unchanged.

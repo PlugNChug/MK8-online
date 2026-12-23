@@ -99,6 +99,8 @@ Consulte o [guia do usuário](docs/pt-BR/GUIDE.md) e a [solução de problemas](
 
 **Se o jogo travar, deixe a janela aberta.** No launcher, escolha **Suporte → Gerar relatório**. Confira se o ZIP contém dados pessoais ou capturas de tela que você prefere manter em sigilo. [Abra uma issue](https://github.com/Vnnc1/MK8-online/issues/new) com os passos para reproduzir a falha e anexe o relatório revisado. [Como registrar um problema recorrente com F10](docs/pt-BR/GUIDE.md#relatar-um-problema)
 
+Para investigar engasgos no Windows, escolha **Suporte → Modo de depuração → Desempenho**. Informe a pista e se a pausa ocorreu durante o carregamento ou na corrida.
+
 ## Como contribuir
 
 [Compilar o projeto ou enviar uma alteração](docs/pt-BR/CONTRIBUTING.md) · [Roteiro](docs/pt-BR/ROADMAP.md) · [Apoiar o projeto no Ko-fi](https://ko-fi.com/vnnic)
