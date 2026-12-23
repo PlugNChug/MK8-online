@@ -347,6 +347,8 @@ Médio e Leve podem pular atualizações das câmeras para ajudar a manter a vel
 <details>
 <summary><strong>Resolução, FSR e DLSS</strong></summary>
 
+O **tamanho da janela** (builds de desenvolvimento) define o tamanho inicial no modo janela. Escolha de 25% (320×180) a 100% (1280×720, padrão) em **Imagem** no launcher ou em **F1 → Ajustes → Tela**. Salve e reabra o jogo. Você ainda pode redimensionar a janela manualmente ou pressionar F11 para jogar em tela cheia.
+
 A **resolução interna** determina quantos pixels o jogo desenha. Em 2×, o jogo renderiza a 3840×2160 mesmo em uma janela de 1080p. Confira os tamanhos de entrada e saída na última sessão em Configurações.
 
 **Ampliação:** escolha uma resolução interna menor, como **75%**, e um método:

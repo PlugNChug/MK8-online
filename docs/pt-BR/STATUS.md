@@ -27,6 +27,8 @@ Os indicadores `gameplay_verified` e `multiplayer_verified` continuam em `false`
 
 ## Última validação local
 
+O launcher e o F1 compartilham o tamanho inicial da janela. No Windows, 25% abriu em 320×180 e o padrão continuou em 1280×720. A tela cheia ocupou todo o monitor. [Registro de gráficos](log/graphics.md#tamanho-inicial-da-janela-323)
+
 <details>
 <summary>Outras verificações registradas em builds anteriores</summary>
 

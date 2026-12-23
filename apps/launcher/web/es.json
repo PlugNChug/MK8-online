@@ -1328,6 +1328,8 @@
   "Proporção da imagem": "Relación de aspecto",
   "Sem restrição": "Sin restricción",
   "Tela cheia": "Pantalla completa",
+  "Tamanho da janela": "Tamaño de la ventana",
+  "Define o tamanho inicial no modo janela. A resolução interna é configurada separadamente.": "Define el tamaño inicial en modo ventana. La resolución interna se ajusta por separado.",
   "Mostrar FPS": "Mostrar FPS",
   "Mostrar uso de memória": "Mostrar uso de memoria",
   "Resolução interna": "Resolución interna",
