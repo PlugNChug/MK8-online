@@ -1260,8 +1260,12 @@ impl App {
             self.mod_crash_notice = Some(result);
         }
         if let Some(exit) = self.game.as_mut().and_then(|c| c.try_wait().ok().flatten()) {
-            self.game = None;
             self.game_runtime_pid = None;
+            // Quit to Desktop closes the launcher. Keep serving requests until the seat is released.
+            if !self.close_entry() {
+                return;
+            }
+            self.game = None;
             let started = self.game_started.take();
             if let Some(destination) = quit_destination(self.window.is_some(), exit.code()) {
                 self.finish_game(std::process::ExitStatus::default());
@@ -1321,7 +1325,6 @@ impl App {
     }
 
     fn finish_game(&mut self, exit: std::process::ExitStatus) -> String {
-        self.close_entry();
         self.infinity_server = None;
         self.rustendo_active = false;
         if std::mem::take(&mut self.offline_play) {
@@ -2762,12 +2765,6 @@ impl App {
                 let on_demand = startup == Some("auto") && !offline && !online;
                 self.start_game(online, None, on_demand, None)?;
                 self.offline_play = offline || ctgp;
-                if self.steam_integration && startup == Some("auto") && !offline {
-                    self.steam_retry = Some(Instant::now());
-                    if steam::connect_existing(&self.local) {
-                        let _ = fs::write(self.local.join("steam-enabled"), b"1");
-                    }
-                }
                 let message = match (ctgp, dlc) {
                     (true, true) => "Iniciando o jogo com CTGP Deluxe e DLC ativado. Aguarde…",
                     (true, false) => "Iniciando o jogo com CTGP Deluxe e DLC desativado. Aguarde…",

@@ -187,6 +187,8 @@ class InfinityTests(unittest.TestCase):
     def launcher(self, name="a", online=True):
         """A launcher of its own, with the account store shared by all of this test, on its Online page."""
         folder = self.folder / name
+        folder.mkdir(exist_ok=True)
+        (folder / "steam-integration.json").write_text("false")
         env = dict(os.environ)
         env.update(MK8_INFINITY_ACCOUNTS=self.fake.url, MK8_INFINITY_DIRECTORY=self.fake.url,
                    MK8_RUSTENDO_API=self.fake.url,
@@ -450,6 +452,8 @@ class InfinityTests(unittest.TestCase):
         self.wait(told.exists)
         settings = told.read_text().splitlines()
         self.assertEqual(settings[:3], ["ours", "", ""])
+        # A previous Steam room must not label this game as Spacewar. Keep Steam Input.
+        self.assertEqual(settings[9:14], ["", "", "", "1", "1"])
         request, answer = map(Path, settings[-2:])
         self.assertEqual(request.parent, answer.parent)
         self.assertTrue(request.is_relative_to(folder / "online-session"))
@@ -514,6 +518,46 @@ class InfinityTests(unittest.TestCase):
         self.assertEqual(page.evaluate("api('status')")["game_pid"], pid)
         request.unlink()
         self.wait(lambda: not (request.parent / "infinity-session").exists())
+
+    @unittest.skipUnless(os.name == "nt", "the stand-in game is prepared for Windows")
+    def test_two_accounts_can_switch_services_without_restarting_the_game(self):
+        page = self.ready()
+        self.rustendo_login(page)
+        request, answer, pid = self.local_game(page)
+        ticket = request.parent / "infinity-session/ticket"
+        for entry, provider, token in [(31, "rustendo", "local.ticket"), (32, "infinity", "ticket.seat1")]:
+            request.write_bytes(f"{entry}\n".encode())
+            expect(page.locator("#online-cancel")).to_be_visible()
+            self.assertFalse(ticket.exists())
+            self.assertEqual(self.fake.seats, 0)
+            page.locator(f"#online-{provider}").click()
+            page.locator("#online-connect").click()
+            self.wait(lambda: answer.exists() and answer.read_text().startswith(f"{entry} "))
+            self.assertEqual(ticket.read_text(), token)
+            self.assertEqual(page.evaluate("api('status')")["game_pid"], pid)
+            self.assertIsNone(page.evaluate("api('status')")["online_provider"])
+            request.unlink()
+            self.wait(lambda: not ticket.exists())
+            expect(page.locator("#play")).to_be_visible()
+        self.assertEqual(self.fake.seats, 1)
+        self.assertEqual(self.fake.refreshes, ["local0"])
+
+    @unittest.skipUnless(os.name == "nt", "the stand-in game is prepared for Windows")
+    def test_game_exit_waits_for_release_before_reporting_the_game_closed(self):
+        page = self.ready()
+        request, answer, pid = self.local_game(page)
+        request.write_bytes(b"44\n")
+        self.wait(answer.exists)
+        self.fake.delay = "/seat/v1/sessions/seat1"
+        (self.folder / "a/user-no-mii/finish").touch()
+        try:
+            self.wait(lambda: self.fake.called("DELETE /seat/v1/sessions/seat1"))
+            # Status must stay responsive, but Quit to Desktop must not kill the cleanup worker.
+            self.assertEqual(page.evaluate("api('status')")["game_pid"], pid)
+        finally:
+            self.fake.reply.set()
+        self.wait(lambda: not page.evaluate("api('status')")["game_pid"])
+        self.assertFalse(request.parent.exists())
 
     @unittest.skipUnless(os.name == "nt", "the stand-in game is prepared for Windows")
     def test_queue_owns_one_start_and_logout_releases_it(self):

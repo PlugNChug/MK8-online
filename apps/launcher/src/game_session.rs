@@ -127,6 +127,14 @@ pub fn spawn(request: &Request) -> Result<(supervisor::GameProcess, u32)> {
     })
 }
 
+/// Session tickets and presence files belong to this player, even in shared data folders.
+pub(crate) fn create_session_dir(path: &std::path::Path) -> std::io::Result<()> {
+    let builder = &mut std::fs::DirBuilder::new();
+    #[cfg(unix)]
+    std::os::unix::fs::DirBuilderExt::mode(builder, 0o700);
+    builder.create(path)
+}
+
 pub fn run() -> Result<i32> {
     let mut request: Request = supervisor::read_request()?;
     // Session files are shared by every launcher using this profile. Keep the lock through cleanup.
@@ -312,22 +320,23 @@ pub fn run() -> Result<i32> {
         for (key, value) in environment {
             std::env::set_var(key, value);
         }
-        // Steam rooms leave Steam's test application (480) in this environment, and Steam's shader recorder then
-        // treats the game as that one. The online servers use nothing of Steam, but Steam Input can still hide the
-        // controllers from SDL: MK8_STEAM_INPUT keeps the runtime reading them through GameInput.
-        #[cfg(windows)]
-        {
-            let mut steam = false;
-            for key in ["SteamAppId", "SteamGameId"] {
-                steam |= std::env::var_os(key).is_some_and(|value| !value.is_empty());
-                std::env::remove_var(key);
-            }
-            if steam {
-                std::env::set_var("MK8_STEAM_INPUT", "1");
-            }
-            std::env::remove_var("ENABLE_VK_LAYER_VALVE_steam_fossilize_1");
-            std::env::set_var("DISABLE_VK_LAYER_VALVE_steam_fossilize_1", "1");
+    }
+    // A previous room can leave Spacewar's shader recorder active. Preserve real shortcuts
+    // on ordinary Play and keep Steam Input available to GameInput either way.
+    #[cfg(windows)]
+    if online.is_some()
+        || (request.online_entry.is_some() && std::env::var("SteamAppId").as_deref() == Ok("480"))
+    {
+        let mut steam = false;
+        for key in ["SteamAppId", "SteamGameId"] {
+            steam |= std::env::var_os(key).is_some_and(|value| !value.is_empty());
+            std::env::remove_var(key);
         }
+        if steam {
+            std::env::set_var("MK8_STEAM_INPUT", "1");
+        }
+        std::env::remove_var("ENABLE_VK_LAYER_VALVE_steam_fossilize_1");
+        std::env::set_var("DISABLE_VK_LAYER_VALVE_steam_fossilize_1", "1");
     }
     // The supervisor is a separate process. Direct launches keep normal exit codes.
     if let Some(pid) = request.launcher_pid {
@@ -669,6 +678,22 @@ pub fn exit_reason(log: &str, code: Option<i32>, language: &str) -> Option<Strin
 #[cfg(test)]
 mod tests {
     use super::exit_reason;
+
+    #[test]
+    fn session_directory_is_private_and_never_reused() {
+        let path = std::env::temp_dir().join(format!("mk8-session-{}", std::process::id()));
+        super::create_session_dir(&path).unwrap();
+        assert!(super::create_session_dir(&path).is_err());
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            assert_eq!(
+                std::fs::metadata(&path).unwrap().permissions().mode() & 0o077,
+                0
+            );
+        }
+        std::fs::remove_dir(path).unwrap();
+    }
 
     #[cfg(target_os = "linux")]
     #[test]

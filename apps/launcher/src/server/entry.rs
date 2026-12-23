@@ -70,6 +70,7 @@ pub(super) struct Entry {
     pub(super) directory: PathBuf,
     id: u64,
     stage: Stage,
+    prompted: bool,
     provider: Option<Provider>,
     active: Option<Connection>,
     closing: Option<JoinHandle<()>>,
@@ -83,12 +84,13 @@ impl Entry {
             .map_err(|e| e.to_string())?;
         let directory = root.join(format!("{}-{}", std::process::id(), stamp.as_nanos()));
         fs::create_dir_all(&root)
-            .and_then(|()| fs::create_dir(&directory))
+            .and_then(|()| crate::game_session::create_session_dir(&directory))
             .map_err(|e| e.to_string())?;
         Ok(Self {
             directory,
             id: 0,
             stage: Stage::Idle,
+            prompted: false,
             provider: None,
             active: None,
             closing: None,
@@ -135,9 +137,20 @@ impl Entry {
     fn choose(&mut self, app: &App) {
         self.stage = Stage::Choose;
         if let Some(window) = app.window.as_ref().and_then(|parent| parent.get()) {
+            self.prompted = true;
             let _ = window.show();
             let _ = window.unminimize();
             let _ = window.set_focus();
+        }
+    }
+
+    fn return_to_game(&mut self, app: &App) {
+        if std::mem::take(&mut self.prompted) && app.game.is_some() {
+            if let Some(window) = app.window.as_ref().and_then(|parent| parent.get()) {
+                if window.is_focused().unwrap_or(false) {
+                    let _ = window.minimize();
+                }
+            }
         }
     }
 
@@ -148,7 +161,12 @@ impl Entry {
         }
     }
 
+    fn releasing(&self) -> bool {
+        self.closing.as_ref().is_some_and(|h| !h.is_finished())
+    }
+
     fn clear(&mut self, app: &mut App) {
+        self.return_to_game(app);
         if self.stage == Stage::Joining(Provider::Infinity) {
             app.infinity.leave();
         } else if self.stage == Stage::Joining(Provider::Rustendo) {
@@ -186,7 +204,7 @@ impl Entry {
                 }
             }
         }
-        if self.closing.as_ref().is_some_and(|h| !h.is_finished()) {
+        if self.releasing() {
             return;
         }
         self.closing = None;
@@ -242,6 +260,7 @@ impl Entry {
         }) {
             Ok(()) => {
                 self.stage = Stage::Active;
+                self.return_to_game(app);
                 app.infinity_server = server;
                 app.rustendo_active = provider == Provider::Rustendo;
                 app.vote.played(if app.rustendo_active {
@@ -267,27 +286,16 @@ impl Entry {
 
 impl Drop for Entry {
     fn drop(&mut self) {
-        let directory = self.directory.clone();
-        let closing = self.closing.take();
-        let active = self.active.take();
-        let pending = closing.is_some() || active.is_some();
-        let cleanup = move || {
-            if let Some(h) = closing {
-                let _ = h.join();
-            }
-            drop(active);
-            for file in ["request", "reply", "reply.tmp"] {
-                let _ = fs::remove_file(directory.join(file));
-            }
-            let _ = fs::remove_dir(&directory);
-            if let Some(parent) = directory.parent() {
-                let _ = fs::remove_dir(parent);
-            }
-        };
-        if pending {
-            thread::spawn(cleanup);
-        } else {
-            cleanup();
+        if let Some(h) = self.closing.take() {
+            let _ = h.join();
+        }
+        drop(self.active.take());
+        for file in ["request", "reply", "reply.tmp"] {
+            let _ = fs::remove_file(self.directory.join(file));
+        }
+        let _ = fs::remove_dir(&self.directory);
+        if let Some(parent) = self.directory.parent() {
+            let _ = fs::remove_dir(parent);
         }
     }
 }
@@ -325,13 +333,19 @@ impl App {
         }
     }
 
-    pub(super) fn close_entry(&mut self) {
+    pub(super) fn close_entry(&mut self) -> bool {
+        if let Some(mut entry) = self.entry.take() {
+            entry.prompted = false;
+            entry.clear(self);
+            if entry.releasing() {
+                self.entry = Some(entry);
+                return false;
+            }
+        }
         if let Some(flag) = &self.keep_window {
             flag.store(false, Ordering::Relaxed);
         }
-        if let Some(mut entry) = self.entry.take() {
-            entry.clear(self);
-        }
+        true
     }
 
     pub(super) fn join_provider(&mut self, provider: Provider, body: &Value) -> Result<()> {
@@ -341,7 +355,7 @@ impl App {
             if !entry.matches(id)
                 || entry.stage != Stage::Choose
                 || self.joining_server()
-                || entry.closing.as_ref().is_some_and(|h| !h.is_finished())
+                || entry.releasing()
             {
                 return Err("Escolha um modo online no jogo antes de conectar.".into());
             }

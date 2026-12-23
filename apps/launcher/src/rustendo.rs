@@ -612,7 +612,7 @@ impl Files {
 
     pub fn write(session: &Session, folder: PathBuf, ca: &str) -> Result<Self> {
         let path = |name: &str| folder.join(name);
-        fs::create_dir(&folder).map_err(|e| e.to_string())?;
+        crate::game_session::create_session_dir(&folder).map_err(|e| e.to_string())?;
         let written = fs::write(path("ticket"), &session.token)
             .and_then(|()| fs::write(path(ca), &session.certificates))
             .and_then(|()| fs::write(path("friends"), &session.friends))

@@ -38,6 +38,8 @@ class OnlineServerTests(unittest.TestCase):
 
     def launcher(self, notice=False):
         folder = self.folder / "data"
+        folder.mkdir()
+        (folder / "steam-integration.json").write_text("false")
         env = dict(os.environ, MK8_STARTUP_NOTICE="1" if notice else "0",
                    MK8_LATENCY_INFINITY=f"127.0.0.1:{self.server.getsockname()[1]}",
                    MK8_LATENCY_RUSTENDO=self.closed)

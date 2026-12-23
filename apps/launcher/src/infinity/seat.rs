@@ -313,7 +313,7 @@ impl Keeper {
             folder: local.join("infinity-session"),
         };
         files.remove(); // left by a launcher that was ended
-        let stored = fs::create_dir_all(&files.folder)
+        let stored = crate::game_session::create_session_dir(&files.folder)
             .and_then(|()| Files::write(&files.ticket(), &seat.ticket))
             .and_then(|()| Files::write(&files.certificates(), &seat.certificates));
         if let Err(error) = stored {
