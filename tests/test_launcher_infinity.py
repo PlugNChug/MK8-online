@@ -473,8 +473,15 @@ class InfinityTests(unittest.TestCase):
         request.unlink()  # Native B
         self.wait(lambda: self.fake.called("DELETE /seat/v1/sessions/seat1"))
         self.fake.line = 0
+        self.fake.delay = "/identity/v1/friends"
         request.write_bytes(b"18\n")
-        self.wait(answer.exists)
+        try:
+            self.wait(answer.exists)
+            self.wait(self.fake.received.is_set)
+            # The first in-game notice must identify the account even if the friends list is slow.
+            self.assertEqual((request.parent / "infinity-session/status").read_text(), "player\tKart_1\n")
+        finally:
+            self.fake.reply.set()
         self.assertEqual(answer.read_text().split(), ["18", "127.0.0.1:44300", "127.0.0.1", "-", "1"])
         ticket = request.parent / "infinity-session/ticket"
         self.assertEqual(ticket.read_text(), "ticket.seat2")

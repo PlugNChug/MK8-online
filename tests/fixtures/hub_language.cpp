@@ -6,7 +6,12 @@
 
 static bool no() { return false; }
 static void nothing() {}
-static void menu_notice(const char *, double) {}
+static int notice_count;
+static char last_notice[256];
+static void menu_notice(const char *text, double) {
+    ++notice_count;
+    snprintf(last_notice,sizeof last_notice,"%s",text);
+}
 static bool online, mii=true, rooms=true, closed;
 static int account_frames;
 static bool nes;

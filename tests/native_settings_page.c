@@ -83,6 +83,8 @@ static unsigned lan_room_players;
 unsigned mk8_guest_lan_editor_players(uint64_t manager) { (void)manager; return lan_room_players; }
 void mk8_auto_lan_menu_tick(uint64_t manager) { (void)manager; }
 bool mk8_online_rustendo(void) { return false; }
+static bool reporting;
+bool mk8_online_infinity(void) { return reporting; }
 void mk8_online_tick(bool entry, bool home, bool cancel) { (void)entry; (void)home; (void)cancel; }
 void mk8_title_input_phase(enum Mk8TitlePhase phase) { title_active=phase; }
 static unsigned race_input_players;
@@ -753,10 +755,14 @@ static void check_shared_race(uint64_t manager) {
     ST32(rules+0x180,1); assert(!race_humans(rules));
     ST32(rules+0x1a0,27); now+=1000000000;
     assert(!raced_course(race)); // nothing is written before a race
+    infinity_race_report(true);
+    assert(!fopen(race,"r")); // the launcher provided a path, but the game is still offline
+    reporting=true; now+=1000000000;
     int cancels=cancel_sounds;
     finish_queue_full=true; save_state=0; mk8_settings_page_frame(manager);
     assert(raced_course(race)==27);
     check_race_report(race);
+    reporting=false;
     assert(!mk8_settings_page_active() && save_state==1 && finish_mode==SETTINGS_DETACHED);
     assert(cancel_sounds==cancels);
     finish_queue_full=false;

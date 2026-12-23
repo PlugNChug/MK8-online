@@ -83,6 +83,7 @@ bool mk8_online_connect(const char *server, const char *name, const char *nat, b
 void mk8_online_disconnect(void) { __atomic_store_n(&inf_live, false, __ATOMIC_RELEASE); }
 
 bool mk8_online_rustendo(void) { return net_backend() == NET_BACKEND_INFINITY && mk8_endpoint()->nat; }
+bool mk8_online_infinity(void) { return net_backend() == NET_BACKEND_INFINITY && !mk8_endpoint()->nat; }
 
 const char *mk8_infinity_name(void) {
     if (net_backend() != NET_BACKEND_INFINITY) return NULL;

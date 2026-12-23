@@ -144,12 +144,18 @@ static void check_infinity_pages() {
     bool connected,account_available;
     set_variable("MK8_NEXTENDO_TEST","0");
     online=false; seconds=1;
+    set_variable("MK8_MII_NAME","Pilot");
+    const int before=notice_count;
+    mk8_online_start_notice();
+    assert(notice_count==before);
     visible("Online Play: Infinity or Rustendo.");
     assert(native_frame().find("Open Infinity")==std::string::npos);
     visible("Back to game");
     assert(native_frame().find("Nextendo")==std::string::npos);
 
     infinity_active=romfs_active=true; ++seconds;
+    mk8_online_start_notice(); mk8_online_start_notice();
+    assert(notice_count==before+1 && strstr(last_notice,"Playing on Infinity") && strstr(last_notice,"Pilot"));
     visible("Infinity active"); visible("..."); visible("CTGP + RomFS");
     romfs_active=false;
     click("Open Infinity");
@@ -173,10 +179,13 @@ static void check_infinity_pages() {
     press(ImGuiKey_Escape); visible("Infinity active"); visible("Account: Kart_1");
     visible("Select Online Play in the game.");
     click("Open Infinity"); visible("1 players online"); press(ImGuiKey_Escape);
-    // A Rustendo game: the same network base, named Rustendo (the launcher sets RECOMP_RUSTENDO_NAT only for it).
-    set_variable("RECOMP_RUSTENDO_NAT","nat.example.net"); ++seconds;
-    server_says("player\tKart_1\nunlisted\n");
-    visible("Rustendo active"); visible("Account: Kart_1");
+    // Return to the menu and reconnect before the old friends list cache expires.
+    infinity_active=false; mk8_online_start_notice();
+    set_variable("RECOMP_RUSTENDO_NAT","nat.example.net");
+    server_says("player\tKart_2\nunlisted\n"); --seconds;
+    infinity_active=true; mk8_online_start_notice();
+    assert(notice_count==before+2 && strstr(last_notice,"Playing on Rustendo") && strstr(last_notice,"Kart_2"));
+    visible("Rustendo active"); visible("Account: Kart_2");
     assert(native_frame().find("Infinity")==std::string::npos);
     click("Open Rustendo"); visible("This server does not list rooms.");
     click("Friends"); visible("Ana"); press(ImGuiKey_Escape);

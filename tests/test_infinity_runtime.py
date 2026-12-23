@@ -171,6 +171,7 @@ int main(void) {
     answer("7 203.0.113.5:44300 play.example.net - 0\n");
     assert(!entry_waiting(&r, false) && events[0] == 1 && events[1] == 1 && net_real_sockets());
     assert(!net_log_data() && net_backend_setting() == NET_BACKEND_INFINITY && !mk8_online_rustendo());
+    assert(mk8_online_infinity());
     assert(!strcmp(mk8_infinity_name(), "play.example.net") && net_tls_trust() == NET_TRUST_ROOTS);
     assert(net_dest_allowed(SERVER) && !net_dest_allowed(SECOND));
     assert(net_resolve("nncs2-%.n.n.srv.nintendo.net", &ip) && ip == SECOND);
@@ -179,11 +180,13 @@ int main(void) {
     assert(net_real_sockets() && !mk8_online_connect("203.0.113.9:443","other.example","",true));
     mk8_online_tick(false, true, false);
     assert(!net_real_sockets() && !net_dest_allowed(SERVER) && !net_dest_allowed_udp(SERVER));
+    assert(!mk8_online_infinity());
     assert(!mk8_infinity_name() && !net_resolve("nncs1-%.n.n.srv.nintendo.net", &ip));
     assert(!mk8_online_connect("203.0.113.5:443bad", "invalid", "", true));
     assert(!mk8_online_connect("203.0.113.5:443", "", "203.0.113.9", false));
     assert(mk8_online_connect("203.0.113.5:443", "", "203.0.113.9", true));
     assert(mk8_online_rustendo() && !mk8_infinity_name() && net_tls_trust() == NET_TRUST_LOCAL_CA);
+    assert(!mk8_online_infinity());
     assert(net_resolve("nncs2-%.n.n.srv.nintendo.net", &ip) && ip == 0xCB007109u);
     net_config_reload();
     assert(!mk8_online_rustendo() && !net_real_sockets());

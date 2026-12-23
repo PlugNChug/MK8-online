@@ -3,7 +3,7 @@
 //! A player's place on a game server. The Identity Provider signs a token for that one server, the server gives a seat
 //! or a place in line for it, and the seat's ticket signs the game in. The server frees a seat nobody asks about, so
 //! the process that waits for the game keeps it ([`Keeper`]), also after the launcher's window is closed.
-use super::{friends::Watch, request, store::Account};
+use super::{friends::Watch, request, rooms, store::Account};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use std::{
@@ -321,6 +321,12 @@ impl Keeper {
         files.remove(); // left by a launcher that was ended
         let stored = crate::game_session::create_session_dir(&files.folder)
             .and_then(|()| Files::write(&files.ticket(), &seat.ticket))
+            .and_then(|()| {
+                Files::write(
+                    &files.status(),
+                    &rooms::text(&seat.player, &rooms::Rooms::Asking),
+                )
+            })
             .and_then(|()| Files::write(&files.certificates(), &seat.certificates));
         if let Err(error) = stored {
             files.remove();

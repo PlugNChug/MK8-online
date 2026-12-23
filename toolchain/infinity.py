@@ -54,6 +54,7 @@ def prepare(runtime):
          'const char *mk8_infinity_name(void);\n'
          'bool mk8_online_connect(const char *server, const char *name, const char *nat, bool ca);\n'
          'void mk8_online_disconnect(void);\n'
+         'bool mk8_online_infinity(void);\n'
          'bool mk8_online_rustendo(void);')
     edit(config, '{"ours", "local-nex", "nextendo", "ocw"}', '{"ours", "local-nex", "nextendo", "ocw", "infinity"}')
     edit(config, 'static void load(void) {\n', '#include "mk8_infinity.h"\n\nstatic void load(void) {\n    mk8_online_disconnect();\n')

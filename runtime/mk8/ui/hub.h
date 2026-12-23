@@ -57,14 +57,16 @@ static bool mk8_hub_enabled() {
 static const char *hub_text(const char *pt, const char *en, const char *es) { return mk8_ui_text(pt, en, es); }
 
 static void mk8_online_start_notice() {
-    static bool checked;
-    if (checked) return;
-    checked = true;
+    static NetBackend previous = NET_BACKEND_OURS;
+    const NetBackend backend = net_backend();
+    if (backend == previous) return;
+    previous = backend;
+    const bool infinity = backend == NET_BACKEND_INFINITY;
+    if (!infinity && (backend != NET_BACKEND_NEXTENDO || !nextendo_pid())) return;
     const char *mii = getenv("MK8_MII_NAME");
+    if (!mii || !*mii) return;
     char account[64], message[256];
-    const bool infinity = net_backend() == NET_BACKEND_INFINITY;
-    if (!mii || !*mii || (!infinity && (!nextendo_pid() || net_backend() != NET_BACKEND_NEXTENDO))) return;
-    if (infinity) mk8_infinity_status(nullptr, account, sizeof account);
+    if (infinity) mk8_infinity_status(nullptr, account, sizeof account, true);
     bool named = infinity ? *account != 0 : nextendo_username(account, sizeof account);
     snprintf(message, sizeof message, "%s%s%s  ·  Mii: %s",
              infinity && mk8_menu_rustendo() ? hub_text("Jogando no Rustendo", "Playing on Rustendo", "Jugando en Rustendo")
