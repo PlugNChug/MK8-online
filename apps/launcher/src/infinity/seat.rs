@@ -266,15 +266,30 @@ impl Files {
     }
 
     fn replace_ticket(path: &Path, ticket: &str) -> std::io::Result<()> {
-        if ticket.is_empty() {
-            return match fs::remove_file(path) {
+        let new = path.with_extension("new");
+        if !ticket.is_empty() {
+            Self::write(&new, ticket)?;
+        }
+        let replace = || {
+            if !ticket.is_empty() {
+                return fs::rename(&new, path);
+            }
+            match fs::remove_file(path) {
                 Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(()),
                 result => result,
-            };
+            }
+        };
+        // A game read can briefly deny deletion or replacement during a requeue.
+        #[cfg(windows)]
+        for _ in 0..10 {
+            match replace() {
+                Err(e) if matches!(e.raw_os_error(), Some(32 | 33)) => {
+                    std::thread::sleep(Duration::from_millis(10))
+                }
+                result => return result,
+            }
         }
-        let new = path.with_extension("new");
-        Self::write(&new, ticket)?;
-        fs::rename(new, path)
+        replace()
     }
 
     fn remove(&self) {

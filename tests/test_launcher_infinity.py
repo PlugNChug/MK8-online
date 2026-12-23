@@ -637,7 +637,13 @@ class InfinityTests(unittest.TestCase):
         try:
             self.assertFalse(self.post(page, "/api/infinity/logout", {})["ok"])
             self.assertEqual(ticket.read_text(), "ticket.seat1")
+            self.fake.delay = "/seat/v1/sessions/seat1"
             self.fake.line, self.fake.seat = 2, None
+            self.assertTrue(self.fake.received.wait(5))
+            # The game can still have the old ticket open when the refresh fails.
+            with ticket.open("rb"):
+                self.fake.reply.set()
+                time.sleep(0.025)
             self.wait(lambda: self.fake.seats == 2 and not ticket.exists())
             self.fake.line = 0
             self.wait(lambda: ticket.exists() and ticket.read_text() == "ticket.seat2")
@@ -739,6 +745,11 @@ class InfinityTests(unittest.TestCase):
         page.locator('[data-tab="settings"]').click()
         self.fake.line = 0
         saves = folder / "user-no-mii"
+        def finish():
+            if page.evaluate("api('status')")["game_pid"]:
+                (saves / "finish").touch()
+                self.wait(lambda: not page.evaluate("api('status')")["game_pid"])
+        self.addCleanup(finish)
         self.wait((saves / "told.txt").is_file)
         page.locator('[data-tab="session"]').click()
         expect(page.locator("#infinity-play")).to_have_text("Game running")
