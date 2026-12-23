@@ -458,7 +458,8 @@ def guest_has_split_screen_hook(files):
 
 def guest_has_custom_tracks(files):
     # A CTGP-only guest lacks the Time Trial guard, the expanded menu heap and the Battle selector.
-    required = {b'mk8_cup_menu_mode', b'mk8_course_picture_heap', b'mk8_arena_pages', b'mk8_arena_turn'}
+    required = {b'mk8_cup_menu_mode', b'mk8_course_menu_heap', b'mk8_course_picture_heap',
+                b'mk8_arena_pages', b'mk8_arena_turn'}
     return required <= (guest_host_imports(files) or set())
 
 

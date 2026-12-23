@@ -129,16 +129,16 @@ L_7000bbbb40:;
                 continue
             out = C.patch((folder/unit).read_bytes().decode('utf-8').replace('\r\n', '\n'), unit)
             for call in ('mk8_cup_page_id(c->x', 'mk8_cup_page_turn(c->x', 'mk8_cup_owned(LD32', 'mk8_cup_label(LD32',
-                         'mk8_arena_pages()', 'mk8_arena_turn(LD32',
+                         'mk8_arena_pages()', 'mk8_arena_turn(LD32', 'mk8_course_menu_heap()',
                          'mk8_cup_menu_mode(c->x', 'mk8_course_picture(c->x', 'mk8_course_pictures()', 'mk8_panel_record(c->x',
                          'mk8_panel_picture(c->x', 'mk8_course_picture_id(c->x', 'mk8_course_picture_places()', 'mk8_course_picture_heap()'):
                 hooks[call] += out.count(call)
         self.assertEqual(hooks, Counter({'mk8_cup_page_id(c->x': 2, 'mk8_cup_page_turn(c->x': 2, 'mk8_cup_owned(LD32': 1,
                                          'mk8_cup_label(LD32': 1, 'mk8_course_picture(c->x': 1, 'mk8_cup_menu_mode(c->x': 1,
-                                         'mk8_arena_pages()': 1, 'mk8_arena_turn(LD32': 1,
+                                         'mk8_arena_pages()': 1, 'mk8_arena_turn(LD32': 1, 'mk8_course_menu_heap()': 3,
                                          'mk8_course_pictures()': 1, 'mk8_panel_record(c->x': 1,
                                          'mk8_panel_picture(c->x': 1, 'mk8_course_picture_id(c->x': 1,
-                                         'mk8_course_picture_places()': 1, 'mk8_course_picture_heap()': 1}))
+                                         'mk8_course_picture_places()': 1, 'mk8_course_picture_heap()': 3}))
         with tempfile.TemporaryDirectory() as tmp:  # (the path builders: the folder hook once the name is ready)
             out = C.patch_unit(folder/'main_186.c', Path(tmp)).read_text(encoding='utf-8')
             self.assertIn('L_700089ece0:;\n    c->x[2] = (uint64_t)(mk8_course_folder(c->x[20], c->x[2]));', out)
@@ -361,6 +361,7 @@ static int music(void) {  // (MK8_ROMFS_OVERLAY with only Audio/Resource/Stream/
 int64_t mk8_course_pictures(void);
 int64_t mk8_course_picture_places(void);
 uint64_t mk8_course_picture_heap(void);
+uint64_t mk8_course_menu_heap(void);
 uint64_t mk8_course_picture(uint64_t record, uint64_t load, uint64_t name);
 void mk8_panel_record(uint64_t panel, uint64_t record);
 uint64_t mk8_panel_picture(uint64_t panel, uint64_t id);
@@ -368,8 +369,9 @@ uint64_t mk8_course_picture_id(uint64_t id);
 static int pictures(void) {  // (MK8_ROMFS_OVERLAY with only UI/cmn/menu/ym_CoursePict_CTGP02_00^u.bntx)
     game_cups();
     uint64_t base = (uint64_t)(uintptr_t)object, game = (uint64_t)(uintptr_t)"Gu_WaterPark_00";
-    mk8_cups_built(base);
     uint64_t bytes = getenv("MK8_CUSTOM_TRACKS") ? 4096 : 0;
+    if (mk8_course_picture_heap() != bytes || mk8_course_menu_heap() != 2 * bytes) return 129;
+    mk8_cups_built(base);
     if (mk8_course_picture_heap() != bytes || mk8_course_picture_heap() != bytes) return 111;
     if (mk8_course_pictures() != 1 || mk8_course_picture_places() != 4) return 70;  // (4 courses listed)
     uint32_t id = 0x7b, other = 0x7c;  // (the first added picture's ID, and one past the last)
@@ -444,7 +446,9 @@ static int battle(void) {
         uint32_t fields[] = {order[i], 1, 11401 + order[i] - 67, 0};
         memcpy(object + 24 * 0x80 + 16 * i, fields, sizeof fields);
     }
+    if (mk8_course_picture_heap() != 4096 || mk8_course_menu_heap()) return 130;
     mk8_cups_built(base);
+    if (mk8_course_picture_heap() != 4096) return 131;
     uint64_t stock = mk8_cup_entry(base, 24);
     if (rd(stock + 8) != 11406 || mk8_arena_pages() != 2 || mk8_course_picture_places() != 16) return 112;
     if (mk8_arena_turn(0x1800) || mk8_arena_turn(1) || !mk8_arena_turn(0x1000)) return 113;
@@ -625,6 +629,11 @@ class CupRuntimeTests(unittest.TestCase):
                 invalid = dict(battle, MK8_ARENAS_EXTRA=spec)
                 result = subprocess.run([str(exe), 'battle'], env=invalid, timeout=60, capture_output=True)
                 self.assertEqual(result.returncode, 70)
+            layout = out/'settings'
+            (layout/'UI/cmn').mkdir(parents=True)
+            (layout/'UI/cmn/menu.sarc').write_bytes(bytes(2048))
+            (pictures/'UI/cmn/menu.sarc').write_bytes(bytes(2048 + 4097))
+            env['MK8_SETTINGS_ROMFS'] = str(layout)
             env['MK8_ROMFS_OVERLAY'] = str(pictures)
             for mode in (env, dict(env, MK8_CUSTOM_TRACKS='1')):
                 self.assertEqual(subprocess.run([str(exe), 'pictures'], env=mode, timeout=60).returncode, 0)
