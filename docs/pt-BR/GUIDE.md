@@ -2,11 +2,11 @@
 
 [Início](../../README.pt-BR.md) · [English](../en/GUIDE.md) · **Português (Brasil)**
 
-Primeira vez aqui? [Baixe o launcher](../../README.pt-BR.md#download) ou siga as [instruções para Linux](LINUX.md). Este guia cobre o [teste público da versão 0.9.0](../releases/0.9.0.md). Consulte o [estado técnico](STATUS.md) para saber o que já foi testado.
+Primeira vez aqui? [Baixe o launcher](../../README.pt-BR.md#download) ou siga as [instruções para Linux](LINUX.md). Este guia acompanha a versão em desenvolvimento. No [teste público da versão 0.9.0](../releases/0.9.0.md), escolha o serviço online em **Jogar** ou use a seta ao lado de **Iniciar jogo** para selecionar **Iniciar offline**. Consulte o [estado técnico](STATUS.md) para saber o que já foi testado.
 
 - **Primeiros passos** — [Requisitos](#requisitos) · [Instalar e jogar](#instalar-e-jogar) · [Mii](#mii) · [Saves](#importar-saves) · [Atualização e modo portátil](#atualização-modo-portátil-e-desinstalação)
 - **Configurações** — [Gráficos](#gráficos) · [Controles](#controles) · [Menu F1 e áudio](#menu-do-jogo-e-configurações) · [Discord](#discord-rich-presence)
-- **Multijogador** — [Escolher o servidor](#qual-servidor-usar) · [Infinity](#conta-infinity) · [Rustendo](#conta-rustendo) · [Steam e LAN](#salas-steam-com-amigos)
+- **Multijogador** — [Conectar no jogo](#conexão-durante-o-jogo) · [Escolher o servidor](#qual-servidor-usar) · [Infinity](#conta-infinity) · [Rustendo](#conta-rustendo) · [Steam e LAN](#salas-steam-com-amigos)
 - **Conteúdo adicional** — [DLC](#dlc-booster-course-pass) · [CTGP Deluxe](#pacote-de-pistas-ctgp-deluxe) · [Mods](#mods-de-romfs) · [Variantes](#variantes-cosméticas-nativas) · [Fontes](#fontes-do-console)
 - **Ajuda** — [Solução de problemas](#solução-de-problemas) · [Relatar um problema](#relatar-um-problema)
 
@@ -27,7 +27,7 @@ Primeira vez aqui? [Baixe o launcher](../../README.pt-BR.md#download) ou siga as
 2. Em **Instalar → Arquivos do jogo**, selecione o jogo base e a atualização 4.0.1. O launcher encontra as chaves junto do jogo, ou selecione as suas. Também é possível incluir aqui um NSP/NSZ opcional do Booster Course Pass.
 3. Escolha **Preparar jogo**. O launcher baixa as ferramentas que faltam, compila o jogo e importa a DLC selecionada. Uma build limpa leva cerca de 30 minutos. Se a preparação for interrompida, **Tentar de novo** reaproveita o que já foi feito.
 4. Em **Perfil Mii**, [crie ou importe um Mii](#mii) e aguarde a preparação dos modelos.
-5. Para jogar localmente, abra **Jogar** e escolha **Iniciar offline** na seta ao lado de **Iniciar jogo**. Para jogar online, selecione [Infinity](#conta-infinity) ou [Rustendo](#conta-rustendo) e clique em **Iniciar jogo**. Entre na sua conta pela aba **Online** se o launcher pedir.
+5. Selecione **Jogar → Iniciar jogo**. Você pode jogar localmente sem conta. Se já entrou em uma sala, o jogo usa essa sala. Caso contrário, a [conexão online](#conexão-durante-o-jogo) começa quando você a solicita no jogo.
 
 **Parar jogo** solicita o encerramento normal. Na próxima vez, o launcher abre na aba **Jogar** se a compilação estiver em dia.
 
@@ -216,20 +216,28 @@ Em **Controles → Calibrar analógicos**, solte os dois analógicos do primeiro
 
 Para mudar um mapeamento, selecione o comando em **Configurações → Configurações do jogo → Controles** e pressione a tecla ou o botão no dispositivo correspondente. Em **Configurações do launcher**, você pode trocar a paleta ou ativar **Cantos arredondados**.
 
+## Conexão durante o jogo
+
+1. Selecione **Jogar on-line** para um ou dois jogadores ou escolha os fantasmas online no Contra-relógio. Abrir o Contra-relógio para jogar sozinho mantém o jogo offline.
+2. Se ainda não definiu um serviço padrão e só uma conta está conectada, o jogo usa essa conta. Para definir a preferência antes de jogar, abra **Online**, escolha [Infinity](#conta-infinity) ou [Rustendo](#conta-rustendo) e selecione **Usar por padrão**. Consultar o outro serviço mantém a preferência.
+3. Se o launcher perguntar qual conta usar, faça login se necessário e selecione **Conectar ao Infinity** ou **Conectar ao Rustendo**. O jogo continua sem reiniciar. Para desistir, pressione **B** durante a espera ou escolha **Cancelar** no launcher.
+
+Volte ao menu principal do jogo para se desconectar. Você pode continuar jogando localmente, trocar de conta ou sair dela. Enquanto você joga no Infinity, outras janelas do launcher não podem alterar essa conta. Se fechar a janela do launcher nesse modo, ela será minimizada para que o launcher possa cuidar do login e manter a conexão.
+
 ## Conta Infinity
 
-**Online → Infinity** faz o login com o Discord. A aba Online abre na Steam: o launcher só contata o Infinity depois que você o escolhe ou tem uma conta. O servidor oficial é mantido pelo InfinityMP, em São Paulo, Brasil. Relate problemas nas [issues do projeto](https://github.com/Vnnc1/MK8-online/issues) e diga se jogou por conexão direta ou pelo relay.
+Abra **Online → Infinity** para entrar pelo Discord. O InfinityMP mantém o servidor oficial em São Paulo, Brasil.
 
 1. Escolha **Entrar com o Discord** e conclua no navegador. Confira se a página mostra o mesmo código do launcher.
 2. Aceite as regras. O login coloca você no servidor do Infinity no Discord, e sua conta do Discord precisa ter pelo menos 7 dias.
 3. Escolha um gamertag se este for seu primeiro jogo do Infinity.
 
-Depois do login, o launcher seleciona o primeiro servidor oficial com vaga e volta para **Jogar**, que mostra o servidor abaixo de **Iniciar jogo**. **Iniciar jogo** reserva seu lugar nele, ou coloca você na fila quando ele está cheio (o botão passa a mostrar **Sair da fila**), e abre o jogo; depois escolha **Jogar on-line** no jogo. **Iniciar offline**, pela seta, não precisa de conta.
+Se você ainda não escolheu um servidor, o launcher seleciona um servidor oficial com vaga. Para trocar, selecione **Usar este servidor**. Se o servidor estiver cheio quando o jogo solicitar a conexão, você entra na fila. Em **Online → Infinity**, você pode consultar a posição e cancelar a entrada.
 
 > [!NOTE]
-> Se algo falhar, use **Iniciar offline** e relate o problema nas [issues do projeto](https://github.com/Vnnc1/MK8-online/issues).
+> Se tiver dificuldade para conectar, volte ao menu principal para jogar localmente. Ao [relatar o problema](https://github.com/Vnnc1/MK8-online/issues), informe se usou conexão direta ou relay, caso saiba.
 
-Para jogar em outro servidor, escolha **Trocar servidor** e depois **Usar este servidor**. Os oficiais aparecem primeiro; abra **Servidores da comunidade** para ver os de outras pessoas. O launcher guarda sua escolha até você entrar com o Discord de novo.
+Os servidores oficiais aparecem primeiro. Abra **Servidores da comunidade** para ver outras opções. O launcher guarda sua escolha de servidor até você entrar com o Discord de novo.
 
 Em uma sessão do Infinity, escolha **F1 → Online → Abrir Infinity** para ver quantas pessoas estão no servidor, as salas abertas a todos com a pista em jogo, a sua sala com o ID dela e os seus amigos. Uma sala de amigos só aparece para quem está nela. Para entrar em uma corrida ou na partida de um amigo, use o **Jogar on-line** do jogo. Um servidor anterior ao DeluxeKartMP 0.3.0 não lista as salas ali.
 
@@ -242,15 +250,15 @@ Só é possível jogar online enquanto você estiver no servidor do Discord. Tod
 O Rustendo é o nosso próprio servidor online, ainda **experimental**: pode ter bugs e quedas. O servidor fica em Falkenstein, Alemanha. Você precisa de uma conta em [rustendo.network](https://rustendo.network) com o e-mail confirmado.
 
 1. Abra **Online → Rustendo** e escolha **Entrar no Rustendo**. O login abre no navegador; se você o fechou, escolha **Abrir o navegador de novo**.
-2. Depois de entrar, escolha **Jogar no Rustendo**.
+2. Se o jogo estiver aguardando, escolha **Conectar ao Rustendo**. Caso contrário, volte ao jogo e selecione **Jogar on-line**.
 
 Seus amigos do Rustendo aparecem no jogo, mas entrar na sala de um amigo pela lista de amigos ainda não funciona. **Sair do Rustendo** esquece a conta neste computador. Ela fica criptografada para o seu usuário do Windows ou, no Linux, em um arquivo que só o seu usuário pode ler.
 
 ## Qual servidor usar
 
-Os dois servidores continuam liberados, e você pode usar qualquer um. O launcher mede em segundo plano quanto cada servidor de jogo demora para responder da sua conexão (o Infinity em São Paulo, Brasil; o Rustendo em Falkenstein, Alemanha) e recomenda um: na aba **Online**, no aviso da primeira vez que uma nova versão do launcher abre e em uma notificação quando a recomendação muda. Em geral, quem joga da América do Sul fica melhor no Infinity, e quem joga da Europa, no Rustendo; a América do Norte ainda não tem servidor próprio. A corrida liga os jogadores direto entre si, então a distância entre vocês pesa mais na corrida; a distância até o servidor pesa ao achar e entrar em salas.
+Ao abrir **Online**, o launcher mede quanto tempo o Infinity em São Paulo e o Rustendo em Falkenstein levam para responder e recomenda o serviço mais rápido. A distância até o servidor pesa mais na entrada em salas. Durante a corrida, a distância entre os jogadores importa mais.
 
-A medição só abre uma conexão com cada servidor de jogo e não envia dados sobre você. O launcher mede de novo a cada 30 minutos enquanto está aberto.
+A medição abre uma conexão com cada servidor sem enviar dados da conta. Os resultados valem por 30 minutos. Jogar apenas localmente não dispara essa medição.
 
 ## Salas Steam com amigos
 
@@ -266,7 +274,7 @@ Se a entrada automática parar, continue à mão: no menu principal, segure **L 
 
 **DLL Steam:** o launcher tenta a DLL configurada, a pasta de dados e a pasta do executável e depois procura nas bibliotecas Steam instaladas, passando à próxima candidata se uma não inicializar as interfaces necessárias. Se ainda faltar `SteamAPI_SteamFriends_v017`, aponte `MK8_STEAM_DLL` para o caminho completo de uma `steam_api64.dll` compatível (`libsteam_api.so` no Linux) e reabra o launcher.
 
-**Limites conhecidos:** um amigo com o launcher fechado verá a Steam tentar abrir o Spacewar; abra o launcher e use **Entrar**. Uma corrida completa entre dois PCs ainda não foi qualificada, e só dois jogadores foram testados (o jogo aceita até 12 em LAN).
+**Limites conhecidos.** Se o launcher do seu amigo estiver fechado, a Steam pode tentar abrir o Spacewar. Abra o launcher e escolha **Entrar**. Ainda falta testar uma corrida completa pela Steam entre dois PCs. Os testes de LAN com dois jogadores usam outra conexão.
 
 ## DLC Booster Course Pass
 
@@ -318,7 +326,7 @@ Use **Buscar nos mods instalados** para localizar um mod pelo nome. Marque **Som
 
 Use a tabela para ativar, renomear, excluir ou mudar a ordem dos mods. As mudanças valem na próxima execução. Os mods mais abaixo têm prioridade quando substituem o mesmo arquivo. Quando uma falha deixa um registro de mods, o launcher tenta reproduzi-la automaticamente até a tela de título, offline e num perfil de teste. Ele desativa o mod ou a combinação que conseguiu isolar e mostra o resultado com a opção **Abrir log**. Se o teste não isolar a falha, a mensagem lista todos os mods ativos que foram desativados para recuperar o jogo. Falhas durante uma corrida ou online podem exigir o cenário original para reprodução.
 
-Os mods ativos carregam com **Iniciar jogo** e com **Iniciar offline**. No online, use apenas mods cosméticos.
+Os mods ativos carregam com **Iniciar jogo**. No online, use apenas mods cosméticos.
 
 Só arquivos de RomFS são carregados: patches de ExeFS, patches IPS, cheats e plugins executáveis não funcionam. Um mod em **Substituição** que troca o layout do menu (`UI/cmn/common.sarc` ou `menu.sarc`) desliga a entrada nativa do Menu do launcher enquanto estiver ativo. Combine os mods instalados à mão com seus amigos da Steam. Para o CTGP Deluxe, use o importador acima.
 
@@ -329,7 +337,7 @@ Uma aparência alternativa de personagem ou veículo usa a posição e os atribu
 1. Abra **Jogar → Conteúdo adicional → Mods RomFS**. Instale um ZIP, RAR ou 7Z de confiança ou use uma pasta existente. Os mods importados começam desativados. A coluna **Ativo** e a ordem de carregamento independem de **Usar como**.
 2. Clique no botão em **Usar como** para analisar o mod. **Substituição** aplica os arquivos em todo o jogo. Para um piloto, kart, pneu ou planador compatível, escolha **Variante**. Em **Pilotos do pacote**, escolha os pilotos ou as cores e edite os nomes. **Selecionar visíveis** e **Desmarcar visíveis** afetam só as linhas exibidas pelo filtro. As linhas indisponíveis explicam o motivo. Salve e ative o mod.
 3. Para um mod separado de nomes, retratos, vozes, cores dos veículos ou miniaturas de peças, configure primeiro o piloto. No mod separado, escolha **Complemento**, selecione a variante de destino e marque os arquivos desejados. Ative os dois mods. O complemento não cria uma opção própria no seletor.
-4. Use **Iniciar jogo** ou **Iniciar offline**. Selecione o piloto original para ver as opções ou pressione **X** no kart, pneu ou planador original. **L/R** mudam a página de pilotos. Para voltar à aparência do jogo, escolha o original. Os desbloqueios do jogo continuam valendo.
+4. Use **Iniciar jogo**. Selecione o piloto original para ver as opções ou pressione **X** no kart, pneu ou planador original. **L/R** mudam a página de pilotos. Para voltar à aparência do jogo, escolha o original. Os desbloqueios do jogo continuam valendo.
 
 O seletor compara os arquivos de menu do mod com os da instalação 4.0.1. Ele usa os nomes e retratos alterados de modelos e cores compatíveis e mantém os menus e os demais pilotos intactos. Cada piloto pode ter retratos diferentes na seleção, no minimapa e nos resultados. Os complementos vinculados têm prioridade para os recursos escolhidos.
 

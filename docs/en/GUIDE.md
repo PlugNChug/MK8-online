@@ -2,11 +2,11 @@
 
 [Home](../../README.md) · **English** · [Português (Brasil)](../pt-BR/GUIDE.md)
 
-New here? [Download the launcher](../../README.md#download) or start with the [Linux instructions](LINUX.md). This guide covers the [0.9.0 public test](../releases/0.9.0.md). See the [technical status](STATUS.md) for what’s been tested.
+New here? [Download the launcher](../../README.md#download) or start with the [Linux instructions](LINUX.md). This guide covers the development build. In the [0.9.0 public test](../releases/0.9.0.md), choose an online service on **Play** or use the arrow next to **Start game** to select **Start offline**. See the [technical status](STATUS.md) for what’s been tested.
 
 - **Get started** — [Requirements](#requirements) · [Install and play](#install-and-play) · [Mii](#mii) · [Saves](#importing-save-data) · [Updates and portable mode](#updating-portable-mode-and-uninstalling)
 - **Settings** — [Graphics](#graphics) · [Controllers](#controllers) · [F1 menu and audio](#in-game-menu-and-settings) · [Discord](#discord-rich-presence)
-- **Multiplayer** — [Choose a server](#which-server-to-use) · [Infinity](#infinity-account) · [Rustendo](#rustendo-account) · [Steam and LAN](#steam-rooms-with-friends)
+- **Multiplayer** — [Connect in the game](#connecting-during-play) · [Choose a server](#which-server-to-use) · [Infinity](#infinity-account) · [Rustendo](#rustendo-account) · [Steam and LAN](#steam-rooms-with-friends)
 - **Extra content** — [DLC](#booster-course-pass-dlc) · [CTGP Deluxe](#ctgp-deluxe-course-pack) · [Mods](#romfs-mods) · [Variants](#native-cosmetic-variants) · [Fonts](#console-fonts)
 - **Help** — [Troubleshooting](#troubleshooting) · [Report a problem](#reporting-a-problem)
 
@@ -27,7 +27,7 @@ New here? [Download the launcher](../../README.md#download) or start with the [L
 2. In **Install → Game files**, select the base game and the 4.0.1 update. The launcher finds keys next to the game, or you can select your own. You can also add an optional Booster Course Pass NSP/NSZ here.
 3. Choose **Prepare game**. The launcher downloads missing tools, builds the game and imports any selected DLC. A clean build takes around 30 minutes. If preparation stops, **Try again** reuses finished work.
 4. In **Mii profile**, [create or import a Mii](#mii) and wait for the models to finish preparing.
-5. For a local game, open **Play** and choose **Start offline** from the arrow next to **Start game**. For online play, choose [Infinity](#infinity-account) or [Rustendo](#rustendo-account), then **Start game**. Sign in under **Online** if prompted.
+5. Choose **Play → Start game**. You can play locally without an account. If you already joined a room, the game uses that room. Otherwise, [online play](#connecting-during-play) starts when you request it in the game.
 
 **Stop game** asks the game to close normally. The launcher opens on **Play** next time if the build is current.
 
@@ -214,20 +214,28 @@ Under **Controls → Calibrate sticks**, release both sticks on the first gamepa
 
 **Display → Auto-hide cursor** is on by default. In fullscreen, the pointer hides after two seconds of inactivity. Mouse activity, opening the F1 menu, or leaving fullscreen restores it.
 
+## Connecting during play
+
+1. Select **Online Play** for one or two players, or choose online ghosts in Time Trials. Opening a solo Time Trial keeps you offline.
+2. If you haven’t set a default and only one account is signed in, the game uses that account. To pick a preferred service before playing, go to **Online**, choose [Infinity](#infinity-account) or [Rustendo](#rustendo-account) and select **Set as default**. Browsing the other service leaves your choice intact.
+3. If the launcher asks which account to use, sign in if needed and select **Connect to Infinity** or **Connect to Rustendo**. The same game continues. Press **B** while waiting or choose **Cancel** in the launcher to back out.
+
+Return to the game's main menu to disconnect. You can then keep playing locally, switch accounts or sign out. While you play on Infinity, other launcher windows can’t change that account. Closing the launcher window during this type of session minimizes it so it can handle sign-in and keep the connection alive.
+
 ## Infinity account
 
-**Online → Infinity** signs you in with Discord. Online opens on Steam: the launcher contacts Infinity only once you choose it or have an account. InfinityMP runs the official server, in São Paulo, Brazil. Report problems in the [project issues](https://github.com/Vnnc1/MK8-online/issues) and say whether you played over a direct connection or the relay.
+Open **Online → Infinity** to sign in with Discord. InfinityMP runs the official server in São Paulo, Brazil.
 
 1. Choose **Sign in with Discord** and finish in your browser. Check that the page shows the same code as the launcher.
 2. Accept the rules. Signing in adds you to the Infinity Discord server, and your Discord account must be at least 7 days old.
 3. Choose a gamertag if this is your first Infinity game.
 
-After you sign in, the launcher selects the first official server with a free place and returns to **Play**, which shows the server under **Start game**. **Start game** takes your place there, or puts you in line when it is full (the button then reads **Leave the line**), and starts the game; then choose **Online Play** in the game. **Start offline**, from the arrow, needs no account.
+The launcher selects an available official server unless you already chose one. Use **Use this server** to change it. A full server puts you in line when the game requests a connection. You can check your position and cancel under **Online → Infinity**.
 
 > [!NOTE]
-> If something fails online, use **Start offline** and report the problem in the [project issues](https://github.com/Vnnc1/MK8-online/issues).
+> If you have trouble connecting, return to the main menu for local play. When [reporting a problem](https://github.com/Vnnc1/MK8-online/issues), say whether you used a direct connection or the relay if you know.
 
-To play on another server, choose **Change server**, then **Use this server**. The official servers come first; open **Community servers** for the ones other people run. The launcher remembers your choice until you sign in again.
+Official servers appear first. Expand **Community servers** to see other options. The launcher remembers your server choice until you sign in again.
 
 In an Infinity session, choose **F1 → Online → Open Infinity** to see who is on the server, the rooms anyone can join with the course being raced, your own room with its Room ID, and your friends. A room for friends is listed only for who is in it. To join a race or a friend, use **Online Play** in the game. A server older than DeluxeKartMP 0.3.0 does not list its rooms there.
 
@@ -240,15 +248,15 @@ You can only play online while you are in the Discord server. Every Infinity gam
 Rustendo is our own online server, still **experimental**: expect bugs and disconnects. Its server is in Falkenstein, Germany. You need an account at [rustendo.network](https://rustendo.network) with a confirmed email.
 
 1. Open **Online → Rustendo** and choose **Sign in to Rustendo**. The sign-in opens in your browser; if you closed it, choose **Open the browser again**.
-2. Once you are signed in, choose **Play on Rustendo**.
+2. If the game is waiting, choose **Connect to Rustendo**. Otherwise, return to the game and choose **Online Play**.
 
 Your Rustendo friends show up in the game, but joining a friend's room from the friends list doesn't work yet. **Sign out of Rustendo** forgets the account on this computer. It is saved encrypted for your Windows user, or in a file only your user can read on Linux.
 
 ## Which server to use
 
-Both servers stay open, and you can use either. The launcher measures in the background how fast each game server answers from your connection (Infinity in São Paulo, Brazil; Rustendo in Falkenstein, Germany) and recommends one: in **Online**, in the notice the first time a new launcher version opens, and as a notification when the recommendation changes. In general, players in South America do better on Infinity, and players in Europe on Rustendo; North America has no server of its own yet. A race connects the players directly, so the distance between players matters most in a race; the server's distance matters when finding and joining rooms.
+Opening **Online** checks how quickly Infinity in São Paulo and Rustendo in Falkenstein respond. The launcher recommends the faster service. A server's distance matters most when joining rooms. During a race, the distance between players matters more.
 
-The measurement only opens a connection to each game server; it sends no data about you. The launcher measures again every 30 minutes while it is open.
+The check opens a connection to each game server without sending account information. Results are cached for 30 minutes. Local play alone does not trigger these checks.
 
 ## Steam rooms with friends
 
@@ -264,7 +272,7 @@ If automatic entry stops, continue by hand: at the main menu hold **L + R** and 
 
 **Steam DLL:** the launcher tries the configured DLL, the data folder and the executable folder, then searches installed Steam libraries, moving to the next candidate if one cannot initialize the required interfaces. If it still reports a missing `SteamAPI_SteamFriends_v017`, set `MK8_STEAM_DLL` to the full path of a compatible `steam_api64.dll` (`libsteam_api.so` on Linux) and restart the launcher.
 
-**Known limits:** a friend whose launcher is closed will see Steam try to open Spacewar; open the launcher and use **Join** instead. A full race between two PCs is not yet qualified, and only two players have been tested (the game supports up to 12 on LAN).
+**Known limits.** If your friend's launcher is closed, Steam may try to open Spacewar. Open the launcher and use **Join** instead. A full Steam race on two PCs still needs testing. Two-player LAN tests use a separate connection.
 
 ## Booster Course Pass DLC
 
@@ -316,7 +324,7 @@ Use **Search installed mods** to find a mod by name. Select **Enabled only** to 
 
 Use the table to enable, rename, delete or reorder mods. Changes take effect at the next launch. Mods lower in the list take priority when they replace the same file. When a crash leaves a mod report, the launcher automatically tries to reproduce it through the title screen in an offline test profile. It disables the mod or combination it isolates and shows the result with **Open log**. If the startup check cannot isolate the crash, the message lists all the active mods it disabled for recovery. Crashes during a race or online may need the original scenario to reproduce.
 
-Enabled mods load with **Start game** and **Start offline**. Online, use only cosmetic mods.
+Enabled mods load with **Start game**. Online, use only cosmetic mods.
 
 Only RomFS files are loaded: ExeFS patches, IPS patches, cheats and executable plugins are not supported. A mod set to **Replacement** that changes the menu layout (`UI/cmn/common.sarc` or `menu.sarc`) turns off the launcher's native Menu entry while it is on. Agree on any manually installed mods with your Steam friends. Use the importer above for CTGP Deluxe.
 
@@ -327,7 +335,7 @@ A character or vehicle skin can share its original slot and stats. Prepare MK8 D
 1. Open **Play → Additional content → RomFS mods**. Install a trusted ZIP, RAR or 7Z, or use an existing folder. New imports start disabled. The **Enabled** switch and load order are independent of **Use as**.
 2. Select the button under **Use as** to inspect the pack. **Replacement** applies its files across the game. Choose **Variant** for a supported driver, kart, tire or glider. Under **Drivers in this pack**, select drivers or colors and edit their names. **Select visible** and **Clear visible** apply only to filtered rows. Unavailable rows explain what is missing. Save and enable the pack.
 3. For a separate pack of names, portraits, voices, vehicle colors or part thumbnails, configure the driver first. On the separate pack choose **Add-on**, select the target variant and check the assets you want. Enable both packs. An add-on has no selector entry of its own.
-4. Use **Start game** or **Start offline**. Select the original driver to see the choices or press **X** on the original kart, tire or glider. **L/R** switch driver pages. Pick the original to return to the stock appearance. Base unlocks still apply.
+4. Use **Start game**. Select the original driver to see the choices or press **X** on the original kart, tire or glider. **L/R** switch driver pages. Pick the original to return to the stock appearance. Base unlocks still apply.
 
 The selector compares the pack’s menu archives with your 4.0.1 files. It uses changed names and portraits for compatible models and colors while keeping the original menus and other drivers intact. Each driver can have a different portrait for selection, the minimap and results. Linked add-ons take priority for the assets you select.
 

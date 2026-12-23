@@ -2,6 +2,12 @@
 
 **English** · [Português (Brasil)](../pt-BR/STATUS.md) · 2026-12-22 · [0.9.0 release notes](../releases/0.9.0.md)
 
+## In development after 0.9.0
+
+**Start game** opens a local game unless you have joined a room. Choose **Online Play** or online ghosts in Time Trials to connect without restarting. The **Online** tab lets you manage accounts and set a default service. [How to connect](GUIDE.md#connecting-during-play) · [Test details](log/steam-multiplayer.md#connecting-from-the-game)
+
+Windows and Ubuntu finished the same three-lap LAN race. Local test services covered sign-in, queue cancellation and returning offline. A live race on each public service is still pending for this build.
+
 ## Public test 0.9.0
 
 When upgrading from 0.8.1, keep your data folder and complete **Install → Update build**. The selector and the 5–8 player VS quit fix require the updated game code. In the [six-player test](log/controllers.md), players five and six kept their controls on the second course and quitting from pause returned to the menu on Windows and Ubuntu.
@@ -104,7 +110,7 @@ On Bazzite and other OSTree systems with Distrobox, the package offers the Ubunt
 | Diagnostics | Since 0.8.0, the launcher identifies Intel Vulkan access violations when the crash log places the faulting instruction in `igvk64.dll`. Support ZIPs capture launch failure context, recent Vulkan submissions on device loss, and guest thread snapshots from a running game | Reports from affected hardware |
 | Solo racing | Full Mushroom Cup with replays and cup progress persisting across a restart; battles, MKTV and Time Trial reached; all 160 courses (48 base, 48 DLC, 64 CTGP) loaded in Time Trial | Full image, audio, controller and restart/save qualification |
 | Mii | Creator with numbered options when the 3D preview is unavailable, automatic game-model preparation and retry when reopening a saved profile, transferable `.charinfo` profiles and the game's own Mii renderer (portraits, suits, driver, minimap) | Mii in LAN lobbies, comparison with console resources |
-| Multiplayer | A live Infinity Worldwide race with variants completed on Windows. Camera distance and ultrawide follow the local driver in Worldwide VS. The account country flag was verified in the pre-race roster. Steam rooms support invites and local LAN tests have run. | A full Steam race between two PCs |
+| Multiplayer | Windows and Ubuntu completed a LAN race together. A previous Windows build completed an Infinity Worldwide race with local variants, camera distance, ultrawide and the account country flag in the roster. Steam rooms support invites. | Live Infinity and Rustendo races using in-game sign-in, plus a full Steam race between two PCs |
 | Graphics | Vulkan runtime with scaled bloom correction for Vancouver Velocity and verified MKTV lighting after VS races; FSR 1, FSR 3.1.6 (run on RX 580), FSR 4 / DLSS (capability-tested only); experimental ultrawide with frame generation. The 0.7.0 preview extends the single-driver camera to local Team VS and all five local battle modes and preserves the original framing in two-player split-screen. On Linux, select FSR 3 or 4 on the FSR page. Settings shows the fallback and the last method reported by the game. | DLSS on RTX, FSR 4 on RDNA 4; more courses and GPUs |
 | Camera selector | Normal launches start each local player in Third Person. Open kart stats or pause to change each player's view using the stick or their Camera panel. Physical controller checks cover solo, two-player split-screen, and the sideways Joy-Con shortcut. The rebuilt 4.0.1 guest provides the camera and input hooks. | Physical checks with three or four players and additional track combinations |
 | Performance | Around 60 FPS in measured race windows on the test PC | VRAM stability over repeated cups, cold-cache stutters, more hardware |

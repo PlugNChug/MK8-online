@@ -1,10 +1,31 @@
 # Registro técnico — Steam e multijogador
 
+[Índice](README.md) · [English](../../en/log/steam-multiplayer.md)
+
+## Conexão a partir do jogo
+
+**Versão em desenvolvimento após a 0.9.0, MK8 4.0.1.** Iniciar jogo usa a sala já conectada ou abre uma partida local. Ao abrir a aba Online, o launcher pode consultar contas, listar servidores e medir a latência. Abrir a aba Jogar não dispara essas consultas. Se houver apenas uma conta conectada, o launcher a usa automaticamente, salvo se o jogador definiu outro serviço padrão. Se faltar a conta necessária ou houver duas contas sem preferência, o launcher mostra as opções.
+
+### Quais pedidos podem iniciar a conexão
+
+O jogo solicita a rede na página 35 antes de um Contra o Relógio solo. Esse pedido deve permanecer local. A adaptação em `toolchain/online_notice.py` mantém o pedido NIFM em espera apenas na página de conexão registrada (7). Essa página aparece ao escolher Jogar on-line com um jogador, confirmar o segundo Mii com dois jogadores ou escolher fantasmas online. Voltar da seleção do segundo Mii não inicia a conexão.
+
+O launcher e o runtime trocam um pedido e uma resposta numerados em uma pasta privada da partida. O supervisor fixa os caminhos antes de iniciar o jogo. A resposta contém o endereço, o nome do servidor e os parâmetros de roteamento. As credenciais ficam fora da resposta. O jogo verifica o número do pedido e os identificadores dos eventos antes de liberar a execução. Cancelar, atingir o tempo limite, voltar a um menu local ou reiniciar remove o pedido. O launcher devolve a vaga antes de fechar ao sair para a área de trabalho.
+
+`toolchain/infinity.py` prepara os dois serviços. O Rustendo usa servidor NAT e cadeia de certificados próprios. O Infinity só substitui o tíquete por outro para o mesmo endereço, nome de servidor e certificados. Se o destino mudar, é preciso se conectar de novo. Uma segunda janela do MK8 não pode trocar ou encerrar a conta compartilhada do Infinity durante a partida, mesmo com outra pasta de dados. O aviso de conta acompanha cada nova conexão. O jogo informa a pista ao Infinity somente enquanto o serviço está ativo.
+
+### Verificação
+
+- No Windows e no Ubuntu 24.04, o jogo sem som exibiu a solicitação de entrada, prosseguiu com uma conta de teste local e voltou ao modo offline no mesmo processo. Os testes cobriram cancelamento e nova tentativa, respostas atrasadas, dois perfis do launcher, dois jogadores locais, fantasmas online e o cancelamento da seleção de Mii. Iniciar um Grande Prêmio no Windows com uma conta de teste salva não gerou consultas aos serviços.
+- Servidores locais testaram a reserva e a devolução de vagas no Infinity, a renovação da sessão e o NAT separado do Rustendo, além da aceitação e da rejeição de certificados TLS. Os testes não usaram os serviços públicos. Os convites da Steam foram testados com um cliente simulado.
+- Windows e Ubuntu concluíram uma corrida em LAN privada no Estádio Mario Kart, em 150 cc e sem pilotos da CPU. As duas máquinas mostraram a mesma classificação e o placar de 3 a 1 após três voltas. Nenhuma consultou um serviço público de jogo.
+- Ainda faltam corridas nos servidores públicos do Infinity e do Rustendo e uma sala Steam entre dois PCs nesta versão. A [corrida mundial do Infinity registrada antes](../STATUS.md) usou o fluxo antigo. Não houve comparação com o console nem qualificação de áudio.
+
+O launcher e o jogo precisam ser compatíveis com a conexão durante a partida. Se você preparou o jogo com uma versão antiga, refaça a preparação antes de usar o novo fluxo. O início direto com `--play`, o CTGP e as salas conectadas mantêm seus fluxos próprios. As verificações da CI no Windows usam serviços locais e perfis isolados.
+
 ## Integração opcional com a Steam (#446)
 
 Em **Configurações → Configurações do launcher**, desative **Integração com a Steam** para jogar sem abrir o Spacewar. Se a Steam já estiver conectada, reinicie o launcher. A opção vem ativada. Desativá-la bloqueia conexões automáticas, consultas de amigos, salas e convites, mesmo com o marcador steam-enabled.
-
-[Índice](README.md) · [English](../../en/log/steam-multiplayer.md)
 
 ## Votação da comunidade sobre o servidor online padrão; onde ficam os servidores — 17/12/2026
 
