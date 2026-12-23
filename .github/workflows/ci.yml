@@ -112,9 +112,14 @@ jobs:
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           python -m pip --isolated install --only-binary=:all: --require-hashes -r tests/requirements-windows.txt
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $env:PLAYWRIGHT_BROWSERS_PATH = Join-Path $env:RUNNER_TEMP 'mk8-playwright'
           python -m playwright install chromium --only-shell
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          # Even the stand-in game goes through SDL's Vulkan check. Use Chromium's software driver on the runner.
+          $env:VK_DRIVER_FILES = (Resolve-Path "$env:PLAYWRIGHT_BROWSERS_PATH/chromium_headless_shell-*/*/vk_swiftshader_icd.json" -ErrorAction Stop).Path
           $env:MK8_LAUNCHER_EXE = (Resolve-Path target/debug/Launcher.exe).Path
+          & $env:MK8_LAUNCHER_EXE --check-vulkan local/native-tools/deps/packages/ucrt64/bin
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
           python -m unittest -v tests.test_launcher_online_servers tests.test_launcher_infinity
       - name: RomFS overlays and native cosmetic variants
         run: python -m unittest tests.test_manual_mods tests.test_variants
