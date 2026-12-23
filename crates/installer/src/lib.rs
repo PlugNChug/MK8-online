@@ -243,13 +243,23 @@ pub fn launch_candidate(
 pub struct TrackPack {
     identity: String,
     cups_extra: String,
+    #[serde(default)]
+    arenas: String,
 }
 
 impl TrackPack {
     fn validate(&self) -> Result<()> {
+        let (pages, tail) = self.arenas.as_bytes().as_chunks::<2>();
         if self.identity.len() != 64
             || !self.identity.bytes().all(|b| b.is_ascii_hexdigit())
-            || self.cups_extra.is_empty()
+            || (self.cups_extra.is_empty() && self.arenas.is_empty())
+            || pages.len() > 8
+            || !tail.is_empty()
+            || pages.contains(b"00")
+            || !self
+                .arenas
+                .bytes()
+                .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
             || self.cups_extra.len() > 8192
             || !self
                 .cups_extra
@@ -441,10 +451,12 @@ fn spawn_game(
         .stdin(Stdio::null())
         .stdout(Stdio::from(log.try_clone().map_err(|e| e.to_string())?))
         .stderr(Stdio::from(log));
-    if tracks.is_some() {
-        cmd.env("MK8_CUSTOM_TRACKS", "1");
+    if let Some(tracks) = tracks {
+        cmd.env("MK8_CUSTOM_TRACKS", "1")
+            .env("MK8_ARENAS_EXTRA", &tracks.arenas);
     } else {
-        cmd.env_remove("MK8_CUSTOM_TRACKS");
+        cmd.env_remove("MK8_CUSTOM_TRACKS")
+            .env_remove("MK8_ARENAS_EXTRA");
     }
     if let Some(layers) = vk_layers_disabled(std::env::var_os("VK_LOADER_LAYERS_DISABLE")) {
         cmd.env("VK_LOADER_LAYERS_DISABLE", layers);
@@ -535,6 +547,7 @@ mod tests {
     fn course_launch_uses_a_fixed_save_key_and_rejects_unsafe_input() {
         let mut pack = TrackPack {
             identity: "e0".repeat(32),
+            arenas: String::new(),
             cups_extra: "30000=27:31000:TK000,28:31001:TK001,19:31002:TK002,17:31003:TK003".into(),
         };
         pack.validate().unwrap();
@@ -543,6 +556,13 @@ mod tests {
         pack.identity = "0".repeat(64);
         pack.cups_extra.push('\n');
         assert!(pack.validate().is_err());
+        pack.cups_extra.clear();
+        for invalid in ["", "f", "2z", "ff00", "010101010101010101"] {
+            pack.arenas = invalid.into();
+            assert!(pack.validate().is_err());
+        }
+        pack.arenas = "ff20".into();
+        pack.validate().unwrap();
     }
 
     #[test]

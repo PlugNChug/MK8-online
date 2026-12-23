@@ -10,6 +10,9 @@ from unittest.mock import patch
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / 'toolchain'), str(ROOT / 'tests')]
 from test_ctgp_pack import bntx, msbt, sarc
+from test_settings_layout import page_layout
+import camera_layout
+from settings_layout import pane, sections
 import custom_tracks as tracks
 from variant_catalog import read_marker
 
@@ -195,11 +198,62 @@ class TrackTests(unittest.TestCase):
             source = self.mods / name / 'romfs'
             write(source / 'Course' / key / 'course_model.szs', b'model')
             packs.append((source, name, {}))
-        cups = tracks.assemble(packs, self.rom, 'en', False)
+        cups, arenas = tracks.assemble(packs, self.rom, 'en', False)
+        self.assertFalse(arenas)
         self.assertEqual([[r.title for r in cup if r.source] for cup in cups], [['One', 'Three'], ['Two']])
         for group in cups:
             self.assertEqual(len({r.key for r in group}), 4)
             self.assertTrue(all(not r.slot.dlc for r in group))
+
+    def test_arena_only_adds_pages_without_changing_any_race_cup(self):
+        self.cup(24)
+        key = 'Bu_BattleStadium'
+        original = self.rom / 'Course' / key
+        for mode in tracks.BATTLE_MODES:
+            write(original / f'{mode}_muunt.byaml', map_data('Base'))
+        write(self.source / 'Course' / key / 'course_muunt.byaml', map_data('Castle'))
+        write(self.source / 'Course' / key / 'shine_muunt.byaml', map_data('Tower'))
+        for obj in ('Castle', 'Tower'):
+            write(self.source / 'MapObj' / obj / 'model.bfres', b'custom')
+        other = self.mods / 'Second/romfs'
+        write(other / 'Course' / key / 'course_model.szs', b'alt')
+        packs = [(self.source, 'First', {}), (other, 'Second', {})]
+        cups, arenas = tracks.assemble(packs, self.rom, 'en', False)
+        self.assertEqual(cups, [])
+        self.assertEqual([list(page) for page in arenas], [[5], [5]])
+        self.assertEqual(arenas[0][5].shared, ('Castle', 'Tower'))
+        files, spec, icons = tracks.plan(self.rom, cups, arenas=arenas)
+        self.assertEqual((spec, icons), ('', []))
+        self.assertEqual(files['Course/BA005/coin_muunt.byaml'], original / 'coin_muunt.byaml')
+        self.assertEqual(files['Course/BA013/course_model.szs'].read_bytes(), b'alt')
+        self.assertFalse(any(k.startswith('Course/Bu_') for k in files))
+        with self.assertRaisesRegex(ValueError, 'eight'):
+            tracks.plan(self.rom, [], arenas=arenas * 5)
+
+        board = camera_layout._layout(page_layout(), [pane(b'pan1', 'N_All_00'), camera_layout.BEGIN, camera_layout.END])
+        board_key = 'mn_BattleCourseSlct_00.szs'
+        data = sarc({board_key: tracks.ct.yaz0_store(sarc({'layout': board})), 'other': b'unrelated'})
+        menu = write(self.rom / tracks.MENU, data)
+        markers = {'Test Pack': {'tracks': {}}, 'Second': {'tracks': {}}}
+        result = tracks.prepare(self.local, self.rom, menu, 'en', False, markers)
+        self.assertEqual((result['cups_extra'], result['arenas']), ('', '2020'))
+        markers['Second']['tracks'][key] = {'disabled': True}
+        single = tracks.prepare(self.local, self.rom, menu, 'en', False, markers)
+        self.assertEqual(single['arenas'], '20')
+        self.assertNotEqual(result['identity'], single['identity'])
+        root = self.local / 'derived/tracks/current/romfs'
+        display = tracks.embedded.messages(root / 'UI/USen/message.sarc')
+        self.assertEqual(display(32005), 'Test Pack')
+        self.assertEqual(display(11406), self.labels['11406'])
+        updated = {f[0]: f[3] for f in tracks.ct.sarc_read((root / tracks.MENU).read_bytes())['files']}
+        self.assertEqual(updated['other'], b'unrelated')
+        joined = tracks.ct.sarc_read(tracks.ct.yaz0_decode(updated[board_key]))['files'][0][3]
+        refs = [p[96:].rstrip(b'\0') for _, p in sections(joined) if p[:4] == b'prt1']
+        self.assertCountEqual(refs, [b'cm_L_NXBtnIconL_00', b'cm_L_NXBtnIconR_00'])
+        self.assertEqual(menu.read_bytes(), data)
+        (original / 'coin_muunt.byaml').unlink()
+        with self.assertRaisesRegex(ValueError, 'coin_muunt'):
+            tracks.plan(self.rom, [], arenas=arenas)
 
     def test_marker_is_exclusive_and_checks_preferences(self):
         file = write(self.source / 'Course/Gu_Cake/course_model.szs', b'food')
@@ -257,8 +311,8 @@ class TrackTests(unittest.TestCase):
                 write(self.source / 'Course' / folder / 'course_model.szs', b'new course')
         write(self.rom / 'Course/Du_Animal_Spring/Course_Du_Animal.bars', b'shared')
         rows = [(self.source, 'All', {})]
-        base = tracks.assemble(rows, self.rom, 'en', False)
-        full = tracks.assemble(rows, self.rom, 'en', True)
+        base, _ = tracks.assemble(rows, self.rom, 'en', False)
+        full, _ = tracks.assemble(rows, self.rom, 'en', True)
         self.assertEqual(len(base), 12)
         self.assertEqual(full[:12], base)
         self.assertEqual(len(full), 24)
@@ -270,7 +324,7 @@ class TrackTests(unittest.TestCase):
         for suffix, expected in [('', b'original'), ('_64', b'new course'), ('_65', b'original'), ('_66', b'original')]:
             self.assertEqual(files[f'Course/TK043{suffix}/course_model.szs'].read_bytes(), expected)
         self.assertIn(b'Course_Du_Animal.bars\0', files['Course/TK043_64/Course_TK043_64.barslist'])
-        self.assertEqual(tracks.assemble(rows, self.rom, 'en', False), base)
+        self.assertEqual(tracks.assemble(rows, self.rom, 'en', False), (base, []))
 
     def test_combined_pages_keep_the_ctgp_prefix_and_intro_labels_disjoint(self):
         pack = self.local / 'ctgp/pack'

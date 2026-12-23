@@ -29,6 +29,10 @@
 #define MK8_COURSE_IDS 123
 #define MK8_SETTINGS_COURSE 0x1a0  // course ID in the race settings the path builders take
 #define MK8_FOLDER_MAX 32
+#define MK8_ARENA_PAGES 8
+#define MK8_ARENA_FIRST 67
+#define MK8_RACE_SLOTS (MK8_CUPS_ADDED * 4)
+#define MK8_PICTURES_MAX (MK8_RACE_SLOTS + MK8_ARENA_PAGES * 8)
 
 static _Alignas(64) uint8_t g_cups[MK8_CUPS_CAPACITY * MK8_CUP_BYTES];
 static uint64_t g_cups_object;
@@ -37,6 +41,9 @@ static int16_t g_ids[MK8_CUPS_ADDED][4];
 static int32_t g_cup_labels[MK8_CUPS_ADDED];  // (-1: none given)
 static char g_folders[MK8_CUPS_ADDED][4][MK8_FOLDER_MAX];
 static char g_seasons[MK8_CUPS_ADDED][3][MK8_FOLDER_MAX];
+static _Alignas(16) uint8_t g_arenas[MK8_ARENA_PAGES][MK8_CUP_BYTES];
+static char g_arena_folders[MK8_ARENA_PAGES * 8][6];
+static int g_arena_pages, g_arena_page, g_arena_armed;
 
 static int cups_enabled(void) {
     if (g_cups_on < 0) {
@@ -146,6 +153,49 @@ static void apply_ctgp_platforms(int added) {
     }
 }
 
+// Each byte selects the replaced IDs (67..74) on one additional page. Battle uses
+// its own reverse map, so keep all eight original IDs and their nonsequential positions.
+static void arena_pages(void) {
+    const char *spec = getenv("MK8_ARENAS_EXTRA");
+    if (!getenv("MK8_CUSTOM_TRACKS") || !spec || !*spec) return;
+    size_t length = strlen(spec);
+    if (length % 2 || length > 2 * MK8_ARENA_PAGES || strspn(spec, "0123456789abcdef") != length)
+        FATAL("[mk8:cups] invalid battle pages\n");
+    for (size_t p = 0; p < length / 2; p++) {
+        char hex[] = {spec[2 * p], spec[2 * p + 1], 0};
+        unsigned mask = (unsigned)strtoul(hex, NULL, 16);
+        if (!mask) FATAL("[mk8:cups] empty battle page\n");
+        memcpy(g_arenas[p], g_cups + MK8_RACE_CUPS * MK8_CUP_BYTES, MK8_CUP_BYTES);
+        unsigned seen = 0;
+        for (int s = 0; s < 8; s++) {
+            uint8_t *record = g_arenas[p] + 16 * s;
+            uint32_t id;
+            memcpy(&id, record, 4);
+            unsigned bit = id - MK8_ARENA_FIRST;
+            if (bit >= 8 || (seen & (1u << bit))) FATAL("[mk8:cups] invalid battle slot\n");
+            seen |= 1u << bit;
+            if (!(mask & (1u << bit))) continue;
+            unsigned n = (unsigned)p * 8 + bit;
+            uint32_t fields[] = {UINT32_MAX, 32000 + n};
+            memcpy(record + 4, fields, sizeof fields);
+            snprintf(g_arena_folders[n], sizeof g_arena_folders[n], "BA%03u", n);
+        }
+    }
+    g_arena_pages = (int)length / 2;
+}
+
+int64_t mk8_arena_pages(void) { return g_arena_pages; }
+
+int64_t mk8_arena_turn(uint64_t keys) {
+    // Only the active board receives this callback. Returning from a canceled
+    // confirmation keeps the visible page, but Random must use the original arenas.
+    g_arena_armed = 0;
+    if (!g_arena_pages || ((keys & 0x1800) != 0x800 && (keys & 0x1800) != 0x1000)) return 0;
+    g_arena_page = (g_arena_page + (keys & 0x800 ? g_arena_pages : 1)) % (g_arena_pages + 1);
+    LOG("[mk8:cups] battle page %d/%d\n", g_arena_page + 1, g_arena_pages + 1);
+    return 1;
+}
+
 // At the end of the cup builder (f_70003f96b0): its object's 25 entries, the added cups after them and empty ones.
 // The game's reverse map (course ID -> cup, position) and its count stay as they are: each course keeps its own cup.
 void mk8_cups_built(uint64_t object) {
@@ -157,6 +207,7 @@ void mk8_cups_built(uint64_t object) {
                                (const uint8_t *)(uintptr_t)(object + MK8_CUPS_REVERSE), g_ids, g_folders, g_cup_labels);
     if (added < 0) FATAL("[mk8:cups] MK8_CUPS_EXTRA inválido: %s\n", spec);
     if (added >= 0) apply_ctgp_platforms(added);
+    arena_pages();
     for (int i = 0; i < added; ++i) {
         g_seasons[i][0][0] = 0;
         for (int s = 0; s < 4; ++s) {
@@ -188,6 +239,8 @@ static uint64_t cup_index(uint64_t base, uint64_t index) {
 // MK8_CUPS_PREVIEW=<cup> (diagnostic, until the cup screen shows the added cups): that cup's entry is the first added.
 uint64_t mk8_cup_entry(uint64_t base, uint64_t index) {
     uint64_t at = cup_index(base, index);
+    if (at == MK8_RACE_CUPS && g_arena_page)
+        return (uint64_t)(uintptr_t)g_arenas[g_arena_page - 1];
     if (at != UINT64_MAX) return (uint64_t)(uintptr_t)(g_cups + at * MK8_CUP_BYTES);
     if (index >= MK8_CUPS_ORIGINAL) index = 0;
     return base + (index << 7);
@@ -211,6 +264,7 @@ static void cup_chosen(uint64_t at, int gp) {
     }
     int cup = (int)at - MK8_CUPS_ORIGINAL;
     g_armed_cup = cup >= 0 && cup < g_cups_added ? cup : -1;
+    g_arena_armed = at == MK8_RACE_CUPS ? g_arena_page : 0;
     g_armed_gp = gp;
     g_armed_slot = -1;
 }
@@ -320,6 +374,8 @@ static _Alignas(16) uint8_t g_cup_view[MK8_CUPS_ORIGINAL][MK8_CUP_BYTES];
 
 uint64_t mk8_cup_by_slot(uint64_t base, uint64_t index) {
     uint64_t at = cup_index(base, index);
+    if (at == MK8_RACE_CUPS && !g_arena_armed)
+        return (uint64_t)(uintptr_t)(g_cups + at * MK8_CUP_BYTES);
     int cup = g_cups_selected - MK8_CUPS_ORIGINAL;
     if (at != UINT64_MAX && at < MK8_CUPS_ORIGINAL && cup >= 0 && cup < g_cups_added) {
         const uint8_t *game = g_cups + at * MK8_CUP_BYTES, *added = g_cups + (MK8_CUPS_ORIGINAL + cup) * MK8_CUP_BYTES;
@@ -349,6 +405,17 @@ uint64_t mk8_course_folder(uint64_t settings, uint64_t name) {
     uint32_t id;
     memcpy(&id, (const void *)(uintptr_t)(settings + MK8_SETTINGS_COURSE), 4);
     int cup = g_armed_cup;
+    if (g_arena_armed) {
+        unsigned bit = id - MK8_ARENA_FIRST;
+        if (bit < 8) {
+            const char *arena = g_arena_folders[(g_arena_armed - 1) * 8 + bit];
+            if (*arena) {
+                if (g_race_folder != arena) LOG("[mk8:cups] battle %u: Course/%s\n", id, arena);
+                g_race_folder = arena;
+                return (uint64_t)(uintptr_t)arena;
+            }
+        } else if (id == 0 || id >= 16) g_arena_armed = 0;
+    }
     if (id < 16 || id >= MK8_COURSE_IDS || cup < 0 || cup >= g_cups_added) {
         if (id == 0 && cup >= 0 && cup < g_cups_added && g_armed_slot >= 0 &&
             !strncmp(g_folders[cup][g_armed_slot], "TK", 2))
@@ -440,25 +507,25 @@ uint64_t mk8_stream_path(uint64_t path) {
 #define MK8_PICTURE_FIRST 0x7b
 static int g_pictures = -1;
 static uint64_t g_picture_bytes;
-static int16_t g_picture_course[MK8_CUPS_ADDED * 4];  // (cup * 4 + slot)
-static char g_picture_names[MK8_CUPS_ADDED * 4][MK8_FOLDER_MAX + 4];
+static int16_t g_picture_course[MK8_PICTURES_MAX];  // race slots, then arenas in ID order
+static char g_picture_names[MK8_PICTURES_MAX][MK8_FOLDER_MAX + 4];
 
 static void pictures_find(void) {
     const char *overlay = getenv("MK8_ROMFS_OVERLAY");
     char host[1200];
     struct stat st;
     g_pictures = 0;
-    for (int cup = 0; overlay && cup < g_cups_added; cup++)
-        for (int s = 0; s < 4; s++) {
-            if (snprintf(host, sizeof host, "%s/UI/cmn/menu/ym_CoursePict_%s_00^u.bntx", overlay, g_folders[cup][s])
-                    >= (int)sizeof host || mk8_romfs_stat(host, &st) || !S_ISREG(st.st_mode))
-                continue;
-            if (st.st_size <= 0 || st.st_size > 384 * 1024) continue;
-            g_picture_bytes += ((uint64_t)st.st_size + 0xfff) & ~0xfffull;
-            g_picture_course[g_pictures] = (int16_t)(cup * 4 + s);
-            snprintf(g_picture_names[g_pictures], sizeof g_picture_names[0], "%s_00", g_folders[cup][s]);
-            g_pictures++;
-        }
+    for (int i = 0; overlay && i < MK8_PICTURES_MAX; ++i) {
+        const char *folder = i < MK8_RACE_SLOTS ? g_folders[i / 4][i % 4] : g_arena_folders[i - MK8_RACE_SLOTS];
+        if (!*folder || snprintf(host, sizeof host, "%s/UI/cmn/menu/ym_CoursePict_%s_00^u.bntx", overlay, folder)
+                >= (int)sizeof host || mk8_romfs_stat(host, &st) || !S_ISREG(st.st_mode))
+            continue;
+        if (st.st_size <= 0 || st.st_size > 384 * 1024) continue;
+        g_picture_bytes += ((uint64_t)st.st_size + 0xfff) & ~0xfffull;
+        g_picture_course[g_pictures] = (int16_t)i;
+        snprintf(g_picture_names[g_pictures], sizeof g_picture_names[0], "%s_00", folder);
+        g_pictures++;
+    }
     if (g_pictures) LOG("[mk8:cups] %d imagem(ns) de pista acrescentada(s)\n", g_pictures);
 }
 
@@ -490,7 +557,7 @@ uint64_t mk8_course_picture(uint64_t course, uint64_t load, uint64_t name) {
     uint32_t id;
     memcpy(&id, (const void *)(uintptr_t)course, 4);
     if (id >= MK8_PICTURE_FIRST && id < (uint32_t)(MK8_PICTURE_FIRST + g_pictures)) {
-        static uint8_t logged[MK8_CUPS_ADDED * 4][2];
+        static uint8_t logged[MK8_PICTURES_MAX][2];
         if (!logged[id - MK8_PICTURE_FIRST][load & 1]++)
             LOG("[mk8:cups] imagem %u (%s): %s\n", id, (load & 1) ? "carregar" : "achar", g_picture_names[id - MK8_PICTURE_FIRST]);
         return (uint64_t)(uintptr_t)g_picture_names[id - MK8_PICTURE_FIRST];
@@ -505,13 +572,16 @@ static struct { uint64_t panel; int32_t picture; } g_panels[16];
 void mk8_panel_record(uint64_t panel, uint64_t record) {
     if (g_pictures < 0) pictures_find();
     int32_t picture = -1;
-    const uint8_t *added = g_cups + MK8_CUPS_ORIGINAL * MK8_CUP_BYTES, *r = (const uint8_t *)(uintptr_t)record;
-    if (g_pictures > 0 && r >= added && r < added + g_cups_added * MK8_CUP_BYTES) {
-        size_t at = (size_t)(r - added);
-        int k = at % 16 == 0 && (at % MK8_CUP_BYTES) / 16 < 4
-                    ? picture_of((int)(at / MK8_CUP_BYTES) * 4 + (int)(at % MK8_CUP_BYTES) / 16) : -1;
-        if (k >= 0) picture = MK8_PICTURE_FIRST + k;
+    uint64_t at = record - (uintptr_t)(g_cups + MK8_CUPS_ORIGINAL * MK8_CUP_BYTES);
+    uint64_t battle = record - (uintptr_t)g_arenas;
+    if (at < (uint64_t)g_cups_added * MK8_CUP_BYTES && at % 16 == 0 && at % MK8_CUP_BYTES < 64)
+        picture = picture_of((int)(at / MK8_CUP_BYTES) * 4 + (int)(at % MK8_CUP_BYTES) / 16);
+    else if (battle < (uint64_t)g_arena_pages * MK8_CUP_BYTES && battle % 16 == 0) {
+        uint32_t id;
+        memcpy(&id, (const void *)(uintptr_t)record, 4);
+        picture = picture_of(MK8_RACE_SLOTS + (int)(battle / MK8_CUP_BYTES) * 8 + (int)id - MK8_ARENA_FIRST);
     }
+    if (picture >= 0) picture += MK8_PICTURE_FIRST;
     int free = -1;
     for (int i = 0; i < 16; i++) {
         if (g_panels[i].panel == panel) {
@@ -551,8 +621,8 @@ uint64_t mk8_course_picture_id(uint64_t id) {
 int64_t mk8_course_picture_places(void) {
     const char *spec = getenv("MK8_CUPS_EXTRA");
     int64_t colons = 0;
-    if (!cups_enabled() || !spec || !*spec) return 0;
-    for (const char *p = spec; *p; p++) colons += *p == ':';
+    if (!cups_enabled()) return 0;
+    for (const char *p = spec; p && *p; p++) colons += *p == ':';
     int64_t courses = colons / 2;  // (two ':' per course)
-    return courses > MK8_CUPS_ADDED * 4 ? MK8_CUPS_ADDED * 4 : courses;
+    return (courses > MK8_RACE_SLOTS ? MK8_RACE_SLOTS : courses) + 8 * g_arena_pages;
 }

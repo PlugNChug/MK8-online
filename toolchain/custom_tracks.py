@@ -42,7 +42,8 @@ for c, (_, _, courses) in enumerate(CUPS):
 BATTLE_MODES = ('balloon', 'bombhei', 'coin', 'keidoro', 'shine')
 for i, key in enumerate(ct.COURSE_ORDER[67 - 16:75 - 16]):
     picture = 'Bu_BattleStudium' if key == 'Bu_BattleStadium' else key
-    SLOTS[key] = Slot(24, i, (key,), 11401 + i, (), picture)
+    music = key.replace('Bu_', 'BWU_').upper()
+    SLOTS[key] = Slot(24, i, (key,), 11401 + i, (music,), picture)
 assert len(SLOTS) == 104
 
 
@@ -154,7 +155,7 @@ def discover(source, rom, language):
         slot = SLOTS[key]
         refs = set()
         for folder in folders:
-            modes = BATTLE_MODES if slot.battle else ('course',)
+            modes = ('course', *BATTLE_MODES) if slot.battle else ('course',)
             for mode in modes:
                 rel = f'Course/{folder}/{mode}_muunt.byaml'
                 path = catalog.safe(source, rel) or catalog.safe(rom, rel)
@@ -184,7 +185,7 @@ class Track(NamedTuple):
 def assemble(packs, rom, language, dlc):
     """Respect authored cups, then put loose races into the first compatible group of four."""
     display = embedded.game_names(rom, language)
-    cups, loose = [], []
+    cups, loose, arenas = [], [], []
     for source, name, choices in packs:
         rows = discover(source, rom, language)
         if not rows:
@@ -193,13 +194,22 @@ def assemble(packs, rom, language, dlc):
         for row in rows:
             key = row['id']
             pref = choices.get(key, {})
-            if pref.get('disabled') or row['battle'] or (row['dlc'] and not dlc):
+            if pref.get('disabled') or (row['dlc'] and not dlc):
                 continue
             slot = SLOTS[key]
             fallback = name if len(rows) == 1 else management.collection_label(name, row['base'])
             label = pref.get('label') or row['name'] or fallback
             course = Track(source, key, label, row['cup'] or name, tuple(row['objects']))
-            by_cup.setdefault(slot.cup, []).append(course)
+            if slot.battle:
+                for page in arenas:
+                    if slot.position not in page:
+                        break
+                else:
+                    page = {}
+                    arenas.append(page)
+                page[slot.position] = course
+            else:
+                by_cup.setdefault(slot.cup, []).append(course)
         for number, races in by_cup.items():
             if len(races) == 4:
                 cups.append(races)
@@ -227,7 +237,7 @@ def assemble(packs, rom, language, dlc):
             if slot.cup == first.slot.cup and all(key != r.key for r in group):
                 group.append(Track(None, key, display(slot.label), first.cup))
         cups.append(group)
-    return cups
+    return cups, arenas
 
 
 def course_files(files, rom, item, folder, alias):
@@ -245,7 +255,8 @@ def course_files(files, rom, item, folder, alias):
                 raise ValueError(f'Invalid file in course {folder}')
             if path.suffix.lower() in ('.szs', '.byaml', '.bgenv', '.ptcl', '.bin', '.bntx', '.barslist', '.bars'):
                 files[prefix + path.name] = path
-    for filename in ('course_model.szs', 'course_kcl.szs', 'course_muunt.byaml'):
+    modes = BATTLE_MODES if item.slot.battle else ()
+    for filename in ('course_model.szs', 'course_kcl.szs', 'course_muunt.byaml', *(f'{m}_muunt.byaml' for m in modes)):
         if prefix + filename not in files:
             raise ValueError(f'Missing {folder}/{filename}')
     bank = files.get(f'{prefix}Course_{folder}.bars')
@@ -353,10 +364,50 @@ def ctgp_files(pack):
     return files
 
 
-def plan(rom, cups, ctgp=None):
+def arena_controls(data):
+    """Use the game's standalone shoulder glyphs above the battle board."""
+    import camera_layout as layout
+    from settings_layout import pane, sections
+
+    key = 'mn_BattleCourseSlct_00.szs'
+    menu = ct.sarc_read(data)
+    source = next(f[3] for f in menu['files'] if f[0] == key)
+    archive = ct.sarc_read(ct.yaz0_decode(source))
+    (idx,) = [i for i, row in enumerate(archive['files']) if row[3][:4] == b'FLYT']
+    original = archive['files'][idx][3]
+    parts = [s for _, s in sections(original)]
+    at = layout._children_end(parts, layout._pane_index(parts, b'pan1', 'N_All_00'))
+    for side, x in [('L', -566), ('R', 566)]:
+        parts.insert(at, pane(b'prt1', f'L_{side}Btn_00', x, 318, f'cm_L_NXBtnIcon{side}_00', scale=0.9))
+    updated = ct.sarc_write(archive, {idx: layout._layout(original, parts)}, by_index=True)
+    return ct.sarc_write(menu, {key: ct.yaz0_store(updated, int.from_bytes(source[8:12], 'big'))})
+
+
+def arena_entries(arenas):
+    # One bit per original arena ID, in the same order as the runtime (67..74).
+    if len(arenas) > 8:
+        raise ValueError('At most eight extra battle pages are supported')
+    for page, selected in enumerate(arenas):
+        if not selected:
+            raise ValueError('Empty battle page')
+        for index, item in sorted(selected.items()):
+            if not item.slot.battle or index != item.slot.position:
+                raise ValueError('Invalid arena slot')
+            n = page * 8 + index
+            yield item, f'BA{n:03d}', 32000 + n
+
+
+def add_picture(files, item, alias):
+    rel = f'UI/cmn/menu/ym_CoursePict_{item.slot.picture}_00^u.bntx'
+    picture = texture(item.source, rel, picture=True)
+    if picture:
+        files[f'UI/cmn/menu/ym_CoursePict_{alias}_00^u.bntx'] = picture
+
+
+def plan(rom, cups, ctgp=None, arenas=()):
     """Create only the added paths and the menu deltas. A mod's global UI is never installed."""
     before = ct.CT_COUNT // 4 if ctgp else 0
-    if not 1 <= len(cups) <= 48 - before:
+    if (not cups and not arenas) or len(cups) > 48 - before:
         raise ValueError(f'Expected 1 to {48 - before} extra cups')
     files = ctgp_files(ctgp) if ctgp else {}
     values, intros, icons, extra = {}, [], [], []
@@ -384,9 +435,7 @@ def plan(rom, cups, ctgp=None):
                     files[f'Course/{target}/cup.bntx'] = icons[-1]
                 if target == alias:
                     base_id = ct.COURSE_IDS[folder]
-            picture = texture(item.source, f'UI/cmn/menu/ym_CoursePict_{slot.picture}_00^u.bntx', picture=True)
-            if picture:
-                files[f'UI/cmn/menu/ym_CoursePict_{alias}_00^u.bntx'] = picture
+            add_picture(files, item, alias)
             # Every block of 100 course labels needs the next 100 for race intros.
             index = before * 4 + n
             label = ct.ADDED_COURSE_LABEL + index + 100 * (index // 100)
@@ -394,6 +443,12 @@ def plan(rom, cups, ctgp=None):
             intros.append(label)
             parts.append(f'{base_id}:{label}:{alias}')
         extra.append(f'{cup_label}=' + ','.join(parts))
+    for item, alias, label in arena_entries(arenas):
+        course_files(files, rom, item, item.key, alias)
+        resources(files, item, alias, streams)
+        add_picture(files, item, alias)
+        values[str(label)] = item.title
+        intros.append(label)
     if any(not catalog.valid_label(title) for title in values.values()):
         raise ValueError('Invalid cup or course title')
     ct.omit_music_prefetch(ctgp / 'romfs' if ct.BGM_BANK in files else rom, files, streams)
@@ -489,10 +544,10 @@ def prepare(local, rom, menu, language, dlc, markers, ctgp=None):
         ids[source] = marker.get('id', name).casefold()
     if len(set(ids.values())) != len(packs):
         raise ValueError('Duplicate course pack identifier')
-    cups = assemble(packs, rom, language, dlc)
-    if not cups:
+    cups, arenas = assemble(packs, rom, language, dlc)
+    if not cups and not arenas:
         return None
-    files, extra, icons = plan(rom, cups, ctgp)
+    files, extra, icons = plan(rom, cups, ctgp, arenas)
     # Record identity follows the ordered slots and map content, not display language or folder renames.
     layout = [(ids.get(t.source), t.key, catalog.sha(files[f'Course/{alias}/course_muunt.byaml']),
                catalog.sha(files[f'Course/{alias}/course_kcl.szs']))
@@ -501,12 +556,16 @@ def prepare(local, rom, menu, language, dlc, markers, ctgp=None):
     if ctgp:
         layout.extend(('ctgp', rel, catalog.sha(path)) for rel, path in sorted(files.items())
                       if rel.startswith('Course/CTGP') and rel.endswith(('/course_muunt.byaml', '/course_kcl.szs')))
-    result = dict(cups_extra=extra, identity=hashlib.sha256(json.dumps(layout).encode()).hexdigest())
+    for item, alias, _ in arena_entries(arenas):
+        layout.append((ids[item.source], item.key, alias, catalog.sha(files[f'Course/{alias}/course_kcl.szs']),
+                       *(catalog.sha(files[f'Course/{alias}/{m}_muunt.byaml']) for m in ('course', *BATTLE_MODES))))
+    masks = ''.join(f'{sum(1 << n for n in page):02x}' for page in arenas)
+    result = dict(cups_extra=extra, arenas=masks, identity=hashlib.sha256(json.dumps(layout).encode()).hexdigest())
     receipt = dict(result, files={key: None if isinstance(v, bytes) else signature(v) for key, v in files.items()})
     # Decoding the cup artwork accounts for most of a warm launch. Validate inputs and the output.
     receipt['files'][MENU] = [catalog.sha(p) if isinstance(p, Path) else
                               hashlib.sha256(p).hexdigest() if isinstance(p, bytes) else p
-                              for p in (Path(ct.__file__), menu, *icons)]
+                              for p in (Path(__file__), Path(ct.__file__), menu, *icons)]
     cache = local / 'derived/tracks'
     for directory in (cache.parent, cache):
         directory.mkdir(exist_ok=True)
@@ -514,7 +573,10 @@ def prepare(local, rom, menu, language, dlc, markers, ctgp=None):
             raise ValueError('Invalid course cache folder')
     current = cache / 'current'
     if not cache_hit(current, files, receipt):
-        files[MENU] = ct.cup_select_add_icons(menu.read_bytes(), icons, places=(len(icons) + 11) // 12 * 12)
+        data = menu.read_bytes()
+        if icons:
+            data = ct.cup_select_add_icons(data, icons, places=(len(icons) + 11) // 12 * 12)
+        files[MENU] = arena_controls(data) if arenas else data
         receipt['menu_digest'] = hashlib.sha256(files[MENU]).hexdigest()
         with tempfile.TemporaryDirectory(dir=cache) as work:
             staging, previous = Path(work) / 'next', Path(work) / 'previous'

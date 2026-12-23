@@ -1245,7 +1245,8 @@ function packPreferences(choices, savedChoices, marker, title, distinct, refresh
       const detail = document.createElement("small");
       if (tracks) {
         detail.dataset.userContent = "";
-        detail.textContent = [choice.dlc && "DLC", choice.cup].filter(Boolean).join(" · ");
+        detail.textContent = choice.battle ? i18n.t("Arena de batalha")
+          : [choice.dlc && "DLC", choice.cup].filter(Boolean).join(" · ");
       } else {
         i18n.text(detail, choice.portraits.length ? `${choice.portraits.length} de 3 retratos` : "Retratos genéricos");
         const roles = { Chara: "Seleção de piloto", MapChara: "Minimapa", edChara: "Resultados" };
@@ -1282,7 +1283,8 @@ function packPreferences(choices, savedChoices, marker, title, distinct, refresh
   filter.oninput = () => {
     const text = filter.value.trim().toLowerCase();
     for (const { choice, row, label } of rows) {
-      row.hidden = ![choice.base, choice.name, choice.cup, choice.dlc ? "DLC" : "", label.value, label.placeholder]
+      row.hidden = ![choice.base, choice.name, choice.cup, choice.dlc ? "DLC" : "",
+        choice.battle ? i18n.t("Arena de batalha") : "", label.value, label.placeholder]
         .some(v => v?.toLowerCase().includes(text));
     }
     list.scrollTop = 0;

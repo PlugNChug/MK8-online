@@ -524,6 +524,7 @@ class LauncherTests(unittest.TestCase):
                 data = {"drivers": {}, "parts": [], "links": [], "extra": False, "tracks": [
                     {"id": "Gu_Cake", "base": "Sweet Sweet Canyon", "name": "<Green>", "cup": "First"},
                     {"id": "Cnsw_44", "base": "Yoshi's Island", "name": "Garden", "cup": "Second", "dlc": True},
+                    {"id": "Bu_BattleStadium", "base": "Battle Stadium", "name": "Fort", "battle": True},
                 ]}
             elif change:
                 calls.append(change)
@@ -535,10 +536,14 @@ class LauncherTests(unittest.TestCase):
         page.locator('[data-play-addon="mods"]').click()
         page.get_by_role("button", name="Extra courses Tracks").click()
         dialog = page.get_by_role("dialog", name="Tracks")
-        expect(dialog.get_by_text("1 of 2 courses selected")).to_be_visible()
+        expect(dialog.get_by_text("2 of 3 courses selected")).to_be_visible()
         expect(dialog.get_by_placeholder("<Green>")).to_be_disabled()
         search = dialog.get_by_role("searchbox")
+        search.fill("arena")
+        expect(dialog.get_by_placeholder("Fort")).to_be_visible()
+        expect(dialog.get_by_placeholder("Garden")).to_be_hidden()
         search.fill("First")
+        expect(dialog.get_by_placeholder("Fort")).to_be_hidden()
         expect(dialog.get_by_placeholder("Garden")).to_be_hidden()
         dialog.get_by_role("button", name="Select visible").click()
         dialog.get_by_label("In-game name for Sweet Sweet Canyon").fill("Hill")
@@ -549,6 +554,7 @@ class LauncherTests(unittest.TestCase):
         self.assertEqual(calls[0]["mode"], "tracks")
         self.assertEqual(calls[0]["choices"], {
             "Gu_Cake": {"disabled": False, "label": "Hill"}, "Cnsw_44": {"disabled": False},
+            "Bu_BattleStadium": {"disabled": False},
         })
 
     def test_driver_collection_filter_edit_and_refuse_empty_selection(self):

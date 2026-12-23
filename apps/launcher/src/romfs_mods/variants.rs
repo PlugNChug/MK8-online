@@ -318,9 +318,7 @@ fn inspect(
                 .into(),
         );
     }
-    let mut options: Options = serde_json::from_slice(&output.stdout).map_err(|e| e.to_string())?;
-    options.tracks.retain(|t| !t.battle);
-    Ok(options)
+    serde_json::from_slice(&output.stdout).map_err(|e| e.to_string())
 }
 
 fn update(

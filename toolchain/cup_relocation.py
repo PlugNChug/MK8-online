@@ -128,6 +128,26 @@ UI['7000446068'] = [('    { uint64_t ea = c->x[19] + 0xb4ull; uint64_t v = LD32(
                      '    c->x[8] = (uint64_t)(uint32_t)mk8_course_picture_id(c->x[8]);' + _MARK)]
 UI_UNITS['main_089.c'] = {'700043c2e8', '7000446068'}
 
+# 4.0.1 BattleCourseSlct uses the base no-op at vtable +0x2a0, where the cup page
+# handles shoulders. Read the same P1 trigger word, then let the game rebind all eight panels.
+UI_UNITS['main_090.c'] = {'70004618f4'}
+UI['70004618f4'] = [('    FN_ENTER(0x70004618f4ull);', 'after', """
+    if (mk8_arena_pages() && c->x[0] && LD64(c->x[0]) == 0x70012717e8ull) {
+        extern void f_70008bf158(Cpu *), f_700049890c(Cpu *), f_700008c608(Cpu *);
+        Cpu saved = *c;
+        c->x[0] = 0;
+        f_70008bf158(c);
+        if (c->x[0] && mk8_arena_turn(LD32(c->x[0] + 0x10))) {
+            c->x[0] = saved.x[0];
+            f_700049890c(c);
+            c->x[0] = 0x7000ed87a1ull;
+            c->x[1] = 0x7000ed8620ull;
+            c->x[2] = c->x[3] = c->x[4] = 0;
+            f_700008c608(c);
+        }
+        *c = saved;
+    }""" + _MARK)]
+
 
 def patch_ui(body, name):
     for anchor, where, line in UI[name]:
@@ -141,6 +161,8 @@ DECLARATIONS = ('uint64_t mk8_cup_entry(uint64_t base, uint64_t index);  // MK8 
                 'uint64_t mk8_cup_page_id(uint64_t id);  // MK8 (toolchain/cup_relocation.py)\n'
                 'void mk8_cup_page_turn(uint64_t input);  // MK8 (toolchain/cup_relocation.py)\n'
                 'void mk8_cup_menu_mode(uint64_t mode);  // MK8 (toolchain/cup_relocation.py)\n'
+                'int64_t mk8_arena_pages(void);  // MK8 (toolchain/cup_relocation.py)\n'
+                'int64_t mk8_arena_turn(uint64_t keys);  // MK8 (toolchain/cup_relocation.py)\n'
                 'int64_t mk8_cup_owned(uint64_t id);  // MK8 (toolchain/cup_relocation.py)\n'
                 'int64_t mk8_cup_label(uint64_t id);  // MK8 (toolchain/cup_relocation.py)\n'
                 'uint64_t mk8_stream_path(uint64_t path);  // MK8 (toolchain/cup_relocation.py)\n'

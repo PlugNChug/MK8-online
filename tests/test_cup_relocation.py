@@ -129,11 +129,13 @@ L_7000bbbb40:;
                 continue
             out = C.patch((folder/unit).read_bytes().decode('utf-8').replace('\r\n', '\n'), unit)
             for call in ('mk8_cup_page_id(c->x', 'mk8_cup_page_turn(c->x', 'mk8_cup_owned(LD32', 'mk8_cup_label(LD32',
+                         'mk8_arena_pages()', 'mk8_arena_turn(LD32',
                          'mk8_cup_menu_mode(c->x', 'mk8_course_picture(c->x', 'mk8_course_pictures()', 'mk8_panel_record(c->x',
                          'mk8_panel_picture(c->x', 'mk8_course_picture_id(c->x', 'mk8_course_picture_places()', 'mk8_course_picture_heap()'):
                 hooks[call] += out.count(call)
         self.assertEqual(hooks, Counter({'mk8_cup_page_id(c->x': 2, 'mk8_cup_page_turn(c->x': 2, 'mk8_cup_owned(LD32': 1,
                                          'mk8_cup_label(LD32': 1, 'mk8_course_picture(c->x': 1, 'mk8_cup_menu_mode(c->x': 1,
+                                         'mk8_arena_pages()': 1, 'mk8_arena_turn(LD32': 1,
                                          'mk8_course_pictures()': 1, 'mk8_panel_record(c->x': 1,
                                          'mk8_panel_picture(c->x': 1, 'mk8_course_picture_id(c->x': 1,
                                          'mk8_course_picture_places()': 1, 'mk8_course_picture_heap()': 1}))
@@ -432,6 +434,48 @@ static int refused(void) {
     if (mk8_cups_parse("0=27:1:A,28:2:B,19:3:C,17:4:D", entries, 16, reverse, ids, folders, labels) >= 0) return 39;
     return 0;
 }
+int64_t mk8_arena_pages(void);
+int64_t mk8_arena_turn(uint64_t keys);
+static int battle(void) {
+    game_cups();
+    uint64_t base = (uintptr_t)object, original = (uintptr_t)"original";
+    const uint32_t order[] = {72,74,73,71,67,68,69,70};
+    for (int i = 0; i < 8; i++) {
+        uint32_t fields[] = {order[i], 1, 11401 + order[i] - 67, 0};
+        memcpy(object + 24 * 0x80 + 16 * i, fields, sizeof fields);
+    }
+    mk8_cups_built(base);
+    uint64_t stock = mk8_cup_entry(base, 24);
+    if (rd(stock + 8) != 11406 || mk8_arena_pages() != 2 || mk8_course_picture_places() != 16) return 112;
+    if (mk8_arena_turn(0x1800) || mk8_arena_turn(1) || !mk8_arena_turn(0x1000)) return 113;
+    uint64_t first = mk8_cup_entry(base, 24);
+    if (rd(first) != 72 || rd(first + 8) != 32005 || memcmp((void *)(first+16), (void *)(stock+16), 112)) return 114;
+    mk8_panel_record(0x1000, first);
+    if (mk8_panel_picture(0x1000, 72) != 0x7b || mk8_course_pictures() != 1) return 115;
+    uint8_t settings[0x1a4] = {0};
+    memcpy(settings + 0x1a0, order, 4);
+    if (mk8_course_folder((uintptr_t)settings, original) != original) return 116;
+    mk8_cup_select(base, 24);
+    if (mk8_cup_by_slot(base, 24) != first) return 117;
+    mk8_arena_turn(0);  // Back to the board, then Random instead of confirming an arena.
+    if (mk8_cup_entry(base, 24) != first || mk8_cup_by_slot(base, 24) != stock ||
+        mk8_course_folder((uintptr_t)settings, original) != original) return 125;
+    mk8_cup_select(base, 24);
+    if (strcmp((const char *)(uintptr_t)mk8_course_folder((uintptr_t)settings, original), "BA005")) return 118;
+    memset(settings, 0, sizeof settings);
+    mk8_course_folder((uintptr_t)settings, original);
+    memcpy(settings + 0x1a0, order, 4);
+    if (mk8_course_folder((uintptr_t)settings, original) != original) return 119;
+    mk8_arena_turn(0x1000);
+    if (rd(mk8_cup_select(base, 24) + 8) != 32013) return 120;
+    if (strcmp((const char *)(uintptr_t)mk8_course_folder((uintptr_t)settings, original), "BA013")) return 121;
+    mk8_arena_turn(0x1000);
+    if (mk8_cup_select(base, 24) != stock || mk8_course_folder((uintptr_t)settings, original) != original) return 122;
+    mk8_panel_record(0x1000, stock);
+    if (mk8_panel_picture(0x1000, 72) != 72) return 123;
+    mk8_arena_turn(0x800);
+    return rd(mk8_cup_entry(base, 24) + 8) == 32013 ? 0 : 124;
+}
 static int podium(void) {
     game_cups();
     uint64_t base = (uintptr_t)object, original = (uintptr_t)"original";
@@ -481,6 +525,7 @@ int main(int argc, char **argv) {
     if (argc > 1 && !strcmp(argv[1], "pages16")) return pages16();
     if (argc > 1 && !strcmp(argv[1], "pages48")) return pages48();
     if (argc > 1 && !strcmp(argv[1], "music")) return music();
+    if (argc > 1 && !strcmp(argv[1], "battle")) return battle();
     if (argc > 1 && !strcmp(argv[1], "pictures")) return pictures();
     if (argc > 1 && !strcmp(argv[1], "armed")) return armed();
     int off = argc > 1;  // (MK8_CUPS_RELOCATE=0 in the environment)
@@ -567,6 +612,13 @@ class CupRuntimeTests(unittest.TestCase):
             pictures = out/'pictures'
             (pictures/'UI/cmn/menu').mkdir(parents=True)
             (pictures/'UI/cmn/menu/ym_CoursePict_CTGP02_00^u.bntx').write_bytes(b'BNTX')
+            (pictures/'UI/cmn/menu/ym_CoursePict_BA005_00^u.bntx').write_bytes(b'BNTX')
+            battle = dict(os.environ, MK8_CUSTOM_TRACKS='1', MK8_ARENAS_EXTRA='2020', MK8_ROMFS_OVERLAY=str(pictures))
+            self.assertEqual(subprocess.run([str(exe), 'battle'], env=battle, timeout=60).returncode, 0)
+            for spec in ('a', '00', 'gg', '11' * 9):
+                invalid = dict(battle, MK8_ARENAS_EXTRA=spec)
+                result = subprocess.run([str(exe), 'battle'], env=invalid, timeout=60, capture_output=True)
+                self.assertEqual(result.returncode, 70)
             env['MK8_ROMFS_OVERLAY'] = str(pictures)
             for mode in (env, dict(env, MK8_CUSTOM_TRACKS='1')):
                 self.assertEqual(subprocess.run([str(exe), 'pictures'], env=mode, timeout=60).returncode, 0)
