@@ -28,6 +28,12 @@ A player reported a very pixelated image with FSR 1. The runtime rounded every r
 
 The game's 1920×1080 image and its 1440×810 scene still scale to whole pixels. Match display, Dynamic and the multiples keep the 0.2 step. The Medium and Light presets use 75% and 50%, so they draw more pixels than before and can be slower on a weak GPU. `tests/test_percent_resolution.py` runs the real scale calculation. Not checked in a race: the image, the frame rate, and seams between layers at the new scales (0.3 showed none in one course on 2026-12-14). The report did not name the screen or the setting, so this is a likely cause, not a confirmed one.
 
+## Two-player internal resolution (#441)
+
+MK8 4.0.1 renders two separate 8:9 views before combining them. The 16:9 filter skipped both scenes even when the final image scaled correctly. The runtime now scales the two views, including their depth copies and lighting, using the same internal resolution setting.
+
+On Windows with an RTX 5070 Ti Laptop, two scripted players raced on Mario Kart Stadium at 3× in a 1920×1080 window with bilinear filtering and frame generation off. At frame 4112 the main passes went from 960×1080 to 2880×3240 per player, and the half-resolution passes from 480×540 to 1440×1620. The final image remained 5760×3240. The capture at frame 4240 showed both views and the HUD. This was a race-start check without a console reference.
+
 ## Internal resolution at presentation (#390)
 
 On Windows with MK8 4.0.1, an RTX 5070 Ti Laptop and a 1080p window, Sunshine Airport at 2× allocated 3840×2160 scene targets but presented a 1920×1080 texture (format 0x25, flags 1). Only temporal providers enabled scaling of this texture on reuse. The same checks for an actual presentation, dimensions, samples, mip levels and the scaling override now apply across upscalers.
