@@ -737,7 +737,10 @@ impl Infinity {
 
     /// Starts a sign-in with Discord. `open`: the page opens in the browser.
     pub fn login(&self, open: bool) -> Result<()> {
-        self.0.store()?;
+        let store = self.0.store()?;
+        if store.stamp().is_some() {
+            drop(store.session_lock(false)?);
+        }
         let mut state = self.0.state();
         if state.play.is_some() {
             return Err("Você já está entrando em um servidor.".into());
@@ -871,13 +874,29 @@ impl Infinity {
 
     /// Keeps `seat` while the game runs, with the same player's account when the server has to be entered again.
     pub fn keep(self, seat: Seat, local: &std::path::Path) -> Result<Keeper> {
+        let lock = self.0.store().and_then(|store| {
+            let lock = store.session_lock(true)?;
+            if !store.get()?.is_some_and(|a| a.name == seat.player) {
+                return Err(message("PROFILE_NOT_FOUND"));
+            }
+            Ok(lock)
+        });
+        let lock = match lock {
+            Ok(lock) => lock,
+            Err(error) => {
+                self.spawn(move |_| seat.leave());
+                return Err(error);
+            }
+        };
         let accounts = self.0.accounts.clone();
         let inner = self.0;
-        let account = move || inner.store().and_then(Store::get);
+        let player = seat.player.clone();
+        let account = move || inner.store()?.get().map(|a| a.filter(|a| a.name == player));
         Keeper::new(
             seat,
             local,
             &accounts.clone(),
+            lock,
             Box::new({
                 let account = account.clone();
                 move || account().ok().flatten()

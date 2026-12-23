@@ -27,6 +27,8 @@ const RETRY: Duration = Duration::from_secs(10);
 pub struct Seat {
     /// The server's public address, as the directory lists it.
     pub server: String,
+    /// Check the account again when ownership passes to the game supervisor.
+    pub player: String,
     id: String,
     pub key: String,
     /// Empty while in line.
@@ -103,7 +105,9 @@ impl Seat {
         let token = identity_post(accounts, "tokens", Some(&signed_in), json!({"aud": server}));
         let presence = format!("{accounts}/identity/v1/presence");
         request("DELETE", &presence, Some(&signed_in), None);
-        Self::take(server, &token?)
+        let mut seat = Self::take(server, &token?)?;
+        seat.player.clone_from(&account.name);
+        Ok(seat)
     }
 
     /// The same with a sign-in that is held already, which stays: while the game runs its friends keep one, and the
@@ -294,6 +298,7 @@ impl Files {
 
 /// Keeps a seat until it is dropped, then gives it back.
 pub struct Keeper {
+    _account_lock: fs::File,
     stop: Option<Sender<()>>,
     threads: Vec<JoinHandle<()>>,
     files: Files,
@@ -306,6 +311,7 @@ impl Keeper {
         seat: Seat,
         local: &Path,
         accounts: &str,
+        account_lock: fs::File,
         account: Box<dyn Fn() -> Option<Account> + Send>,
         again: impl Fn(&str) -> Result<Seat, String> + Send + 'static,
     ) -> Result<Self, String> {
@@ -414,6 +420,7 @@ impl Keeper {
             seat.leave();
         });
         Ok(Self {
+            _account_lock: account_lock,
             stop: Some(stop),
             threads: vec![thread, friends],
             files,

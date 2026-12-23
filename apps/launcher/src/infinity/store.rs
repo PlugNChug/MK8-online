@@ -184,6 +184,28 @@ impl Store {
         fs::metadata(self.file()).ok()?.modified().ok()
     }
 
+    // Independent data folders share this account. accounts.lock only covers short writes
+    // and expires after ten seconds, so it cannot guard a running game.
+    pub fn session_lock(&self, playing: bool) -> Result<fs::File> {
+        let file = fs::File::options()
+            .create(true)
+            .truncate(false)
+            .read(true)
+            .write(true)
+            .open(self.folder.join(format!("mk8-{}.lock", key(&self.origin))))
+            .map_err(|_| NOT_SAVED)?;
+        let result = if playing {
+            file.try_lock_shared()
+        } else {
+            file.try_lock()
+        };
+        result.map_err(|error| match error {
+            fs::TryLockError::WouldBlock => "Saia da partida online antes de trocar de conta.",
+            fs::TryLockError::Error(_) => NOT_SAVED,
+        })?;
+        Ok(file)
+    }
+
     pub fn put(&self, account: &Account) -> Result<()> {
         self.update(account, None)
     }
@@ -275,6 +297,7 @@ impl Store {
         if !edit(&mut doc, &key(&self.origin)) {
             return Ok(());
         }
+        let _guard = self.session_lock(false)?;
         if doc.version > VERSION {
             return Err(
                 "A conta do Infinity foi salva por uma versão mais nova. Atualize o launcher."
@@ -456,6 +479,22 @@ mod tests {
         assert_eq!(doc.get(&format!("acct.{key}.out_name")), "PEPPY");
         assert_eq!(doc.get("rev"), "2");
         assert!(!store.folder.join("accounts.lock").exists());
+        fs::remove_dir_all(&store.folder).unwrap();
+    }
+
+    #[test]
+    fn a_running_game_protects_only_its_own_account() {
+        let store = store("session");
+        store.put(&account("Peppy")).unwrap();
+        let active = store.session_lock(true).unwrap();
+        assert!(store.remove("Peppy").is_err());
+        assert!(store.put(&account("Slippy")).is_err());
+        let other = Store::new(store.folder.clone(), "https://other.example.net");
+        other.put(&account("Slippy")).unwrap();
+        assert_eq!(store.get(), Ok(Some(account("Peppy"))));
+        drop(active);
+        store.remove("Peppy").unwrap();
+        assert_eq!(store.get(), Ok(None));
         fs::remove_dir_all(&store.folder).unwrap();
     }
 

@@ -486,6 +486,22 @@ class InfinityTests(unittest.TestCase):
         self.assertEqual(page.evaluate("api('status')")["game_pid"], pid)
 
     @unittest.skipUnless(os.name == "nt", "the stand-in game is prepared for Windows")
+    def test_another_data_folder_cannot_sign_out_an_active_infinity_game(self):
+        page = self.ready()
+        request, answer, pid = self.local_game(page)
+        request.write_bytes(b"55\n")
+        self.wait(answer.exists)
+        other = self.launcher("other", online=False)
+        self.assertEqual(other.evaluate("api('infinity/brief')")["name"], "Kart_1")
+        self.assertFalse(self.post(other, "/api/infinity/logout", {})["ok"])
+        self.assertEqual(page.evaluate("api('infinity/brief')")["name"], "Kart_1")
+        request.unlink()
+        self.wait(lambda: not (request.parent / "infinity-session").exists())
+        self.assertTrue(self.post(other, "/api/infinity/logout", {})["ok"])
+        self.assertIsNone(page.evaluate("api('infinity/brief')")["name"])
+        self.assertEqual(page.evaluate("api('status')")["game_pid"], pid)
+
+    @unittest.skipUnless(os.name == "nt", "the stand-in game is prepared for Windows")
     def test_native_request_signed_out_and_rustendo_refresh_cancel(self):
         page = self.launcher()
         self.assertTrue(self.post(page, "/api/mii/create", {"name": "Pilot", "color": 0, "gender": 0})["ok"])
