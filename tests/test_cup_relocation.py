@@ -315,10 +315,18 @@ static int music(void) {  // (MK8_ROMFS_OVERLAY with only Audio/Resource/Stream/
     if (strcmp(got, "content://Audio/Resource/Stream/CTGP01_N.bfstm")) return 61;
     if (mk8_stream_path(pf) != pf) return 62;  // (no _F for it in the overlay: the course's own)
     if (mk8_stream_path(pm) != pm) return 63;  // (not a course's music)
+    uint64_t sky = (uint64_t)(uintptr_t)"content:/MapObj/Sky/Sky.bfres";
+    uint64_t other = (uint64_t)(uintptr_t)"content://MapObj/Sky/Sky.kcl";
+    uint64_t escape = (uint64_t)(uintptr_t)"content://MapObj/Sky/../Sky/Sky.bfres";
+    got = (const char *)(uintptr_t)mk8_stream_path(sky);
+    if (getenv("MK8_CUSTOM_TRACKS")) {
+        if (strcmp(got, "content:/Course/CTGP01/MapObj/Sky/Sky.bfres")) return 65;
+    } else if (got != (const char *)(uintptr_t)sky) return 66;
+    if (mk8_stream_path(other) != other || mk8_stream_path(escape) != escape) return 67;
     id = 40;  // (the next race is a course the added cup does not have)
     memcpy(settings + 0x1a0, &id, 4);
     mk8_course_folder(at, name);
-    if (mk8_stream_path(pn) != pn) return 64;
+    if (mk8_stream_path(pn) != pn || mk8_stream_path(sky) != sky) return 64;
     return 0;
 }
 int64_t mk8_course_pictures(void);
@@ -467,9 +475,12 @@ class CupRuntimeTests(unittest.TestCase):
             overlay = out/'overlay'
             (overlay/'Audio/Resource/Stream').mkdir(parents=True)
             (overlay/'Audio/Resource/Stream/CTGP01_N.bfstm').write_bytes(b'FSTM')
+            (overlay/'Course/CTGP01/MapObj/Sky').mkdir(parents=True)
+            (overlay/'Course/CTGP01/MapObj/Sky/Sky.bfres').write_bytes(b'FRES')
             env = dict(os.environ, MK8_CUPS_EXTRA='30000=27:20001:CTGP01,28:20002:CTGP02,19:20003:CTGP03,17:20004:CTGP04',
                        MK8_ROMFS_OVERLAY=str(overlay))
-            self.assertEqual(subprocess.run([str(exe), 'music'], env=env, timeout=60).returncode, 0)
+            for active in (env, dict(env, MK8_CUSTOM_TRACKS='1')):
+                self.assertEqual(subprocess.run([str(exe), 'music'], env=active, timeout=60).returncode, 0)
             pictures = out/'pictures'
             (pictures/'UI/cmn/menu').mkdir(parents=True)
             (pictures/'UI/cmn/menu/ym_CoursePict_CTGP02_00^u.bntx').write_bytes(b'BNTX')

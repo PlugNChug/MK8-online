@@ -14,6 +14,7 @@
 #include "rt.h"
 #include "romfs_paths.h"
 #include <stdint.h>
+#include <stdatomic.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -303,18 +304,22 @@ uint64_t mk8_cup_by_slot(uint64_t base, uint64_t index) {
     return mk8_cup_entry(base, index);
 }
 
-static const char *g_race_folder;  // (the race's course folder when it is an added cup's course)
+static _Atomic(const char *) g_race_folder;  // the audio and resource threads read this during loading
 
 // From the path builders, with the name they chose for the race's course: the course's folder when the race is from
 // an added cup that has it, the name unchanged otherwise.
 uint64_t mk8_course_folder(uint64_t settings, uint64_t name) {
-    g_race_folder = NULL;
-    if (!settings) return name;
+    if (!settings) {
+        g_race_folder = NULL;
+        return name;
+    }
     uint32_t id;
     memcpy(&id, (const void *)(uintptr_t)(settings + MK8_SETTINGS_COURSE), 4);
-    if (id < 16 || id >= MK8_COURSE_IDS) return name;  // (the menu's course: not a race)
     int cup = g_armed_cup;
-    if (cup < 0 || cup >= g_cups_added) return name;
+    if (id < 16 || id >= MK8_COURSE_IDS || cup < 0 || cup >= g_cups_added) {
+        g_race_folder = NULL;
+        return name;
+    }
     for (int s = 0; s < 4; s++) {
         if (g_ids[cup][s] != (int32_t)id) continue;
         // (the armed race and its restarts; in a Grand Prix the next of its courses as well)
@@ -329,6 +334,7 @@ uint64_t mk8_course_folder(uint64_t settings, uint64_t name) {
         return (uint64_t)(uintptr_t)g_folders[cup][s];
     }
     if (g_armed_cup >= 0) LOG("[mk8:cups] corrida da pista %u fora da copa acrescentada %d: pasta do jogo\n", id, cup + 1);
+    g_race_folder = NULL;
     g_armed_cup = -1;  // (any other course: the races after it are not the cup's)
     return name;
 }
@@ -340,23 +346,46 @@ uint64_t mk8_course_folder(uint64_t settings, uint64_t name) {
 // reads the file with its own size.)
 #define MK8_STREAM_DIR "content://Audio/Resource/Stream/"
 
+// nn::fs::OpenFile also opens shared objects. Never shadow the stock path in the RomFS index.
+static uint64_t course_resource(const char *folder, const char *p) {
+    const char *rel = p + sizeof "content:/" - 1;
+    if (*rel == '/') ++rel;
+    if (strncmp(rel, "MapObj/", 7) && strncmp(rel, "RaceCommon/Item/", 16)) return (uint64_t)(uintptr_t)p;
+    const char *overlay = getenv("MK8_ROMFS_OVERLAY");
+    if (!overlay || !getenv("MK8_CUSTOM_TRACKS") || strstr(rel, "..") || strpbrk(rel, "\\:"))
+        return (uint64_t)(uintptr_t)p;
+    static _Thread_local char out[320];
+    char file[1400];
+    struct stat st;
+    int n = snprintf(out, sizeof out, "content:/Course/%s/%s", folder, rel);
+    if (n < 0 || (size_t)n >= sizeof out) return (uint64_t)(uintptr_t)p;
+    n = snprintf(file, sizeof file, "%s/%s", overlay, out + sizeof "content:/" - 1);
+    if (n < 0 || (size_t)n >= sizeof file || mk8_romfs_stat(file, &st) || !S_ISREG(st.st_mode))
+        return (uint64_t)(uintptr_t)p;
+    LOG("[mk8:cups] %s -> Course/%s\n", rel, folder);
+    return (uint64_t)(uintptr_t)out;
+}
+
 uint64_t mk8_stream_path(uint64_t path) {
     const char *folder = g_race_folder, *p = (const char *)(uintptr_t)path;
     if (!folder || !p) return path;
     size_t n = strnlen(p, 256), dir = sizeof MK8_STREAM_DIR - 1;
-    if (n >= 256 || n < dir + 5 + 8 || strncmp(p, MK8_STREAM_DIR, dir) || strncmp(p + dir, "pBGM_", 5)) return path;
+    if (n >= 256) return path;
+    if (strncmp(p, MK8_STREAM_DIR, dir))
+        return !strncmp(p, "content:/", 9) ? course_resource(folder, p) : path;
+    if (n < dir + 5 + 8 || strncmp(p + dir, "pBGM_", 5)) return path;
     const char *tail = p + n - 8;  // "_N.bfstm" or "_F.bfstm"
     if (strcmp(tail, "_N.bfstm") && strcmp(tail, "_F.bfstm")) return path;
-    static char out[2][128];
+    static _Thread_local char out[2][128];
     char *buf = out[tail[1] == 'F'];
     const char *overlay = getenv("MK8_ROMFS_OVERLAY");
     char host[1100];
     struct stat st;
     if (!overlay || snprintf(host, sizeof host, "%s/Audio/Resource/Stream/%s%s", overlay, folder, tail) >= (int)sizeof host
-        || stat(host, &st) || !S_ISREG(st.st_mode))
+        || mk8_romfs_stat(host, &st) || !S_ISREG(st.st_mode))
         return path;
     snprintf(buf, sizeof out[0], "%s%s%s", MK8_STREAM_DIR, folder, tail);
-    static const char *logged[2];
+    static _Thread_local const char *logged[2];
     if (logged[tail[1] == 'F'] != folder) {
         logged[tail[1] == 'F'] = folder;
         LOG("[mk8:cups] música %s -> %s\n", p + dir, buf + dir);

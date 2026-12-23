@@ -172,3 +172,17 @@ class TrackTests(unittest.TestCase):
                      bntx({'pic': tex})[:-8], bntx({'pic': (0xb06, 8192, 1, 0, b'')})):
             path.write_bytes(data)
             self.assertIsNone(image())
+
+    def test_files_only_redirect_during_this_courses_load(self):
+        cup = self.cup()
+        cup[0] = cup[0]._replace(shared=('Cloud',))
+        sky = write(self.source / 'MapObj/Cloud/Sky.bfres', b'FRES')
+        write(self.source / 'MapObj/Other/Other.bfres', b'FRES')
+        write(self.source / 'MapObj/Cloud/config.json', b'{}')
+        stream = write(self.source / f'Audio/Resource/Stream/pBGM_{cup[0].slot.music[0]}_N.bfstm', b'FSTM')
+        files, _ = self.plan([cup])
+        self.assertEqual({k: v for k, v in files.items() if 'MapObj/' in k or 'Stream/' in k},
+                         {'Course/TK000/MapObj/Cloud/Sky.bfres': sky, 'Audio/Resource/Stream/TK000_N.bfstm': stream})
+        cup[0] = cup[0]._replace(shared=('../outside',))
+        with self.assertRaisesRegex(ValueError, 'scenery'):
+            self.plan([cup])

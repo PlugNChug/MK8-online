@@ -205,6 +205,32 @@ def course_files(files, rom, item, folder, alias):
         files[f'{prefix}Course_{alias}.barslist'] = ct.barslist(alias, False)
 
 
+def resources(files, item, alias, streams, season=0):
+    """Only expose resource groups this course can use, in its own namespace."""
+    for name in item.shared:
+        if not re.fullmatch(r'[a-zA-Z0-9_-]{1,96}', name):
+            raise ValueError('Invalid scenery name')
+        root = catalog.safe(item.source, f'MapObj/{name}', folder=True)
+        if root:
+            for path in sorted(root.iterdir()):
+                if path.suffix.lower() in ('.bfres', '.kcl', '.bars', '.barslist', '.ptcl', '.byaml', '.bntx'):
+                    if not catalog.normal(path):
+                        raise ValueError('Invalid scenery file')
+                    files[f'Course/{alias}/MapObj/{name}/{path.name}'] = path
+    for name in ('DL_ItemBell', 'DL_ItemRupee', 'ItemCoinB', 'TS_ItemGesoCoin'):
+        rel = f'RaceCommon/Item/{name}/{name}.bfres'
+        path = catalog.safe(item.source, rel)
+        if path:
+            files[f'Course/{alias}/{rel}'] = path
+    if item.slot.music:
+        for kind in ('N', 'F'):
+            stem = f'pBGM_{item.slot.music[season]}_{kind}'
+            path = catalog.safe(item.source, f'Audio/Resource/Stream/{stem}.bfstm')
+            if path:
+                files[f'Audio/Resource/Stream/{alias}_{kind}.bfstm'] = path
+                streams.add(stem.encode())
+
+
 def add_names(archive, values, intros):
     parsed = ct.sarc_read(archive)
     common = next(blob for key, _, _, blob, _ in parsed['files'] if key == 'Common.msbt')
@@ -245,6 +271,7 @@ def plan(rom, menu, cups):
     if not 1 <= len(cups) <= 24:
         raise ValueError('Expected 1 to 24 extra cups')
     files, values, intros, icons, extra = {}, {}, [], [], []
+    streams = set()
     for i, entries in enumerate(cups):
         if len(entries) != 4 or len({t.key for t in entries}) != 4 or any(t.slot.battle for t in entries):
             raise ValueError('A cup needs four distinct race slots')
@@ -260,6 +287,7 @@ def plan(rom, menu, cups):
             slot = item.slot
             folder = slot.folders[0]
             course_files(files, rom, item, folder, alias)
+            resources(files, item, alias, streams)
             picture = texture(item.source, f'UI/cmn/menu/ym_CoursePict_{slot.picture}_00^u.bntx', picture=True)
             if picture:
                 files[f'UI/cmn/menu/ym_CoursePict_{alias}_00^u.bntx'] = picture
@@ -271,6 +299,7 @@ def plan(rom, menu, cups):
     if any(not catalog.valid_label(title) for title in values.values()):
         raise ValueError('Invalid cup or course title')
     files['UI/cmn/menu.sarc'] = ct.cup_select_add_icons(menu.read_bytes(), icons, places=(len(cups) + 11) // 12 * 12)
+    ct.omit_music_prefetch(rom, files, streams)
     for lang in ct.LANGUAGES:
         rel = f'UI/{lang}/message.sarc'
         if (rom / rel).is_file():
