@@ -1,6 +1,6 @@
 # Estado do projeto
 
-[English](../en/STATUS.md) · **Português (Brasil)** · 22/12/2026 · [Notas da versão 0.9.0](../releases/0.9.0.md)
+[English](../en/STATUS.md) · **Português (Brasil)** · 23/12/2026 · [Notas da versão 0.9.0](../releases/0.9.0.md)
 
 ## Pendências
 
@@ -26,6 +26,8 @@ Ao atualizar da 0.8.1, mantenha a pasta de dados e escolha **Instalar → Atuali
 Os indicadores `gameplay_verified` e `multiplayer_verified` continuam em `false`. A validação completa exige menu, corrida inteira, reinício com o save, imagem, áudio, controle e velocidade do relógio no mesmo teste. O multijogador exige uma verificação separada em duas máquinas. Veja o [roteiro de testes](ROADMAP.md).
 
 ## Última validação local
+
+**Versão de desenvolvimento.** O modo [Pistas extras](GUIDE.md#pistas-e-arenas-extras) acrescenta pistas e arenas ao lado das originais em partidas offline. Juntos, os testes no Windows e no Ubuntu chegaram ao início da partida nas 96 pistas e oito arenas do pacote de teste. No Windows, um teste também concluiu a 1-Up Cup. O Contra o relógio mantém as pistas originais. [Testes e limitações](log/ctgp-dlc.md#pistas-e-arenas-extras)
 
 No Windows, o perfil de depuração **Desempenho** agora dispensa a varredura detalhada da memória. Em Mario Kart Stadium, a 200 cc, os seis quadros após os relatórios de memória passaram de 57–72 ms para 16–17 ms. Ainda houve pausas ao carregar pistas. [Medições dos tempos de quadro](log/performance.md#tempos-de-quadro-no-windows-460)
 

@@ -82,6 +82,7 @@ Si el launcher te lo pide, elige **Instalar → Actualizar compilación** antes 
 | [Ajustar los gráficos](docs/en/GUIDE.md#graphics), el sonido o los controles | [F1 → Ajustes](docs/en/GUIDE.md#in-game-menu-and-settings) en el juego |
 | Elegir el tamaño inicial de la ventana (versiones de desarrollo) | Configuración → Configuración del juego → Imagen → Tamaño de la ventana |
 | Añadir [Booster Course Pass](docs/es/GUIDE.md#booster-course-pass), [CTGP Deluxe](docs/en/GUIDE.md#ctgp-deluxe-course-pack) o [mods](docs/es/GUIDE.md#mods) | Jugar → Contenido adicional |
+| Añadir [pistas y arenas](docs/es/GUIDE.md#pistas-y-arenas-adicionales) en la versión de desarrollo | Jugar → Contenido adicional → Mods RomFS → Pistas adicionales |
 | Cambiar [Discord Rich Presence](docs/es/GUIDE.md#discord-rich-presence) (activo por defecto) | Configuración → Configuración del launcher |
 
 <details>

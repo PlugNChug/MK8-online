@@ -6,7 +6,7 @@
 
 - **Primeira corrida** — [Requisitos](#requisitos) · [Instalar e jogar](#instalar-e-jogar) · [Mii](#mii) · [Controles](#controles)
 - **Jogar com amigos** — [Tela dividida](#tela-dividida) · [Serviços online](#qual-servidor-usar) · [Steam e LAN](#salas-steam-com-amigos)
-- **Personalizar** — [DLC](#dlc-booster-course-pass) · [CTGP](#pacote-de-pistas-ctgp-deluxe) · [Mods](#mods-de-romfs) · [Variantes](#variantes-cosméticas-nativas) · [Fontes](#fontes-do-console)
+- **Personalizar** — [DLC](#dlc-booster-course-pass) · [CTGP](#pacote-de-pistas-ctgp-deluxe) · [Pistas extras](#pistas-e-arenas-extras) · [Mods](#mods-de-romfs) · [Variantes](#variantes-cosméticas-nativas) · [Fontes](#fontes-do-console)
 - **Configurar** — [Gráficos](#gráficos) · [F1 e áudio](#menu-do-jogo-e-configurações) · [Atividade no Discord](#discord-rich-presence)
 - **Arquivos** — [Atualizar, fazer backup ou desinstalar](#atualização-modo-portátil-e-desinstalação) · [Importar ou restaurar um save](#importar-saves)
 - **Ajuda** — [Solução de problemas](#solução-de-problemas) · [Travamentos e falhas](#relatar-um-problema) · [Problemas conhecidos](STATUS.md#pendências)
@@ -253,10 +253,10 @@ Feche o jogo e abra **Jogar → Conteúdo adicional → Mods RomFS**. Use mods d
 
 1. **Obtenha o arquivo.** Em **Explorar GameBanana**, escolha a categoria, abra a página do mod, confira os requisitos e selecione **Baixar**. Se já tiver um ZIP, RAR ou 7Z, pule essa etapa.
 2. **Instale o mod.** Escolha **Instalar de um arquivo**, selecione o arquivo e confirme o nome ou as pastas. O download sozinho não instala o mod. Novos mods começam desativados.
-3. **Escolha como usar.** Para manter o piloto original, escolha [Usar como → Variante](#variantes-cosméticas-nativas). **Substituição** altera o recurso em todo o jogo nesse PC.
+3. **Escolha como usar.** Para manter o piloto original, escolha [Usar como → Variante](#variantes-cosméticas-nativas). Para manter as pistas originais, escolha [Pistas extras](#pistas-e-arenas-extras). **Substituição** altera o recurso em todo o jogo nesse PC.
 4. **Ative e jogue.** Ligue o mod e inicie o jogo. Para uma variante, selecione o piloto original ou pressione **X** no kart, pneu ou planador original. Use **L/R** para trocar a página de pilotos.
 
-**A opção não apareceu?** Confira se o original está desbloqueado e se o mod está ativo. As variantes aceitam até quatro jogadores locais. Desative o CTGP, o modo de 5 a 8 jogadores e as substituições de menu incompatíveis. Trajes Mii não são compatíveis.
+**A opção não apareceu?** Confira se o original está desbloqueado e se o mod está ativo. As variantes aceitam até quatro jogadores locais. Desative o modo de 5 a 8 jogadores e as substituições de menu incompatíveis. O CTGP sozinho desativa as variantes. A [prévia de pistas extras](#pistas-e-arenas-extras) permite combiná-las com o CTGP. Trajes Mii não são compatíveis.
 
 <details>
 <summary><strong>Categorias do GameBanana, downloads e instalação manual</strong></summary>
@@ -282,9 +282,32 @@ Em builds com o seletor nativo, deixe **Usar os pilotos como variantes** marcado
 
 Use **Buscar nos mods instalados** para localizar um mod pelo nome. Marque **Somente ativos** para limitar a busca aos mods ativos. Os números continuam indicando a ordem de carregamento completa. Se houver linhas ocultas, limpe os filtros para mudar a ordem dos mods.
 
-Use a tabela para ativar, renomear, excluir ou mudar a ordem dos mods. As mudanças valem na próxima execução. Os mods mais abaixo têm prioridade quando substituem o mesmo arquivo. Quando uma falha deixa um registro de mods, o launcher tenta reproduzi-la automaticamente até a tela de título, offline e num perfil de teste. Ele desativa o mod ou a combinação que conseguiu isolar e mostra o resultado com a opção **Abrir log**. Se o teste não isolar a falha, a mensagem lista todos os mods ativos que foram desativados para recuperar o jogo. Falhas durante uma corrida ou online podem exigir o cenário original para reprodução.
+Use a tabela para ativar, renomear, excluir ou mudar a ordem dos mods. As mudanças valem na próxima execução. Os mods mais abaixo têm prioridade quando substituem o mesmo arquivo.
+
+Após uma falha, o launcher pode testar as substituições comuns offline até a tela de título. Ele desativa os mods que conseguiu isolar e oferece a opção **Abrir log**. Se não conseguir isolar a causa ou se o registro incluir uma variante ou pista extra, ele desativa os mods sinalizados em conjunto. Reative um por vez para identificar a causa.
 
 Uma substituição que altera `UI/cmn/common.sarc` ou `menu.sarc` pode desativar a entrada nativa do Menu. Combine os mods manuais com os amigos da Steam. Use o importador próprio para o CTGP.
+
+</details>
+
+### Pistas e arenas extras
+
+Nesta prévia, pistas compatíveis de mods de RomFS aparecem ao lado das originais. Prepare o jogo com esta versão do launcher. Na versão 0.9.0, as pistas usam a substituição comum ou o importador próprio do CTGP.
+
+1. Em **Mods RomFS**, clique em **Substituição** ao lado do pacote instalado. Escolha **Usar como → Pistas extras**.
+2. Marque as pistas desejadas. Pesquise pelo nome da copa ou da pista ou por **Arena de batalha**. Se quiser, edite os nomes. Salve e ative o pacote.
+3. Inicie o jogo offline. Pressione **L/R** na tela de copas do Grand Prix ou do VS ou na tela de arenas da Batalha. No VS e na Batalha, escolha as pistas manualmente para selecionar uma específica.
+
+O jogo completa as vagas com as pistas e arenas originais. As pistas que usam vagas da DLC exigem o Booster Course Pass ativo. O Contra o relógio mantém as pistas e os fantasmas originais. Desative os pacotes de pistas extras antes de entrar em uma sala ou jogar online.
+
+Cada conjunto de pistas começa com uma cópia do save normal. Mudar a seleção ou a ordem dos pacotes pode trocar o save ativo. Para retomar o progresso normal, desative os pacotes e o CTGP. Se pretende usar o mesmo conjunto de novo, mantenha as pastas `save-tracks-…` em **Abrir saves ativos**.
+
+<details>
+<summary><strong>Combinar pacotes e resolver problemas</strong></summary>
+
+- Cabem até 48 copas extras em quatro páginas. O CTGP Deluxe ocupa 16 delas. Para combinar os pacotes, importe o CTGP com a opção padrão de 16 copas novas. A Batalha aceita até oito páginas extras.
+- Mods para a mesma vaga original podem ficar em copas ou páginas de arenas diferentes. Se faltar uma miniatura, o jogo mostra a imagem original.
+- Esse modo ignora mudanças globais, como a substituição dos menus e troféus. Pacotes que dependem de alterações no código ou de outra versão do jogo podem apresentar falhas visuais ou travar ao carregar. Desmarque a pista afetada e reinicie o jogo.
 
 </details>
 
@@ -423,7 +446,7 @@ O botão **Info** do menu principal abre a janela local **How to Play**, com con
 
 **Mods → Perfis de mods** guarda a ordem e a seleção em três perfis locais. Escolha o perfil, digite um nome opcional e confirme **Salvar seleção atual**. O perfil inclui todos os mods, mesmo durante uma busca. **Carregar perfil** exige as mesmas pastas de mods. Se alguma mudou, a seleção é preservada. O perfil não inclui os arquivos dos mods.
 
-**F1 → Mods** lista os mods instalados em ordem de carregamento. Busque por nome, autor ou categoria. Abra um mod e selecione o nome para ativá-lo ou desativá-lo. Use esquerda ou direita em **Ordem de carga** para mudar sua posição na lista completa, mesmo com a busca ativa. Se dois mods ativos substituírem o mesmo arquivo, o último tem prioridade. Salve seu progresso e volte à lista. Para substituições comuns, confirme **Reiniciar para aplicar**. Se aparecer **Alterações de variantes**, feche o jogo e reabra pelo launcher para atualizar o seletor. Isso também vale para perfis que alteram variantes. As variantes ficam fora da lista de arquivos em conflito. Instale ou remova mods em **Jogar → Conteúdo adicional** no launcher.
+**F1 → Mods** lista os mods instalados em ordem de carregamento. Busque por nome, autor ou categoria. Abra um mod e selecione o nome para ativá-lo ou desativá-lo. Use esquerda ou direita em **Ordem de carga** para mudar sua posição na lista completa, mesmo com a busca ativa. Se dois mods ativos substituírem o mesmo arquivo, o último tem prioridade. Salve seu progresso e volte à lista. Para substituições comuns, confirme **Reiniciar para aplicar**. Para variantes ou pistas extras, o aviso **Reabrir o jogo** indica que é preciso fechar o jogo e abri-lo de novo pelo launcher. Isso também vale para os perfis de mods. Esses pacotes ficam fora da lista de arquivos em conflito. Instale ou remova mods em **Jogar → Conteúdo adicional** no launcher.
 
 </details>
 

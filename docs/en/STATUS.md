@@ -1,6 +1,6 @@
 # Project status
 
-**English** · [Português (Brasil)](../pt-BR/STATUS.md) · 2026-12-22 · [0.9.0 release notes](../releases/0.9.0.md)
+**English** · [Português (Brasil)](../pt-BR/STATUS.md) · 2026-12-23 · [0.9.0 release notes](../releases/0.9.0.md)
 
 ## Open items
 
@@ -26,6 +26,8 @@ When upgrading from 0.8.1, keep your data folder and choose **Install → Update
 `gameplay_verified` and `multiplayer_verified` remain `false`. Full qualification requires the menu, a complete race, restart with saved progress, picture, audio, controller and clock speed in the same test. Multiplayer needs a separate two-machine check. See the [test roadmap](ROADMAP.md).
 
 ## Latest local validation
+
+**Development build.** [Extra courses](GUIDE.md#extra-courses-and-arenas) adds offline races and Battle arenas alongside the originals. Across Windows and Ubuntu, all 96 races and eight arenas from the test pack reached gameplay. A Windows test also completed the 1-Up Cup. Time Trials keep the original courses. [Test coverage and limits](log/ctgp-dlc.md#extra-courses-and-arenas)
 
 On Windows, **Performance** debug mode now skips the detailed memory scan. In a 200cc run the six frames after memory reports on Mario Kart Stadium took 16–17 ms, down from 57–72 ms. Course loading still caused pauses. [Frame timing measurements](log/performance.md#windows-frame-times-460)
 

@@ -26,6 +26,8 @@ O launcher usa [tiny_http_dh 0.12.4](https://crates.io/crates/tiny_http_dh/0.12.
 
 ## GameBanana
 
+O [pacote de SitBar](https://gamebanana.com/mods/372776) e as pistas dos autores creditados na página serviram de referência para os [testes de pistas offline](log/ctgp-dlc.md#pistas-e-arenas-extras). O projeto não distribui arquivos do pacote.
+
 Para importar RAR e 7Z, o launcher lê as entradas com a biblioteca [libarchive](https://www.libarchive.org/) do sistema (archiveint.dll no Windows ou libarchive.so.13 no Linux). O launcher não distribui essa biblioteca.
 
 O [GameBanana](https://gamebanana.com/games/6507) fornece os catálogos públicos de mods e sons de MK8 Deluxe pela API v11. As imagens de prévia vêm do servidor de imagens do serviço. Mods, descrições e imagens pertencem aos respectivos autores. O launcher oferece um link para a publicação original e não inclui arquivos da comunidade no pacote. Respeite os termos de cada autor.

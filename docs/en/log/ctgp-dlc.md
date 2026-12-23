@@ -2,6 +2,25 @@
 
 [Index](README.md) · [Português](../../pt-BR/log/ctgp-dlc.md)
 
+## Extra courses and arenas
+
+**2026-12-23 · 4.0.1 · development build.** [Launcher instructions](../GUIDE.md#extra-courses-and-arenas) · [Test pack credits](../THIRD_PARTY.md#gamebanana)
+
+An enabled RomFS pack in **Extra courses** mode contributes courses to offline Grand Prix, VS Race and Battle. The launcher stages only the selected files under `derived/tracks/current`. Each race or arena has a private folder. It inherits missing files from the original slot. The map’s `MapObjResList` scopes shared scenery to the active course. Pack-wide UI, code patches and unrelated replacements stay out of the overlay.
+
+- The 4.0.1 cup table has 24 race cups and one Battle entry. Up to 48 added cups fit on four pages including 16 for CTGP. Animal Crossing keeps four seasons on one slot. The Battle board uses eight original IDs in display order and up to eight extra pages.
+- Original Time Trial records and staff ghosts use the original course IDs, so the added pages are hidden in this mode. Each distinct lineup gets a separate save seeded once from the regular save. The key includes the ordered course IDs, map and collision data. Renaming a course keeps its save.
+- Loading 160 thumbnails exhausted `UIHeap_MenuSub` at the title screen on Windows. At 256 thumbnails the parent heaps also ran out of space. Enabling 5–8 players exposed a separate limit in `UIHeap_Menu`. The game now reserves the size of the added images and the increase in `menu.sarc`, rounded up to 4 KiB, in the relevant heaps and their parents. Original menus keep their existing sizes.
+- The launcher checks the game library for five callbacks. Updating only the runtime on an older build leaves extra courses disabled.
+
+**Local checks on Windows and Ubuntu.** The launcher started a game on both systems. Across the two systems, all 96 SitBar races and eight arenas reached gameplay. The tests covered the 48 base slots on Ubuntu with DLC off, the 48 DLC slots and eight arenas on Windows with DLC on. These were entry checks.
+
+- On Windows the 200cc 1-Up Cup reached all four races, results, the podium and a new start. VS tests covered all four seasons of Windmill Isle. Four and eight scripted players entered Mario Circuit. CTGP and SitBar shared a page in a 40-cup setup.
+- A stress test repeated packs to fill 48 cups and eight Battle pages. Both systems reached the last race and last arena with 256 thumbnails. On Windows all eight views updated during the race.
+- Together the two systems covered all five Battle modes. Canceling a selection and choosing Random returned an original arena. A one-minute round on Jingle Battle finished and restarted. One underwater capture had a cyan edge that did not recur on a second run.
+
+Tests used scripted input, muted audio, isolated saves and the course portion of SitBar’s pack. Custom music, online play and a side-by-side comparison with a console were outside the checks. `gameplay_verified=false`.
+
 ## What a rejected Booster Course Pass held (#225, #257) — 2026-12-20
 
 Two reporters have the same package: a cnmt NCA (712be827…) and one 101,376-byte content NCA (9bad1349…). The native tool accepts its metadata as v65536, but the extracted RomFS does not match the verified `contents.dat`. The import still refuses it, so the game stays identical to the verified edition. When the extracted RomFS fails the profile, the log now lists each extracted file with its size and SHA-256, marked as matching, different or not in the profile. File contents and keys are never printed. The next report then tells another edition from a damaged dump. `tests/test_dlc.py` checks the lines for a short and a same-size `contents.dat`.

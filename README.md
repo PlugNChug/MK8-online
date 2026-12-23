@@ -82,6 +82,7 @@ If prompted, choose **Install → Update build** before playing. The launcher re
 | [Adjust graphics](docs/en/GUIDE.md#graphics), audio or controls | [F1 → Settings](docs/en/GUIDE.md#in-game-menu-and-settings) in the game |
 | Choose the starting window size (development builds) | Settings → In-game settings → Image → Window size |
 | Add [Booster Course Pass](docs/en/GUIDE.md#booster-course-pass-dlc), [CTGP Deluxe](docs/en/GUIDE.md#ctgp-deluxe-course-pack) or [mods](docs/en/GUIDE.md#romfs-mods) | Play → Additional content |
+| Add [extra courses and arenas](docs/en/GUIDE.md#extra-courses-and-arenas) in the development build | Play → Additional content → RomFS mods → Extra courses |
 | Toggle [Discord Rich Presence](docs/en/GUIDE.md#discord-rich-presence) (on by default) | Settings → Launcher settings |
 
 <details>
