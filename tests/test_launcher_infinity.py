@@ -464,7 +464,8 @@ class InfinityTests(unittest.TestCase):
         request, answer = map(Path, settings[-2:])
         self.assertEqual(Path(settings[-3]), request.parent / "prompt")
         self.assertEqual(request.parent, answer.parent)
-        self.assertTrue(request.is_relative_to(folder / "online-session"))
+        # The launcher expands Windows short names such as RUNNER~1 in the data directory.
+        self.assertEqual(request.parent.parent, folder.resolve() / "online-session")
         self.assertFalse(request.exists())
         return request, answer, page.evaluate("api('status')")["game_pid"]
 
