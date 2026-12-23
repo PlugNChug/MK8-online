@@ -127,8 +127,7 @@ class LauncherTests(unittest.TestCase):
             return fontFamily.startsWith('Orbitron') && font?.status === 'loaded' &&
                 Math.abs(parseFloat(fontSize) / node.offsetHeight - 0.4) < 0.01;
         }"""))
-        expect(page.locator("#play-hint")).to_have_text(
-            "The game starts offline. Choose an online mode in the game to connect.")
+        expect(page.locator("#play-hint")).to_have_text("Choose an online mode in the game to connect.")
         expect(page.locator("#play-options, #play-network, #play-offline")).to_have_count(0)
         page.emulate_media(reduced_motion="reduce")
         with page.expect_response("**/api/play"):

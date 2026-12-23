@@ -2325,6 +2325,7 @@
   "Esta versão traz o modo online em dois servidores de focos diferentes, o Infinity e o Rustendo. Você pode usar os dois: o launcher verifica qual responde melhor da sua conexão e recomenda um.": "Esta versión trae el juego en línea en dos servidores con enfoques distintos, Infinity y Rustendo. Puedes usar los dos: el launcher comprueba cuál responde mejor desde tu conexión y recomienda uno.",
   "EXPERIMENTAL": "EXPERIMENTAL",
   "O jogo começa offline. Escolha um modo online no jogo para se conectar.": "El juego empieza sin conexión. Elige un modo en línea en el juego para conectarte.",
+  "Escolha um modo online no jogo para se conectar.": "Elige un modo en línea en el juego para conectarte.",
   "O jogo vai entrar na sala conectada.": "El juego se iniciará en la sala a la que te has conectado.",
   "O Rustendo ainda é experimental e pode perder a conexão. Se isso acontecer, volte ao menu do jogo e tente novamente.": "Rustendo aún es experimental. Si pierdes la conexión, vuelve al menú del juego e inténtalo de nuevo.",
   "Usar por padrão": "Usar por defecto",

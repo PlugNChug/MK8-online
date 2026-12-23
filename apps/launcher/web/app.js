@@ -2346,7 +2346,7 @@ function renderStartButton() {
   const hint = $("play-hint");
   hint.hidden = !canStartGame || ctgpOffline || !!gamePid || starting || !!launchPending;
   i18n.text(hint, steamSession ? "O jogo vai entrar na sala conectada."
-    : "O jogo começa offline. Escolha um modo online no jogo para se conectar.");
+    : "Escolha um modo online no jogo para se conectar.");
   updateSettingsLock();
 }
 

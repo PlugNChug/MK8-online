@@ -2325,6 +2325,7 @@
   "Esta versão traz o modo online em dois servidores de focos diferentes, o Infinity e o Rustendo. Você pode usar os dois: o launcher verifica qual responde melhor da sua conexão e recomenda um.": "This version brings online play on two servers with different focuses, Infinity and Rustendo. You can use both: the launcher checks which one answers better from your connection and recommends one.",
   "EXPERIMENTAL": "EXPERIMENTAL",
   "O jogo começa offline. Escolha um modo online no jogo para se conectar.": "The game starts offline. Choose an online mode in the game to connect.",
+  "Escolha um modo online no jogo para se conectar.": "Choose an online mode in the game to connect.",
   "O jogo vai entrar na sala conectada.": "The game will start in your connected room.",
   "O Rustendo ainda é experimental e pode perder a conexão. Se isso acontecer, volte ao menu do jogo e tente novamente.": "Rustendo is still experimental. If you lose your connection, return to the game menu and try again.",
   "Usar por padrão": "Set as default",
