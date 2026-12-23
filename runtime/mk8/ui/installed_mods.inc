@@ -195,7 +195,7 @@ void mods_page(void) {
     if (*usermods_crash_note())
         mod_info(mod_text("Disabled after a crash","Desativados após falha","Desactivados tras un fallo"),usermods_crash_note(),"");
     if (mk8_variants_changed())
-        mod_info(mod_text("Variant changes","Alterações de variantes","Cambios de variantes"),
+        mod_info(mod_text("Mod changes","Alterações de mods","Cambios de mods"),
                  mod_text("Relaunch required","Reabrir o jogo","Volver a abrir el juego"),variant_help());
     else if (usermods_changed_since_start() && opt_button(mod_text("Restart the game to apply","Reiniciar para aplicar","Reiniciar para aplicar"),
             mod_text("Changes pending.","Alterações pendentes.","Cambios pendientes."))) {
