@@ -28,6 +28,12 @@ Um jogador relatou uma imagem muito pixelada com o FSR 1. O runtime arredondava 
 
 A imagem de 1920×1080 do jogo e a cena de 1440×810 continuam em pixels inteiros. Igual à tela, Dinâmica e os múltiplos mantêm o passo de 0,2. Os presets Médio e Leve usam 75% e 50%, então desenham mais pixels do que antes e podem ficar mais lentos em uma GPU fraca. `tests/test_percent_resolution.py` executa o cálculo real da escala. Não verificado em corrida: a imagem, a taxa de quadros e emendas entre camadas nas novas escalas (0,3 não mostrou nenhuma em uma pista em 14/12/2026). O relato não informou a tela nem a opção usada, então esta é uma causa provável, não confirmada.
 
+## Resolução interna com dois jogadores (#441)
+
+O MK8 4.0.1 desenha duas vistas separadas em 8:9 antes de combiná-las. O filtro de 16:9 ignorava as duas cenas mesmo quando a imagem final já usava a escala correta. O runtime agora aplica a resolução interna às duas vistas, incluindo as cópias de profundidade e a iluminação.
+
+No Windows com uma RTX 5070 Ti Laptop, dois jogadores com comandos programados correram no Mario Kart Stadium a 3× em uma janela de 1920×1080 com filtro bilinear e geração de quadros desligada. No quadro 4112, os passes principais passaram de 960×1080 para 2880×3240 por jogador e os de meia resolução de 480×540 para 1440×1620. A imagem final permaneceu em 5760×3240. A captura do quadro 4240 mostrou as duas vistas e o HUD. O teste cobriu o início da corrida, sem referência do console.
+
 ## Resolução interna na apresentação (#390)
 
 No Windows com MK8 4.0.1, RTX 5070 Ti Laptop e janela de 1080p, Sunshine Airport em 2× alocava alvos de cena de 3840×2160, mas apresentava uma textura de 1920×1080 (formato 0x25, flags 1). Só os provedores temporais habilitavam a escala dessa textura na reutilização. As verificações de apresentação, dimensões, amostras, níveis de mip e desativação da escala agora valem para todos os métodos de ampliação.
