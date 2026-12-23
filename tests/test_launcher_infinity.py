@@ -27,7 +27,7 @@ fn main() {
         "RECOMP_INFINITY_STATUS", "RECOMP_INFINITY_RACE", "SteamAppId", "SteamGameId",
         "ENABLE_VK_LAYER_VALVE_steam_fossilize_1", "DISABLE_VK_LAYER_VALVE_steam_fossilize_1",
         "MK8_STEAM_INPUT", "LARECOMP_LAN_RELAY", "LARECOMP_LAN_ROOM", "LARECOMP_LAN_SLOT",
-        "MK8_ONLINE_REQUEST", "MK8_ONLINE_REPLY"];
+        "MK8_ONLINE_PROMPT", "MK8_ONLINE_REQUEST", "MK8_ONLINE_REPLY"];
     let told: Vec<_> = keys.iter().map(|k| env::var(k).unwrap_or_default()).collect();
     fs::write("told.tmp", told.join("\n")).unwrap();
     fs::rename("told.tmp", "told.txt").unwrap();
@@ -455,6 +455,7 @@ class InfinityTests(unittest.TestCase):
         # A previous Steam room must not label this game as Spacewar. Keep Steam Input.
         self.assertEqual(settings[9:14], ["", "", "", "1", "1"])
         request, answer = map(Path, settings[-2:])
+        self.assertEqual(Path(settings[-3]), request.parent / "prompt")
         self.assertEqual(request.parent, answer.parent)
         self.assertTrue(request.is_relative_to(folder / "online-session"))
         self.assertFalse(request.exists())
@@ -469,6 +470,7 @@ class InfinityTests(unittest.TestCase):
         request.write_bytes(b"17\n")
         self.wait(lambda: self.fake.seats == 1)
         self.assertFalse(answer.exists())
+        self.assertFalse((request.parent / "prompt").exists())
         self.assertFalse(self.post(page, "/api/online/cancel", {"entry": "16"})["ok"])
         request.unlink()  # Native B
         self.wait(lambda: self.fake.called("DELETE /seat/v1/sessions/seat1"))
@@ -516,6 +518,7 @@ class InfinityTests(unittest.TestCase):
         request, answer, pid = self.local_game(page)
         request.write_bytes(b"123\n")
         self.wait(lambda: (page.evaluate("api('status')")["online_entry"] or {}).get("stage") == "choose")
+        self.assertEqual((request.parent / "prompt").read_text(), "123\n")
         expect(page.locator("#online-infinity-panel")).to_be_visible()
         expect(page.locator("#online-connect")).to_be_hidden()
         page.locator("#online-cancel").click()
@@ -685,8 +688,17 @@ class InfinityTests(unittest.TestCase):
         self.assertEqual(json.loads((folder / "infinity-server.json").read_text()), "https://full.example.net")
         servers.locator("button").click()
         expect(servers.locator("li").last).to_have_text("Free0/2Selected server")
+        prompt = request.parent / "prompt"
+        self.assertEqual(prompt.read_text(), "87\n")
         self.assertFalse(answer.exists())
-        page.locator("#online-connect").click()
+        self.fake.delay = "/seat/v1/sessions"
+        try:
+            page.locator("#online-connect").click()
+            self.assertTrue(self.fake.received.wait(5))
+            self.assertFalse(answer.exists())
+            self.assertEqual(prompt.read_text(), "")
+        finally:
+            self.fake.reply.set()
         self.wait(answer.exists)
         self.assertTrue(answer.read_text().startswith("87 127.0.0.1:44300 "))
         self.assertEqual(self.fake.called("tokens"), [{"aud": self.fake.url}])
@@ -759,7 +771,7 @@ class InfinityTests(unittest.TestCase):
         told = (saves / "told.txt").read_text().split("\n")
         backend, server, name, certificates, ticket, friends, shown, status, race = told[:9]
         # Steam does not take the game for its test application, and its controllers are still read.
-        self.assertEqual(told[9:], ["", "", "", "1", "1", "", "", "", "", ""])
+        self.assertEqual(told[9:], ["", "", "", "1", "1", "", "", "", "", "", ""])
         self.assertEqual((backend, server, name), ("infinity", "127.0.0.1:44300", "127.0.0.1"))
         self.assertEqual(Path(certificates).read_text(), "a certificate")
         self.assertEqual(Path(ticket).read_text(), "ticket.seat2")
@@ -822,8 +834,8 @@ class InfinityTests(unittest.TestCase):
             try:
                 self.wait((saves / "told.txt").exists)
                 told = (saves / "told.txt").read_text().split("\n")
-                self.assertEqual(told[-2:], ["", ""])  # A LAN game never arms Internet entry.
-                launches.append(told[-5:-2])
+                self.assertEqual(told[-3:], ["", "", ""])  # A LAN game never arms Internet entry.
+                launches.append(told[-6:-3])
             finally:
                 (saves / "finish").touch()
                 self.wait(lambda: not page.evaluate("api('status')")["game_pid"])

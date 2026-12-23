@@ -39,21 +39,25 @@ static bool request_entry(void) {
     return fclose(file) == 0 && ok;
 }
 
-// Only a complete answer to this entry can enable sockets. No paths or tickets on this channel.
-static int entry_answer(void) {
+static bool entry_line(bool prompt, char *line, int length) {
 #ifdef _WIN32
-    const wchar_t *path = _wgetenv(L"MK8_ONLINE_REPLY");
+    const wchar_t *path = _wgetenv(prompt ? L"MK8_ONLINE_PROMPT" : L"MK8_ONLINE_REPLY");
     FILE *file = path ? _wfopen(path, L"rb") : NULL;
 #else
-    const char *path = getenv("MK8_ONLINE_REPLY");
+    const char *path = getenv(prompt ? "MK8_ONLINE_PROMPT" : "MK8_ONLINE_REPLY");
     FILE *file = path ? fopen(path, "rb") : NULL;
 #endif
-    if (!file) return 0;
+    if (!file) return false;
+    bool ok = fgets(line, length, file) && strchr(line, '\n') && fgetc(file) == EOF && !ferror(file);
+    fclose(file);
+    return ok;
+}
+
+// Only a complete answer to this entry can enable sockets. No paths or tickets on this channel.
+static int entry_answer(void) {
     char line[384], server[64], name[256], nat[16], ca, extra;
     unsigned long long id;
-    bool ok = fgets(line, sizeof line, file) && strchr(line, '\n') && fgetc(file) == EOF && !ferror(file);
-    fclose(file);
-    if (!ok || sscanf(line, "%llu", &id) != 1 || id != started) return 0;
+    if (!entry_line(false, line, sizeof line) || sscanf(line, "%llu", &id) != 1 || id != started) return 0;
     const char *action = strchr(line, ' ');
     if (action && !strcmp(action, " cancel\n")) return -2;
     if (action && !strcmp(action, " mii\n")) return -3;
@@ -142,7 +146,12 @@ void mk8_online_tick(bool entry, bool home, bool cancel) {
         if (joined) LOG("[mk8:online] connected to %s\n", mk8_online_rustendo() ? "Rustendo" : "Infinity");
         else if (result == -1 || result == -3) mk8_online_message(result);
     } else if (now >= next_hint) {
-        mk8_online_message(0);
+        char line[32], expected[32];
+        snprintf(expected, sizeof expected, "%llu\n", (unsigned long long)started);
+        bool prompt = entry_line(true, line, sizeof line) && !strcmp(line, expected);
+        // The game already displays Connecting. Only explain how to cancel a long wait.
+        if (!prompt && now - started < 10000000000ull) return;
+        mk8_online_message(prompt ? 0 : 1);
         next_hint = now + 5000000000ull;
     }
 }

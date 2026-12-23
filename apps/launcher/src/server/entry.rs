@@ -136,6 +136,8 @@ impl Entry {
 
     fn choose(&mut self, app: &App) {
         self.stage = Stage::Choose;
+        // The optional hint must never compete with the final reply on Windows.
+        let _ = fs::write(self.directory.join("prompt"), format!("{}\n", self.id));
         if let Some(window) = app.window.as_ref().and_then(|parent| parent.get()) {
             self.prompted = true;
             let _ = window.show();
@@ -290,7 +292,7 @@ impl Drop for Entry {
             let _ = h.join();
         }
         drop(self.active.take());
-        for file in ["request", "reply", "reply.tmp"] {
+        for file in ["request", "reply", "reply.tmp", "prompt"] {
             let _ = fs::remove_file(self.directory.join(file));
         }
         let _ = fs::remove_dir(&self.directory);
@@ -371,6 +373,7 @@ impl App {
             Provider::Rustendo => self.rustendo.play()?,
         }
         if let Some(entry) = &mut self.entry {
+            let _ = fs::write(entry.directory.join("prompt"), b"");
             entry.provider = Some(provider);
             entry.stage = Stage::Joining(provider);
         }

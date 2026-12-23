@@ -18,10 +18,13 @@ extern "C" void mk8_online_message(int status) {
         menu_notice(mk8_menu_text(lang, "Could not connect. Check Online in the launcher.",
             "Não foi possível conectar. Confira Online no launcher.",
             "No se pudo conectar. Revisa En línea en el launcher."), 4);
+    else if (status == 0)
+        menu_notice(mk8_menu_text(lang, "Continue in the launcher. Press B to cancel.",
+            "Continue no launcher. Pressione B para cancelar.",
+            "Continúa en el launcher. Pulsa B para cancelar."), 2);
     else
-        menu_notice(mk8_menu_text(lang, "Waiting for the launcher. Press B to cancel.",
-            "Aguardando o launcher. Pressione B para cancelar.",
-            "Esperando al launcher. Pulsa B para cancelar."), 2);
+        menu_notice(mk8_menu_text(lang, "Press B to cancel.",
+            "Pressione B para cancelar.", "Pulsa B para cancelar."), 2);
 }
 '''
 

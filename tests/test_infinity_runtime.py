@@ -140,17 +140,19 @@ static int events[2], notices;
 static int *handle_get(uint32_t h) { return h < 2 ? &events[h] : NULL; }
 static void kernel_signal(int *e) { ++*e; }
 void online_offline_notice(void) { ++notices; }
-static int message;
+static int message = 99;
 void mk8_online_message(int s) { message = s; }
 #define LOG(...) ((void)0)
 #include "runtime/services/mk8_online_entry.h"
 
-static void answer(const char *line) {
-    FILE *f = fopen(getenv("MK8_ONLINE_REPLY"), "wb");
+static void respond(const char *variable, const char *line) {
+    FILE *f = fopen(getenv(variable), "wb");
     assert(f && fputs(line, f) >= 0 && !fclose(f));
     tick += 110000000;
     mk8_online_tick(true, false, false);
 }
+
+static void answer(const char *line) { respond("MK8_ONLINE_REPLY", line); }
 
 int main(void) {
     NifmRequest r = {0, 1, events, events + 1};
@@ -166,7 +168,18 @@ int main(void) {
     hold_entry(&r);
     mk8_online_tick(true, false, false);
     assert(entry_waiting(&r, false) && !net_real_sockets());
+    tick += 2000000000ull;
+    mk8_online_tick(true, false, false);
+    assert(message == 99); // A slow automatic sign-in needs no launcher prompt.
+    respond("MK8_ONLINE_PROMPT", "6\n");
+    assert(message == 99);
+    respond("MK8_ONLINE_PROMPT", "7\n");
+    assert(message == 0 && entry_waiting(&r, false) && !net_real_sockets());
+    respond("MK8_ONLINE_PROMPT", "");
+    tick += 10000000000ull;
     answer("6 203.0.113.5:44300 old.invalid - 1\n");
+    assert(message == 1 && !events[0]); // Only the cancel hint during a long wait.
+    message = 0;
     assert(!events[0] && !net_real_sockets());
     answer("7 203.0.113.5:44300 play.example.net - 0\n");
     assert(!entry_waiting(&r, false) && events[0] == 1 && events[1] == 1 && net_real_sockets());
@@ -348,7 +361,8 @@ class InfinityRuntimeTests(unittest.TestCase):
                 *libs, '-o', str(exe)], env=compiler_env())
             env = dict(compiler_env(), RECOMP_INFINITY_FRIENDS=str(tmp/'friends'), RECOMP_INFINITY_SHOWN=str(tmp/'shown'))
             if entry:
-                env.update(MK8_ONLINE_REQUEST=str(tmp/'request'), MK8_ONLINE_REPLY=str(tmp/'reply'))
+                env.update(MK8_ONLINE_REQUEST=str(tmp/'request'), MK8_ONLINE_REPLY=str(tmp/'reply'),
+                           MK8_ONLINE_PROMPT=str(tmp/'prompt'))
             subprocess.check_call([str(exe)], env=env, timeout=10)
 
 

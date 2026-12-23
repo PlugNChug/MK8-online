@@ -277,6 +277,7 @@ pub fn run() -> Result<i32> {
     for key in [
         "MK8_ONLINE_REQUEST",
         "MK8_ONLINE_REPLY",
+        "MK8_ONLINE_PROMPT",
         "RECOMP_RUSTENDO_NAT",
     ] {
         std::env::remove_var(key);
@@ -285,6 +286,7 @@ pub fn run() -> Result<i32> {
         let files = root.join("infinity-session");
         std::env::set_var("MK8_ONLINE_REQUEST", root.join("request"));
         std::env::set_var("MK8_ONLINE_REPLY", root.join("reply"));
+        std::env::set_var("MK8_ONLINE_PROMPT", root.join("prompt"));
         for (key, file) in [
             ("RECOMP_NET_ID_TOKEN_FILE", "ticket"),
             ("RECOMP_NET_TLS_CA", "server.pem"),
