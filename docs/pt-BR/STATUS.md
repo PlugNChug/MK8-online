@@ -21,7 +21,7 @@ Ao atualizar da 0.8.1, mantenha a pasta de dados e escolha **Instalar → Atuali
 - **Tela dividida.** No [teste com seis jogadores](log/controllers.md), os jogadores cinco e seis mantiveram o controle na segunda pista e a saída pela pausa voltou ao menu no Windows e no Ubuntu. O teste usou comandos por script. O modo para cinco a oito jogadores continua experimental.
 - **Multijogador.** No Windows, um jogador concluiu uma corrida mundial no Infinity com variantes locais. O teste identificou os quatro adversários como remotos. Com variantes, o Rustendo só foi testado em simulação. Falta uma corrida Steam completa entre dois PCs.
 - **Mods.** Com as duas coleções de teste ativas, o [seletor](GUIDE.md#variantes-cosméticas-nativas) registrou 238 opções e preservou os retratos originais.
-- **Linux.** Os pacotes AppImage e tar.gz foram testados no Ubuntu 24.04. Um Legion Go iniciou o modo solo no modo de jogo com a AppImage de teste da [#232](https://github.com/Vnnc1/MK8-online/issues/232). Falta uma corrida completa no Steam Deck físico.
+- **Linux.** Os pacotes AppImage e tar.gz foram testados no Ubuntu 24.04. Um Legion Go iniciou o modo solo no modo de jogo com a AppImage de teste da [#232](https://github.com/Vnnc1/MK8-online/issues/232). Com a integração com a Steam desativada, o launcher também preserva o ID do atalho (#469). Faltam o reteste dessa opção no modo de jogo e uma corrida completa no Steam Deck físico.
 
 Os indicadores `gameplay_verified` e `multiplayer_verified` continuam em `false`. A validação completa exige menu, corrida inteira, reinício com o save, imagem, áudio, controle e velocidade do relógio no mesmo teste. O multijogador exige uma verificação separada em duas máquinas. Veja o [roteiro de testes](ROADMAP.md).
 
