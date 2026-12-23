@@ -26,6 +26,12 @@ With the native launcher on Xvfb, the window was still blank after five seconds 
 
 The launcher resolves the import relative to the current data directory, including the older layout without `extracted`. It selects the folder after a successful build and on restart when the checks pass. Keeping the original package configuration lets the importer validate the files again and recover from the packages when available. The cleanup notice appears after the first successful package build. The launcher never deletes the packages.
 
+## Long paths during package import on Windows (#463)
+
+In the 0.9.0 portable build, the extractor could write a file under `romfs/Ghost/Fast` that Python then missed during verification. Cleanup reported Windows error 145 and a retry reported error 3. A Python 3.12 process with legacy Windows path limits reproduced both errors on synthetic data.
+
+Import verification and cleanup now use the same extended paths as the RomFS mirror. The extractor and saved configuration still receive ordinary paths. Tests cover successful import, rejection of changed and extra files, reuse and cleanup after interruption.
+
 ## Folders outside the Windows code page — 2026-12-20
 
 Windows' `tar.exe` reads its arguments in the ANSI code page. A test archive in a folder with Cyrillic and Japanese characters failed with "Error opening archive", while accented Portuguese names worked. The launcher's first start (payload unpack) and the new portable update both handed tar the archive's full path. They now pass only its relative name: the payload sits in its own preparation folder, and the portable ZIP is moved into the update folder first. The working directory, which Windows sets in Unicode, carries the folder. Unit tests extract into a `Пользователь-日本` folder and refuse an archive outside the expected folder.

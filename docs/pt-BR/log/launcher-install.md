@@ -26,6 +26,12 @@ Com o launcher nativo no Xvfb, a janela ainda estava em branco após cinco segun
 
 O launcher localiza a importação na pasta de dados atual, inclusive na estrutura antiga sem `extracted`. Ele seleciona a pasta após uma compilação bem-sucedida e ao reiniciar se as verificações passarem. Manter a configuração original dos pacotes permite validar os arquivos de novo e recuperar a importação com os pacotes quando disponíveis. O aviso para liberar espaço aparece após a primeira compilação bem-sucedida com pacotes. O launcher nunca exclui os pacotes.
 
+## Caminhos longos na importação de pacotes no Windows (#463)
+
+Na edição portátil 0.9.0, o extrator conseguia gravar um arquivo em `romfs/Ghost/Fast` que o Python não encontrava na verificação. A limpeza falhava com o erro 145 do Windows e a tentativa seguinte mostrava o erro 3. Um processo do Python 3.12 com o limite antigo de caminhos do Windows reproduziu os dois erros com dados sintéticos.
+
+A verificação e a limpeza da importação agora usam os mesmos caminhos estendidos do espelho do RomFS. O extrator e a configuração salva continuam recebendo caminhos comuns. Os testes cobrem importação bem-sucedida, rejeição de arquivos alterados e extras, reutilização e limpeza após interrupção.
+
 ## Pastas fora da página de código do Windows — 2026-12-20
 
 O `tar.exe` do Windows lê os argumentos na página de código ANSI. Um arquivo de teste numa pasta com caracteres cirílicos e japoneses falhou com "Error opening archive", enquanto nomes com acentos do português funcionaram. A primeira abertura do launcher (extração do payload) e a nova atualização portátil passavam ao tar o caminho completo do arquivo. Agora passam só o nome relativo: o payload fica na própria pasta de preparação, e o ZIP portátil é movido antes para a pasta da atualização. A pasta de trabalho, que o Windows define em Unicode, leva a pasta. Testes unitários extraem numa pasta `Пользователь-日本` e recusam um arquivo fora da pasta esperada.
