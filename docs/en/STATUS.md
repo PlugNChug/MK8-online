@@ -21,7 +21,7 @@ When upgrading from 0.8.1, keep your data folder and choose **Install → Update
 - **Split-screen.** In the [six-player test](log/controllers.md), players five and six kept control on the second course and quitting from pause returned to the menu on Windows and Ubuntu. This used scripted inputs. Five to eight players remain experimental.
 - **Multiplayer.** A Windows player completed an Infinity Worldwide race with local variants. The test identified all four opponents as remote. Rustendo variant coverage is limited to a simulated service. A full Steam race between two PCs still needs testing.
 - **Mods.** With both test collections enabled, the [selector](GUIDE.md#native-cosmetic-variants) registered 238 choices and preserved the original portraits.
-- **Linux.** Ubuntu 24.04 tests covered AppImage and tar.gz. A Legion Go started solo play in Game Mode with the [#232](https://github.com/Vnnc1/MK8-online/issues/232) test AppImage. A physical Steam Deck still needs a full race.
+- **Linux.** Ubuntu 24.04 tests covered AppImage and tar.gz. A Legion Go started solo play in Game Mode with the [#232](https://github.com/Vnnc1/MK8-online/issues/232) test AppImage. With Steam integration off, the launcher also keeps the shortcut ID (#469). Game Mode still needs a retest of this setting and a full race on a physical Steam Deck.
 
 `gameplay_verified` and `multiplayer_verified` remain `false`. Full qualification requires the menu, a complete race, restart with saved progress, picture, audio, controller and clock speed in the same test. Multiplayer needs a separate two-machine check. See the [test roadmap](ROADMAP.md).
 

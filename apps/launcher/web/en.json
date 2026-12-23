@@ -2133,7 +2133,7 @@
   "Modo de início inválido.": "Invalid launch mode.",
   "Configurações do jogo": "In-game settings",
   "Integração com a Steam": "Steam integration",
-  "Permite salas e convites da Steam. Se Spacewar já estiver em execução, reinicie o launcher após desativar esta opção.": "Enables Steam rooms and invites. If Spacewar is already running, restart the launcher after turning this off.",
+  "Permite salas e convites da Steam pelo Spacewar. Reinicie o launcher após alterar esta opção.": "Enables Steam rooms and invites through Spacewar. Restart the launcher after changing this setting.",
   "Ative a integração com a Steam nas configurações do launcher.": "Enable Steam integration in Launcher settings.",
   "Saia da sala da Steam antes de desativar a integração.": "Leave the Steam room before disabling Steam integration.",
   "Integração com a Steam desativada.": "Steam integration is off.",

@@ -89,7 +89,7 @@ Si el launcher te lo pide, elige **Instalar → Actualizar compilación** antes 
 
 - En **Mods RomFS → Explorar GameBanana** puedes buscar e instalar mods en ZIP, RAR y 7Z. Elige [Usar como → Variante](docs/es/GUIDE.md#mods) para conservar el piloto o la pieza original junto al mod. En el juego, selecciona al piloto o pulsa **X** sobre la pieza. Los demás equipos ven el original. Las variantes admiten hasta cuatro jugadores locales. Para usarlas, desactiva CTGP y el modo de 5 a 8 jugadores.
 - La **pantalla dividida** adapta el trabajo gráfico al número de jugadores. La [corrección del modo VS para 5 a 8 jugadores](docs/en/log/controllers.md) evita un cierre inesperado al salir tras cambiar de circuito. Completa la actualización de la compilación para aplicarla.
-- Para jugar sin abrir Spacewar, desactiva **Integración con Steam** en **Configuración → Configuración del launcher**. Si Steam ya está conectado, reinicia el launcher.
+- Para jugar sin abrir Spacewar, desactiva **Integración con Steam** en **Configuración → Configuración del launcher** y reinicia el launcher. En Linux, el acceso directo de un juego ajeno a Steam conserva su propio ID con la integración desactivada.
 
 </details>
 

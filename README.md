@@ -89,7 +89,7 @@ If prompted, choose **Install → Update build** before playing. The launcher re
 
 - **RomFS mods → Browse GameBanana** lets you find and install ZIP, RAR and 7Z mods. Choose [Use as → Variant](docs/en/GUIDE.md#native-cosmetic-variants) to keep the original driver or part alongside the mod. In the game, select the driver or press **X** on the part. Remote players see the original. Variants support up to four local players. Turn off CTGP and 5–8 player mode to use them.
 - **Split-screen** adapts rendering to the number of players. The [5–8 player VS fix](docs/en/log/controllers.md) prevents a crash when quitting after a course change. Finish the game build update to apply it.
-- To play without opening Spacewar, turn off **Steam integration** in **Settings → Launcher settings**. Restart the launcher if Steam is connected.
+- To play without opening Spacewar, turn off **Steam integration** in **Settings → Launcher settings** and restart the launcher. On Linux, a non-Steam shortcut keeps its own ID when integration is off.
 
 </details>
 
