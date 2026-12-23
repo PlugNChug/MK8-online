@@ -1198,6 +1198,8 @@
   "Proporção da imagem": "Aspect ratio",
   "Sem restrição": "Unlocked",
   "Tela cheia": "Fullscreen",
+  "Tamanho da janela": "Window size",
+  "Define o tamanho inicial no modo janela. A resolução interna é configurada separadamente.": "Sets the starting size in windowed mode. Internal resolution is set separately.",
   "Mostrar FPS": "Show FPS",
   "Mostrar uso de memória": "Show memory use",
   "Resolução interna": "Internal resolution",

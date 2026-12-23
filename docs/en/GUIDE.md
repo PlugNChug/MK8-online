@@ -347,6 +347,8 @@ Medium and Light can skip view updates to help maintain game speed. Changing ind
 <details>
 <summary><strong>Resolution, FSR and DLSS</strong></summary>
 
+**Window size** (development builds) sets the starting size in windowed mode. Choose a preset from 25% (320×180) to 100% (1280×720, the default) under **Image** in the launcher or **F1 → Settings → Display**. Save and relaunch the game. You can still resize the window by hand or press F11 for fullscreen.
+
 **Internal resolution** controls how many pixels the game draws. At 2×, it renders at 3840×2160 even in a 1080p window. Check the last session in Settings to see the input and output sizes.
 
 **Upscaling:** choose a lower internal resolution such as **75%**, then a method:

@@ -2,6 +2,12 @@
 
 [Index](README.md) · [Português](../../pt-BR/log/graphics.md)
 
+## Starting window size (#323)
+
+The runtime used to start at 1280×720 unless a test supplied explicit dimensions. The launcher and F1 now save `window_scale` in `mk8d.ini`. The next launch scales the initial SDL window before Vulkan creates the swapchain. Missing or invalid values use 100%. Hidden runs and explicit `LARECOMP_WINDOW` overrides retain their existing behavior.
+
+Windows, MK8 4.0.1, GeForce RTX 5070 Ti Laptop, original 16:9, 1× rendering, frame generation off. All seven title screen captures matched their presets, from 320×180 to 1280×720, with a 1920×1080 render target. At 88%, the 1126×634 window contained a 1126×633 viewport. Fullscreen with 50% saved used the 2560×1600 display and a 2560×1440 viewport. These checks cover startup only.
+
 ## Dynamic resolution
 
 `dynres_median.py` uses the final renderer's texture cap and rounding on both axes when choosing the next step. Only a different size starts the 1.5-second cooldown. The median, nominal 50–100% bounds, fixed scales and probes for spare capacity are unchanged.

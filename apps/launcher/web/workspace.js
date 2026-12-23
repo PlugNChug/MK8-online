@@ -150,6 +150,7 @@
     theme: 'Aparência do menu F1, dentro do jogo.',
     aspect: 'Ultrawide amplia a imagem em corridas e batalhas compatíveis com um jogador local.',
     fullscreen: 'Também pode alternar com F11 ou Alt+Enter.',
+    window_scale: 'Define o tamanho inicial no modo janela. A resolução interna é configurada separadamente.',
     camera_distance: 'De 75% a 150% em corridas e batalhas compatíveis com um jogador local. 100% é a distância original.',
     split_screen_60fps: 'Substitui o limite de 30 FPS ao jogar com 3 a 8 jogadores. Recomenda-se uma GPU potente.',
     eight_players: 'Ativa a tela dividida local experimental para 5 a 8 jogadores na próxima abertura do jogo.',

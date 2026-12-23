@@ -27,6 +27,8 @@ When upgrading from 0.8.1, keep your data folder and choose **Install → Update
 
 ## Latest local validation
 
+The launcher and F1 share the starting window size. On Windows, 25% opened at 320×180 and the default stayed at 1280×720. Fullscreen used the entire display. [Graphics log](log/graphics.md#starting-window-size-323)
+
 <details>
 <summary>Additional checks recorded on earlier builds</summary>
 

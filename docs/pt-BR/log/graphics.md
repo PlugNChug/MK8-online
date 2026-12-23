@@ -2,6 +2,12 @@
 
 [Índice](README.md) · [English](../../en/log/graphics.md)
 
+## Tamanho inicial da janela (#323)
+
+O runtime abria em 1280×720, salvo quando um teste fornecia dimensões explícitas. O launcher e o F1 agora gravam `window_scale` em `mk8d.ini`. Na próxima abertura, o runtime ajusta a janela SDL antes de criar a swapchain do Vulkan. Valores ausentes ou inválidos usam 100%. Execuções ocultas e dimensões explícitas em `LARECOMP_WINDOW` mantêm o comportamento anterior.
+
+Windows, MK8 4.0.1, GeForce RTX 5070 Ti Laptop, 16:9 original, renderização em 1× e geração de quadros desligada. As capturas da tela de título corresponderam aos sete tamanhos, de 320×180 a 1280×720, com renderização interna em 1920×1080. Em 88%, a janela de 1126×634 exibiu uma área de jogo de 1126×633. Com 50% salvo e tela cheia ativa, a saída ocupou o monitor de 2560×1600 com área de jogo de 2560×1440. Esta verificação cobre apenas a inicialização.
+
 ## Resolução dinâmica
 
 `dynres_median.py` aplica o limite das texturas e o arredondamento do renderizador nos dois eixos ao escolher o próximo passo. Só uma mudança de tamanho inicia a espera de 1,5 segundo. A mediana, os limites nominais de 50–100%, as escalas fixas e os testes de folga continuam iguais.
