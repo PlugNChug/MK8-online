@@ -190,7 +190,17 @@ pub fn run() -> Result<i32> {
     std::env::remove_var("MK8_SETTINGS_ROMFS");
     std::env::remove_var("MK8_VARIANT_CATALOG");
     std::env::remove_var("MK8_VARIANT_PREFS");
-    if wrench_layout {
+    let ctgp = mk8_installer::ctgp::enabled(&request.local)?;
+    if wrench_layout
+        && (!ctgp || !courses.is_empty())
+        && !request.skip_romfs_mods
+        && std::env::var_os("MK8_EIGHT_PLAYERS").is_none()
+        && std::env::var_os("RECOMP_MOD_DIR").is_none()
+    {
+        prepare_variants(&request, &overlay_language, &variants)?;
+    }
+    let tracks = prepare_tracks(&request, &overlay_language, &courses, wrench_layout, ctgp)?;
+    if wrench_layout && ctgp && tracks.is_none() {
         if let Some(pack) = mk8_installer::ctgp::launch_overlay(&request.local, &request.install)
             .map_err(|e| format!("locate CTGP overlay: {e}"))?
         {
@@ -199,14 +209,8 @@ pub fn run() -> Result<i32> {
             {
                 std::env::set_var("MK8_SETTINGS_ROMFS", output);
             }
-        } else if !request.skip_romfs_mods
-            && std::env::var_os("MK8_EIGHT_PLAYERS").is_none()
-            && std::env::var_os("RECOMP_MOD_DIR").is_none()
-        {
-            prepare_variants(&request, &overlay_language, &variants)?;
         }
     }
-    let tracks = prepare_tracks(&request, &overlay_language, &courses, wrench_layout)?;
     let signal = request.local.join("open-rooms");
     if signal.exists() {
         std::fs::remove_file(signal).map_err(|e| format!("reset room menu signal: {e}"))?;
@@ -349,6 +353,7 @@ fn prepare_tracks(
     language: &str,
     names: &[String],
     wrench: bool,
+    ctgp: bool,
 ) -> Result<Option<mk8_installer::TrackPack>> {
     if names.is_empty() {
         return Ok(None);
@@ -356,8 +361,10 @@ fn prepare_tracks(
     if !request.install.custom_tracks_supported {
         return Err("Prepare o jogo novamente para usar pistas extras.".into());
     }
-    if mk8_installer::ctgp::enabled(&request.local)? {
-        return Err("Desative o CTGP Deluxe para usar pistas extras.".into());
+    if ctgp && mk8_installer::ctgp::launch_cups(&request.local, &request.install)?.is_empty() {
+        return Err(
+            "Para combinar pistas extras com o CTGP Deluxe, importe o CTGP em copas novas.".into(),
+        );
     }
     let rom = request.install.data_root.join("extracted/romfs");
     let menu = if wrench {
@@ -387,6 +394,7 @@ fn prepare_tracks(
         .arg(menu)
         .arg(language)
         .arg(if dlc { "1" } else { "0" })
+        .arg(if ctgp { "1" } else { "0" })
         .args(names)
         .output()
         .map_err(|e| format!("prepare extra courses: {e}"))?;

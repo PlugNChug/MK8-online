@@ -162,10 +162,11 @@ if __name__ == '__main__' and sys.argv[1] == '--inspect':
         result['track_error'] = True
     print(json.dumps(result))
 elif __name__ == '__main__' and sys.argv[1] == '--tracks':
-    local, rom, menu, language, dlc, *names = sys.argv[2:]
+    local, rom, menu, language, dlc, ctgp, *names = sys.argv[2:]
     mods = Path(local) / 'user-no-mii/mods'
     markers = {n: read_marker(mods, n, tracks=True) for n in names}
-    print(json.dumps(custom_tracks.prepare(Path(local), Path(rom), Path(menu), language, dlc == '1', markers)))
+    pack = Path(local) / 'ctgp/pack' if ctgp == '1' else None
+    print(json.dumps(custom_tracks.prepare(Path(local), Path(rom), Path(menu), language, dlc == '1', markers, pack)))
 elif __name__ == '__main__':
     local, rom, settings, codec, language, *names = sys.argv[1:]
     ready = prepare(Path(local), Path(rom), Path(settings), Path(codec), language, names)

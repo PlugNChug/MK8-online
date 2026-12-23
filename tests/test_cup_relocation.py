@@ -62,7 +62,7 @@ L_7000bbbb40:;
 '''
         C.UNITS['main_test.c'] = ('', {'7000bbbb00': (3, 2)})  # (two clamps meet at one computation)
         out = C.patch(reader, 'main_test.c')
-        self.assertEqual(out.count('0x31ull'), 3)
+        self.assertEqual(out.count('0x49ull'), 3)
         self.assertIn('c->x[8] = (uint64_t)(mk8_cup_entry(c->x[8], c->x[9]));', out)
         self.assertIn('c->x[8] = (uint64_t)(mk8_cup_entry(c->x[22], c->x[24]));', out)  # (x24 survives the call)
         clobbered = reader.replace('c->x[24]', 'c->x[10]')  # (x10 does not: refused)
@@ -73,7 +73,8 @@ L_7000bbbb40:;
     def test_reader_clamps_widen_and_entries_redirect(self):
         C.UNITS['main_test.c'] = ('', {'7000aaaa00': (2, 2)})
         out = C.patch('#include "cpu.h"\n' + READER, 'main_test.c')
-        self.assertEqual(out.count('0x31ull));'), 3)  # (two widened, one that was 0x31 already)
+        self.assertEqual(out.count('0x49ull));'), 2)
+        self.assertEqual(out.count('0x31ull));'), 1)  # unrelated clamp stays as-is
         self.assertNotIn('0x19ull', out)
         self.assertIn('c->x[9] = (uint64_t)(mk8_cup_entry(c->x[21], c->x[9]));', out)
         self.assertIn('c->x[10] = (uint64_t)(mk8_cup_entry(c->x[0], c->x[10]));', out)
@@ -129,13 +130,13 @@ L_7000bbbb40:;
             out = C.patch((folder/unit).read_bytes().decode('utf-8').replace('\r\n', '\n'), unit)
             for call in ('mk8_cup_page_id(c->x', 'mk8_cup_page_turn(c->x', 'mk8_cup_owned(LD32', 'mk8_cup_label(LD32',
                          'mk8_cup_menu_mode(c->x', 'mk8_course_picture(c->x', 'mk8_course_pictures()', 'mk8_panel_record(c->x',
-                         'mk8_panel_picture(c->x', 'mk8_course_picture_id(c->x', 'mk8_course_picture_places()'):
+                         'mk8_panel_picture(c->x', 'mk8_course_picture_id(c->x', 'mk8_course_picture_places()', 'mk8_course_picture_heap()'):
                 hooks[call] += out.count(call)
         self.assertEqual(hooks, Counter({'mk8_cup_page_id(c->x': 2, 'mk8_cup_page_turn(c->x': 2, 'mk8_cup_owned(LD32': 1,
                                          'mk8_cup_label(LD32': 1, 'mk8_course_picture(c->x': 1, 'mk8_cup_menu_mode(c->x': 1,
                                          'mk8_course_pictures()': 1, 'mk8_panel_record(c->x': 1,
                                          'mk8_panel_picture(c->x': 1, 'mk8_course_picture_id(c->x': 1,
-                                         'mk8_course_picture_places()': 1}))
+                                         'mk8_course_picture_places()': 1, 'mk8_course_picture_heap()': 1}))
         with tempfile.TemporaryDirectory() as tmp:  # (the path builders: the folder hook once the name is ready)
             out = C.patch_unit(folder/'main_186.c', Path(tmp)).read_text(encoding='utf-8')
             self.assertIn('L_700089ece0:;\n    c->x[2] = (uint64_t)(mk8_course_folder(c->x[20], c->x[2]));', out)
@@ -272,7 +273,7 @@ static int pages(int added) {  // (MK8_CUPS_EXTRA with one cup, or none)
     if (page(0, 0)) return 41;                              // (opened on the first page)
     mk8_cup_page_turn(1 << 12); if (page(1, 12)) return 42;  // (forward: DLC)
     mk8_cup_page_turn(1 << 12); if (page(0, 25)) return 43;  // (forward: the added cups, in the first page's layout)
-    if (mk8_cup_owned(25) != 0 || mk8_cup_owned(26) != 1 || mk8_cup_owned(3) != -1 || mk8_cup_owned(48) != 1 || mk8_cup_owned(49) != -1) return 44;
+    if (mk8_cup_owned(25) != 0 || mk8_cup_owned(26) != 1 || mk8_cup_owned(3) != -1 || mk8_cup_owned(48) != 1 || mk8_cup_owned(72) != 1 || mk8_cup_owned(73) != -1) return 44;
     mk8_cup_page_turn(1 << 12); if (page(1, 0)) return 45;   // (forward again: back to the base cups)
     mk8_cup_page_turn(1 << 11); if (page(0, 25)) return 46;  // (back: the added cups)
     mk8_cup_page_turn(1 << 11); if (page(1, 12)) return 47;  // (back: DLC)
@@ -297,12 +298,29 @@ static int pages16(void) {  // (16 added cups, as CTGP Deluxe's: pages base, DLC
     mk8_cup_page_turn(1 << 12); if (page(1, 12)) return 51;
     mk8_cup_page_turn(1 << 12); if (page(0, 25)) return 52;
     mk8_cup_page_turn(1 << 12); if (page(1, 37)) return 53;  // (cups 13-16 and 8 empty places after them)
-    if (mk8_cup_owned(40) != 0 || mk8_cup_owned(41) != 1 || mk8_cup_owned(48) != 1 || mk8_cup_owned(49) != -1) return 54;
+    if (mk8_cup_owned(40) != 0 || mk8_cup_owned(41) != 1 || mk8_cup_owned(48) != 1 || mk8_cup_owned(72) != 1 || mk8_cup_owned(73) != -1) return 54;
     mk8_cup_page_turn(1 << 12); if (page(0, 0)) return 55;   // (and round to the base cups)
     mk8_cup_page_turn(1 << 11); if (page(1, 37)) return 56;
     mk8_cup_select(base, 39);                                // (a race from added cup 15: the screen opens on its page)
     if (page(0, 37)) return 57;
     return 0;
+}
+static int pages48(void) {
+    game_cups();
+    uint64_t base = (uint64_t)(uintptr_t)object;
+    mk8_cups_built(base);
+    int first[] = {0, 12, 25, 37, 49, 61};
+    for (int i = 0; i < 6; i++) {
+        if (page(i % 2, first[i])) return 107;
+        mk8_cup_page_turn(1 << 12);
+    }
+    if (page(0, 0) || mk8_cup_owned(72) || mk8_cup_owned(73) != -1) return 108;
+    for (int i = 5; i >= 0; i--) {
+        mk8_cup_page_turn(1 << 11);
+        if (page(i % 2, first[i])) return 109;
+    }
+    mk8_cup_select(base, 72);
+    return page(0, 61) ? 110 : 0;
 }
 uint64_t mk8_stream_path(uint64_t path);
 static int music(void) {  // (MK8_ROMFS_OVERLAY with only Audio/Resource/Stream/CTGP01_N.bfstm)
@@ -340,6 +358,7 @@ static int music(void) {  // (MK8_ROMFS_OVERLAY with only Audio/Resource/Stream/
 }
 int64_t mk8_course_pictures(void);
 int64_t mk8_course_picture_places(void);
+uint64_t mk8_course_picture_heap(void);
 uint64_t mk8_course_picture(uint64_t record, uint64_t load, uint64_t name);
 void mk8_panel_record(uint64_t panel, uint64_t record);
 uint64_t mk8_panel_picture(uint64_t panel, uint64_t id);
@@ -348,6 +367,8 @@ static int pictures(void) {  // (MK8_ROMFS_OVERLAY with only UI/cmn/menu/ym_Cour
     game_cups();
     uint64_t base = (uint64_t)(uintptr_t)object, game = (uint64_t)(uintptr_t)"Gu_WaterPark_00";
     mk8_cups_built(base);
+    uint64_t bytes = getenv("MK8_CUSTOM_TRACKS") ? 4096 : 0;
+    if (mk8_course_picture_heap() != bytes || mk8_course_picture_heap() != bytes) return 111;
     if (mk8_course_pictures() != 1 || mk8_course_picture_places() != 4) return 70;  // (4 courses listed)
     uint32_t id = 0x7b, other = 0x7c;  // (the first added picture's ID, and one past the last)
     const char *got = (const char *)(uintptr_t)mk8_course_picture((uint64_t)(uintptr_t)&id, 1, game);
@@ -402,7 +423,8 @@ static int refused(void) {
     if (mk8_cups_parse("27:1:A,28:2:B,19:3:C,17:4:D;30001=16:5:E,18:6:F,20:7:G,21:8:H", entries, 16, reverse, ids,
                        folders, labels) != 2 || ids[1][3] != 21 || strcmp(folders[1][3], "H") || labels[0] != -1
         || labels[1] != 30001) return 20;
-    const char *bad[] = {"27:1:A,28:2:B,19:3:C", "27:1:A,28:2:B,19:3:C,17:4:D,16:5:E", "27:1:A,27:2:B,19:3:C,17:4:D",
+    const char *bad[] = {"27:1:A,28:2:B,19:3:C,17:4:D;", "27:1:A,28:2:B,19:3:C,17:4:D,", "27:1:A,",
+                         "27:1:A,28:2:B,19:3:C", "27:1:A,28:2:B,19:3:C,17:4:D,16:5:E", "27:1:A,27:2:B,19:3:C,17:4:D",
                          "27:1:A,28:2:B,19:3:C,5:4:D", "27:1:A,28:2:B,19:3:C,115:4:D", "27:0:A,28:2:B,19:3:C,17:4:D",
                          "27:1,28:2:B,19:3:C,17:4:D", "27:1:A/B,28:2:B,19:3:C,17:4:D", "27:1:,28:2:B,19:3:C,17:4:D", "x"};
     for (unsigned i = 0; i < sizeof bad / sizeof *bad; i++)
@@ -457,6 +479,7 @@ int main(int argc, char **argv) {
     if (argc > 1 && !strcmp(argv[1], "refused")) return refused();
     if (argc > 1 && !strcmp(argv[1], "pages")) return pages(getenv("MK8_CUPS_EXTRA") != NULL);
     if (argc > 1 && !strcmp(argv[1], "pages16")) return pages16();
+    if (argc > 1 && !strcmp(argv[1], "pages48")) return pages48();
     if (argc > 1 && !strcmp(argv[1], "music")) return music();
     if (argc > 1 && !strcmp(argv[1], "pictures")) return pictures();
     if (argc > 1 && !strcmp(argv[1], "armed")) return armed();
@@ -471,12 +494,12 @@ int main(int argc, char **argv) {
         return 0;
     }
     if (cup0 == object || memcmp(cup0, object, 25 * 0x80) || cup24 != cup0 + 24 * 0x80) return 3;
-    uint8_t *cup40 = (uint8_t *)(uintptr_t)mk8_cup_entry(base, 48);  // (the last place)
-    if (cup40 != cup0 + 48 * 0x80) return 4;
+    uint8_t *last = (uint8_t *)(uintptr_t)mk8_cup_entry(base, 72);  // (the last place)
+    if (last != cup0 + 72 * 0x80) return 4;
     for (int k = 0; k < 8; k++)  // (an added cup starts empty: records {-1, -1, -1, 0})
         for (int b = 0; b < 16; b++)
-            if (cup40[16 * k + b] != (b < 12 ? 0xff : 0)) return 5;
-    if (mk8_cup_entry(base, 49) != base) return 6;  // (beyond the area: index 0 of the original, as its clamp did)
+            if (last[16 * k + b] != (b < 12 ? 0xff : 0)) return 5;
+    if (mk8_cup_entry(base, 73) != base) return 6;  // (beyond the area: index 0 of the original, as its clamp did)
     if (mk8_cup_entry(other, 3) != other + 3 * 0x80 || mk8_cup_entry(other, 30) != other) return 7;  // (other objects)
     object[5] = 0xAB;
     mk8_cups_built(base);  // (built again: copied again)
@@ -513,6 +536,8 @@ class CupRuntimeTests(unittest.TestCase):
                               for c in range(16))
             env16 = dict(os.environ, MK8_CUPS_EXTRA=cups16)
             self.assertEqual(subprocess.run([str(exe), 'pages16'], env=env16, timeout=60).returncode, 0)
+            env48 = dict(env16, MK8_CUPS_EXTRA=';'.join([cups16] * 3), MK8_CUSTOM_TRACKS='1')
+            self.assertEqual(subprocess.run([str(exe), 'pages48'], env=env48, timeout=60).returncode, 0)
             console_overlay = out/'console-overlay'
             console_overlay.mkdir()
             console_file = console_overlay/'mk8-ctgp-platforms.bin'
@@ -543,7 +568,8 @@ class CupRuntimeTests(unittest.TestCase):
             (pictures/'UI/cmn/menu').mkdir(parents=True)
             (pictures/'UI/cmn/menu/ym_CoursePict_CTGP02_00^u.bntx').write_bytes(b'BNTX')
             env['MK8_ROMFS_OVERLAY'] = str(pictures)
-            self.assertEqual(subprocess.run([str(exe), 'pictures'], env=env, timeout=60).returncode, 0)
+            for mode in (env, dict(env, MK8_CUSTOM_TRACKS='1')):
+                self.assertEqual(subprocess.run([str(exe), 'pictures'], env=mode, timeout=60).returncode, 0)
             self.assertEqual(subprocess.run([str(exe), 'armed'], env=env, timeout=60).returncode, 0)
             env = dict(os.environ, MK8_CUPS_EXTRA='27:20001:CTGP01,5:20002:CTGP02,19:20003:CTGP03,17:20004:CTGP04')
             run = subprocess.run([str(exe), 'added'], env=env, timeout=60, capture_output=True)

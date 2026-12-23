@@ -686,11 +686,7 @@ def flan_add_pattern(data, pane, names, first_frame):
     return bytes(out)
 
 
-def cup_select_add_icons(menu_sarc, icons, first_cup=25, places=24, skipped=None):
-    """4.0.1 menu.sarc with cup select icons for the added cups (cup first_cup + k shows icons[k], a CTGP icon BNTX
-    path or the name of an existing texture): textures ym_CupIconCTnn^h appended to mn_L_CupSlctBtn_00's BNTX
-    and frames for them in its icon animation; the places after them, up to places, show the game's empty icon
-    (ym_CupIconBack^h). An icon this cannot read shows the Mushroom icon (its name goes to skipped)."""
+def _cup_button(menu_sarc):
     menu = sarc_read(menu_sarc)
     archive = next((blob for name, _, _, blob, _ in menu['files'] if name == 'mn_L_CupSlctBtn_00.szs'), None)
     if archive is None:
@@ -706,13 +702,39 @@ def cup_select_add_icons(menu_sarc, icons, first_cup=25, places=24, skipped=None
     slot = textures.get('ym_CupIconMushroom^h')
     if not slot or slot[0] != 0x701 or slot[3] != 1:
         raise PackError('Ícone de copa inesperado no 4.0.1')
-    fmt, width, height, _, size, layout, at = slot
+    return menu, archive, inner, bntx_index, flan_index, bntx, textures, slot
+
+
+def packed_cup_icons(menu_sarc):
+    """Reuse the converted CTGP icons when combining packs, even if the import source has moved."""
+    *_, bntx, textures, slot = _cup_button(menu_sarc)
+    icons = []
+    for k in range(CT_COUNT // 4):
+        t = textures.get(f'ym_CupIconCT{k:02d}^h')
+        if not t or t[:6] != slot[:6]:
+            raise PackError('Ícones de copa do CTGP inválidos')
+        icons.append(bntx[t[6]:t[6] + t[4]])
+    return icons
+
+
+def cup_select_add_icons(menu_sarc, icons, first_cup=25, places=24, skipped=None):
+    """4.0.1 menu.sarc with cup select icons for the added cups (cup first_cup + k shows icons[k], a CTGP icon BNTX
+    path, an already converted image or the name of an existing texture): textures ym_CupIconCTnn^h appended to mn_L_CupSlctBtn_00's BNTX
+    and frames for them in its icon animation; the places after them, up to places, show the game's empty icon
+    (ym_CupIconBack^h). An icon this cannot read shows the Mushroom icon (its name goes to skipped)."""
+    menu, archive, inner, bntx_index, flan_index, bntx, textures, slot = _cup_button(menu_sarc)
+    size, at = slot[4], slot[6]
     added, frames = [], []
     for k, path in enumerate(icons):
         if path in textures:
             frames.append(path)
             continue
         frames.append(f'ym_CupIconCT{k:02d}^h')
+        if isinstance(path, bytes):
+            if len(path) != size:
+                raise PackError('Ícone de copa truncado')
+            added.append((frames[-1], 'ym_CupIconMushroom^h', path))
+            continue
         if not Path(path).is_file():
             if skipped is not None:
                 skipped.append(f'{Path(path).name}: ausente')

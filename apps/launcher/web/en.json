@@ -2378,7 +2378,7 @@
   "Não foi possível ler os mapas das pistas deste mod.": "Could not read this mod’s course maps.",
   "Configuração de pistas extras inválida.": "Invalid extra course configuration.",
   "As pistas extras funcionam offline. Desative os mods de pistas extras antes de jogar online.": "Extra courses are offline only. Disable extra course mods before playing online.",
-  "Desative o CTGP Deluxe para usar pistas extras.": "Disable CTGP Deluxe to use extra courses.",
+  "Para combinar pistas extras com o CTGP Deluxe, importe o CTGP em copas novas.": "To combine extra courses with CTGP Deluxe, import CTGP as new cups.",
   "Pilotos do pacote": "Drivers in this pack",
   "Filtrar por nome ou piloto": "Filter by name or driver",
   "Desmarcar visíveis": "Clear visible",

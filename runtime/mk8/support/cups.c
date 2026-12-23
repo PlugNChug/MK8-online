@@ -21,7 +21,7 @@
 #include <sys/stat.h>
 
 #define MK8_CUPS_ORIGINAL 25
-#define MK8_CUPS_CAPACITY 49  // the game's 25 + two pages of 12 (CTGP Deluxe's 16 cups and 8 empty places)
+#define MK8_CUPS_CAPACITY 73  // 25 original entries + four pages of 12, including any CTGP cups
 #define MK8_CUPS_ADDED (MK8_CUPS_CAPACITY - MK8_CUPS_ORIGINAL)
 #define MK8_CUP_BYTES 0x80
 #define MK8_CUPS_REVERSE 0xC80  // 123 x {u32 cup, u32 slot} by course ID; -1 when no cup has the course
@@ -64,6 +64,7 @@ int mk8_cups_parse(const char *spec, uint8_t *entries, int capacity, const uint8
     int cups = 0, slot = 0;
     const char *p = spec;
     if (!p || !*p) return 0;
+    if (capacity <= 0) return -1;
     cups_clear(entries);
     while (*p) {
         char *end;
@@ -100,6 +101,7 @@ int mk8_cups_parse(const char *spec, uint8_t *entries, int capacity, const uint8
         ids[cups][slot++] = (int16_t)id;
         p += n;
         if (*p == ',') {
+            if (!p[1] || slot == 4) return -1;
             p++;
         } else if (*p == ';' || !*p) {
             if (slot != 4) return -1;
@@ -107,7 +109,7 @@ int mk8_cups_parse(const char *spec, uint8_t *entries, int capacity, const uint8
             slot = 0;
             if (*p) {
                 p++;
-                if (cups >= capacity) return -1;
+                if (!*p || cups >= capacity) return -1;
                 cups_clear(entries + cups * MK8_CUP_BYTES);
             }
         } else {
@@ -135,7 +137,7 @@ static void apply_ctgp_platforms(int added) {
     if (n != 10 + 4 * cups) return;
     if (!(first == 0 && cups == 16 && added == 0) &&
         !(first == 12 && cups == 12 && added == 0) &&
-        !(first == MK8_CUPS_ORIGINAL && cups == 16 && added == 16)) return;
+        !(first == MK8_CUPS_ORIGINAL && cups == 16 && added >= 16)) return;
     for (unsigned i = 0; i < 4 * cups; ++i)
         if (data[10 + i] > 8) return;
     for (unsigned i = 0; i < 4 * cups; ++i) {
@@ -228,7 +230,7 @@ uint64_t mk8_cup_select_gp(uint64_t base, uint64_t index) {
 
 // ---- the cup select screen's pages. The game has two: 12 buttons with cups 0-11 (f_7000494b44) or 12-23
 // (f_7000495564), and turning (f_70004966c8, bit 11 or 12 of the input) switches its page byte (+0x5a3) between them.
-// With added cups the runtime keeps more: the page shown is base (0), DLC (1) or added (2, and 3 for cups 13-16),
+// With added cups the runtime keeps more: the page shown is base (0), DLC (1) or added (pages 2 to 5),
 // turning moves through all of them, and the button setups ask mk8_cup_page_id for each button's cup. Without added
 // cups nothing changes.
 static int g_cup_page = -1, g_cup_turn, g_stock_cups_only;
@@ -437,6 +439,7 @@ uint64_t mk8_stream_path(uint64_t path) {
 // ask for its picture's ID instead (the cup panel by the record it shows, the time trial screen by the chosen cup).
 #define MK8_PICTURE_FIRST 0x7b
 static int g_pictures = -1;
+static uint64_t g_picture_bytes;
 static int16_t g_picture_course[MK8_CUPS_ADDED * 4];  // (cup * 4 + slot)
 static char g_picture_names[MK8_CUPS_ADDED * 4][MK8_FOLDER_MAX + 4];
 
@@ -450,6 +453,8 @@ static void pictures_find(void) {
             if (snprintf(host, sizeof host, "%s/UI/cmn/menu/ym_CoursePict_%s_00^u.bntx", overlay, g_folders[cup][s])
                     >= (int)sizeof host || mk8_romfs_stat(host, &st) || !S_ISREG(st.st_mode))
                 continue;
+            if (st.st_size <= 0 || st.st_size > 384 * 1024) continue;
+            g_picture_bytes += ((uint64_t)st.st_size + 0xfff) & ~0xfffull;
             g_picture_course[g_pictures] = (int16_t)(cup * 4 + s);
             snprintf(g_picture_names[g_pictures], sizeof g_picture_names[0], "%s_00", g_folders[cup][s]);
             g_pictures++;
@@ -461,6 +466,13 @@ static void pictures_find(void) {
 int64_t mk8_course_pictures(void) {
     if (g_pictures < 0) pictures_find();
     return g_pictures;
+}
+
+// UIHeap_MenuSub holds every picture and the title archive at the same time.
+uint64_t mk8_course_picture_heap(void) {
+    if (!g_cups_object || !getenv("MK8_CUSTOM_TRACKS") || !cups_enabled()) return 0;
+    mk8_course_pictures();
+    return g_picture_bytes;
 }
 
 static int picture_of(int course) {  // (cup * 4 + slot -> the picture's index, -1 without one)
@@ -535,8 +547,7 @@ uint64_t mk8_course_picture_id(uint64_t id) {
 
 // The menu's texture manager (f_7000405f74 makes it with room for 150 textures: the game's 105 course pictures and
 // the rest of the menu's) gets room for the added courses' pictures as well: with 150, CTGP Deluxe's last 16 did not
-// fit and the panel kept showing the ones before (traced 16/11/2026: its count reached 150 of 150). It is made before
-// the cups are built, so the places come from MK8_CUPS_EXTRA itself: one per course listed, none without added cups.
+// fit and the panel kept showing the ones before (traced 16/11/2026: its count reached 150 of 150).
 int64_t mk8_course_picture_places(void) {
     const char *spec = getenv("MK8_CUPS_EXTRA");
     int64_t colons = 0;

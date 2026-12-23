@@ -1,4 +1,5 @@
 """Course discovery and add-on routing. All fixtures are synthetic."""
+import json
 from pathlib import Path
 import struct
 import sys
@@ -270,6 +271,38 @@ class TrackTests(unittest.TestCase):
             self.assertEqual(files[f'Course/TK043{suffix}/course_model.szs'].read_bytes(), expected)
         self.assertIn(b'Course_Du_Animal.bars\0', files['Course/TK043_64/Course_TK043_64.barslist'])
         self.assertEqual(tracks.assemble(rows, self.rom, 'en', False), base)
+
+    def test_combined_pages_keep_the_ctgp_prefix_and_intro_labels_disjoint(self):
+        pack = self.local / 'ctgp/pack'
+        romfs = pack / 'romfs'
+        files = [write(romfs / tracks.MENU, b'icons'), write(romfs / 'Course/CTGP01/course_model.szs', b'ct'),
+                 self.messages(romfs, dict(self.labels, **{'30000': 'CTGP', '31000': 'CT1', '31100': 'CT1 intro'}))]
+        manifest = dict(layout='added', cups_extra=tracks.ct.cups_extra(),
+                        files={p.relative_to(romfs).as_posix(): {'bytes': p.stat().st_size} for p in files})
+        save = lambda: write(pack / 'manifest.json', json.dumps(manifest).encode())
+        save()
+        cups = [self.cup()] * 32
+        with patch.object(tracks.ct, 'packed_cup_icons', return_value=[b'ct'] * 16):
+            out, spec, icons = tracks.plan(self.rom, cups, pack)
+        self.assertEqual(len(icons), 48)
+        self.assertTrue(spec.startswith(tracks.ct.cups_extra() + ';30016=27:31064:TK000'))
+        self.assertIn('30047=', spec)
+        self.assertTrue(spec.endswith('31291:TK127'))
+        self.assertEqual(out['Course/CTGP01/course_model.szs'].read_bytes(), b'ct')
+        show = tracks.embedded.messages(write(self.local / 'result.sarc', out['UI/USen/message.sarc']))
+        self.assertEqual([show(n) for n in (30000, 31000, 31100, 31064, 31291, 31391)],
+                         ['CTGP', 'CT1', 'CT1 intro', 'New 0', 'New 3', 'New 3'])
+        with self.assertRaisesRegex(ValueError, '32'):
+            tracks.plan(self.rom, cups + [cups[0]], pack)
+        manifest['layout'] = 'base'
+        save()
+        with self.assertRaisesRegex(ValueError, 'layout'):
+            tracks.ctgp_files(pack)
+        manifest['layout'] = 'added'
+        manifest['files']['Course/CTGP01/../../bad'] = {'bytes': 0}
+        save()
+        with self.assertRaisesRegex(ValueError, 'CTGP'):
+            tracks.ctgp_files(pack)
 
     def test_intro_uses_only_the_active_cup_art_and_never_replaces_the_original(self):
         cup = self.cup()

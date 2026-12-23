@@ -298,7 +298,7 @@ def add_names(archive, values, intros):
 
 def texture(source, rel, *, picture=False):
     path = catalog.safe(source, rel) if source else None
-    if not path or path.stat().st_size > 4 << 20:
+    if not path or path.stat().st_size > (384 << 10 if picture else 4 << 20):
         return None
     try:
         data = path.read_bytes()
@@ -330,17 +330,45 @@ def routes(slot, alias):
 MENU = 'UI/cmn/menu.sarc'
 
 
-def plan(rom, cups):
+def ctgp_files(pack):
+    """Only the launcher's imported, additive CTGP overlay can precede other courses."""
+    manifest = catalog.safe(pack, 'manifest.json')
+    if not manifest:
+        raise ValueError('Missing CTGP manifest')
+    data = json.loads(manifest.read_bytes())
+    if data.get('layout') != 'added' or data.get('cups_extra') != ct.cups_extra():
+        raise ValueError('Expected the added CTGP layout')
+    files = {}
+    messages = {f'UI/{lang}/message.sarc' for lang in ct.LANGUAGES}
+    for rel, record in data['files'].items():
+        if ('\\' in rel or ':' in rel or Path(rel).as_posix() != rel or
+                not (rel in (MENU, ct.CONSOLE_FILE, ct.BGM_BANK) or
+                     rel.startswith(('Course/CTGP', 'UI/cmn/menu/ym_CoursePict_CTGP', 'Audio/Resource/Stream/CTGP')) or
+                     rel in messages)):
+            raise ValueError('Unexpected CTGP overlay path')
+        path = catalog.safe(pack, 'romfs/' + rel)
+        if not path or path.stat().st_size != record['bytes']:
+            raise ValueError('Missing or changed CTGP file')
+        files[rel] = path
+    return files
+
+
+def plan(rom, cups, ctgp=None):
     """Create only the added paths and the menu deltas. A mod's global UI is never installed."""
-    if not 1 <= len(cups) <= 24:
-        raise ValueError('Expected 1 to 24 extra cups')
-    files, values, intros, icons, extra = {}, {}, [], [], []
+    before = ct.CT_COUNT // 4 if ctgp else 0
+    if not 1 <= len(cups) <= 48 - before:
+        raise ValueError(f'Expected 1 to {48 - before} extra cups')
+    files = ctgp_files(ctgp) if ctgp else {}
+    values, intros, icons, extra = {}, [], [], []
+    if ctgp:
+        icons.extend(ct.packed_cup_icons(files.pop(MENU).read_bytes()))
+        extra.append(ct.cups_extra())
     streams = set()
     for i, entries in enumerate(cups):
         if len(entries) != 4 or len({t.key for t in entries}) != 4 or any(t.slot.battle for t in entries):
             raise ValueError('A cup needs four distinct race slots')
         first = next((t for t in entries if t.source), entries[0])
-        cup_label = ct.ADDED_CUP_LABEL + i
+        cup_label = ct.ADDED_CUP_LABEL + before + i
         values[str(cup_label)] = first.cup
         icon = 'ym_CupIcon' + CUPS[first.slot.cup][1]
         icons.append(texture(first.source, f'UI/cmn/race/{icon}_130x130^h.bntx') or f'{icon}^h')
@@ -359,18 +387,20 @@ def plan(rom, cups):
             picture = texture(item.source, f'UI/cmn/menu/ym_CoursePict_{slot.picture}_00^u.bntx', picture=True)
             if picture:
                 files[f'UI/cmn/menu/ym_CoursePict_{alias}_00^u.bntx'] = picture
-            label = ct.ADDED_COURSE_LABEL + n
+            # Every block of 100 course labels needs the next 100 for race intros.
+            index = before * 4 + n
+            label = ct.ADDED_COURSE_LABEL + index + 100 * (index // 100)
             values[str(label)] = item.title
             intros.append(label)
             parts.append(f'{base_id}:{label}:{alias}')
         extra.append(f'{cup_label}=' + ','.join(parts))
     if any(not catalog.valid_label(title) for title in values.values()):
         raise ValueError('Invalid cup or course title')
-    ct.omit_music_prefetch(rom, files, streams)
+    ct.omit_music_prefetch(ctgp / 'romfs' if ct.BGM_BANK in files else rom, files, streams)
     for lang in ct.LANGUAGES:
         rel = f'UI/{lang}/message.sarc'
         if (rom / rel).is_file():
-            files[rel] = add_names((rom / rel).read_bytes(), values, intros)
+            files[rel] = add_names(files.get(rel, rom / rel).read_bytes(), values, intros)
     return files, ';'.join(extra), icons
 
 
@@ -445,7 +475,7 @@ def cache_hit(current, files, receipt):
     return True
 
 
-def prepare(local, rom, menu, language, dlc, markers):
+def prepare(local, rom, menu, language, dlc, markers, ctgp=None):
     mods = local / 'user-no-mii/mods'
     if not catalog.normal(mods.parent, True) or not catalog.normal(mods, True):
         raise ValueError('Invalid mods folder')
@@ -462,16 +492,20 @@ def prepare(local, rom, menu, language, dlc, markers):
     cups = assemble(packs, rom, language, dlc)
     if not cups:
         return None
-    files, extra, icons = plan(rom, cups)
+    files, extra, icons = plan(rom, cups, ctgp)
     # Record identity follows the ordered slots and map content, not display language or folder renames.
     layout = [(ids.get(t.source), t.key, catalog.sha(files[f'Course/{alias}/course_muunt.byaml']),
                catalog.sha(files[f'Course/{alias}/course_kcl.szs']))
               for i, t in enumerate(t for cup in cups for t in cup)
               for _, alias, _ in routes(t.slot, f'TK{i:03d}')]
+    if ctgp:
+        layout.extend(('ctgp', rel, catalog.sha(path)) for rel, path in sorted(files.items())
+                      if rel.startswith('Course/CTGP') and rel.endswith(('/course_muunt.byaml', '/course_kcl.szs')))
     result = dict(cups_extra=extra, identity=hashlib.sha256(json.dumps(layout).encode()).hexdigest())
     receipt = dict(result, files={key: None if isinstance(v, bytes) else signature(v) for key, v in files.items()})
     # Decoding the cup artwork accounts for most of a warm launch. Validate inputs and the output.
-    receipt['files'][MENU] = [catalog.sha(p) if isinstance(p, Path) else p
+    receipt['files'][MENU] = [catalog.sha(p) if isinstance(p, Path) else
+                              hashlib.sha256(p).hexdigest() if isinstance(p, bytes) else p
                               for p in (Path(ct.__file__), menu, *icons)]
     cache = local / 'derived/tracks'
     for directory in (cache.parent, cache):
@@ -480,7 +514,7 @@ def prepare(local, rom, menu, language, dlc, markers):
             raise ValueError('Invalid course cache folder')
     current = cache / 'current'
     if not cache_hit(current, files, receipt):
-        files[MENU] = ct.cup_select_add_icons(menu.read_bytes(), icons, places=(len(cups) + 11) // 12 * 12)
+        files[MENU] = ct.cup_select_add_icons(menu.read_bytes(), icons, places=(len(icons) + 11) // 12 * 12)
         receipt['menu_digest'] = hashlib.sha256(files[MENU]).hexdigest()
         with tempfile.TemporaryDirectory(dir=cache) as work:
             staging, previous = Path(work) / 'next', Path(work) / 'previous'
