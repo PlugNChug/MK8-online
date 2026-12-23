@@ -22,7 +22,8 @@ The launcher and runtime exchange a numbered request and reply in a private dire
 - A player completed an Infinity Worldwide race on the Windows preview at `05f9ed1f`. The log recorded two connections and two returns to local play in the same process. The preview had the parts library but lacked the six in-game Mii files. After the launcher generated and verified them, the game opened system data `0100000000000802` and showed portraits in the second-player picker.
 - With a 3.8-second delay on the local server, a signed-in player saw the game's connecting screen. An account choice showed **Continue in the launcher**. Only the current request number can trigger that hint. After ten seconds of automatic waiting, the game shows how to cancel with **B**. The prompt and the final reply use separate files so a reader on Windows can’t block the reply by reading the prompt.
 - Holding the old Infinity ticket open for 25 ms during requeue reproduced a disconnect on Windows. For a sharing or lock violation, the launcher now retries up to ten times with a 10 ms pause between attempts. Other errors still stop the renewal.
-- Remaining checks include Miis on the Infinity voting globe, a live Rustendo race and a Steam room between two PCs. The automated tests did not compare with a console or qualify audio.
+- On the updated Windows preview at `ecd6227d`, the player reported reconnecting to Infinity Worldwide after an idle timeout, seeing the Miis on the voting globe and racing again.
+- A live Rustendo race and a full Steam race between two PCs remain unverified. The automated tests did not compare with a console or qualify audio.
 
 The launcher and game must both support in-game connections. If you used an older version, select **Prepare game** again to update it. Direct `--play`, CTGP and connected room launches keep their own paths. The Windows CI checks use local test services and isolated profiles.
 
