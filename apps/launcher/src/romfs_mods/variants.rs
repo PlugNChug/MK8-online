@@ -12,6 +12,12 @@ use std::{
 use unicase::UniCase;
 
 const ACTIVE: &str = "variant.json";
+pub(crate) const OFFLINE: &str =
+    "As pistas extras funcionam offline. Desative os mods de pistas extras antes de jogar online.";
+
+pub(crate) fn tracks_enabled(local: &Path) -> Result<bool> {
+    Ok(!enabled_packs(local)?.1.is_empty())
+}
 const STORED: &str = "variant.json.disabled";
 const INVALID: &str = "Confira o arquivo variant.json e a pasta do mod.";
 const UNAVAILABLE: &str = "Prepare o jogo com esta versão do launcher para usar variantes.";
@@ -46,6 +52,8 @@ struct Marker {
     roles: Option<Vec<String>>,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     choices: Preferences,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    tracks: Option<Preferences>,
 }
 
 impl Marker {
@@ -101,13 +109,21 @@ fn read(dir: &Path) -> Result<Option<(bool, Marker)>> {
             )
             || data.roles.as_ref().is_some_and(Vec::is_empty)
             || data.choices.len() > 96
-            || data.choices.values().any(|p| {
-                p.label.as_ref().is_some_and(|s| {
-                    s.trim().is_empty()
-                        || s.encode_utf16().count() > 56
-                        || s.chars().any(char::is_control)
+            || data
+                .tracks
+                .as_ref()
+                .is_some_and(|tracks| tracks.len() > 104 || data.target.is_some())
+            || data
+                .choices
+                .values()
+                .chain(data.tracks.iter().flat_map(|v| v.values()))
+                .any(|p| {
+                    p.label.as_ref().is_some_and(|s| {
+                        s.trim().is_empty()
+                            || s.encode_utf16().count() > 56
+                            || s.chars().any(char::is_control)
+                    })
                 })
-            })
         {
             return Err(INVALID.into());
         }
@@ -136,6 +152,24 @@ pub(super) fn pin_identity(dir: &Path, name: &str, new_name: &str) -> Result<()>
     Ok(())
 }
 
+/// A marker reserves one installed folder. Never let an enabled course mod enter the global overlay.
+pub(crate) fn enabled_packs(local: &Path) -> Result<(Vec<String>, Vec<String>)> {
+    let dir = folder(local);
+    let mut variants = Vec::new();
+    let mut tracks = Vec::new();
+    for name in super::enabled_variants(local).map_err(|e| e.to_string())? {
+        let Some((true, marker)) = read(&dir.join(&name))? else {
+            return Err(INVALID.into());
+        };
+        if marker.tracks.is_some() {
+            tracks.push(name);
+        } else {
+            variants.push(name);
+        }
+    }
+    Ok((variants, tracks))
+}
+
 fn state(active: bool, marker: &Marker) -> Value {
     json!({"active": active, "marker": marker})
 }
@@ -147,7 +181,7 @@ fn markers<'a>(dir: &Path, mods: &'a List) -> (Value, HashMap<UniCase<String>, &
         match read(&dir.join(&item.id)) {
             Ok(Some((active, marker))) => {
                 markers[&item.id] = state(active, &marker);
-                if active && marker.target.is_none() {
+                if active && marker.target.is_none() && marker.tracks.is_none() {
                     let key = UniCase::new(marker.key(&item.id).to_owned());
                     owners.entry(key).or_insert_with(Vec::new).push(item);
                 }
@@ -174,6 +208,7 @@ pub(crate) fn listing(local: &Path, install: Option<&Installation>) -> Result<Va
     let mut data = json!(mods);
     data["variant_support"] =
         json!(install.is_some_and(|game| game.files.contains_key("variant-codec")));
+    data["track_support"] = json!(install.is_some_and(|game| game.custom_tracks_supported));
     data["variants"] = json!({});
     data["variant_targets"] = json!({});
     if !mods.mods.is_empty() {
@@ -222,7 +257,21 @@ struct DriverChoice {
 }
 
 #[derive(Deserialize, Serialize)]
+struct TrackChoice {
+    id: String,
+    base: String,
+    name: Option<String>,
+    cup: Option<String>,
+    dlc: bool,
+    battle: bool,
+}
+
+#[derive(Deserialize, Serialize)]
 struct Options {
+    #[serde(default)]
+    tracks: Vec<TrackChoice>,
+    #[serde(default)]
+    track_error: bool,
     drivers: BTreeMap<String, String>,
     choices: Vec<DriverChoice>,
     distinct_models: bool,
@@ -269,7 +318,9 @@ fn inspect(
                 .into(),
         );
     }
-    serde_json::from_slice(&output.stdout).map_err(|e| e.to_string())
+    let mut options: Options = serde_json::from_slice(&output.stdout).map_err(|e| e.to_string())?;
+    options.tracks.retain(|t| !t.battle);
+    Ok(options)
 }
 
 fn update(
@@ -281,7 +332,28 @@ fn update(
     preferences: Option<Preferences>,
 ) -> Result<Marker> {
     match change["mode"].as_str() {
+        Some("tracks") => {
+            let mut edits = preferences.ok_or(INCOMPATIBLE)?;
+            let mut selected = false;
+            let saved = marker.tracks.get_or_insert_with(Preferences::new);
+            for track in &options.tracks {
+                let pref = edits.remove(&track.id).ok_or(INCOMPATIBLE)?;
+                selected |= !pref.disabled;
+                if pref.disabled || pref.label.is_some() {
+                    saved.insert(track.id.clone(), pref);
+                } else {
+                    saved.remove(&track.id);
+                }
+            }
+            if !edits.is_empty() || !selected {
+                return Err(INCOMPATIBLE.into());
+            }
+            marker.target = None;
+            marker.driver = None;
+            marker.roles = None;
+        }
         Some("variant") if !options.drivers.is_empty() || !options.parts.is_empty() => {
+            marker.tracks = None;
             let title = change["label"].as_str().ok_or(INCOMPATIBLE)?.trim();
             if let Some(mut edits) = preferences {
                 // Require the same selectable rows we just inspected. Preserve overrides for
@@ -324,10 +396,12 @@ fn update(
             if selected.is_empty()
                 || selected.len() != roles.len()
                 || target.target.is_some()
+                || target.tracks.is_some()
                 || link.pack == name
             {
                 return Err(INCOMPATIBLE.into());
             }
+            marker.tracks = None;
             marker.target = Some(target.key(&link.pack).to_owned());
             marker.driver = Some(link.driver.clone());
             marker.roles = Some(selected);
@@ -372,13 +446,20 @@ pub(crate) fn manage(
     } else {
         let mut labels = Vec::new();
         let mut preferences = None;
-        if change["mode"] == "variant" {
-            let title = change["label"].as_str().ok_or(INCOMPATIBLE)?.trim();
-            labels.push(if title.is_empty() { name } else { title });
+        let tracks = change["mode"] == "tracks";
+        if tracks || change["mode"] == "variant" {
+            if tracks {
+                if !install.is_some_and(|game| game.custom_tracks_supported) {
+                    return Err("Prepare o jogo novamente para usar pistas extras.".into());
+                }
+            } else {
+                let title = change["label"].as_str().ok_or(INCOMPATIBLE)?.trim();
+                labels.push(if title.is_empty() { name } else { title });
+            }
             if let Some(edits) = change.get("choices") {
                 let parsed: Preferences =
                     serde_json::from_value(edits.clone()).map_err(|_| INCOMPATIBLE)?;
-                if parsed.len() > 96 {
+                if parsed.len() > if tracks { 104 } else { 96 } {
                     return Err(INCOMPATIBLE.into());
                 }
                 preferences = Some(parsed);
@@ -435,6 +516,55 @@ pub(crate) fn manage(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn extra_courses_require_current_slots_and_do_not_enter_cosmetic_registration() {
+        let options: Options = serde_json::from_value(json!({
+            "drivers": {}, "parts": [], "links": [], "extra": false, "choices": [], "distinct_models": false,
+            "tracks": [
+                {"id":"Gu_Cake","base":"Canyon","battle":false,"dlc":false},
+                {"id":"Gu_Ocean","base":"Shoals","battle":false,"dlc":false}
+            ]
+        })).unwrap();
+        let base = std::env::temp_dir().join(format!("mk8-track-settings-{}", std::process::id()));
+        let dir = folder(&base);
+        let save = |choices| {
+            update(
+                &dir,
+                "Pack",
+                Marker::default(),
+                &options,
+                &json!({"mode":"tracks"}),
+                Some(serde_json::from_value(choices).unwrap()),
+            )
+        };
+        for v in [
+            json!({"Gu_Cake":{}}),
+            json!({"Gu_Cake":{"disabled":true},"Gu_Ocean":{"disabled":true}}),
+            json!({"Gu_Cake":{},"Gu_Ocean":{},"missing":{}}),
+        ] {
+            assert!(save(v).is_err());
+        }
+        let marker = save(json!({"Gu_Cake":{"label":"Cake"},"Gu_Ocean":{}})).unwrap();
+        assert_eq!(json!(marker)["tracks"], json!({"Gu_Cake":{"label":"Cake"}}));
+        for name in ["Pack", "Driver"] {
+            fs::create_dir_all(dir.join(name).join("romfs")).unwrap();
+        }
+        fs::write(dir.join("mods.ini"), "Pack=1\nDriver=1\n").unwrap();
+        fs::write(
+            dir.join("Pack").join(ACTIVE),
+            serde_json::to_vec(&marker).unwrap(),
+        )
+        .unwrap();
+        fs::write(dir.join("Driver").join(ACTIVE), "{}").unwrap();
+        let (drivers, courses) = enabled_packs(&base).unwrap();
+        assert_eq!(drivers, ["Driver"]);
+        assert_eq!(courses, ["Pack"]);
+        assert!(tracks_enabled(&base).unwrap());
+        fs::write(dir.join("mods.ini"), "Pack=0\nDriver=1\n").unwrap();
+        assert!(!tracks_enabled(&base).unwrap());
+        fs::remove_dir_all(base).unwrap();
+    }
 
     #[test]
     fn driver_edits_require_the_same_active_costumes_and_keep_pack_identity() {
@@ -544,6 +674,8 @@ mod tests {
         );
         assert_eq!(current["variant_support"], false);
         let options = Options {
+            tracks: vec![],
+            track_error: false,
             drivers: Default::default(),
             choices: vec![],
             distinct_models: false,

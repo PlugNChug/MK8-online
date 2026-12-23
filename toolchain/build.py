@@ -563,7 +563,7 @@ def finish(config, local, executable=None):
                  'files': files, 'data_root': str(data), 'shader_root': str(local/'user/shaders'), 'gameplay_verified': False, 'dlc_supported': True,
                  'split_screen_60fps_supported': guest_has_split_screen_hook(files),
                  'pack_supported': True,  # runtime/mk8/support/romfs_overlay.c: MK8_ROMFS_OVERLAY
-                 'cups_supported': True, 'temporal_upscaling_supported': True,
+                 'cups_supported': True, 'custom_tracks_supported': True, 'temporal_upscaling_supported': True,
                  'romfs_long_paths_supported': True, 'infinity_supported': guest_has_infinity_friends(files), 'live_settings_supported': True,
                  'direct_lan_guest_supported': guest_has_direct_lan(files), 'bloom_supported': True, 'incident_capture_supported': True,
                  'controller_vibration_supported': True, 'dualsense_hd_supported': WINDOWS, 'rumble_intensity_supported': True, 'stick_deadzone_supported': True, 'course_music_supported': True,

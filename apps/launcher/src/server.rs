@@ -456,6 +456,9 @@ impl App {
     }
 
     fn check_room_preparation(&mut self) -> Result<()> {
+        if crate::romfs_mods::variants::tracks_enabled(&self.local)? {
+            return Err(crate::romfs_mods::variants::OFFLINE.into());
+        }
         if mk8_installer::ctgp::enabled(&self.local)? {
             return Err(
                 "O CTGP Deluxe funciona offline. Desative-o antes de entrar em uma sala.".into(),
@@ -651,6 +654,12 @@ impl App {
         if self.mod_diagnosis.is_some() {
             return Err("Aguarde o diagnóstico de mods RomFS.".into());
         }
+        if (online || infinity.is_some())
+            && !skip_romfs_mods
+            && crate::romfs_mods::variants::tracks_enabled(&self.local)?
+        {
+            return Err(crate::romfs_mods::variants::OFFLINE.into());
+        }
         if (online || infinity.is_some()) && mk8_installer::ctgp::enabled(&self.local)? {
             return Err(
                 "O CTGP Deluxe funciona offline. Desative-o antes de entrar em uma sala.".into(),
@@ -749,6 +758,9 @@ impl App {
         let install = self.installation().or_else(|| self.candidate());
         if !install.is_some_and(|game| game.infinity_supported) {
             return Err("Atualize a build do jogo para usar o Infinity.".into());
+        }
+        if crate::romfs_mods::variants::tracks_enabled(&self.local)? {
+            return Err(crate::romfs_mods::variants::OFFLINE.into());
         }
         if mk8_installer::ctgp::enabled(&self.local)? {
             return Err(
@@ -2610,7 +2622,10 @@ impl App {
                 self.poll_game();
                 let startup = value["startup"].as_str();
                 let ctgp = mk8_installer::ctgp::enabled(&self.local)?;
-                let offline = startup == Some("offline") || (ctgp && startup == Some("auto"));
+                let offline_pack =
+                    ctgp || crate::romfs_mods::variants::tracks_enabled(&self.local)?;
+                let offline =
+                    startup == Some("offline") || (offline_pack && startup == Some("auto"));
                 if offline && self.session_busy() {
                     return Err("Feche o jogo e encerre a sala antes de jogar offline.".into());
                 }
@@ -2622,7 +2637,7 @@ impl App {
                     Some(_) => return Err("Modo de início inválido.".into()),
                 };
                 self.start_game(online, None, false, None)?;
-                self.offline_play = offline || ctgp;
+                self.offline_play = offline || offline_pack;
                 if self.steam_integration && startup == Some("auto") && !offline {
                     self.steam_retry = Some(Instant::now());
                     if steam::connect_existing(&self.local) {
@@ -4351,6 +4366,7 @@ mod tests {
             dlc_supported: false,
             pack_supported: false,
             cups_supported: false,
+            custom_tracks_supported: false,
             temporal_upscaling_supported: false,
             romfs_long_paths_supported: false,
             infinity_supported: false,

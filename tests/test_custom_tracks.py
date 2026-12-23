@@ -10,6 +10,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / 'toolchain'), str(ROOT / 'tests')]
 from test_ctgp_pack import bntx, msbt, sarc
 import custom_tracks as tracks
+from variant_catalog import read_marker
 
 
 def write(path, data):
@@ -186,3 +187,60 @@ class TrackTests(unittest.TestCase):
         cup[0] = cup[0]._replace(shared=('../outside',))
         with self.assertRaisesRegex(ValueError, 'scenery'):
             self.plan([cup])
+
+    def test_multiple_singles_with_shared_donor_keep_separate_cups_and_stock_fillers(self):
+        packs = []
+        for name, key in [('One', 'Gu_FirstCircuit'), ('Two', 'Gu_FirstCircuit'), ('Three', 'Gu_WaterPark')]:
+            source = self.mods / name / 'romfs'
+            write(source / 'Course' / key / 'course_model.szs', b'model')
+            packs.append((source, name, {}))
+        cups = tracks.assemble(packs, self.rom, 'en', False)
+        self.assertEqual([[r.title for r in cup if r.source] for cup in cups], [['One', 'Three'], ['Two']])
+        for group in cups:
+            self.assertEqual(len({r.key for r in group}), 4)
+            self.assertTrue(all(not r.slot.dlc for r in group))
+
+    def test_marker_is_exclusive_and_checks_preferences(self):
+        file = write(self.source / 'Course/Gu_Cake/course_model.szs', b'food')
+        marker = write(self.source.parent / 'variant.json', b'{"tracks":{}}')
+        with self.assertRaises(ValueError):
+            read_marker(self.mods, 'Test Pack')
+        self.assertEqual(read_marker(self.mods, 'Test Pack', True)['tracks'], {})
+        for bad in (b'{"tracks":{"Gu_Cake":{"label":""}}}', b'{"tracks":{"../file":{}}}',
+                    b'{"tracks":{},"target":"X"}', b'{"tracks":[]}'):
+            marker.write_bytes(bad)
+            with self.assertRaises(ValueError):
+                read_marker(self.mods, 'Test Pack', True)
+        self.assertTrue(file.exists())
+
+    def test_cache_reuses_files_and_refuses_unknown_outputs(self):
+        self.cup()
+        model = write(self.source / 'Course/Gu_FirstCircuit/course_model.szs', b'changed')
+        write(self.source / 'Course/Gu_Cake/course_model.szs', b'disabled model')
+        self.messages(self.source, {'1301': 'Cup', '1401': 'Circuit'})
+        source = self.source
+        markers = {'Test Pack': {'tracks': {'Gu_Cake': {'disabled': True}}}}
+        menu = write(self.rom / 'UI/cmn/menu.sarc', b'menu')
+
+        def launch():
+            with patch.object(tracks.ct, 'cup_select_add_icons', return_value=b'combined'):
+                return tracks.prepare(self.local, self.rom, menu, 'en', False, markers)
+
+        result = launch()
+        cache = self.local / 'derived/tracks/current/romfs'
+        self.assertEqual((cache / 'Course/TK000/course_model.szs').read_bytes(), model.read_bytes())
+        self.assertEqual((cache / 'Course/TK002/course_model.szs').read_bytes(), b'original')
+        with patch.object(tracks, 'stage', side_effect=AssertionError('unexpected rebuild')):
+            self.assertEqual(result, launch())
+        markers['Test Pack']['tracks']['Gu_FirstCircuit'] = {'label': 'New'}
+        with patch('custom_tracks.os.link', side_effect=OSError('different volume')):
+            self.assertEqual(launch()['identity'], result['identity'])
+        with patch.object(tracks, 'stage', side_effect=AssertionError('unchanged copied files')):
+            self.assertEqual(launch()['identity'], result['identity'])
+        display = tracks.embedded.messages(cache / 'UI/USen/message.sarc')
+        self.assertEqual(display(31000), 'New')
+        keep = write(cache / 'important.txt', b'leave me')
+        with self.assertRaisesRegex(ValueError, 'Unexpected file'):
+            launch()
+        self.assertTrue(keep.is_file())
+        self.assertTrue(source.is_dir())

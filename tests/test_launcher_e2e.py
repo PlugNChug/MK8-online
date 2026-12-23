@@ -507,6 +507,50 @@ class LauncherTests(unittest.TestCase):
         expect(dialog.get_by_label("Target variant")).to_have_value("0")
         expect(dialog.get_by_label("Minimap")).not_to_be_checked()
 
+    def test_extra_courses_filter_by_cup_and_keep_hidden_selections(self):
+        page = self.page(viewport={"width": 900, "height": 720})
+        self.addCleanup(page.close)
+        page.locator("#language").select_option("en")
+        expect(page.locator("html")).to_have_attribute("lang", "en")
+        marker = {"id": "Tracks", "tracks": {"Gu_Cake": {"disabled": True}}}
+        listing = {"mods": [{"id": "Tracks", "enabled": True}], "variants": {"Tracks": {"active": True, "marker": marker}},
+                   "variant_support": True, "track_support": True, "crashed": [], "recovery": False}
+        calls = []
+
+        def mods(route):
+            change = route.request.post_data_json or {}
+            data = listing
+            if change.get("action") == "inspect":
+                data = {"drivers": {}, "parts": [], "links": [], "extra": False, "tracks": [
+                    {"id": "Gu_Cake", "base": "Sweet Sweet Canyon", "name": "<Green>", "cup": "First"},
+                    {"id": "Cnsw_44", "base": "Yoshi's Island", "name": "Garden", "cup": "Second", "dlc": True},
+                ]}
+            elif change:
+                calls.append(change)
+            route.fulfill(json={"ok": True, "data": data})
+
+        page.route("**/api/mods", mods)
+        page.locator('[data-tab="play"]').click()
+        page.locator('[aria-controls="play-content-panel"]').click()
+        page.locator('[data-play-addon="mods"]').click()
+        page.get_by_role("button", name="Extra courses Tracks").click()
+        dialog = page.get_by_role("dialog", name="Tracks")
+        expect(dialog.get_by_text("1 of 2 courses selected")).to_be_visible()
+        expect(dialog.get_by_placeholder("<Green>")).to_be_disabled()
+        search = dialog.get_by_role("searchbox")
+        search.fill("First")
+        expect(dialog.get_by_placeholder("Garden")).to_be_hidden()
+        dialog.get_by_role("button", name="Select visible").click()
+        dialog.get_by_label("In-game name for Sweet Sweet Canyon").fill("Hill")
+        page.set_viewport_size({"width": 390, "height": 754})
+        self.assertTrue(dialog.evaluate("d => d.clientWidth >= d.scrollWidth"))
+        dialog.get_by_role("button", name="Save").click()
+        expect(dialog).to_be_hidden()
+        self.assertEqual(calls[0]["mode"], "tracks")
+        self.assertEqual(calls[0]["choices"], {
+            "Gu_Cake": {"disabled": False, "label": "Hill"}, "Cnsw_44": {"disabled": False},
+        })
+
     def test_driver_collection_filter_edit_and_refuse_empty_selection(self):
         page = self.page(viewport={"width": 860, "height": 620})
         self.addCleanup(page.close)
