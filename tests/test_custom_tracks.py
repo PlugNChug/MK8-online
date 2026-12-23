@@ -4,10 +4,11 @@ import struct
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / 'toolchain'))
-from tests.test_ctgp_pack import msbt, sarc
+sys.path[:0] = [str(ROOT / 'toolchain'), str(ROOT / 'tests')]
+from test_ctgp_pack import bntx, msbt, sarc
 import custom_tracks as tracks
 
 
@@ -106,3 +107,68 @@ class TrackTests(unittest.TestCase):
         except OSError:
             self.skipTest('symlinks unavailable')
         self.assertEqual(self.discover(), [])
+
+    def cup(self, number=0):
+        entries = []
+        for k, slot in tracks.SLOTS.items():
+            if slot.cup != number:
+                continue
+            for folder in slot.folders:
+                base = self.rom / 'Course' / folder
+                for resource in ('course_model.szs', 'course_kcl.szs', 'Course.bars', f'Course_{folder}.bars'):
+                    write(base / resource, b'original')
+                write(base / 'course_muunt.byaml', map_data('Cloud'))
+            entries.append(tracks.Track(self.source, k, 'New ' + str(slot.position), 'Extra Cup'))
+        return entries
+
+    def plan(self, cups):
+        menu = write(self.rom / 'UI/cmn/menu.sarc', b'original menu')
+        with patch.object(tracks.ct, 'cup_select_add_icons', return_value=b'combined menu'):
+            return tracks.plan(self.rom, menu, cups)
+
+    def test_original_and_extra_coexist_and_unrelated_assets_stay_out(self):
+        cup = self.cup(4)
+        original = self.rom / 'Course/Gwii_MooMooMeadows/course_model.szs'
+        custom = write(self.source / 'Course/Gwii_MooMooMeadows/course_model.szs', b'custom')
+        write(self.source / 'UI/cmn/menu.sarc', b'incompatible')
+        write(self.source / 'UI/cmn/common.sarc', b'ignored')
+        write(self.source / 'Kart/Wing/test.szs', b'ignored')
+        files, extra = self.plan([cup])
+        self.assertEqual(extra, '30000=33:31000:TK000,38:31001:TK001,36:31002:TK002,35:31003:TK003')
+        output = self.local / 'new'
+        tracks.stage(output, files, extra)
+        tree = output / 'romfs'
+        self.assertEqual((tree / 'Course/TK000/course_model.szs').read_bytes(), b'custom')
+        self.assertEqual((tree / 'Course/TK000/course_kcl.szs').read_bytes(), b'original')
+        self.assertEqual((tree / 'Course/TK000/Course_TK000.bars').read_bytes(), b'original')
+        self.assertEqual((tree / 'UI/cmn/menu.sarc').read_bytes(), b'combined menu')
+        for key in ['Course/Gwii_MooMooMeadows', 'Kart', 'UI/cmn/common.sarc']:
+            self.assertFalse((tree / key).exists())
+        display = tracks.embedded.messages(tree / 'UI/USen/message.sarc')
+        self.assertEqual([display(j) for j in [1441, 30000, 31000, 31100]],
+                         [self.labels['1441'], 'Extra Cup', 'New 0', 'New 0'])
+        with self.assertRaises(FileExistsError):
+            tracks.stage(output, files, extra)
+        self.assertEqual(original.read_bytes(), b'original')
+        self.assertEqual(custom.read_bytes(), b'custom')
+
+    def test_refuse_duplicate_slots_missing_assets_and_unsafe_titles(self):
+        cup = self.cup()
+        for bad in [[], cup[:2], [cup[0]] * 4, [cup[0]._replace(title='bad\0name'), *cup[1:]]]:
+            with self.assertRaises(ValueError):
+                self.plan([bad])
+        (self.rom / 'Course/Gu_FirstCircuit/course_kcl.szs').unlink()
+        with self.assertRaisesRegex(ValueError, 'course_kcl'):
+            self.plan([cup])
+
+    def test_optional_thumbnail_requires_a_bounded_single_course_texture(self):
+        path = write(self.source / 'pic.bntx', b'garbage')
+        image = lambda: tracks.texture(self.source, 'pic.bntx', picture=True)
+        self.assertIsNone(image())
+        tex = (0x2006, 304, 256, 3, bytes(304 * 256))
+        path.write_bytes(bntx({'pic': tex}))
+        self.assertEqual(image(), path)
+        for data in (bntx({'pic': tex, 'more': tex}), bntx({'pic': (*tex[:3], 32, tex[4])}),
+                     bntx({'pic': tex})[:-8], bntx({'pic': (0xb06, 8192, 1, 0, b'')})):
+            path.write_bytes(data)
+            self.assertIsNone(image())

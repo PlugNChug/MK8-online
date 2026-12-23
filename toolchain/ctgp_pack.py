@@ -688,7 +688,7 @@ def flan_add_pattern(data, pane, names, first_frame):
 
 def cup_select_add_icons(menu_sarc, icons, first_cup=25, places=24, skipped=None):
     """4.0.1 menu.sarc with cup select icons for the added cups (cup first_cup + k shows icons[k], a CTGP icon BNTX
-    path): textures ym_CupIconCTnn^h appended to mn_L_CupSlctBtn_00's BNTX (as the Mushroom icon's: format, size)
+    path or the name of an existing texture): textures ym_CupIconCTnn^h appended to mn_L_CupSlctBtn_00's BNTX
     and frames for them in its icon animation; the places after them, up to places, show the game's empty icon
     (ym_CupIconBack^h). An icon this cannot read shows the Mushroom icon (its name goes to skipped)."""
     menu = sarc_read(menu_sarc)
@@ -702,16 +702,21 @@ def cup_select_add_icons(menu_sarc, icons, first_cup=25, places=24, skipped=None
     if bntx_index is None or flan_index is None:
         raise PackError('mn_L_CupSlctBtn_00.szs sem BNTX ou animação de ícone')
     bntx = inner['files'][bntx_index][3]
-    slot = bntx_textures(bntx).get('ym_CupIconMushroom^h')
+    textures = bntx_textures(bntx)
+    slot = textures.get('ym_CupIconMushroom^h')
     if not slot or slot[0] != 0x701 or slot[3] != 1:
         raise PackError('Ícone de copa inesperado no 4.0.1')
     fmt, width, height, _, size, layout, at = slot
-    added = []
+    added, frames = [], []
     for k, path in enumerate(icons):
+        if path in textures:
+            frames.append(path)
+            continue
+        frames.append(f'ym_CupIconCT{k:02d}^h')
         if not Path(path).is_file():
             if skipped is not None:
                 skipped.append(f'{Path(path).name}: ausente')
-            added.append((f'ym_CupIconCT{k:02d}^h', 'ym_CupIconMushroom^h', bntx[at:at + size]))
+            added.append((frames[-1], 'ym_CupIconMushroom^h', bntx[at:at + size]))
             continue
         source = Path(path).read_bytes()
         tex = next(iter(bntx_textures(source).values()))
@@ -726,11 +731,11 @@ def cup_select_add_icons(menu_sarc, icons, first_cup=25, places=24, skipped=None
             if skipped is not None:
                 skipped.append(f'{Path(path).name}: {error}')
             image = bntx[at:at + size]
-        added.append((f'ym_CupIconCT{k:02d}^h', 'ym_CupIconMushroom^h', image))
-    if 'ym_CupIconBack^h' not in bntx_textures(bntx) or len(icons) > places:
+        added.append((frames[-1], 'ym_CupIconMushroom^h', image))
+    if 'ym_CupIconBack^h' not in textures or len(icons) > places:
         raise PackError('Ícones de copa a mais ou sem o ícone vazio')
-    frames = [n for n, _, _ in added] + ['ym_CupIconBack^h'] * (places - len(icons))
-    files = {bntx_index: bntx_add_textures(bntx, added),
+    frames.extend(['ym_CupIconBack^h'] * (places - len(icons)))
+    files = {bntx_index: bntx_add_textures(bntx, added) if added else bntx,
              flan_index: flan_add_pattern(inner['files'][flan_index][3], 'P_CupIcon_00', frames, first_cup)}
     rebuilt = sarc_write(inner, files, by_index=True)
     alignment = struct.unpack_from('>I', archive, 8)[0]

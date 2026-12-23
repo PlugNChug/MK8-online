@@ -1,9 +1,14 @@
 """Identify course replacements using the 4.0.1 cup table. Never mount their whole RomFS."""
+import json
+import os
+from pathlib import Path
 import re
+import shutil
 import struct
 from typing import NamedTuple
 
 import ctgp_pack as ct
+from storage import require_space
 from variants import catalog, embedded
 
 
@@ -160,3 +165,134 @@ def discover(source, rom, language):
                          dlc=slot.dlc, battle=slot.battle, folders=folders, objects=shared,
                          picture=bool(catalog.safe(source, preview))))
     return rows
+
+
+class Track(NamedTuple):
+    source: Path
+    key: str
+    title: str
+    cup: str
+    shared: tuple = ()
+
+    @property
+    def slot(self):
+        return SLOTS[self.key]
+
+
+def course_files(files, rom, item, folder, alias):
+    """An isolated copy of a donor's file set with this mod's course changes applied."""
+    base = rom / 'Course' / folder
+    source = catalog.safe(item.source, f'Course/{folder}', folder=True)
+    prefix = 'Course/' + alias + '/'
+    if not catalog.normal(base, True):
+        raise ValueError(f'Missing original course {folder}')
+    for directory in (base, source):
+        if directory is None:
+            continue
+        for path in sorted(directory.iterdir()):
+            if not catalog.normal(path):
+                raise ValueError(f'Invalid file in course {folder}')
+            if path.suffix.lower() in ('.szs', '.byaml', '.bgenv', '.ptcl', '.bin', '.bntx', '.barslist', '.bars'):
+                files[prefix + path.name] = path
+    for filename in ('course_model.szs', 'course_kcl.szs', 'course_muunt.byaml'):
+        if prefix + filename not in files:
+            raise ValueError(f'Missing {folder}/{filename}')
+    bank = files.get(f'{prefix}Course_{folder}.bars')
+    if bank:
+        files[f'{prefix}Course_{alias}.bars'] = bank
+        files[f'{prefix}Course_{alias}.barslist'] = ct.barslist(alias)
+    elif prefix + 'Course.bars' in files:
+        files[f'{prefix}Course_{alias}.barslist'] = ct.barslist(alias, False)
+
+
+def add_names(archive, values, intros):
+    parsed = ct.sarc_read(archive)
+    common = next(blob for key, _, _, blob, _ in parsed['files'] if key == 'Common.msbt')
+    labels, texts = ct.msbt_read(common)
+    intro = texts[labels['1501']] if '1501' in labels else ''
+    added = dict(values)
+    for label in intros:
+        added[str(label + 100)] = ct._retag(intro, values[str(label)])
+    return ct.sarc_write(parsed, {'Common.msbt': ct.msbt_add(common, added)})
+
+
+def texture(source, rel, *, picture=False):
+    path = catalog.safe(source, rel)
+    if not path or path.stat().st_size > 4 << 20:
+        return None
+    try:
+        data = path.read_bytes()
+        if data[32:40] != b'NX  \x01\x00\x00\x00':
+            return None
+        (tex,) = ct.bntx_textures(data).values()
+        fmt, w, h, mips, size, tile, offset = tex
+        if not (0 < w <= 1024 and 0 < h <= 1024 and mips == 1 and tile <= 5 and
+                0 < size <= len(data) - offset):
+            return None
+        if fmt not in (0xb01, 0xb06, 0x1c01, 0x1c06, 0x2001, 0x2006):
+            return None
+        if picture:
+            # The native menu consumes this image directly. Keep its 4.0.1 dimensions.
+            if (w, h) != (304, 256) or size < w * h * (4 if fmt < 0x1000 else 1):
+                return None
+        return path
+    except embedded.INVALID:
+        return None
+
+
+def plan(rom, menu, cups):
+    """Create only the added paths and the menu deltas. A mod's global UI is never installed."""
+    if not 1 <= len(cups) <= 24:
+        raise ValueError('Expected 1 to 24 extra cups')
+    files, values, intros, icons, extra = {}, {}, [], [], []
+    for i, entries in enumerate(cups):
+        if len(entries) != 4 or len({t.key for t in entries}) != 4 or any(t.slot.battle for t in entries):
+            raise ValueError('A cup needs four distinct race slots')
+        first = entries[0]
+        cup_label = ct.ADDED_CUP_LABEL + i
+        values[str(cup_label)] = first.cup
+        icon = 'ym_CupIcon' + CUPS[first.slot.cup][1]
+        icons.append(texture(first.source, f'UI/cmn/race/{icon}_130x130^h.bntx') or f'{icon}^h')
+        parts = []
+        for j, item in enumerate(entries):
+            n = i * 4 + j
+            alias = f'TK{n:03d}'
+            slot = item.slot
+            folder = slot.folders[0]
+            course_files(files, rom, item, folder, alias)
+            picture = texture(item.source, f'UI/cmn/menu/ym_CoursePict_{slot.picture}_00^u.bntx', picture=True)
+            if picture:
+                files[f'UI/cmn/menu/ym_CoursePict_{alias}_00^u.bntx'] = picture
+            label = ct.ADDED_COURSE_LABEL + n
+            values[str(label)] = item.title
+            intros.append(label)
+            parts.append(f'{ct.COURSE_IDS[folder]}:{label}:{alias}')
+        extra.append(f'{cup_label}=' + ','.join(parts))
+    if any(not catalog.valid_label(title) for title in values.values()):
+        raise ValueError('Invalid cup or course title')
+    files['UI/cmn/menu.sarc'] = ct.cup_select_add_icons(menu.read_bytes(), icons, places=(len(cups) + 11) // 12 * 12)
+    for lang in ct.LANGUAGES:
+        rel = f'UI/{lang}/message.sarc'
+        if (rom / rel).is_file():
+            files[rel] = add_names((rom / rel).read_bytes(), values, intros)
+    return files, ';'.join(extra)
+
+
+def stage(output, files, extra):
+    """Build a fresh, private tree. Never write through an existing hard link."""
+    require_space(output, (4 << 30) + sum(len(x) for x in files.values() if isinstance(x, bytes)))
+    output.mkdir()
+    for rel, src in files.items():
+        dest = output / 'romfs' / rel
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        if isinstance(src, bytes):
+            with dest.open('xb') as writer:
+                writer.write(src)
+        else:
+            try:
+                os.link(src, dest)
+            except OSError:
+                require_space(output, (4 << 30) + src.stat().st_size)
+                with src.open('rb') as reader, dest.open('xb') as writer:
+                    shutil.copyfileobj(reader, writer)
+    (output / 'manifest.json').write_text(json.dumps({'cups_extra': extra}), encoding='utf-8')
