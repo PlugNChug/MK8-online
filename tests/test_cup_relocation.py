@@ -481,7 +481,13 @@ static int podium(void) {
     uint64_t base = (uintptr_t)object, original = (uintptr_t)"original";
     uint64_t icon = (uintptr_t)"content:/UI/cmn/race/ym_CupIconMushroom_130x130^h.bntx";
     uint8_t settings[0x1a4] = {0};
+    // The first course has a custom name, the second is an unchanged filler.
+    uint32_t retro[] = {1464, 1442};
+    memcpy(object + 2 * 0x80 + 3 * 16 + 4, retro, sizeof retro);
+    memcpy(object + 3 * 0x80 + 4, retro, sizeof retro);
     mk8_cups_built(base);
+    uint64_t cup = mk8_cup_entry(base, 25);
+    if (rd(cup + 4) != UINT32_MAX || rd(cup + 16 + 4) != 1464) return 126;
     mk8_cup_select_gp(base, 25);
     if (mk8_cup_label(2) != -1 || mk8_stream_path(icon) != icon) return 96;
     uint32_t courses[] = {27, 28, 19, 17, 19};
@@ -607,7 +613,7 @@ class CupRuntimeTests(unittest.TestCase):
             (overlay/'Course/TK000').mkdir()
             (overlay/'Course/TK000/cup.bntx').write_bytes(b'BNTX')
             extras = dict(env, MK8_CUSTOM_TRACKS='1',
-                          MK8_CUPS_EXTRA='30000=27:31000:TK000,28:31001:TK001,19:31002:TK002,17:31003:TK003')
+                          MK8_CUPS_EXTRA='30000=27:31000:TK000,28:1442:TK001,19:31002:TK002,17:31003:TK003')
             self.assertEqual(subprocess.run([str(exe), 'podium'], env=extras, timeout=60).returncode, 0)
             pictures = out/'pictures'
             (pictures/'UI/cmn/menu').mkdir(parents=True)

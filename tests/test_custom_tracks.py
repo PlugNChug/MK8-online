@@ -157,6 +157,14 @@ class TrackTests(unittest.TestCase):
         self.assertEqual(original.read_bytes(), b'original')
         self.assertEqual(custom.read_bytes(), b'custom')
 
+    def test_partial_cup_keeps_original_labels_for_fillers(self):
+        races = self.cup(4)
+        write(self.source / 'Course/Gwii_MooMooMeadows/course_model.szs', b'custom')
+        cups, _ = tracks.assemble([(self.source, 'Mountain', {})], self.rom, 'en', False)
+        self.assertEqual([r.key for r in cups[0]], [r.key for r in races])
+        _, spec = self.plan(cups)
+        self.assertEqual(spec, '30000=33:31000:TK000,38:1442:TK001,36:1443:TK002,35:1445:TK003')
+
     def test_refuse_duplicate_slots_missing_assets_and_unsafe_titles(self):
         cup = self.cup()
         for bad in [[], cup[:2], [cup[0]] * 4, [cup[0]._replace(title='bad\0name'), *cup[1:]]]:

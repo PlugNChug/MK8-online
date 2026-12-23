@@ -436,11 +436,13 @@ def plan(rom, cups, ctgp=None, arenas=()):
                 if target == alias:
                     base_id = ct.COURSE_IDS[folder]
             add_picture(files, item, alias)
-            # Every block of 100 course labels needs the next 100 for race intros.
-            index = before * 4 + n
-            label = ct.ADDED_COURSE_LABEL + index + 100 * (index // 100)
-            values[str(label)] = item.title
-            intros.append(label)
+            label = slot.label
+            if item.source:
+                # Every block of 100 course labels needs the next 100 for race intros.
+                index = before * 4 + n
+                label = ct.ADDED_COURSE_LABEL + index + 100 * (index // 100)
+                values[str(label)] = item.title
+                intros.append(label)
             parts.append(f'{base_id}:{label}:{alias}')
         extra.append(f'{cup_label}=' + ','.join(parts))
     for item, alias, label in arena_entries(arenas):

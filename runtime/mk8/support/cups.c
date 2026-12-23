@@ -212,7 +212,16 @@ void mk8_cups_built(uint64_t object) {
         g_seasons[i][0][0] = 0;
         for (int s = 0; s < 4; ++s) {
             const char *folder = g_folders[i][s];
-            if (g_ids[i][s] != 52 || strncmp(folder, "TK", 2) || strlen(folder) != 5) continue;
+            if (strncmp(folder, "TK", 2) || strlen(folder) != 5) continue;
+            // A filler keeps the original name and console badge. A replacement borrows only the ID.
+            uint32_t where[2];
+            memcpy(where, (const void *)(uintptr_t)(object + MK8_CUPS_REVERSE + g_ids[i][s] * 8), sizeof where);
+            if (where[0] < MK8_RACE_CUPS && where[1] < 4) {
+                const uint8_t *stock = g_cups + where[0] * MK8_CUP_BYTES + where[1] * 16;
+                uint8_t *entry = g_cups + (MK8_CUPS_ORIGINAL + i) * MK8_CUP_BYTES + s * 16;
+                if (!memcmp(entry + 8, stock + 8, 4)) memcpy(entry + 4, stock + 4, 4);
+            }
+            if (g_ids[i][s] != 52) continue;
             for (int j = 0; j < 3; ++j)
                 snprintf(g_seasons[i][j], MK8_FOLDER_MAX, "%.5s_%d", folder, 64 + j);
         }
