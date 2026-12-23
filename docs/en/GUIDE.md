@@ -90,7 +90,9 @@ To move a Mii between builds or PCs, select it under **Mii profile**, save any e
 
 Solo and Steam rooms use the active Mii. You can keep several Miis and switch between them at the top of the screen. **Mii profile** in the in-game **F1** menu brings this screen forward. Without the library, options stay numbered and faces are not drawn.
 
-If the 3D preview is unavailable, you can still edit and save using the numbered options. On Linux, if the WebKit page crashes, the launcher reloads once with WebGL off for that session. Unsaved edits may be lost. If the game was open while preparing the Mii, close the game and reopen **Mii profile** to retry.
+If the 3D preview is unavailable, you can still edit and save using the numbered options. On Linux, if the WebKit page crashes, the launcher reloads once with WebGL off for that session. Unsaved edits may be lost.
+
+**Missing faces in the game?** Close the game and reopen **Mii profile** so the launcher can prepare missing models. Wait for preparation to finish before playing again. The editor can show a face even when the game models are missing.
 
 To read your own amiibo `.bin` files, open the game's **amiibo** screen and choose **Scan amiibo (F2)**. Pick one file or a folder. Racing Suits unlocked in this menu are stored in the game's save.
 
@@ -218,7 +220,7 @@ Under **Controls → Calibrate sticks**, release both sticks on the first gamepa
 
 1. Select **Online Play** for one or two players, or choose online ghosts in Time Trials. Opening a solo Time Trial keeps you offline.
 2. If you haven’t set a default and only one account is signed in, the game uses that account. To pick a preferred service before playing, go to **Online**, choose [Infinity](#infinity-account) or [Rustendo](#rustendo-account) and select **Set as default**. Browsing the other service leaves your choice intact.
-3. If the launcher asks which account to use, sign in if needed and select **Connect to Infinity** or **Connect to Rustendo**. The same game continues. Press **B** while waiting or choose **Cancel** in the launcher to back out.
+3. Stay in the game during **Connecting…**. If **Continue in the launcher** appears, sign in if needed and select **Connect to Infinity** or **Connect to Rustendo**. The same game continues. Press **B** while waiting or choose **Cancel** in the launcher to back out.
 
 Return to the game's main menu to disconnect. You can then keep playing locally, switch accounts or sign out. While you play on Infinity, other launcher windows can’t change that account. Closing the launcher window during this type of session minimizes it so it can handle sign-in and keep the connection alive.
 

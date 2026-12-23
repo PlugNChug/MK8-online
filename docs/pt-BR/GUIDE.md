@@ -90,7 +90,9 @@ Para transferir um Mii entre builds ou PCs, selecione-o em **Perfil Mii**, salve
 
 O solo e as salas Steam usam o Mii ativo. Você pode ter vários Miis e trocar entre eles no topo da tela. **Perfil Mii** no menu **F1** do jogo traz esta tela à frente. Sem a biblioteca, as opções ficam numeradas e os rostos não são desenhados.
 
-Se a prévia 3D estiver indisponível, você ainda pode editar e salvar usando as opções numeradas. No Linux, se a página do WebKit travar, o launcher a recarrega uma vez com o WebGL desligado até o fim da sessão. Você pode perder edições não salvas. Se o jogo estava aberto durante a preparação do Mii, feche o jogo e abra **Perfil Mii** de novo para tentar outra vez.
+Se a prévia 3D estiver indisponível, você ainda pode editar e salvar usando as opções numeradas. No Linux, se a página do WebKit travar, o launcher a recarrega uma vez com o WebGL desligado até o fim da sessão. Você pode perder edições não salvas.
+
+**Os rostos não aparecem no jogo?** Feche o jogo e abra **Perfil Mii** de novo para que o launcher prepare os modelos que faltam. Aguarde o fim da preparação antes de jogar. O editor pode mostrar o rosto mesmo quando faltam os modelos do jogo.
 
 Para ler seus arquivos amiibo `.bin`, abra a tela **amiibo** do jogo e escolha **Ler amiibo (F2)**. Você pode selecionar um arquivo ou uma pasta. Os trajes desbloqueados nessa tela ficam no save do jogo.
 
@@ -220,7 +222,7 @@ Para mudar um mapeamento, selecione o comando em **Configurações → Configura
 
 1. Selecione **Jogar on-line** para um ou dois jogadores ou escolha os fantasmas online no Contra-relógio. Abrir o Contra-relógio para jogar sozinho mantém o jogo offline.
 2. Se ainda não definiu um serviço padrão e só uma conta está conectada, o jogo usa essa conta. Para definir a preferência antes de jogar, abra **Online**, escolha [Infinity](#conta-infinity) ou [Rustendo](#conta-rustendo) e selecione **Usar por padrão**. Consultar o outro serviço mantém a preferência.
-3. Se o launcher perguntar qual conta usar, faça login se necessário e selecione **Conectar ao Infinity** ou **Conectar ao Rustendo**. O jogo continua sem reiniciar. Para desistir, pressione **B** durante a espera ou escolha **Cancelar** no launcher.
+3. Aguarde a conexão no jogo. Se aparecer **Continue no launcher**, faça login se necessário e selecione **Conectar ao Infinity** ou **Conectar ao Rustendo**. O jogo continua sem reiniciar. Para desistir, pressione **B** durante a espera ou escolha **Cancelar** no launcher.
 
 Volte ao menu principal do jogo para se desconectar. Você pode continuar jogando localmente, trocar de conta ou sair dela. Enquanto você joga no Infinity, outras janelas do launcher não podem alterar essa conta. Se fechar a janela do launcher nesse modo, ela será minimizada para que o launcher possa cuidar do login e manter a conexão.
 
