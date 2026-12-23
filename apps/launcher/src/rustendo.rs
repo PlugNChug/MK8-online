@@ -1,7 +1,6 @@
-//! Rustendo online play (https://rustendo.network). The player signs in once through the browser (OAuth with PKCE,
-//! answered on this computer); each game then asks Rustendo for a game token, the certificates its servers use and the
-//! player's friends, and plays on Rustendo's game server like on an Infinity server with its own NAT check servers
-//! (the runtime side: toolchain/rustendo.py).
+//! Rustendo online play (https://rustendo.network). The player signs in through the browser using OAuth with PKCE.
+//! Connecting requests a game token, server certificates and friends. The runtime shares Infinity's network
+//! backend with separate NAT checks for Rustendo (toolchain/infinity.py and runtime/mk8/net/infinity.h).
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
@@ -445,8 +444,7 @@ impl Rustendo {
         state.connecting || state.ready.is_some()
     }
 
-    /// Asks Rustendo for a game away from the launcher's API (a slow Rustendo takes a while); the game starts once
-    /// [`Self::take_ready`] gives it.
+    /// Requests a session in the background. [`Self::take_ready`] hands it to the waiting game.
     pub fn play(&self) -> Result<()> {
         let (join, saved) = {
             let mut state = self.0.state();
