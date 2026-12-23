@@ -18,6 +18,7 @@ from playwright.sync_api import expect, sync_playwright
 ROOT = Path(__file__).resolve().parents[1]
 DEVICE_KEY = "d.0a0a0a0a." + "1b" * 16
 TOOLS = Path(os.environ.get("MK8_NATIVE_TOOLS") or ROOT / "local/native-tools")
+LAUNCHER = os.environ.get("MK8_LAUNCHER_EXE", str(ROOT / "target/release/Launcher.exe"))
 # Stands in for the game: says what it was told, then runs until the test ends it.
 GAME = """
 use std::{env, fs, path::Path, thread, time::Duration};
@@ -197,8 +198,7 @@ class InfinityTests(unittest.TestCase):
                    SteamAppId="480", SteamGameId="480", ENABLE_VK_LAYER_VALVE_steam_fossilize_1="1")
         (folder / "launcher.json").unlink(missing_ok=True)
         process = self.process = subprocess.Popen(
-            [os.environ.get("MK8_LAUNCHER_EXE", str(ROOT / "target/release/Launcher.exe")),
-             "--headless", "--data-dir", str(folder)], env=env,
+            [LAUNCHER, "--headless", "--data-dir", str(folder)], env=env,
             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
             creationflags=subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0)
         self.addCleanup(process.wait, timeout=10)
@@ -405,11 +405,18 @@ class InfinityTests(unittest.TestCase):
         record = lambda p: {"path": str(p), "sha256": hashlib.sha256(p.read_bytes()).hexdigest(), "bytes": p.stat().st_size}
         files = {key: record(dummy) for key in ("npdm", "main", "sdk", "subsdk0", "gamelib")}
         libraries = [TOOLS / "deps/packages/ucrt64/bin" / name for name in ("vulkan-1.dll", "SDL3.dll")]
-        if not all(library.is_file() for library in libraries):
+        software = os.environ.get("MK8_TEST_VULKAN_DLL")
+        if not software and not all(library.is_file() for library in libraries):
             self.skipTest("Prepared SDL/Vulkan required for launch preflight")
         for library in [*(TOOLS / "deps/dlls").glob("*.dll"), *libraries]:
-            shutil.copyfile(library, self.folder / library.name)
+            source = software if software and library.name == "vulkan-1.dll" else library
+            shutil.copyfile(source, self.folder / library.name)
             files[library.name] = record(self.folder / library.name)
+        if software:
+            # Report a bad test driver here instead of timing out waiting for the game to start.
+            probe = subprocess.run([LAUNCHER, "--check-vulkan", str(self.folder)],
+                                   capture_output=True, timeout=25, creationflags=subprocess.CREATE_NO_WINDOW)
+            self.assertEqual(probe.returncode, 0, probe.stderr.decode(errors="replace"))
         (folder / "game/extracted/romfs").mkdir(parents=True)
         (folder / "candidate.json").write_text(json.dumps({
             "schema": 2, "identity": "fixture", "profile": "mk8d-smm2-experimental", "gameplay_verified": False,
