@@ -1148,6 +1148,7 @@ impl App {
             .and_then(mod_diagnosis::Job::poll)
         {
             self.mod_diagnosis = None;
+            self.track_hint = None;
             self.mod_crash_notice = Some(result);
         }
         if let Some(exit) = self.game.as_mut().and_then(|c| c.try_wait().ok().flatten()) {
@@ -1211,6 +1212,7 @@ impl App {
     }
 
     fn finish_game(&mut self, exit: std::process::ExitStatus) -> String {
+        self.track_hint = None; // F1 and crash recovery can both change mods.ini.
         if std::mem::take(&mut self.offline_play) {
             steam::take_events();
         }
@@ -4015,6 +4017,12 @@ mod tests {
         assert_eq!(app.check_room_preparation().unwrap_err(), reason);
         assert_eq!(app.start_game(true, None, false, None).unwrap_err(), reason);
         assert!(!app.session_busy());
+        fs::write(mods.join(".crashed"), "Pack\n").unwrap();
+        app.finish_game(std::process::ExitStatus::default());
+        assert_eq!(app.status()["tracks_enabled"], false);
+        fs::remove_file(mods.join(".crashed")).unwrap();
+        app.finish_game(std::process::ExitStatus::default());
+        assert_eq!(app.status()["tracks_enabled"], true);
         app.handle(
             &Method::Post,
             "/api/mods",

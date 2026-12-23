@@ -12,6 +12,11 @@ use std::{
 use unicase::UniCase;
 
 const ACTIVE: &str = "variant.json";
+
+pub(crate) fn enrolled(dir: &Path) -> io::Result<bool> {
+    dir.join(ACTIVE).try_exists()
+}
+
 pub(crate) const OFFLINE: &str =
     "As pistas extras funcionam offline. Desative os mods de pistas extras antes de jogar online.";
 
@@ -559,6 +564,14 @@ mod tests {
         assert_eq!(drivers, ["Driver"]);
         assert_eq!(courses, ["Pack"]);
         assert!(tracks_enabled(&base).unwrap());
+        fs::write(dir.join(".crashed"), "Pack\r\n").unwrap();
+        assert!(!tracks_enabled(&base).unwrap());
+        assert_eq!(enabled_packs(&base).unwrap().0, ["Driver"]);
+        assert!(dir.join(".crashed").exists());
+        fs::write(dir.join(".crashed"), "Driver\n").unwrap();
+        assert!(enabled_packs(&base).unwrap().0.is_empty());
+        assert!(tracks_enabled(&base).unwrap());
+        fs::remove_file(dir.join(".crashed")).unwrap();
         fs::write(dir.join("mods.ini"), "Pack=0\nDriver=1\n").unwrap();
         assert!(!tracks_enabled(&base).unwrap());
         fs::remove_dir_all(base).unwrap();

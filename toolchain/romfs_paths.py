@@ -128,9 +128,12 @@ int usermods_conflicts("""),
 static char started_variants[sizeof g_started];
 static bool catalog_captured;
 extern bool mk8_variant_overlay(void);
+static bool catalog_in_use(void) {
+    return started_variants[0] && (mk8_variant_overlay() || getenv("MK8_CUSTOM_TRACKS"));
+}
 bool mk8_active_romfs_mods(void) {
     pthread_mutex_lock(&g_lock);
-    bool active = g_started_set && (g_started[0] || (started_variants[0] && mk8_variant_overlay()));
+    bool active = g_started_set && (g_started[0] || catalog_in_use());
     pthread_mutex_unlock(&g_lock);
     return active;
 }
@@ -162,7 +165,7 @@ RT_ON_RESET(installed_mods_reset) {
 bool usermods_changed_since_start(void) { return changed_since_start(false) || mk8_variants_changed(); }
 bool usermods_find('''),
         ('    if (!g_started_set || !g_started[0] || pthread_mutex_trylock(&g_lock)) return;', '''    if (pthread_mutex_trylock(&g_lock)) return;
-    bool variants = started_variants[0] && mk8_variant_overlay();
+    bool variants = catalog_in_use();
     if (!g_started_set || (!g_started[0] && !variants)) { pthread_mutex_unlock(&g_lock); return; }'''),
         (r'''    for (int i = 0; f && i < g_n; i++)
         if (g_e[i].m.enabled && g_e[i].m.has_romfs) fprintf(f, "%s\n", g_e[i].m.id);''',
