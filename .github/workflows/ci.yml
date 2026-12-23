@@ -94,7 +94,7 @@ jobs:
           tests.test_perf_summary tests.test_dynres_median tests.test_thread_stack
           tests.test_chunk_submit tests.test_conditional_gpu tests.test_pipeline_warm tests.test_split_race_cadence
           tests.test_mixed_gamepads tests.test_steam_gamepads tests.test_dualsense_usb
-          tests.test_infinity_runtime tests.test_mode_patches
+          tests.test_infinity_runtime tests.test_mode_patches tests.test_menu_content
       - name: Online entry, account and room regressions with local services
         env:
           MK8_UPDATE_REPO: 'off'
