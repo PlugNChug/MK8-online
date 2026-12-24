@@ -727,6 +727,7 @@
   "Nenhuma instalação de jogo ativada.": "No hay ninguna instalación del juego activada.",
   "Processo do jogo em execução.": "Proceso del juego en ejecución.",
   "Processo encerrado: {0}": "El proceso terminó: {0}",
+  "Antes de reiniciar, vá em Suporte → Gerar relatório. Confira se há dados pessoais no ZIP e anexe-o a uma nova issue no GitHub.": "Antes de reiniciar, ve a Soporte → Crear informe. Revisa si el ZIP contiene datos personales y adjúntalo a una nueva incidencia en GitHub.",
   "Build experimental disponível para teste.": "Compilación experimental disponible para pruebas.",
   "Envie o código para amigos em outras redes.": "Envía el código a amigos en otras redes.",
   "Relay público ainda não configurado nesta edição.": "Esta compilación no tiene configurado ningún relay público.",

@@ -471,12 +471,20 @@ class LanguageTests(unittest.TestCase):
         page.get_by_role("button", name="Install", exact=True).click()
         rebuild = page.locator("#build")
         expect(rebuild).to_have_text("Rebuild game")
-        status["game_exit"] = "exit code: 1"
+        game_state = page.locator("#game-state")
+        for exit_text in ("exit code: 1", "exit status: 1. Missing library"):
+            status["game_exit"] = exit_text
+            page.evaluate("refreshStatus()")
+            expect(game_state).to_have_text(
+                f"Process exited: {exit_text} - Before restarting, go to Support → Create report. "
+                "Review the ZIP for personal information, then attach it to a new GitHub issue."
+            )
+        status["game_exit"] = "exit code: 10"
         page.evaluate("refreshStatus()")
-        expect(page.locator("#game-state")).to_have_text("Process exited: exit code: 1")
+        expect(game_state).to_have_text("Process exited: exit code: 10")
         status["game_exit"] = "exit status: 0"
         page.evaluate("refreshStatus()")
-        expect(page.locator("#game-state")).to_have_js_property("hidden", True)
+        expect(game_state).to_have_js_property("hidden", True)
         status["game_exit"] = None
         page.evaluate("refresh()")
         requests.clear()
