@@ -471,6 +471,13 @@ class LanguageTests(unittest.TestCase):
         page.get_by_role("button", name="Install", exact=True).click()
         rebuild = page.locator("#build")
         expect(rebuild).to_have_text("Rebuild game")
+        status["game_exit"] = "exit code: 1"
+        page.evaluate("refreshStatus()")
+        expect(page.locator("#game-state")).to_have_text("Process exited: exit code: 1")
+        status["game_exit"] = "exit status: 0"
+        page.evaluate("refreshStatus()")
+        expect(page.locator("#game-state")).to_have_js_property("hidden", True)
+        status["game_exit"] = None
         page.evaluate("refresh()")
         requests.clear()
         page.evaluate("Promise.all([refresh(), refresh()])")
