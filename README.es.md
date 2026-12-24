@@ -39,6 +39,8 @@ Conserva la carpeta de datos para mantener tus partidas y ajustes. [Cómo hacer 
 
 Si el launcher te lo pide, elige **Instalar → Actualizar compilación** antes de jugar. El launcher reutiliza los archivos compatibles, pero al actualizar desde la versión 0.8.1 puede ser necesario volver a compilar el juego entero. Conserva `imports/mk8-4.0.1/extracted` y `dlc` en la carpeta de datos. Guarda una copia de los archivos originales y las claves por separado.
 
+Si ves varias carpetas en `game-data`, deja que el launcher compruebe si hay duplicados tras una actualización correcta. Los enlaces físicos pueden hacer que esas carpetas parezcan más grandes de lo que realmente ocupan en el disco.
+
 ## Funciones
 
 - En el menú principal, abre los ajustes con **F1** en el teclado o **Home/Guide** en el mando.

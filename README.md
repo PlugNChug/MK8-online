@@ -39,6 +39,8 @@ Keep your data folder to preserve your saves and settings. [How to back up your 
 
 If prompted, choose **Install → Update build** before playing. The launcher reuses compatible files, but upgrading from 0.8.1 can require a full rebuild. Keep `imports/mk8-4.0.1/extracted` and `dlc` in your data folder. Back up your original files and keys separately.
 
+If you see several folders under `game-data`, let the launcher check for duplicates after a successful update. Hard links can make those folders look larger than the disk space they use.
+
 ## Features
 
 - From the main menu, open settings with **F1** on a keyboard or **Home/Guide** on a controller.

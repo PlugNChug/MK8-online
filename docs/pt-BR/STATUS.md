@@ -34,6 +34,8 @@ Os indicadores `gameplay_verified` e `multiplayer_verified` continuam em `false`
 
 No Windows, o jogo e os resultados agora seguem o mesmo idioma de exibição com **Auto**. O teste dos ajustes compilados cobre espanhol da Espanha e da América Latina, chinês simplificado e tradicional, português e o uso do inglês como alternativa. [Testes de idioma](log/integration.md#idioma-automático-do-jogo-no-windows)
 
+Ao concluir uma atualização só do runtime, o launcher agora verifica [cópias redundantes do jogo](log/launcher-install.md#atualizações-só-do-runtime-484), como na compilação completa. Se a atualização falhar, as cópias antigas permanecem no disco.
+
 No Windows, o perfil de depuração **Desempenho** agora dispensa a varredura detalhada da memória. Em Mario Kart Stadium, a 200 cc, os seis quadros após os relatórios de memória passaram de 57–72 ms para 16–17 ms. Ainda houve pausas ao carregar pistas. [Medições dos tempos de quadro](log/performance.md#tempos-de-quadro-no-windows-460)
 
 O launcher e o F1 compartilham o tamanho inicial da janela. No Windows, 25% abriu em 320×180 e o padrão continuou em 1280×720. A tela cheia ocupou todo o monitor. [Registro de gráficos](log/graphics.md#tamanho-inicial-da-janela-323)
