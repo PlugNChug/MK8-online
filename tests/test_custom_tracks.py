@@ -192,10 +192,13 @@ class TrackTests(unittest.TestCase):
         sky = write(self.source / 'MapObj/Cloud/Sky.bfres', b'FRES')
         write(self.source / 'MapObj/Other/Other.bfres', b'FRES')
         write(self.source / 'MapObj/Cloud/config.json', b'{}')
+        coin = write(self.source / 'RaceCommon/Item/ItemCoinB/ItemCoinB.bfres', b'coin')
         stream = write(self.source / f'Audio/Resource/Stream/pBGM_{cup[0].slot.music[0]}_N.bfstm', b'FSTM')
         files, _ = self.plan([cup])
         self.assertEqual({k: v for k, v in files.items() if 'MapObj/' in k or 'Stream/' in k},
-                         {'Course/TK000/MapObj/Cloud/Sky.bfres': sky, 'Audio/Resource/Stream/TK000_N.bfstm': stream})
+                         {'CourseAssets/TK000/MapObj/Cloud/Sky.bfres': sky, 'Audio/Resource/Stream/TK000_N.bfstm': stream})
+        self.assertEqual(files['CourseAssets/TK000/RaceCommon/Item/ItemCoinB/ItemCoinB.bfres'], coin)
+        self.assertFalse(any(p.startswith('Course/') and p.count('/') > 2 for p in files))
         cup[0] = cup[0]._replace(shared=('../outside',))
         with self.assertRaisesRegex(ValueError, 'scenery'):
             self.plan([cup])
@@ -233,6 +236,8 @@ class TrackTests(unittest.TestCase):
         files, spec, icons = tracks.plan(self.rom, cups, arenas=arenas)
         self.assertEqual((spec, icons), ('', []))
         self.assertEqual(files['Course/BA005/coin_muunt.byaml'], original / 'coin_muunt.byaml')
+        self.assertIn('CourseAssets/BA005/MapObj/Tower/model.bfres', files)
+        self.assertNotIn('Course/BA005/MapObj/Tower/model.bfres', files)
         self.assertEqual(files['Course/BA013/course_model.szs'].read_bytes(), b'alt')
         self.assertFalse(any(k.startswith('Course/Bu_') for k in files))
         with self.assertRaisesRegex(ValueError, 'eight'):
@@ -338,6 +343,8 @@ class TrackTests(unittest.TestCase):
         pack = self.local / 'ctgp/pack'
         romfs = pack / 'romfs'
         files = [write(romfs / tracks.MENU, b'icons'), write(romfs / 'Course/CTGP01/course_model.szs', b'ct'),
+                 write(romfs / 'Course/CTGP01/MapObj/Sky/Sky.bfres', b'sky'),
+                 write(romfs / 'Course/CTGP01/RaceCommon/Item/ItemCoinB/ItemCoinB.bfres', b'coin'),
                  self.messages(romfs, dict(self.labels, **{'30000': 'CTGP', '31000': 'CT1', '31100': 'CT1 intro'}))]
         manifest = dict(layout='added', cups_extra=tracks.ct.cups_extra(),
                         files={p.relative_to(romfs).as_posix(): {'bytes': p.stat().st_size} for p in files})
@@ -351,6 +358,9 @@ class TrackTests(unittest.TestCase):
         self.assertIn('30047=', spec)
         self.assertTrue(spec.endswith('31291:TK127'))
         self.assertEqual(out['Course/CTGP01/course_model.szs'].read_bytes(), b'ct')
+        self.assertEqual(out['CourseAssets/CTGP01/MapObj/Sky/Sky.bfres'].read_bytes(), b'sky')
+        self.assertIn('CourseAssets/CTGP01/RaceCommon/Item/ItemCoinB/ItemCoinB.bfres', out)
+        self.assertFalse(any(p.startswith('Course/CTGP01/') and p.count('/') > 2 for p in out))
         show = tracks.embedded.messages(write(self.local / 'result.sarc', out['UI/USen/message.sarc']))
         self.assertEqual([show(n) for n in (30000, 31000, 31100, 31064, 31291, 31391)],
                          ['CTGP', 'CT1', 'CT1 intro', 'New 0', 'New 3', 'New 3'])
@@ -372,9 +382,10 @@ class TrackTests(unittest.TestCase):
         icon = write(self.source / path, bntx({'cup': (0x801, 210, 210, 4, bytes(114688))}))
         files, _ = self.plan([cup])
         self.assertNotIn(path, files)
-        self.assertEqual([files[f'Course/TK00{i}/cup.bntx'] for i in range(4)], [icon] * 4)
+        self.assertEqual([files[f'CourseAssets/TK00{i}/cup.bntx'] for i in range(4)], [icon] * 4)
+        self.assertNotIn('Course/TK000/cup.bntx', files)
         icon.write_bytes(bntx({'cup': (0x801, 210, 210, 4, bytes(90000))}))
-        self.assertNotIn('Course/TK000/cup.bntx', self.plan([cup])[0])
+        self.assertNotIn('CourseAssets/TK000/cup.bntx', self.plan([cup])[0])
 
     def test_packed_icons_preserve_red_and_blue_and_reject_truncation(self):
         slot = (0x701, 8, 8, 1, 512, 0, 0)

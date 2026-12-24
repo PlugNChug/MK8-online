@@ -269,7 +269,7 @@ def course_files(files, rom, item, folder, alias):
 
 
 def resources(files, item, alias, streams, season=0):
-    """Only expose resource groups this course can use, in its own namespace."""
+    """Keep redirected files outside Course/<alias>, which the game preloads recursively."""
     if not item.source:
         return
     for name in item.shared:
@@ -281,12 +281,12 @@ def resources(files, item, alias, streams, season=0):
                 if path.suffix.lower() in ('.bfres', '.kcl', '.bars', '.barslist', '.ptcl', '.byaml', '.bntx'):
                     if not catalog.normal(path):
                         raise ValueError('Invalid scenery file')
-                    files[f'Course/{alias}/MapObj/{name}/{path.name}'] = path
+                    files[f'CourseAssets/{alias}/MapObj/{name}/{path.name}'] = path
     for name in ('DL_ItemBell', 'DL_ItemRupee', 'ItemCoinB', 'TS_ItemGesoCoin'):
         rel = f'RaceCommon/Item/{name}/{name}.bfres'
         path = catalog.safe(item.source, rel)
         if path:
-            files[f'Course/{alias}/{rel}'] = path
+            files[f'CourseAssets/{alias}/{rel}'] = path
     if item.slot.music:
         for kind in ('N', 'F'):
             stem = f'pBGM_{item.slot.music[season]}_{kind}'
@@ -360,6 +360,9 @@ def ctgp_files(pack):
         path = catalog.safe(pack, 'romfs/' + rel)
         if not path or path.stat().st_size != record['bytes']:
             raise ValueError('Missing or changed CTGP file')
+        # Combined packs redirect CTGP scenery through the same lookup as other extra courses.
+        if rel.startswith('Course/CTGP') and ('/MapObj/' in rel or '/RaceCommon/Item/' in rel):
+            rel = 'CourseAssets/' + rel.removeprefix('Course/')
         files[rel] = path
     return files
 
@@ -432,7 +435,7 @@ def plan(rom, cups, ctgp=None, arenas=()):
                 course_files(files, rom, item, folder, target)
                 resources(files, item, target, streams, season)
                 if isinstance(icons[-1], Path):
-                    files[f'Course/{target}/cup.bntx'] = icons[-1]
+                    files[f'CourseAssets/{target}/cup.bntx'] = icons[-1]
                 if target == alias:
                     base_id = ct.COURSE_IDS[folder]
             add_picture(files, item, alias)

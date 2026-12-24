@@ -28,7 +28,7 @@ The launcher uses [tiny_http_dh 0.12.4](https://crates.io/crates/tiny_http_dh/0.
 
 ## GameBanana
 
-[SitBar’s CT Pack](https://gamebanana.com/mods/372776) and the course authors credited there supplied the reference material for [offline course tests](log/ctgp-dlc.md#extra-courses-and-arenas). The project ships no files from the pack.
+[SitBar’s CT Pack](https://gamebanana.com/mods/372776), [Roulette Road](https://gamebanana.com/mods/761568) by JustAnotherUser0101 and [Great ? Block Ruins](https://gamebanana.com/mods/744390) by Toothy1033 served as references for [offline course tests](log/ctgp-dlc.md#extra-courses-and-arenas). See each page for full credits. The project ships no files from these mods.
 
 For RAR and 7Z imports the launcher reads entries with the system [libarchive](https://www.libarchive.org/) library (Windows archiveint.dll or Linux libarchive.so.13). No archive library is bundled.
 

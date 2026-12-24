@@ -345,17 +345,20 @@ static int music(void) {  // (MK8_ROMFS_OVERLAY with only Audio/Resource/Stream/
     if (mk8_stream_path(pf) != pf) return 62;  // (no _F for it in the overlay: the course's own)
     if (mk8_stream_path(pm) != pm) return 63;  // (not a course's music)
     uint64_t sky = (uint64_t)(uintptr_t)"content:/MapObj/Sky/Sky.bfres";
+    uint64_t coin = (uint64_t)(uintptr_t)"content://RaceCommon/Item/ItemCoinB/ItemCoinB.bfres";
     uint64_t other = (uint64_t)(uintptr_t)"content://MapObj/Sky/Sky.kcl";
     uint64_t escape = (uint64_t)(uintptr_t)"content://MapObj/Sky/../Sky/Sky.bfres";
     got = (const char *)(uintptr_t)mk8_stream_path(sky);
     if (getenv("MK8_CUSTOM_TRACKS")) {
-        if (strcmp(got, "content:/Course/CTGP01/MapObj/Sky/Sky.bfres")) return 65;
-    } else if (got != (const char *)(uintptr_t)sky) return 66;
+        if (strcmp(got, "content:/CourseAssets/CTGP01/MapObj/Sky/Sky.bfres")) return 65;
+        got = (const char *)(uintptr_t)mk8_stream_path(coin);
+        if (strcmp(got, "content:/CourseAssets/CTGP01/RaceCommon/Item/ItemCoinB/ItemCoinB.bfres")) return 68;
+    } else if (got != (const char *)(uintptr_t)sky || mk8_stream_path(coin) != coin) return 66;
     if (mk8_stream_path(other) != other || mk8_stream_path(escape) != escape) return 67;
     id = 40;  // (the next race is a course the added cup does not have)
     memcpy(settings + 0x1a0, &id, 4);
     mk8_course_folder(at, name);
-    if (mk8_stream_path(pn) != pn || mk8_stream_path(sky) != sky) return 64;
+    if (mk8_stream_path(pn) != pn || mk8_stream_path(sky) != sky || mk8_stream_path(coin) != coin) return 64;
     return 0;
 }
 int64_t mk8_course_pictures(void);
@@ -499,7 +502,7 @@ static int podium(void) {
         memcpy(settings + 0x1a0, &courses[i], 4);
         if (mk8_course_folder((uintptr_t)settings, original) == original) return 97;
         if (mk8_cup_label((courses[i] - 16) / 4) != 30000) return 98;
-        if (!i && strcmp((const char *)(uintptr_t)mk8_stream_path(icon), "content:/Course/TK000/cup.bntx")) return 99;
+        if (!i && strcmp((const char *)(uintptr_t)mk8_stream_path(icon), "content:/CourseAssets/TK000/cup.bntx")) return 99;
     }
     memset(settings, 0, sizeof settings);
     mk8_course_folder((uintptr_t)settings, original);
@@ -608,14 +611,17 @@ class CupRuntimeTests(unittest.TestCase):
             overlay = out/'overlay'
             (overlay/'Audio/Resource/Stream').mkdir(parents=True)
             (overlay/'Audio/Resource/Stream/CTGP01_N.bfstm').write_bytes(b'FSTM')
-            (overlay/'Course/CTGP01/MapObj/Sky').mkdir(parents=True)
-            (overlay/'Course/CTGP01/MapObj/Sky/Sky.bfres').write_bytes(b'FRES')
+            (overlay/'CourseAssets/CTGP01/MapObj/Sky').mkdir(parents=True)
+            (overlay/'CourseAssets/CTGP01/MapObj/Sky/Sky.bfres').write_bytes(b'FRES')
+            coin = overlay/'CourseAssets/CTGP01/RaceCommon/Item/ItemCoinB/ItemCoinB.bfres'
+            coin.parent.mkdir(parents=True)
+            coin.write_bytes(b'FRES')
             env = dict(os.environ, MK8_CUPS_EXTRA='30000=27:20001:CTGP01,28:20002:CTGP02,19:20003:CTGP03,17:20004:CTGP04',
                        MK8_ROMFS_OVERLAY=str(overlay))
             for active in (env, dict(env, MK8_CUSTOM_TRACKS='1')):
                 self.assertEqual(subprocess.run([str(exe), 'music'], env=active, timeout=60).returncode, 0)
-            (overlay/'Course/TK000').mkdir()
-            (overlay/'Course/TK000/cup.bntx').write_bytes(b'BNTX')
+            (overlay/'CourseAssets/TK000').mkdir()
+            (overlay/'CourseAssets/TK000/cup.bntx').write_bytes(b'BNTX')
             extras = dict(env, MK8_CUSTOM_TRACKS='1',
                           MK8_CUPS_EXTRA='30000=27:31000:TK000,28:1442:TK001,19:31002:TK002,17:31003:TK003')
             self.assertEqual(subprocess.run([str(exe), 'podium'], env=extras, timeout=60).returncode, 0)

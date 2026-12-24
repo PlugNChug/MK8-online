@@ -8,6 +8,12 @@
 
 Um mod de RomFS ativo no modo **Pistas extras** acrescenta pistas ao Grand Prix, ao VS e à Batalha offline. O launcher prepara apenas os arquivos selecionados em `derived/tracks/current`. Cada pista ou arena tem uma pasta própria e usa os arquivos originais da vaga quando faltam arquivos no mod. A lista `MapObjResList` do mapa limita os objetos compartilhados à pista em uso. Alterações globais de interface, patches de código e outras substituições do pacote ficam de fora.
 
+**Roulette Road v1.0.** O jogo carrega antecipadamente a pasta `Course/<vaga>` e suas subpastas. Ele carregava 49,2 MiB de objetos ali e depois os solicitava de novo. No Windows, faltou espaço em `CourseResource` para o céu. Em uma das partidas, uma alocação posterior de 48 bytes falhou e o jogo tentou gravar no endereço `0x8`.
+
+Agora o jogo lê o cenário, os modelos dos itens e os ícones das copas sob demanda em `CourseAssets/<vaga>`. O launcher refaz o cache e mantém o save do conjunto de pistas. O pacote contém as duas faixas de música e quatro bancos de som de objetos. A introdução usa o banco original de Electrodrome.
+
+O launcher do Windows refez o cache e manteve o ID do save. Na mesma sessão de VS offline, o teste concluiu Great ? Block Ruins e Electrodrome e entrou em Roulette Road com o céu visível. Outro teste abriu a primeira pista do CTGP com 41 copas extras. O Ubuntu também exibiu o céu e carregou uma arena de Batalha com um modelo próprio e quatro arquivos de colisão.
+
 - A tabela da versão 4.0.1 tem 24 copas de corrida e uma entrada de Batalha. Cabem mais 48 copas em quatro páginas, incluindo 16 do CTGP. Animal Crossing mantém as quatro estações em uma vaga. A tela de Batalha usa os oito IDs originais na ordem de exibição e aceita mais oito páginas.
 - Os recordes e fantasmas da equipe no Contra o relógio usam os IDs das pistas originais. Por isso as páginas extras ficam ocultas nesse modo. Cada conjunto de pistas recebe um save separado, copiado uma vez do save normal. A chave inclui os IDs em ordem e os dados de mapa e colisão. Renomear uma pista mantém o save.
 - No Windows, o carregamento de 160 miniaturas esgotava a memória de `UIHeap_MenuSub` na tela de título. Com 256 miniaturas, faltou espaço também nas áreas de memória superiores. Ativar 5 a 8 jogadores revelou outro limite em `UIHeap_Menu`. O jogo agora reserva o tamanho das imagens extras e o aumento de `menu.sarc`, arredondados para cima em blocos de 4 KiB, nas áreas correspondentes e nas que as contêm. Os menus originais mantêm os tamanhos anteriores.

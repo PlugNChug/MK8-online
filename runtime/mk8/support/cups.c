@@ -489,12 +489,12 @@ static uint64_t course_resource(const char *folder, const char *p) {
     static _Thread_local char out[320];
     char file[1400];
     struct stat st;
-    int n = snprintf(out, sizeof out, "content:/Course/%s/%s", folder, rel);
+    int n = snprintf(out, sizeof out, "content:/CourseAssets/%s/%s", folder, rel);
     if (n < 0 || (size_t)n >= sizeof out) return (uint64_t)(uintptr_t)p;
     n = snprintf(file, sizeof file, "%s/%s", overlay, out + sizeof "content:/" - 1);
     if (n < 0 || (size_t)n >= sizeof file || mk8_romfs_stat(file, &st) || !S_ISREG(st.st_mode))
         return (uint64_t)(uintptr_t)p;
-    LOG("[mk8:cups] %s -> Course/%s\n", rel, folder);
+    LOG("[mk8:cups] %s -> CourseAssets/%s\n", rel, folder);
     return (uint64_t)(uintptr_t)out;
 }
 
