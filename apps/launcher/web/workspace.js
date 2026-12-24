@@ -21,7 +21,7 @@
   i18n.html(launcher, '<label class="launcher-color-row" for="launcher-color">Esquema de cores<select id="launcher-color"><option value="classic">Clássico</option><option value="blue">Azul</option><option value="light">Claro</option><option value="dark">Escuro</option></select></label><label class="launcher-color-row" for="launcher-corners">Cantos arredondados<input id="launcher-corners" type="checkbox" role="switch"></label>');
   game.after(launcher);
   const steamRow = document.createElement('div');
-  i18n.html(steamRow, '<label class="launcher-color-row" for="launcher-steam">Integração com a Steam<input id="launcher-steam" type="checkbox" role="switch" aria-describedby="steam-hint" disabled></label><p class="hint" id="steam-hint">Permite salas e convites da Steam. Se Spacewar já estiver em execução, reinicie o launcher após desativar esta opção.</p>');
+  i18n.html(steamRow, '<label class="launcher-color-row" for="launcher-steam">Integração com a Steam<input id="launcher-steam" type="checkbox" role="switch" aria-describedby="steam-hint" disabled></label><p class="hint" id="steam-hint">Permite salas e convites da Steam pelo Spacewar. Reinicie o launcher após alterar esta opção.</p>');
   launcher.append(steamRow);
   const steam = get('launcher-steam');
   api('steam-integration').then(({ enabled }) => {

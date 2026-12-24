@@ -1,6 +1,6 @@
 # Estado do projeto
 
-[English](../en/STATUS.md) · **Português (Brasil)** · 23/12/2026 · [Notas da versão 0.9.0](../releases/0.9.0.md)
+[English](../en/STATUS.md) · **Português (Brasil)** · 24/12/2026 · [Notas da versão 0.9.1](../releases/0.9.1.md)
 
 ## Pendências
 
@@ -11,23 +11,30 @@
 
 Se o problema persistir, [gere e revise um relatório](GUIDE.md#relatar-um-problema). Inclua os passos para repetir a falha. Para problemas de instalação, consulte a [solução de problemas](GUIDE.md#solução-de-problemas).
 
-## Teste público 0.9.0
+## Teste público 0.9.1
 
-Ao atualizar da 0.8.1, mantenha a pasta de dados e escolha **Instalar → Atualizar a build**. Isso aplica o seletor de variantes e a correção da saída pelo menu de pausa em corridas VS com cinco a oito jogadores. Veja [como fazer o backup](GUIDE.md#faça-um-backup).
+Mantenha a pasta de dados e escolha **Instalar → Atualizar a build** se solicitado. Com dois jogadores, a resolução selecionada agora vale para as duas telas. Se a corrida ficar lenta em escalas mais altas, experimente 1×. [Faça um backup](GUIDE.md#faça-um-backup)
+
+As [verificações dos pacotes](log/launcher-install.md) cobriram o instalador do Windows, o ZIP portátil e os dois pacotes do Linux. Os testes de atualização usaram os pacotes publicados da 0.9.0 e dados temporários.
 
 ## Qualificação
 
+Os resultados incluem versões anteriores. Os testes dos pacotes da 0.9.1 não repetiram a verificação de todas as pistas.
+
 - **Corridas.** A Taça Cogumelo foi concluída e o progresso persistiu após reiniciar. As 160 pistas abriram no Contrarrelógio (48 do jogo base, 48 do DLC e 64 do CTGP). Abrir uma pista só confirma o carregamento.
+- **DLC.** A [importação ou reinstalação verificada](log/ctgp-dlc.md) ativa o Booster Course Pass. A atualização mantém a [opção anterior](GUIDE.md#dlc-booster-course-pass).
 - **Tela dividida.** No [teste com seis jogadores](log/controllers.md), os jogadores cinco e seis mantiveram o controle na segunda pista e a saída pela pausa voltou ao menu no Windows e no Ubuntu. O teste usou comandos por script. O modo para cinco a oito jogadores continua experimental.
 - **Multijogador.** No Windows, um jogador concluiu uma corrida mundial no Infinity com variantes locais. O teste identificou os quatro adversários como remotos. Com variantes, o Rustendo só foi testado em simulação. Falta uma corrida Steam completa entre dois PCs.
 - **Mods.** Com as duas coleções de teste ativas, o [seletor](GUIDE.md#variantes-cosméticas-nativas) registrou 238 opções e preservou os retratos originais.
-- **Linux.** Os pacotes AppImage e tar.gz foram testados no Ubuntu 24.04. Um Legion Go iniciou o modo solo no modo de jogo com a AppImage de teste da [#232](https://github.com/Vnnc1/MK8-online/issues/232). Falta uma corrida completa no Steam Deck físico.
+- **Linux.** Os pacotes AppImage e tar.gz foram testados no Ubuntu 24.04. Um Legion Go iniciou o modo solo no modo de jogo com a AppImage de teste da [#232](https://github.com/Vnnc1/MK8-online/issues/232). Com a integração com a Steam desativada, o launcher também preserva o ID do atalho (#469). Faltam o reteste dessa opção no modo de jogo e uma corrida completa no Steam Deck físico.
 
 Os indicadores `gameplay_verified` e `multiplayer_verified` continuam em `false`. A validação completa exige menu, corrida inteira, reinício com o save, imagem, áudio, controle e velocidade do relógio no mesmo teste. O multijogador exige uma verificação separada em duas máquinas. Veja o [roteiro de testes](ROADMAP.md).
 
 ## Última validação local
 
 **Versão de desenvolvimento.** O modo [Pistas extras](GUIDE.md#pistas-e-arenas-extras) acrescenta pistas e arenas ao lado das originais em partidas offline. Juntos, os testes no Windows e no Ubuntu chegaram ao início da partida nas 96 pistas e oito arenas do pacote de SitBar. No Windows, o teste também concluiu a 1-Up Cup. Water Park T agora carrega com as rampas do mod nos dois sistemas. O Contra o relógio mantém as pistas originais. [Testes e limitações](log/ctgp-dlc.md#pistas-e-arenas-extras)
+
+No Windows, o jogo e os resultados agora seguem o mesmo idioma de exibição com **Auto**. O teste dos ajustes compilados cobre espanhol da Espanha e da América Latina, chinês simplificado e tradicional, português e o uso do inglês como alternativa. [Testes de idioma](log/integration.md#idioma-automático-do-jogo-no-windows)
 
 No Windows, o perfil de depuração **Desempenho** agora dispensa a varredura detalhada da memória. Em Mario Kart Stadium, a 200 cc, os seis quadros após os relatórios de memória passaram de 57–72 ms para 16–17 ms. Ainda houve pausas ao carregar pistas. [Medições dos tempos de quadro](log/performance.md#tempos-de-quadro-no-windows-460)
 

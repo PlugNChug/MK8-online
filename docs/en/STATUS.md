@@ -1,6 +1,6 @@
 # Project status
 
-**English** · [Português (Brasil)](../pt-BR/STATUS.md) · 2026-12-23 · [0.9.0 release notes](../releases/0.9.0.md)
+**English** · [Português (Brasil)](../pt-BR/STATUS.md) · 2026-12-24 · [0.9.1 release notes](../releases/0.9.1.md)
 
 ## Open items
 
@@ -11,23 +11,30 @@
 
 If the problem persists, [create and review a report](GUIDE.md#reporting-a-problem). Include the steps to reproduce it. For setup problems, start with [troubleshooting](GUIDE.md#troubleshooting).
 
-## Public test 0.9.0
+## Public test 0.9.1
 
-When upgrading from 0.8.1, keep your data folder and choose **Install → Update build**. This installs the variant selector and the fix for quitting a five- to eight-player VS race from pause. See [how to back up your data](GUIDE.md#back-up-first).
+Keep your data folder and choose **Install → Update build** if prompted. For two players, both views now use the selected resolution. If higher scales slow the race down, try 1×. [Back up your data](GUIDE.md#back-up-first)
+
+[Package checks](log/launcher-install.md) covered Windows setup, the portable ZIP and both Linux packages. The upgrade tests used the published 0.9.0 packages and disposable data.
 
 ## Qualification
 
+These results include earlier builds. The 0.9.1 package checks did not repeat the full course sweep.
+
 - **Racing.** A full Mushroom Cup run preserved progress across a restart. All 160 courses loaded in Time Trial (48 base, 48 DLC and 64 CTGP). The course sweep only checked loading.
+- **DLC.** A [verified import or reinstall](log/ctgp-dlc.md) enables the Booster Course Pass. An update preserves the [existing setting](GUIDE.md#booster-course-pass-dlc).
 - **Split-screen.** In the [six-player test](log/controllers.md), players five and six kept control on the second course and quitting from pause returned to the menu on Windows and Ubuntu. This used scripted inputs. Five to eight players remain experimental.
 - **Multiplayer.** A Windows player completed an Infinity Worldwide race with local variants. The test identified all four opponents as remote. Rustendo variant coverage is limited to a simulated service. A full Steam race between two PCs still needs testing.
 - **Mods.** With both test collections enabled, the [selector](GUIDE.md#native-cosmetic-variants) registered 238 choices and preserved the original portraits.
-- **Linux.** Ubuntu 24.04 tests covered AppImage and tar.gz. A Legion Go started solo play in Game Mode with the [#232](https://github.com/Vnnc1/MK8-online/issues/232) test AppImage. A physical Steam Deck still needs a full race.
+- **Linux.** Ubuntu 24.04 tests covered AppImage and tar.gz. A Legion Go started solo play in Game Mode with the [#232](https://github.com/Vnnc1/MK8-online/issues/232) test AppImage. With Steam integration off, the launcher also keeps the shortcut ID (#469). Game Mode still needs a retest of this setting and a full race on a physical Steam Deck.
 
 `gameplay_verified` and `multiplayer_verified` remain `false`. Full qualification requires the menu, a complete race, restart with saved progress, picture, audio, controller and clock speed in the same test. Multiplayer needs a separate two-machine check. See the [test roadmap](ROADMAP.md).
 
 ## Latest local validation
 
 **Development build.** [Extra courses](GUIDE.md#extra-courses-and-arenas) adds offline races and Battle arenas alongside the originals. All 96 races and eight arenas from SitBar’s pack reached gameplay across Windows and Ubuntu. The Windows test finished the 1-Up Cup. Water Park T now loads with its custom ramps on both systems. Time Trials keep the original courses. [Test coverage and limits](log/ctgp-dlc.md#extra-courses-and-arenas)
+
+On Windows, the game and the results screen now use the same display language with **Auto**. The compiled settings test covers Spanish from Spain and Latin America, both Chinese scripts, Portuguese and fallback to English. [Language checks](log/integration.md#automatic-game-language-on-windows)
 
 On Windows, **Performance** debug mode now skips the detailed memory scan. In a 200cc run the six frames after memory reports on Mario Kart Stadium took 16–17 ms, down from 57–72 ms. Course loading still caused pauses. [Frame timing measurements](log/performance.md#windows-frame-times-460)
 

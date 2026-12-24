@@ -1859,7 +1859,7 @@ function renderInstall(status) {
     : setupRunning || buildRunning ? "Aguarde a operação atual terminar."
     : dlc.state === "unsupported" ? "Atualize a build para usar DLC."
     : dlc.state === "unprepared" ? "Prepare o jogo antes de importar DLC."
-    : "A preferência vale ao iniciar o jogo. Desativar mantém os arquivos e os saves.");
+    : "Após a importação, a DLC fica ativa na próxima vez que você abrir o jogo. Desativar mantém os arquivos e os saves.");
   i18n.text($("dlc-detail"), status.dlc_import?.state === "failed" ? status.dlc_import.detail : dlc.detail || "", { translateFields: true });
   $("dlc-detail").classList.toggle("error", status.dlc_import?.state === "failed" || dlc.state === "invalid");
   renderCtgp(status, busyNow, ctgpRunning);
@@ -2813,7 +2813,7 @@ async function refreshStatus() {
   const gameText = diagnosing ? "Verificando quais mods RomFS causaram a falha…"
     : status.game_pid ? "Jogo em execução"
     : status.game_exit && status.game_exit !== "exit code: 0" && status.game_exit !== "exit status: 0"
-      ? refusal || "Processo encerrado: " + status.game_exit : "";
+      ? "Processo encerrado: " + status.game_exit : "";
   $("game-state").hidden = !gameText;
   // (#326) A GPU without Vulkan 1.3 cannot run the game: say so before the long preparation, not after it.
   const gpu = status.gpu_check;
