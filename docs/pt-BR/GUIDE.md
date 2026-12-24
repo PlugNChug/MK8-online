@@ -307,6 +307,7 @@ Cada conjunto de pistas começa com uma cópia do save normal. Mudar a seleção
 
 - Cabem até 48 copas extras em quatro páginas. O CTGP Deluxe ocupa 16 delas. Para combinar os pacotes, importe o CTGP com a opção padrão de 16 copas novas. A Batalha aceita até oito páginas extras.
 - Mods para a mesma vaga original podem ficar em copas ou páginas de arenas diferentes. Se faltar uma miniatura, o jogo mostra a imagem original.
+- Se o launcher indicar que falta um objeto da pista, reinstale o pacote completo, incluindo as pastas `Data` e `MapObj`. Se dois pacotes definirem o mesmo objeto novo de formas diferentes, ative um de cada vez.
 - Esse modo ignora mudanças globais, como a substituição dos menus e troféus. Pacotes que dependem de alterações no código ou de outra versão do jogo podem apresentar falhas visuais ou travar ao carregar. Desmarque a pista afetada e reinicie o jogo.
 
 </details>

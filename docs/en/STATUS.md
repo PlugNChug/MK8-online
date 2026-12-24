@@ -27,7 +27,7 @@ When upgrading from 0.8.1, keep your data folder and choose **Install → Update
 
 ## Latest local validation
 
-**Development build.** [Extra courses](GUIDE.md#extra-courses-and-arenas) adds offline races and Battle arenas alongside the originals. Across Windows and Ubuntu, all 96 races and eight arenas from the test pack reached gameplay. A Windows test also completed the 1-Up Cup. Time Trials keep the original courses. [Test coverage and limits](log/ctgp-dlc.md#extra-courses-and-arenas)
+**Development build.** [Extra courses](GUIDE.md#extra-courses-and-arenas) adds offline races and Battle arenas alongside the originals. All 96 races and eight arenas from SitBar’s pack reached gameplay across Windows and Ubuntu. The Windows test finished the 1-Up Cup. Water Park T now loads with its custom ramps on both systems. Time Trials keep the original courses. [Test coverage and limits](log/ctgp-dlc.md#extra-courses-and-arenas)
 
 On Windows, **Performance** debug mode now skips the detailed memory scan. In a 200cc run the six frames after memory reports on Mario Kart Stadium took 16–17 ms, down from 57–72 ms. Course loading still caused pauses. [Frame timing measurements](log/performance.md#windows-frame-times-460)
 

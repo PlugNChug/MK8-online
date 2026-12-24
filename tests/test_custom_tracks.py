@@ -12,6 +12,7 @@ sys.path[:0] = [str(ROOT / 'toolchain'), str(ROOT / 'tests')]
 from test_ctgp_pack import bntx, msbt, sarc
 from test_settings_layout import page_layout
 import camera_layout
+import course_objects
 from settings_layout import pane, sections
 import custom_tracks as tracks
 from variant_catalog import read_marker
@@ -39,6 +40,37 @@ def map_data(*objects):
     return (struct.pack('<4s4I', b'YB\1\0', 20, 20 + len(keys), 0, root) + keys + values
             + struct.pack('<4I', 0x1c1, 0xc0000000, root + 12, 0xc0 | len(objects) << 8)
             + types + b''.join(struct.pack('<I', i) for i in range(len(objects))))
+
+
+def object_map(name, obj_id, summary=None):
+    keys = table(['MapObjIdList', 'MapObjResList', 'Obj', 'ObjId'])
+    values = table([name])
+    root = 20 + len(keys) + len(values)
+    return (struct.pack('<4s4I', b'YB\1\0', 20, 20 + len(keys), 0, root) + keys + values
+            + struct.pack('<7I', 0x3c1, 0xc0000000, root + 28, 0xc0000001, root + 40, 0xc0000002, root + 52)
+            + struct.pack('<9I', 0x1c0, 0xd1, obj_id if summary is None else summary,
+                          0x1c0, 0xa0, 0, 0x1c0, 0xc1, root + 64)
+            + struct.pack('<3I', 0x1c1, 0xd1000003, obj_id))
+
+
+def flow_data(*rows, manager=None):
+    keys = table(['ColSize', 'Kart', 'Label', 'MgrId', 'ObjId', 'ResName', 'X', 'Y', 'Z'])
+    values = table([name for _, name in rows])
+    root = 20 + len(keys) + len(values)
+    data = bytearray(struct.pack('<4s4I', b'YB\1\0', 20, 20 + len(keys), 0, root) + keys + values)
+    data += struct.pack('<I', len(rows) << 8 | 0xc0) + b'\xc1' * len(rows) + bytes(-len(rows) % 4)
+    pointers = len(data)
+    data += bytes(4 * len(rows))
+    for i, (obj_id, _) in enumerate(rows):
+        struct.pack_into('<I', data, pointers + 4 * i, len(data))
+        size = len(data) + 52
+        data += struct.pack('<13I', 0x6c1, 0xc1000000, size, 0xc0000001, size + 28, 0xa0000002, i,
+                            0xd1000003, manager if manager is not None else obj_id,
+                            0xd1000004, obj_id, 0xc0000005, size + 60)
+        data += struct.pack('<IIfIfIf', 0x3c1, 0xd2000006, 0.5, 0xd2000007, 1.0, 0xd2000008, -2.0)
+        data += struct.pack('<I5B3x5i', 0x5c0, *([0xd1] * 5), -1, 1, 2, 3, 4)
+        data += struct.pack('<3I', 0x1c0, 0xa0, i)
+    return data
 
 
 class TrackTests(unittest.TestCase):
@@ -103,6 +135,87 @@ class TrackTests(unittest.TestCase):
             path.write_bytes(bad)
             with self.assertRaises(ValueError):
                 self.discover()
+
+    def test_add_only_selected_object_definitions_without_replacing_stock(self):
+        self.cup()
+        stock = write(self.rom / 'Data/objflow.byaml', flow_data((1003, 'ZBase')))
+        write(self.source / 'Data/objflow.byaml', flow_data((140, 'Ramp'), (141, 'Unused'), (1003, 'Changed')))
+        write(self.source / 'Course/Gu_WaterPark/course_muunt.byaml', object_map('Ramp', 140))
+        write(self.source / 'Course/Gu_Cake/course_muunt.byaml', object_map('Unused', 141))
+        model = write(self.source / 'MapObj/Ramp/Ramp.bfres', b'model')
+        hitbox = write(self.source / 'MapObj/Ramp/Ramp.kcl', b'collision')
+        write(self.source / 'MapObj/Unused/Unused.bfres', b'unused')
+        packs = [(self.source, 'One', {'Gu_Cake': {'disabled': True}})]
+        cups, _ = tracks.assemble(packs, self.rom, 'en', False)
+        files, _ = self.plan(cups)
+        self.assertEqual(files['MapObj/Ramp/Ramp.bfres'], model)
+        self.assertEqual(files['MapObj/Ramp/Ramp.kcl'], hitbox)
+        self.assertFalse(any('Unused' in name or name.endswith('/MapObj/Ramp/Ramp.bfres') for name in files))
+        self.assertEqual(stock.read_bytes(), flow_data((1003, 'ZBase')))
+        result = write(self.local / 'merged.byaml', files['Data/objflow.byaml'])
+        table = course_objects.Byaml(result)
+        rows = table.definitions()
+        self.assertEqual(list(rows), [140, 1003])
+        self.assertEqual(table.root % 4, 0)
+        self.assertLess(table.root, min(rows.values()))
+        self.assertEqual(table.count(table.values, course_objects.STRINGS), 2)
+        self.assertEqual([table.name(i) for i in range(2)], ['Ramp', 'ZBase'])
+        for i, pos in enumerate(rows.values()):
+            fields = table.fields(pos)
+            self.assertEqual(fields['Label'], (course_objects.STRING, i))
+            self.assertEqual(table.array(fields['ResName'][1], course_objects.STRING), (i,))
+            self.assertEqual(table.fields(fields['ColSize'][1])['Z'], (course_objects.FLOAT, 0xc0000000))
+            self.assertEqual(table.array(fields['Kart'][1], course_objects.INT), (0xffffffff, 1, 2, 3, 4))
+
+    def test_placed_object_missing_from_summary_and_unmodified_stock_only_pack(self):
+        self.cup()
+        write(self.rom / 'Data/objflow.byaml', flow_data((1003, 'Base')))
+        path = write(self.source / 'Course/Gu_WaterPark/course_muunt.byaml', object_map('Base', 1003))
+        packs = [(self.source, 'One', {})]
+        files, _ = self.plan(tracks.assemble(packs, self.rom, 'en', False)[0])
+        self.assertNotIn('Data/objflow.byaml', files)
+        path.write_bytes(object_map('Ramp', 140, summary=1003))
+        cups, _ = tracks.assemble(packs, self.rom, 'en', False)
+        with self.assertRaisesRegex(ValueError, '140'):
+            self.plan(cups)
+
+    def test_missing_invalid_and_conflicting_object_definitions_stop_before_launch(self):
+        self.cup()
+        write(self.rom / 'Data/objflow.byaml', flow_data((1003, 'Base')))
+        write(self.source / 'Course/Gu_WaterPark/course_muunt.byaml', object_map('Ramp', 140))
+        write(self.source / 'MapObj/Ramp/Ramp.bfres', b'ramp')
+        packs = [(self.source, 'One', {})]
+
+        def plan():
+            return self.plan(tracks.assemble(packs, self.rom, 'en', False)[0])[0]
+
+        with self.assertRaisesRegex(ValueError, '140'):
+            plan()
+        for data in (b'broken', flow_data((140, 'Ramp'))[:-1], flow_data((140, '../outside')),
+                     flow_data((140, 'Ramp'), (140, 'Other')), flow_data((141, 'Other')),
+                     flow_data((140, 'Ramp'), manager=999), flow_data((140, 'Missing'))):
+            write(self.source / 'Data/objflow.byaml', data)
+            with self.assertRaises(ValueError):
+                plan()
+        write(self.source / 'Data/objflow.byaml', flow_data((140, 'Ramp')))
+        other = self.mods / 'Other/romfs'
+        write(other / 'Course/Gu_FirstCircuit/course_muunt.byaml', object_map('Platform', 140))
+        write(other / 'MapObj/Platform/Platform.bfres', b'platform')
+        write(other / 'Data/objflow.byaml', flow_data((140, 'Platform')))
+        packs.append((other, 'Two', {}))
+        with self.assertRaisesRegex(ValueError, '140'):
+            plan()
+        write(other / 'Course/Gu_FirstCircuit/course_muunt.byaml', object_map('Platform', 142))
+        write(other / 'Data/objflow.byaml', flow_data((142, 'Platform')))
+        result = write(self.local / 'mixed.byaml', plan()['Data/objflow.byaml'])
+        self.assertEqual(list(course_objects.Byaml(result).definitions()), [140, 142, 1003])
+        write(other / 'Course/Gu_FirstCircuit/course_muunt.byaml', object_map('Ramp', 140))
+        write(other / 'Data/objflow.byaml', flow_data((140, 'Ramp')))
+        path = write(other / 'MapObj/Ramp/Ramp.bfres', b'ramp')
+        self.assertIn('MapObj/Ramp/Ramp.bfres', plan())
+        path.write_bytes(b'different')
+        with self.assertRaisesRegex(ValueError, 'Conflicting course resource'):
+            plan()
 
     def test_ignore_outside_symlinks(self):
         write(self.local / 'outside/Gu_FirstCircuit/course_model.szs', b'model')

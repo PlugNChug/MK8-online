@@ -4,9 +4,15 @@
 
 ## Pistas e arenas extras
 
-**23/12/2026 · 4.0.1 · versão de desenvolvimento.** [Como usar o launcher](../GUIDE.md#pistas-e-arenas-extras) · [Créditos do pacote de teste](../THIRD_PARTY.md#gamebanana)
+**24/12/2026 · 4.0.1 · versão de desenvolvimento.** [Como usar o launcher](../GUIDE.md#pistas-e-arenas-extras) · [Créditos do pacote de teste](../THIRD_PARTY.md#gamebanana)
 
-Um mod de RomFS ativo no modo **Pistas extras** acrescenta pistas ao Grand Prix, ao VS e à Batalha offline. O launcher prepara apenas os arquivos selecionados em `derived/tracks/current`. Cada pista ou arena tem uma pasta própria e usa os arquivos originais da vaga quando faltam arquivos no mod. A lista `MapObjResList` do mapa limita os objetos compartilhados à pista em uso. Alterações globais de interface, patches de código e outras substituições do pacote ficam de fora.
+Um mod de RomFS ativo no modo **Pistas extras** acrescenta pistas ao Grand Prix, ao VS e à Batalha offline. O launcher prepara apenas os arquivos selecionados em `derived/tracks/current`. Cada pista ou arena tem uma pasta própria e usa os arquivos originais da vaga quando faltam arquivos no mod. A lista `MapObjResList` do mapa limita as substituições de objetos originais à pista em uso. Alterações globais de interface, patches de código e outras substituições do pacote ficam de fora.
+
+**Water Park T · Pauline Cup · 24/12/2026.** Ao buscar o objeto 140 (`TTP_DashKanaami`), o jogo tentou ler o endereço `0x4` em `f_70007fa034`. Começar diretamente em Water Park T reproduziu a mesma falha no Windows que a troca de Roulette Road para essa pista. Incluir a definição ausente evitou a falha, mas a rampa continuou invisível até o jogo conseguir listar seus arquivos em `MapObj`.
+
+O launcher lê a lista `MapObjIdList` e os objetos posicionados em `Obj`. Ele acrescenta apenas os IDs ausentes a uma cópia privada de `Data/objflow.byaml` do jogo e prepara as novas pastas de recursos para a leitura na inicialização. O launcher interrompe a preparação se faltar uma definição ou um modelo, se duas definições do mesmo ID novo forem incompatíveis ou se houver conflito entre arquivos. As quatro pistas usam 34 dos 47 objetos novos do pacote. As 1.151 entradas originais e o ID do save do conjunto de pistas permaneceram intactos.
+
+O launcher do Windows refez o cache existente. Uma sessão de VS offline concluiu Roulette Road e Water Park T nessa ordem. No Ubuntu, o teste abriu cada pista separadamente, concluiu a Pauline Cup no Grand Prix e iniciou a copa de novo. Os testes usaram os arquivos de RomFS do pacote, sem som e sem os patches de código.
 
 **Roulette Road v1.0.** O jogo carrega antecipadamente a pasta `Course/<vaga>` e suas subpastas. Ele carregava 49,2 MiB de objetos ali e depois os solicitava de novo. No Windows, faltou espaço em `CourseResource` para o céu. Em uma das partidas, uma alocação posterior de 48 bytes falhou e o jogo tentou gravar no endereço `0x8`.
 

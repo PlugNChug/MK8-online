@@ -307,6 +307,7 @@ Each course lineup starts with a copy of your regular save. Changing the selecti
 
 - Up to 48 extra cups fit across four pages. CTGP Deluxe uses 16 of those. To use both, import CTGP with the default 16 new cups. Battle has room for eight extra pages.
 - Packs that use the same original slot can coexist in different cups or on different arena pages. A missing thumbnail uses the original picture.
+- If the launcher reports a missing track object, reinstall the complete pack, including its `Data` and `MapObj` folders. If two packs define the same new object differently, enable one at a time.
 - This mode skips global changes such as menu replacements and trophies. Packs that depend on code patches or a different game version may look wrong or stop loading. Disable the affected course and restart.
 
 </details>

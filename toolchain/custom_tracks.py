@@ -9,6 +9,7 @@ import struct
 import tempfile
 from typing import NamedTuple
 
+import course_objects
 import ctgp_pack as ct
 from storage import require_space
 from variants import catalog, embedded, management
@@ -45,56 +46,6 @@ for i, key in enumerate(ct.COURSE_ORDER[67 - 16:75 - 16]):
     music = key.replace('Bu_', 'BWU_').upper()
     SLOTS[key] = Slot(24, i, (key,), 11401 + i, (music,), picture)
 assert len(SLOTS) == 104
-
-
-def objects(path):
-    """Read only the root MapObjResList from the little-endian course BYAML."""
-    if not 20 <= path.stat().st_size <= 8 << 20:
-        raise ValueError('Invalid course map size')
-    data = path.read_bytes()
-    if data[:4] != b'YB\x01\x00' or len(data) > 8 << 20:
-        raise ValueError('Unsupported course map')
-
-    def word(offset):
-        if offset + 4 > len(data):
-            raise ValueError('Truncated course map')
-        return struct.unpack_from('<I', data, offset)[0]
-
-    def length(offset, kind):
-        v = word(offset)
-        if v & 255 != kind or v >> 8 > 16384:
-            raise ValueError('Unexpected course map table')
-        return v >> 8
-
-    def string(table, index):
-        if index >= length(table, 0xc2):
-            raise ValueError('Invalid course string index')
-        start = table + word(table + 4 + 4 * index)
-        end = table + word(table + 8 + 4 * index)
-        if not start < end <= len(data) or end - start > 256 or data[end - 1]:
-            raise ValueError('Invalid course string')
-        return data[start:end - 1].decode('utf-8')
-
-    # The optional path table adds a fourth offset to the header.
-    keys, values = word(4), word(8)
-    root = word(16 if keys == 20 else 12)
-    for i in range(length(root, 0xc1)):
-        offset = root + 4 + 8 * i
-        entry = word(offset)
-        if string(keys, entry & 0xffffff) != 'MapObjResList':
-            continue
-        if entry >> 24 != 0xc0:
-            raise ValueError('Invalid map resource list')
-        array = word(offset + 4)
-        count = length(array, 0xc0)
-        if data[array + 4:array + 4 + count] != b'\xa0' * count:
-            raise ValueError('Invalid map resource name')
-        start = array + 4 + ((count + 3) & ~3)
-        names = {string(values, word(start + 4 * j)) for j in range(count)}
-        if any(not re.fullmatch(r'[a-zA-Z0-9_-]{1,96}', name) for name in names):
-            raise ValueError('Invalid map resource path')
-        return names
-    return set()
 
 
 def names(source, rom, region, keys):
@@ -153,19 +104,21 @@ def discover(source, rom, language):
     rows = []
     for key, folders in present.items():
         slot = SLOTS[key]
-        refs = set()
+        refs, ids = set(), set()
         for folder in folders:
             modes = ('course', *BATTLE_MODES) if slot.battle else ('course',)
             for mode in modes:
                 rel = f'Course/{folder}/{mode}_muunt.byaml'
                 path = catalog.safe(source, rel) or catalog.safe(rom, rel)
                 if path:
-                    refs.update(objects(path))
+                    names_used, ids_used = course_objects.Byaml(path).references()
+                    refs.update(names_used)
+                    ids.update(ids_used)
         shared = sorted(n for n in refs if catalog.safe(source, 'MapObj/' + n, folder=True))
         preview = f'UI/cmn/menu/ym_CoursePict_{slot.picture}_00^u.bntx'
         rows.append(dict(id=key, base=display(slot.label), name=titles.get(slot.label),
                          cup=None if slot.battle else titles.get(CUPS[slot.cup][0]),
-                         dlc=slot.dlc, battle=slot.battle, folders=folders, objects=shared,
+                         dlc=slot.dlc, battle=slot.battle, folders=folders, objects=shared, object_ids=sorted(ids),
                          picture=bool(catalog.safe(source, preview))))
     return rows
 
@@ -176,6 +129,7 @@ class Track(NamedTuple):
     title: str
     cup: str
     shared: tuple = ()
+    object_ids: tuple = ()
 
     @property
     def slot(self):
@@ -199,7 +153,7 @@ def assemble(packs, rom, language, dlc):
             slot = SLOTS[key]
             fallback = name if len(rows) == 1 else management.collection_label(name, row['base'])
             label = pref.get('label') or row['name'] or fallback
-            course = Track(source, key, label, row['cup'] or name, tuple(row['objects']))
+            course = Track(source, key, label, row['cup'] or name, tuple(row['objects']), tuple(row['object_ids']))
             if slot.battle:
                 for page in arenas:
                     if slot.position not in page:
@@ -268,7 +222,7 @@ def course_files(files, rom, item, folder, alias):
         files[f'{prefix}Course_{alias}.barslist'] = ct.barslist(alias, False)
 
 
-def resources(files, item, alias, streams, season=0):
+def resources(files, item, alias, streams, new_groups, season=0):
     """Keep redirected files outside Course/<alias>, which the game preloads recursively."""
     if not item.source:
         return
@@ -281,7 +235,12 @@ def resources(files, item, alias, streams, season=0):
                 if path.suffix.lower() in ('.bfres', '.kcl', '.bars', '.barslist', '.ptcl', '.byaml', '.bntx'):
                     if not catalog.normal(path):
                         raise ValueError('Invalid scenery file')
-                    files[f'CourseAssets/{alias}/MapObj/{name}/{path.name}'] = path
+                    rel = f'MapObj/{name}/{path.name}'
+                    if name not in new_groups:
+                        rel = f'CourseAssets/{alias}/{rel}'
+                    old = files.setdefault(rel, path)
+                    if old != path and catalog.sha(old) != catalog.sha(path):
+                        raise ValueError(f'Conflicting course resource {rel}')
     for name in ('DL_ItemBell', 'DL_ItemRupee', 'ItemCoinB', 'TS_ItemGesoCoin'):
         rel = f'RaceCommon/Item/{name}/{name}.bfres'
         path = catalog.safe(item.source, rel)
@@ -413,6 +372,9 @@ def plan(rom, cups, ctgp=None, arenas=()):
     if (not cups and not arenas) or len(cups) > 48 - before:
         raise ValueError(f'Expected 1 to {48 - before} extra cups')
     files = ctgp_files(ctgp) if ctgp else {}
+    selected = [t for cup in cups for t in cup]
+    selected.extend(item for item, _, _ in arena_entries(arenas))
+    new_groups = course_objects.register(rom, selected, files)
     values, intros, icons, extra = {}, [], [], []
     if ctgp:
         icons.extend(ct.packed_cup_icons(files.pop(MENU).read_bytes()))
@@ -433,7 +395,7 @@ def plan(rom, cups, ctgp=None, arenas=()):
             slot = item.slot
             for folder, target, season in routes(slot, alias):
                 course_files(files, rom, item, folder, target)
-                resources(files, item, target, streams, season)
+                resources(files, item, target, streams, new_groups, season)
                 if isinstance(icons[-1], Path):
                     files[f'CourseAssets/{target}/cup.bntx'] = icons[-1]
                 if target == alias:
@@ -450,7 +412,7 @@ def plan(rom, cups, ctgp=None, arenas=()):
         extra.append(f'{cup_label}=' + ','.join(parts))
     for item, alias, label in arena_entries(arenas):
         course_files(files, rom, item, item.key, alias)
-        resources(files, item, alias, streams)
+        resources(files, item, alias, streams, new_groups)
         add_picture(files, item, alias)
         values[str(label)] = item.title
         intros.append(label)

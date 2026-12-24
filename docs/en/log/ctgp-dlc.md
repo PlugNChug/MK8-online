@@ -4,9 +4,15 @@
 
 ## Extra courses and arenas
 
-**2026-12-23 · 4.0.1 · development build.** [Launcher instructions](../GUIDE.md#extra-courses-and-arenas) · [Test pack credits](../THIRD_PARTY.md#gamebanana)
+**2026-12-24 · 4.0.1 · development build.** [Launcher instructions](../GUIDE.md#extra-courses-and-arenas) · [Test pack credits](../THIRD_PARTY.md#gamebanana)
 
-An enabled RomFS pack in **Extra courses** mode contributes courses to offline Grand Prix, VS Race and Battle. The launcher stages only the selected files under `derived/tracks/current`. Each race or arena has a private folder. It inherits missing files from the original slot. The map’s `MapObjResList` scopes shared scenery to the active course. Pack-wide UI, code patches and unrelated replacements stay out of the overlay.
+An enabled RomFS pack in **Extra courses** mode contributes courses to offline Grand Prix, VS Race and Battle. The launcher stages only the selected files under `derived/tracks/current`. Each race or arena has a private folder. It inherits missing files from the original slot. The map’s `MapObjResList` scopes replacements for existing scenery to the active course. Pack-wide UI, code patches and unrelated replacements stay out of the overlay.
+
+**Water Park T · Pauline Cup · 2026-12-24.** The game tried to read address `0x4` in `f_70007fa034` while looking up object 140 (`TTP_DashKanaami`). Starting directly on Water Park T reproduced the same Windows crash as switching from Roulette Road. Supplying the missing definition stopped the crash, but the ramp stayed invisible until the game could list its files under `MapObj`.
+
+The launcher reads `MapObjIdList` and placed objects in `Obj`. It adds only missing IDs to a private copy of the game’s `Data/objflow.byaml` and stages new resource folders for discovery at startup. A missing definition or model, incompatible definitions for the same new ID or conflicting files stop preparation. The four courses use 34 of the pack’s 47 additions. All 1,151 original entries and the lineup’s save ID stayed intact.
+
+The Windows launcher rebuilt the existing cache. An offline VS session finished Roulette Road and Water Park T in that order. Ubuntu loaded each course individually, finished the Pauline Cup in Grand Prix and started it again. Tests were muted and used the pack’s RomFS files without its code patches.
 
 **Roulette Road v1.0.** The game preloads `Course/<slot>` recursively. It loaded 49.2 MiB of objects there, then requested them again. On Windows, `CourseResource` ran out of space for the sky. In one run a subsequent 48-byte allocation failed and the game wrote to address `0x8`.
 
