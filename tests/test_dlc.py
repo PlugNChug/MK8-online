@@ -196,7 +196,8 @@ class DlcImportTests(unittest.TestCase):
                         import_dlc.install(package_path, root / "fixture.keys", local)
                 self.assertEqual(json.loads((local / "candidate.json").read_text()), candidate)
                 self.assertFalse((data / "extracted/dlc").exists())
-                preference = local / "dlc.json"
+                # install() resolves the data folder, including Windows short names in TEMP.
+                preference = local.resolve() / "dlc.json"
                 self.assertFalse(preference.exists())
                 write_json = import_dlc.atomic_json
 
