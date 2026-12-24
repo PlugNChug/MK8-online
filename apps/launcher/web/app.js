@@ -2779,7 +2779,7 @@ async function refreshStatus() {
   if (settingsSyncPending || !$("settings").hidden || !$("play").hidden) await loadGameSettings();
   const playReady = Boolean(status.installed || status.candidate);
   const exitNote = /^exit (?:code|status): 1(?:$|\. )/.test(status.game_exit)
-    ? " - " + i18n.t("Antes de reiniciar, vá em Suporte → Gerar relatório. Confira se há dados pessoais no ZIP e anexe-o a uma nova issue no GitHub.") : "";
+    ? " - " + i18n.t("Suporte → Gerar relatório. Confira se há dados pessoais no ZIP e anexe-o a uma nova issue no GitHub.") : "";
   const gameText = diagnosing ? "Verificando quais mods RomFS causaram a falha…"
     : status.game_pid ? "Jogo em execução"
     : status.game_exit && status.game_exit !== "exit code: 0" && status.game_exit !== "exit status: 0"

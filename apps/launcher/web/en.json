@@ -727,7 +727,7 @@
   "Nenhuma instalação de jogo ativada.": "No game installation activated.",
   "Processo do jogo em execução.": "Game process running.",
   "Processo encerrado: {0}": "Process exited: {0}",
-  "Antes de reiniciar, vá em Suporte → Gerar relatório. Confira se há dados pessoais no ZIP e anexe-o a uma nova issue no GitHub.": "Before restarting, go to Support → Create report. Review the ZIP for personal information, then attach it to a new GitHub issue.",
+  "Suporte → Gerar relatório. Confira se há dados pessoais no ZIP e anexe-o a uma nova issue no GitHub.": "Support → Create report. Review ZIP for personal information and attach it to a new GitHub issue.",
   "Build experimental disponível para teste.": "Experimental build available for testing.",
   "Envie o código para amigos em outras redes.": "Send the code to friends on other networks.",
   "Relay público ainda não configurado nesta edição.": "No public relay is configured in this build.",

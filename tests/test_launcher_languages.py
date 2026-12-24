@@ -476,8 +476,8 @@ class LanguageTests(unittest.TestCase):
             status["game_exit"] = exit_text
             page.evaluate("refreshStatus()")
             expect(game_state).to_have_text(
-                f"Process exited: {exit_text} - Before restarting, go to Support → Create report. "
-                "Review the ZIP for personal information, then attach it to a new GitHub issue."
+                f"Process exited: {exit_text} - Support → Create report. "
+                "Review ZIP for personal information and attach it to a new GitHub issue."
             )
         status["game_exit"] = "exit code: 10"
         page.evaluate("refreshStatus()")
