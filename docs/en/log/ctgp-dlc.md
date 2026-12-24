@@ -31,7 +31,9 @@ The Windows launcher rebuilt the existing cache with the same save ID. One offli
 - A stress test repeated packs to fill 48 cups and eight Battle pages. Both systems reached the last race and last arena with 256 thumbnails. On Windows all eight views updated during the race.
 - Together the two systems covered all five Battle modes. Canceling a selection and choosing Random returned an original arena. A one-minute round on Jingle Battle finished and restarted. One underwater capture had a cyan edge that did not recur on a second run.
 
-Tests used scripted input, muted audio, isolated saves and the course portion of SitBar’s pack. Custom music, online play and a side-by-side comparison with a console were outside the checks. `gameplay_verified=false`.
+The automated runs used scripted input, muted audio, isolated saves and the course portion of SitBar’s pack. A separate manual playtest confirmed the music, final-lap changes and intro sounds on the courses tested. An intro can still use the original course’s sound bank. Online play and a side-by-side comparison with a console were outside the checks. `gameplay_verified=false`.
+
+**Replacement conflicts.** Both RomFS readers gave an ordinary replacement priority over the prepared `UI/cmn/menu.sarc` or `Data/objflow.byaml`. The launcher now stops before starting the game if a replacement would hide either generated file. With extra courses active, an in-game restart retains the checked files until a full relaunch.
 
 ## Booster Course Pass after import (#455)
 

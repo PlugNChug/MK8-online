@@ -294,7 +294,7 @@ A replacement that changes `UI/cmn/common.sarc` or `menu.sarc` can disable the n
 
 ### Extra courses and arenas
 
-This preview adds compatible RomFS courses alongside the originals. It requires a game prepared with this version of the launcher. For courses, 0.9.0 supports ordinary replacements and the separate CTGP importer.
+**Development builds only.** Prepare or update the game with this launcher to add compatible RomFS courses alongside the originals. Version 0.9.1 supports ordinary replacements and the separate CTGP importer.
 
 1. In **RomFS mods**, click **Replacement** next to the installed pack. Choose **Use as → Extra courses**.
 2. Select the courses to keep. Search by cup, course or **Battle arena**. Edit names if needed, save and enable the pack.
@@ -309,6 +309,7 @@ Each course lineup starts with a copy of your regular save. Changing the selecti
 
 - Up to 48 extra cups fit across four pages. CTGP Deluxe uses 16 of those. To use both, import CTGP with the default 16 new cups. Battle has room for eight extra pages.
 - Packs that use the same original slot can coexist in different cups or on different arena pages. A missing thumbnail uses the original picture.
+- If another mod replaces the course menu or object table, the launcher names the mod and file. Disable that replacement and try again.
 - If the launcher reports a missing track object, reinstall the complete pack, including its `Data` and `MapObj` folders. If two packs define the same new object differently, enable one at a time.
 - This mode skips global changes such as menu replacements and trophies. Packs that depend on code patches or a different game version may look wrong or stop loading. Disable the affected course and restart.
 
@@ -449,7 +450,7 @@ The main menu's **Info** button opens a local **How to Play** window covering co
 
 **Mods → Mod presets** saves order and enabled states in three local slots. Choose a slot, optionally enter a preset name and confirm **Save current setup**. A preset always includes the full list, even during a search. **Load preset** requires the same installed mod folder IDs. Adding or removing a mod prevents loading and leaves the current setup intact. Presets contain no mod files.
 
-**F1 → Mods** lists installed mods in load order. Search by name, author or category. Open a mod and select its name to enable or disable it. Press left or right on **Load order** to move it in the full list, even when searching. When two enabled mods replace the same file, the later one wins. Save your progress and return to the list. For ordinary replacements, confirm **Restart the game to apply**. For variants or extra courses, **Relaunch required** means you need to close the game and start it again from the launcher. This also applies to presets. These packs stay out of shared-file conflicts. Install or remove mods in **Play → Additional content** in the launcher.
+**F1 → Mods** lists installed mods in load order. Search by name, author or category. Open a mod and select its name to enable or disable it. Press left or right on **Load order** to move it in the full list, even when searching. When two enabled mods replace the same file, the later one wins. Save your progress and return to the list. For ordinary replacements, confirm **Restart the game to apply**. Changes to variants or extra courses require a full relaunch, as do changes to any mod or preset while extra courses are active. When you see **Relaunch required**, close the game and start it again from the launcher. Install or remove mods in **Play → Additional content** in the launcher.
 
 </details>
 

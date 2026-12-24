@@ -294,7 +294,7 @@ Uma substituição que altera `UI/cmn/common.sarc` ou `menu.sarc` pode desativar
 
 ### Pistas e arenas extras
 
-Nesta prévia, pistas compatíveis de mods de RomFS aparecem ao lado das originais. Prepare o jogo com esta versão do launcher. Na versão 0.9.0, as pistas usam a substituição comum ou o importador próprio do CTGP.
+**Apenas em versões de desenvolvimento.** Prepare ou atualize o jogo com este launcher para adicionar pistas compatíveis de mods de RomFS ao lado das originais. A versão 0.9.1 aceita substituições comuns e tem um importador próprio para o CTGP.
 
 1. Em **Mods RomFS**, clique em **Substituição** ao lado do pacote instalado. Escolha **Usar como → Pistas extras**.
 2. Marque as pistas desejadas. Pesquise pelo nome da copa ou da pista ou por **Arena de batalha**. Se quiser, edite os nomes. Salve e ative o pacote.
@@ -309,6 +309,7 @@ Cada conjunto de pistas começa com uma cópia do save normal. Mudar a seleção
 
 - Cabem até 48 copas extras em quatro páginas. O CTGP Deluxe ocupa 16 delas. Para combinar os pacotes, importe o CTGP com a opção padrão de 16 copas novas. A Batalha aceita até oito páginas extras.
 - Mods para a mesma vaga original podem ficar em copas ou páginas de arenas diferentes. Se faltar uma miniatura, o jogo mostra a imagem original.
+- Se outro mod substituir o menu de pistas ou a tabela de objetos, o launcher indica o mod e o arquivo. Desative a substituição e tente de novo.
 - Se o launcher indicar que falta um objeto da pista, reinstale o pacote completo, incluindo as pastas `Data` e `MapObj`. Se dois pacotes definirem o mesmo objeto novo de formas diferentes, ative um de cada vez.
 - Esse modo ignora mudanças globais, como a substituição dos menus e troféus. Pacotes que dependem de alterações no código ou de outra versão do jogo podem apresentar falhas visuais ou travar ao carregar. Desmarque a pista afetada e reinicie o jogo.
 
@@ -449,7 +450,7 @@ O botão **Info** do menu principal abre a janela local **How to Play**, com con
 
 **Mods → Perfis de mods** guarda a ordem e a seleção em três perfis locais. Escolha o perfil, digite um nome opcional e confirme **Salvar seleção atual**. O perfil inclui todos os mods, mesmo durante uma busca. **Carregar perfil** exige as mesmas pastas de mods. Se alguma mudou, a seleção é preservada. O perfil não inclui os arquivos dos mods.
 
-**F1 → Mods** lista os mods instalados em ordem de carregamento. Busque por nome, autor ou categoria. Abra um mod e selecione o nome para ativá-lo ou desativá-lo. Use esquerda ou direita em **Ordem de carga** para mudar sua posição na lista completa, mesmo com a busca ativa. Se dois mods ativos substituírem o mesmo arquivo, o último tem prioridade. Salve seu progresso e volte à lista. Para substituições comuns, confirme **Reiniciar para aplicar**. Para variantes ou pistas extras, o aviso **Reabrir o jogo** indica que é preciso fechar o jogo e abri-lo de novo pelo launcher. Isso também vale para os perfis de mods. Esses pacotes ficam fora da lista de arquivos em conflito. Instale ou remova mods em **Jogar → Conteúdo adicional** no launcher.
+**F1 → Mods** lista os mods instalados em ordem de carregamento. Busque por nome, autor ou categoria. Abra um mod e selecione o nome para ativá-lo ou desativá-lo. Use esquerda ou direita em **Ordem de carga** para mudar sua posição na lista completa, mesmo com a busca ativa. Se dois mods ativos substituírem o mesmo arquivo, o último tem prioridade. Salve seu progresso e volte à lista. Para substituições comuns, confirme **Reiniciar para aplicar**. Mudanças em variantes ou pistas extras exigem reabrir o jogo. Com pistas extras ativas, isso vale para qualquer alteração nos mods ou perfis. Ao ver **Reabrir o jogo**, feche o jogo e abra-o de novo pelo launcher. Instale ou remova mods em **Jogar → Conteúdo adicional** no launcher.
 
 </details>
 

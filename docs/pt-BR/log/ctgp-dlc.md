@@ -31,7 +31,9 @@ O launcher do Windows refez o cache e manteve o ID do save. Na mesma sessão de 
 - Um teste de capacidade repetiu pacotes até preencher 48 copas e oito páginas de Batalha. Com 256 miniaturas, os dois sistemas chegaram à última pista e à última arena. No Windows, as oito telas foram atualizadas durante a corrida.
 - Os dois sistemas cobriram juntos os cinco modos de Batalha. Ao cancelar uma seleção e escolher Aleatório, o jogo abriu uma arena original. Uma partida de um minuto em Jingle Battle terminou e reiniciou. Uma captura de um trecho submerso mostrou uma borda ciano que não reapareceu no segundo teste.
 
-Os testes usaram comandos programados, áudio mudo, saves isolados e a parte de pistas do pacote de SitBar. Não houve teste de músicas personalizadas, partidas online nem comparação lado a lado com o console. `gameplay_verified=false`.
+Os testes automáticos usaram comandos programados, áudio mudo, saves isolados e a parte de pistas do pacote de SitBar. Um teste manual separado confirmou as músicas, as mudanças na última volta e os sons de abertura nas pistas testadas. A abertura ainda pode usar o banco de sons da pista original. Não houve teste de partidas online nem comparação lado a lado com o console. `gameplay_verified=false`.
+
+**Conflitos com substituições.** Os dois leitores de RomFS davam prioridade à substituição comum sobre os arquivos gerados `UI/cmn/menu.sarc` e `Data/objflow.byaml`. Agora o launcher impede a partida se uma substituição ocultar algum desses arquivos. Com pistas extras ativas, reiniciar pelo menu mantém os arquivos verificados até reabrir o jogo pelo launcher.
 
 ## Booster Course Pass após a importação (#455)
 
