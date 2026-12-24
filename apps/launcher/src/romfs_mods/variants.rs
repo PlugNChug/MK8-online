@@ -175,6 +175,33 @@ pub(crate) fn enabled_packs(local: &Path) -> Result<(Vec<String>, Vec<String>)> 
     Ok((variants, tracks))
 }
 
+// Both RomFS readers give ordinary replacements priority over the prepared course layer.
+pub(crate) fn check_track_replacements(local: &Path, language: &str) -> Result<()> {
+    let overlay = local.join("derived/tracks/current/romfs");
+    let listed = list(local).map_err(|e| e.to_string())?;
+    for item in listed.mods {
+        if !item.enabled || listed.crashed.contains(&item.id) {
+            continue;
+        }
+        let dir = folder(local).join(&item.id);
+        if enrolled(&dir).map_err(|e| e.to_string())? {
+            continue;
+        }
+        for file in ["Data/objflow.byaml", "UI/cmn/menu.sarc"] {
+            if overlay.join(file).is_file() && dir.join("romfs").join(file).is_file() {
+                let message = crate::language::pick(
+                    language,
+                    "Para usar pistas extras, desative o mod que substitui este arquivo.",
+                    "To use extra courses, disable the mod that replaces this file.",
+                    "Para usar pistas adicionales, desactiva el mod que reemplaza este archivo.",
+                );
+                return Err(format!("{message} {} ({file})", item.id));
+            }
+        }
+    }
+    Ok(())
+}
+
 fn state(active: bool, marker: &Marker) -> Value {
     json!({"active": active, "marker": marker})
 }
@@ -519,6 +546,35 @@ pub(crate) fn manage(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn only_active_replacements_can_shadow_generated_course_files() {
+        let root = std::env::temp_dir().join(format!("mk8-track-conflicts-{}", std::process::id()));
+        let mods = folder(&root);
+        let raw = mods.join("Other/romfs");
+        let overlay = root.join("derived/tracks/current/romfs");
+        for path in ["Data/objflow.byaml", "UI/cmn/menu.sarc"] {
+            for base in [&raw, &overlay] {
+                fs::create_dir_all(base.join(path).parent().unwrap()).unwrap();
+            }
+            fs::write(raw.join(path), "replacement").unwrap();
+            fs::write(mods.join("mods.ini"), "Other=1\n").unwrap();
+            check_track_replacements(&root, "en").unwrap();
+            fs::write(overlay.join(path), "generated").unwrap();
+            let error = check_track_replacements(&root, "en").unwrap_err();
+            assert!(error.contains("Other") && error.contains(path));
+            fs::write(mods.join("Other/variant.json"), "{}").unwrap();
+            check_track_replacements(&root, "en").unwrap();
+            fs::remove_file(mods.join("Other/variant.json")).unwrap();
+            fs::write(mods.join(".crashed"), "Other\n").unwrap();
+            check_track_replacements(&root, "en").unwrap();
+            fs::remove_file(mods.join(".crashed")).unwrap();
+            fs::write(mods.join("mods.ini"), "Other=0\n").unwrap();
+            check_track_replacements(&root, "en").unwrap();
+            fs::remove_file(overlay.join(path)).unwrap();
+        }
+        fs::remove_dir_all(root).unwrap();
+    }
 
     #[test]
     fn extra_courses_require_current_slots_and_do_not_enter_cosmetic_registration() {

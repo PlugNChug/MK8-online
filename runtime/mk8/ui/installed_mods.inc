@@ -51,12 +51,13 @@ static const char *mod_status(const UserMod &m) {
 }
 
 static void mod_details(int i, int count, const UserMod &m) {
-    const char *order = m.variant ? variant_help() : mod_text("Later mods win for shared files.","O último mod vence nos arquivos comuns.","El último mod gana en archivos comunes.");
+    const bool relaunch = m.variant || getenv("MK8_CUSTOM_TRACKS");
+    const char *order = relaunch ? variant_help() : mod_text("Later mods win for shared files.","O último mod vence nos arquivos comuns.","El último mod gana en archivos comunes.");
     bool usable=m.has_romfs && m.nfiles;
     if (usable) {
         const char *help=m.enabled ? mod_text("Disable. Restart to apply.","Desative e reinicie para aplicar.","Desactiva y reinicia para aplicar.") :
                                      mod_text("Enable. Restart to apply.","Ative e reinicie para aplicar.","Activa y reinicia para aplicar.");
-        if (opt_action(m.name,mod_status(m),m.variant ? variant_help() : help,false))
+        if (opt_action(m.name,mod_status(m),relaunch ? variant_help() : help,false))
             mod_write_failed=!usermods_set_enabled(i,!m.enabled,nullptr,0);
     } else mod_info(m.name,mod_status(m),mod_text("No RomFS files.","Sem arquivos RomFS.","Sin archivos RomFS."));
 

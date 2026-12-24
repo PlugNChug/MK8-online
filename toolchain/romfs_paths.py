@@ -28,6 +28,8 @@ def prepare(runtime):
         ('    static pthread_once_t once = PTHREAD_ONCE_INIT;\n', ''),
         ('static char g_overlay', '''static pthread_once_t once = PTHREAD_ONCE_INIT;
 RT_ON_RESET(overlay_reset) {
+    // Only the launcher can recheck replacement mods against the generated course files.
+    if (getenv("MK8_CUSTOM_TRACKS")) return;
     pthread_once_t fresh = PTHREAD_ONCE_INIT;
     once = fresh;
 }
@@ -138,6 +140,7 @@ bool mk8_active_romfs_mods(void) {
     return active;
 }
 RT_ON_RESET(installed_mods_reset) {
+    if (getenv("MK8_CUSTOM_TRACKS")) return;
     pthread_mutex_lock(&g_lock);
     g_scanned = false;
     g_started_set = false;
@@ -161,8 +164,10 @@ RT_ON_RESET(installed_mods_reset) {
         ('    identity_locked(now, sizeof now);\n    bool changed = g_started_set && strcmp(now, g_started);',
          '''    identity_locked(now, sizeof now, variants);
     bool changed = g_started_set && strcmp(now, variants ? started_variants : g_started);'''),
-        ('bool usermods_find(', '''bool mk8_variants_changed(void) { return changed_since_start(true); }
-bool usermods_changed_since_start(void) { return changed_since_start(false) || mk8_variants_changed(); }
+        ('bool usermods_find(', '''bool mk8_variants_changed(void) {
+    return changed_since_start(true) || (getenv("MK8_CUSTOM_TRACKS") && changed_since_start(false));
+}
+bool usermods_changed_since_start(void) { return changed_since_start(false) || changed_since_start(true); }
 bool usermods_find('''),
         ('    if (!g_started_set || !g_started[0] || pthread_mutex_trylock(&g_lock)) return;', '''    if (pthread_mutex_trylock(&g_lock)) return;
     bool variants = catalog_in_use();

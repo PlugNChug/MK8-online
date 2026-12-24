@@ -411,7 +411,11 @@ fn prepare_tracks(
             error.lines().last().unwrap_or_default()
         ));
     }
-    serde_json::from_slice(&result.stdout).map_err(|e| e.to_string())
+    let pack: Option<_> = serde_json::from_slice(&result.stdout).map_err(|e| e.to_string())?;
+    if pack.is_some() {
+        crate::romfs_mods::variants::check_track_replacements(&request.local, language)?;
+    }
+    Ok(pack)
 }
 
 fn prepare_variants(request: &Request, language: &str, names: &[String]) -> Result<()> {
