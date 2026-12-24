@@ -2,7 +2,7 @@
 
 [Inicio](../../README.es.md) · [English](../en/GUIDE.md) · [Português (Brasil)](../pt-BR/GUIDE.md)
 
-Esta guía corresponde a la [versión 0.9.0](../../README.es.md#descarga). Los manuales completos están en [inglés](../en/GUIDE.md) y [portugués](../pt-BR/GUIDE.md).
+Esta guía corresponde a la [versión 0.9.1](../../README.es.md#descarga). Los manuales completos están en [inglés](../en/GUIDE.md) y [portugués](../pt-BR/GUIDE.md).
 
 - **Empezar** — [Preparar el juego](#preparar-el-juego) · [Mii](#mii) · [Primera carrera](#primera-carrera)
 - **Jugar con amigos** — [Pantalla dividida](#pantalla-dividida) · [Infinity](#infinity) · [Rustendo](#rustendo) · [Steam o LAN](#steam-o-lan)
@@ -59,7 +59,7 @@ El anfitrión elige **En línea → Steam → Crear sala** y luego **Invitar**. 
 
 ## Booster Course Pass
 
-Comprueba el interruptor en **Jugar → Contenido adicional → Booster Course Pass**. En la versión 0.9.0, actívalo manualmente. En las versiones de desarrollo, el DLC se activa al importarlo o reinstalarlo correctamente. Si lo desactivas, seguirá desactivado al actualizar el juego. El selector de archivos puede estar vacío aunque el DLC esté instalado.
+Comprueba el interruptor en **Jugar → Contenido adicional → Booster Course Pass**. La versión 0.9.1 activa el DLC al verificar la importación o reinstalación. Si lo importaste en la versión 0.9.0 y sigue desactivado, actívalo aquí. Si lo desactivas, seguirá desactivado al actualizar el juego. El selector de archivos puede estar vacío aunque el DLC esté instalado.
 
 Si aún no lo has importado, selecciona tu NSP o NSZ del DLC v65536 y las claves si se solicitan. Pulsa **Importar NSP/NSZ del DLC…** y espera a que termine la verificación. Consulta el resultado en **Mostrar registro**.
 

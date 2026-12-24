@@ -4,7 +4,7 @@
 
 ## Booster Course Pass após a importação (#455)
 
-Na versão 0.9.0, o importador gravava `enabled: false` na primeira importação. Nas builds de desenvolvimento, uma importação explícita ativa o pacote, inclusive ao verificar uma instalação existente, reparar ou reinstalar. Uma atualização da build sem pacote selecionado apenas reassocia os arquivos e mantém a preferência. Se a gravação da preferência falhar, o importador restaura o manifesto e os arquivos anteriores.
+Na versão 0.9.0, o importador gravava `enabled: false` na primeira importação. Na versão 0.9.1, uma importação explícita ativa o pacote, inclusive ao verificar uma instalação existente, reparar ou reinstalar. Uma atualização da build sem pacote selecionado apenas reassocia os arquivos e mantém a preferência. Se a gravação da preferência falhar, o importador restaura o manifesto e os arquivos anteriores.
 
 Os testes com pacotes sintéticos cobriram esses caminhos no Windows e no Ubuntu. No Windows, os testes de navegador conferiram o interruptor após a reinstalação e a desativação manual. O campo de arquivo opcional ainda pode ficar vazio após reiniciar. Veja [onde conferir a instalação](../GUIDE.md#dlc-booster-course-pass).
 

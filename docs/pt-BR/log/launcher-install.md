@@ -1,5 +1,13 @@
 # Registro técnico — Launcher, instalação e ferramentas
 
+## Verificações dos pacotes da 0.9.1
+
+A candidata à versão 0.9.1 reúne as correções até a #473 e a [mudança na importação verificada do DLC](ctgp-dlc.md). Quem abriu a [#455](https://github.com/Vnnc1/MK8-online/issues/455) confirmou que o interruptor já funcionava. Uma nova importação agora ativa o pacote. A atualização por si só preserva a escolha anterior.
+
+No Windows, o assistente passou pelas quatro telas e exibiu os textos em inglês, português brasileiro e espanhol. Tanto a instalação limpa quanto a atualização a partir do instalador publicado da 0.9.0 mantiveram o idioma após reiniciar. A atualização preservou o save de teste e a opção de manter o DLC desativado. A desinstalação da cópia de teste manteve os dados. O ZIP portátil iniciou com o runtime incluído. Tanto a troca manual do executável quanto a atualização pelo launcher da 0.9.0 preservaram o marcador do modo portátil, o idioma e o save de teste. O atualizador também manteve o DLC desativado.
+
+No Ubuntu 24.04, o AppImage e o tar.gz abriram sem interface gráfica e executaram o importador incluído sem o SDK do .NET do sistema nem o `bsdtar`. O atualizador do tar.gz passou da 0.9.0 para a 0.9.1 e restaurou a 0.9.0 após uma falha simulada na inicialização. Nos dois casos, manteve a porta, o idioma, o DLC desativado e o save de teste. O launcher empacotado exibiu os três idiomas no WebKitGTK 2.52 e manteve o espanhol ao reiniciar. Falta verificar o Modo Jogo do SteamOS.
+
 ## Atualização para 0.9.0
 
 Na versão 0.8.1, a dica da DLC opcional e a mensagem de falha ainda indicavam a aba Instalar. As duas agora indicam **Jogar → Conteúdo adicional → Booster Course Pass** nos três idiomas. O campo de arquivo agenda uma importação. A verificação da DLC determina o estado da instalação. O teste de navegador confere as instruções, a solicitação e o botão do log. O relato na [#455](https://github.com/Vnnc1/MK8-online/issues/455) não trouxe o log da importação, portanto o resultado daquela operação continua desconhecido.

@@ -4,7 +4,7 @@
 
 ## Booster Course Pass after import (#455)
 
-In 0.9.0 the importer wrote `enabled: false` on a first import. Development builds enable the pass after an explicit import, including a verified existing installation, repair or reinstall. A build update without a selected package only reattaches the files and leaves the switch alone. If saving the preference fails, the importer restores the previous manifest and files.
+In 0.9.0 the importer wrote `enabled: false` on a first import. Version 0.9.1 enables the pass after an explicit import, including a verified existing installation, repair or reinstall. A build update without a selected package only reattaches the files and leaves the switch alone. If saving the preference fails, the importer restores the previous manifest and files.
 
 Tests with synthetic packages covered those paths on Windows and Ubuntu. The Windows browser checks covered the switch after reinstall and a manual opt-out. The optional file field can still be blank after restart. See [where to check the installation](../GUIDE.md#booster-course-pass-dlc).
 
