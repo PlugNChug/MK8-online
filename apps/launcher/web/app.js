@@ -2778,12 +2778,10 @@ async function refreshStatus() {
   if (!$("play").hidden && !$("play-content-panel").hidden && !$("dlc-card").hidden && !$("dlc-files").hidden) await refreshDlcFiles();
   if (settingsSyncPending || !$("settings").hidden || !$("play").hidden) await loadGameSettings();
   const playReady = Boolean(status.installed || status.candidate);
-  const exitNote = /^exit (?:code|status): 1(?:$|\. )/.test(status.game_exit)
-    ? " - " + i18n.t("Relate o problema.") : "";
   const gameText = diagnosing ? "Verificando quais mods RomFS causaram a falha…"
     : status.game_pid ? "Jogo em execução"
     : status.game_exit && status.game_exit !== "exit code: 0" && status.game_exit !== "exit status: 0"
-      ? "Processo encerrado: " + status.game_exit + exitNote : "";
+      ? "Processo encerrado: " + status.game_exit : "";
   $("game-state").hidden = !gameText;
   // (#326) A GPU without Vulkan 1.3 cannot run the game: say so before the long preparation, not after it.
   const gpu = status.gpu_check;

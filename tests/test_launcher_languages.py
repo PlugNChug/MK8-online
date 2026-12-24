@@ -472,13 +472,10 @@ class LanguageTests(unittest.TestCase):
         rebuild = page.locator("#build")
         expect(rebuild).to_have_text("Rebuild game")
         game_state = page.locator("#game-state")
-        for exit_text in ("exit code: 1", "exit status: 1. Missing library"):
+        for exit_text in ("exit code: 1", "exit status: 1. Missing library", "exit code: 10"):
             status["game_exit"] = exit_text
             page.evaluate("refreshStatus()")
-            expect(game_state).to_have_text(f"Process exited: {exit_text} - Create an issue report.")
-        status["game_exit"] = "exit code: 10"
-        page.evaluate("refreshStatus()")
-        expect(game_state).to_have_text("Process exited: exit code: 10")
+            expect(game_state).to_have_text(f"Process exited: {exit_text}")
         status["game_exit"] = "exit status: 0"
         page.evaluate("refreshStatus()")
         expect(game_state).to_have_js_property("hidden", True)
