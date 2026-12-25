@@ -60,6 +60,8 @@ A função preparada `vk_wait_seq` retornava após dez segundos de espera mesmo 
 
 `test_gpu_sync.py` compila a função preparada e simula os resultados da espera para cobrir sucesso tardio, dois prazos expirados e perda do dispositivo. A espera expirou com a validação Vulkan ativa. Os testes normais em Wario’s Gold Mine não demonstraram relação com os artefatos da #491.
 
+Quando a segunda espera expira, o runtime registra a falha sem marcar os mods para recuperação. No Windows, com Intel Graphics e RTX 5070 Ti Laptop, a espera foi concluída quando o host sinalizou o semáforo após 10,5 segundos. Sem o sinal, a primeira versão marcou os dois mods de teste e a execução seguinte os desativou. Após a correção ambos permaneceram ativos. Uma falha fatal comum ainda acionou a recuperação em um teste separado. Os testes usaram semáforos de linha do tempo reais do Vulkan, pastas de mods sintéticas e uma saída controlada no lugar do abort final.
+
 ## Testes de tradução paralela (#345) — 15/12/2026
 
 No Ubuntu 24.04 via WSL em `b4d01ee6`, o teste da trava de texturas passava ao Clang os argumentos do Zig para Windows e faltava ao teste do anel de memória temporária a função de conclusão das escritas de compute. Ambos agora usam o compilador selecionado pelo projeto para o sistema local. O teste do anel verifica se a função recebe o número do envio concluído ao reutilizar um bloco. No Windows com os cabeçalhos de Vulkan e VMA, o teste de oclusão também precisou da função auxiliar para chamar o Zig com o subcomando cc. Os três testes passaram nos dois sistemas sem alterações no runtime.

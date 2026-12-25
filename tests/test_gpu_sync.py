@@ -28,6 +28,8 @@ class GpuSyncTests(unittest.TestCase):
 #include <vulkan/vulkan.h>
 #include <assert.h>
 #include <setjmp.h>
+#include <stdbool.h>
+#include <stdio.h>
 #define MK8_DP_SCOPE(x) ((void)0)
 #define LOG(...) ((void)0)
 #define FATAL(...) longjmp(stopped, 1)
@@ -35,6 +37,12 @@ class GpuSyncTests(unittest.TestCase):
 #define wait_account(ns) ((void)0)
 #define atomic_load(x) 0
 static jmp_buf stopped;
+static int timed_out;
+void mk8_fatal_trace(bool recover_mods) {
+    assert(!recover_mods);
+    timed_out++;
+    longjmp(stopped, 1);
+}
 static struct { VkSemaphore timeline; } g_vk;
 static const char *wait_why;
 static uint64_t submit_seq = 7, stat_wait_ns, cum_wait;
@@ -51,7 +59,7 @@ static VkResult next_wait(const VkSemaphoreWaitInfo *wi) {
 #define vkWaitSemaphores(dev, info, duration) next_wait(info)
 ''' + wait + r'''
 static void check(VkResult first, VkResult second, VkResult expected) {
-    calls = resolved = retired = fault = 0;
+    calls = resolved = retired = fault = timed_out = 0;
     results[0] = first;
     results[1] = second;
     if (!setjmp(stopped)) {
@@ -59,6 +67,7 @@ static void check(VkResult first, VkResult second, VkResult expected) {
         assert(expected == VK_SUCCESS);
     } else assert(expected != VK_SUCCESS);
     assert(calls == (first == VK_TIMEOUT ? 2 : 1));
+    assert(timed_out == (expected == VK_TIMEOUT));
     assert(resolved == (expected == VK_SUCCESS ? 7 : 0) && retired == resolved);
     assert(fault == (expected == VK_ERROR_DEVICE_LOST ? 2 : 0));
 }
@@ -75,7 +84,8 @@ int main(void) {
             exe = out/'timeout.exe'
             subprocess.run([*cflags(), '-I'+str(dep_include()), '-O2', '-UNDEBUG', source, '-o', exe],
                            env=compiler_env(), check=True)
-            subprocess.run([exe], check=True, timeout=15)
+            result = subprocess.run([exe], check=True, timeout=15, stderr=subprocess.PIPE, text=True)
+            self.assertIn('GPU submission 7 still pending after two waits', result.stderr)
 
     def test_display_wait_uses_deadlines_and_keeps_60_hz(self):
         with tempfile.TemporaryDirectory() as folder:

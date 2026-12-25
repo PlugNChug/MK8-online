@@ -60,6 +60,8 @@ The prepared `vk_wait_seq` used to return after a ten-second timeout. Its caller
 
 `test_gpu_sync.py` compiles the prepared function and substitutes the wait result to cover late success, repeated timeout and device loss. The timeout was observed with Vulkan validation enabled. The ordinary Wario’s Gold Mine runs did not establish a connection to the artifacts in #491.
 
+The second timeout retains the fatal trace and skips the mod recovery marker. In a Windows test on Intel Graphics and an RTX 5070 Ti Laptop, a host signal after 10.5 seconds let the wait finish. With no signal, the original draft flagged both test mods and the next launch disabled them. With this change both stayed enabled. A separate ordinary fatal error still triggered recovery. These checks used real Vulkan timeline semaphores, synthetic mod folders and a test exit in place of the final abort.
+
 ## Parallel translation test harnesses (#345) — 2026-12-15
 
 On Ubuntu 24.04 under WSL at `b4d01ee6`, the texture lock test passed Zig's Windows arguments to Clang and the transient ring test lacked the compute retirement callback. Both now use the host compiler helper. The ring fixture checks that the callback receives the completed submission number when a chunk is reused. On Windows with Vulkan and VMA headers, the occlusion test also needed the helper to invoke Zig with its cc subcommand. All three harnesses passed on both systems without runtime changes.
