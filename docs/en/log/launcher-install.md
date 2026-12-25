@@ -16,6 +16,12 @@ Windows portable versions through 0.8.1 need a manual `Launcher.exe` replacement
 
 On a fresh Windows checkout, the import translation, collection selection and GameBanana installation tests failed without `local/python`. With Python 3.12 and the pinned dependencies installed, all three passed without changing the launcher. The contribution guides now document this prerequisite.
 
+## Releasing the build lock between launcher requests
+
+In [Linux CI](https://github.com/Vnnc1/MK8-online/actions/runs/51692952216/job/159795703683), a second FSR settings request reported a busy build folder before validating the requested mode. A duplicate file handle can keep the lock alive after the first request closes its file. With a duplicate open on Windows, the next lock attempt failed after an ordinary close and succeeded after an explicit unlock. The CI log does not identify the holder.
+
+Settings and imports, portable relocation and game launch now share the build manager’s guard for `.build.lock`. It unlocks on drop. A competing build still blocks the operation. The regression keeps a duplicate handle open across both attempts.
+
 ## Launcher interaction and layout checks
 
 The installer disables Install while checking the data folder and discards outdated drive checks. An incompatible file system blocks installation. Low disk space and hard disk notices remain advisory. The Steam room controls require an available client. Settings returns to the first invalid field and explains a missing upscaler. Keyboard remapping keeps dialog navigation separate from key capture. Each FSR edit uses the last accepted settings so a failed choice cannot leak into a later save.
