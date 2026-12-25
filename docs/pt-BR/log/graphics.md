@@ -54,6 +54,12 @@ No MK8 4.0.1, VS de 100 cc com um jogador, a luz da luminária na curva à esque
 
 O adaptador `toolchain/scene_scale.py` agora aplica a escala da cena à cópia de profundidade R16F e ao alvo de iluminação B10G11R11 de duas camadas, ambos de nível único, nos tamanhos próximos de 16:9 observados de 720×405 a 1920×1080. A função compilada acompanhou a escala da cena nos 698 tamanhos do registro. Antes, só acompanhava em um deles. O teste em `tests/test_scene_scale.py` roda no Windows e no Linux. O host recompilado em separado (`9ec21609bc41`) passou na verificação da biblioteca do jogo. Com o mesmo limite de CPU, a área de projeção de 945×531 e as duas texturas acompanharam o passe de 567×319 no quadro 5880. A luz atravessou a antiga borda no quadro 6040. A pista e o piloto eram os mesmos, mas os itens e os outros pilotos mudaram o momento da curva. Não houve comparação com o console original nem com GPU Intel.
 
+## Submissões Vulkan pendentes após o fim do prazo
+
+A função preparada `vk_wait_seq` retornava após dez segundos de espera mesmo sem confirmação de conclusão. Os chamadores podiam então reiniciar pools de comandos ou liberar buffers ainda em uso pela GPU. O runtime aguarda o mesmo valor do semáforo mais uma vez. Se a segunda espera também expirar, interrompe a execução e informa o número da submissão. Somente o sucesso resolve os contadores e libera os resultados de computação. O fim do prazo por si só não aciona o diagnóstico de perda do dispositivo.
+
+`test_gpu_sync.py` compila a função preparada e simula os resultados da espera para cobrir sucesso tardio, dois prazos expirados e perda do dispositivo. A espera expirou com a validação Vulkan ativa. Os testes normais em Wario’s Gold Mine não demonstraram relação com os artefatos da #491.
+
 ## Testes de tradução paralela (#345) — 15/12/2026
 
 No Ubuntu 24.04 via WSL em `b4d01ee6`, o teste da trava de texturas passava ao Clang os argumentos do Zig para Windows e faltava ao teste do anel de memória temporária a função de conclusão das escritas de compute. Ambos agora usam o compilador selecionado pelo projeto para o sistema local. O teste do anel verifica se a função recebe o número do envio concluído ao reutilizar um bloco. No Windows com os cabeçalhos de Vulkan e VMA, o teste de oclusão também precisou da função auxiliar para chamar o Zig com o subcomando cc. Os três testes passaram nos dois sistemas sem alterações no runtime.
