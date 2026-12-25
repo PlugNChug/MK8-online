@@ -60,6 +60,14 @@ In MK8 4.0.1, single-player 100cc VS, the lamp at the left bend in the second ic
 
 `toolchain/scene_scale.py` now scales the single-level R16F depth copy and two-layer B10G11R11 light array at the observed near-16:9 scene sizes from 720×405 through 1920×1080. The compiled selector matched the scene at all 698 sizes from the trace, up from one. The test in `tests/test_scene_scale.py` runs on Windows and Linux. The isolated host rebuild (`9ec21609bc41`) passed the game-library check. Under the same CPU limit the 945×531 guest viewport and both textures fit the 567×319 pass at frame 5880. The lamp remained lit across the old boundary at frame 6040. The route and racer matched, but item and traffic differences shifted the turn. No original-console or Intel GPU comparison was available.
 
+## Pending Vulkan submissions after a timeout
+
+The prepared `vk_wait_seq` used to return after a ten-second timeout. Its callers could then reset command pools or release buffers while the GPU still used them. Retry the same timeline value once. If it still has not completed, stop with the submission number. Only success resolves counters and retires compute results. A timeout alone does not invoke the device-loss diagnostics.
+
+`test_gpu_sync.py` compiles the prepared function and substitutes the wait result to cover late success, repeated timeout and device loss. The timeout was observed with Vulkan validation enabled. The ordinary Wario’s Gold Mine runs did not establish a connection to the artifacts in #491.
+
+The second timeout retains the fatal trace and skips the mod recovery marker. In a Windows test on Intel Graphics and an RTX 5070 Ti Laptop, a host signal after 10.5 seconds let the wait finish. With no signal, the original draft flagged both test mods and the next launch disabled them. With this change both stayed enabled. A separate ordinary fatal error still triggered recovery. These checks used real Vulkan timeline semaphores, synthetic mod folders and a test exit in place of the final abort.
+
 ## Parallel translation test harnesses (#345) — 2026-12-15
 
 On Ubuntu 24.04 under WSL at `b4d01ee6`, the texture lock test passed Zig's Windows arguments to Clang and the transient ring test lacked the compute retirement callback. Both now use the host compiler helper. The ring fixture checks that the callback receives the completed submission number when a chunk is reused. On Windows with Vulkan and VMA headers, the occlusion test also needed the helper to invoke Zig with its cc subcommand. All three harnesses passed on both systems without runtime changes.
