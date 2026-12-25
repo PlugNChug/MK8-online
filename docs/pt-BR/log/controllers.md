@@ -10,6 +10,8 @@ A CI do Windows e do Linux agora executa `tests.test_settings_page`. O teste com
 
 No Windows, o executável do pacote 0.9.2 rodou MK8 4.0.1 em corrida VS a 960×540 numa GeForce RTX 5070 Ti Laptop. Na entrada direta, o **+** do jogador 1 abriu cinco e oito linhas. Ao voltar à escolha de jogadores, selecionar três depois de cinco ou quatro depois de sete e pressionar **+**, o menu mostrou três e quatro linhas, respectivamente. Em cada transição, o registro mostrou só a primeira solicitação de controles. O teste usou comandos por roteiro com entradas físicas desativadas. A reatribuição com controles físicos ainda precisa de teste.
 
+No Ubuntu 24.04, o runtime compilado a partir do tar.gz da 0.9.2 reutilizou a biblioteca do jogo. Com os mesmos comandos na corrida VS a 960×540 numa GeForce GTX 1650 SUPER, as capturas mostraram três linhas depois de 5→3, quatro depois de 7→4 e oito na entrada direta. Cada transição teve uma única solicitação de controles.
+
 ## Saída da segunda corrida VS com cinco a oito jogadores — 21/12/2026
 
 Com seis jogadores locais na 4.0.1, conclua Wii Mushroom Gorge, escolha Wii Rainbow Road e saia pelo menu de pausa normal. No Windows, tanto `1f9df8ab` quanto `9c73a2d8` falharam em `main+0x552240` ao ler o endereço `0x50` para o quinto jogador. A primeira corrida isolada não provocou a falha. A reprodução com comandos simulados deu o mesmo resultado.
