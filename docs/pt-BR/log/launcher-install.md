@@ -166,6 +166,12 @@ Após publicar `candidate.json`, a compilação completa compara os espelhos ina
 
 Um teste de regressão reproduziu a perda de um arquivo adicionado ou substituído durante o cálculo dos hashes. A limpeza agora confere novamente a identidade, o tamanho e a data de modificação antes de excluir cada arquivo verificado e remove apenas diretórios vazios. Na simulação de bloqueio de um arquivo do RomFS, a nova tentativa conseguiu excluí-lo. Os 65 testes selecionados passaram no Windows. No teste manual final no Windows, o responsável pelo teste confirmou que a atualização removeu três pastas duplicadas e preservou uma cópia modificada e uma pasta sem relação com o jogo.
 
+### Atualizações só do runtime (#484)
+
+Em `2e3b1af1`, uma atualização bem-sucedida só do runtime manteve uma cópia redundante em `game-data`. Os dois caminhos de atualização agora verificam as pastas antigas após publicar a nova candidata. Se houver um `active.json` separado, a limpeza fica para depois porque essa instalação ainda pode usar uma pasta antiga.
+
+Em uma compilação isolada do MK8 4.0.1 no Windows, a atualização reutilizou a biblioteca do jogo e removeu dois espelhos de teste de 15.434.003 bytes cada. Apenas um era uma cópia independente. Foram preservadas quatro pastas com dados alterados, DLC, um arquivo extra ou outro executável. Os 6.597 arquivos do RomFS mantiveram a identidade e os 122 hashes de cada build conferiram. O uso real de disco de quem abriu a issue continua sem confirmação.
+
 [Índice](README.md) · [English](../../en/log/launcher-install.md)
 
 ## F1 e mods instalados

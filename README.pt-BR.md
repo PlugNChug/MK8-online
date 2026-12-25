@@ -39,6 +39,8 @@ Mantenha a pasta de dados para preservar seus saves e configurações. [Como faz
 
 Se o launcher pedir, escolha **Instalar → Atualizar a build** antes de jogar. O launcher reaproveita arquivos compatíveis, mas a atualização da 0.8.1 pode exigir uma compilação completa. Mantenha `imports/mk8-4.0.1/extracted` e `dlc` na pasta de dados. Guarde uma cópia dos arquivos originais e das chaves em outro local.
 
+Se houver várias pastas em `game-data`, deixe o launcher verificar as duplicatas após uma atualização bem-sucedida. Com links físicos, essas pastas podem parecer maiores que o espaço que ocupam no disco.
+
 ## Recursos
 
 - No menu principal, abra os ajustes com **F1** no teclado ou **Home/Guide** no controle.

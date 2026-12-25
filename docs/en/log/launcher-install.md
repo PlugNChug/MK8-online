@@ -166,6 +166,12 @@ After publishing `candidate.json`, a full build checks inactive mirrors against 
 
 A regression test reproduced loss of a file added or replaced during hashing. Cleanup now rechecks file identity, size and modification time before unlinking each verified entry and removes only empty directories. A simulated locked RomFS file was removed on retry. All 65 Windows tests in the selected suites passed. In the final manual Windows update, the tester confirmed three duplicate folders were removed while a modified copy and an unrelated folder remained.
 
+### Runtime-only updates (#484)
+
+On `2e3b1af1`, a successful runtime update left a verified duplicate under `game-data`. Both update paths now check the old folders after publishing the new candidate. If a separate `active.json` exists, cleanup waits because that installation may still use an older folder.
+
+In an isolated Windows build of MK8 4.0.1, the update reused the game library and removed two test mirrors of 15,434,003 bytes each. Only one was an independent copy. It kept four folders with modified data, DLC, an extra file or a different executable. All 6,597 RomFS files retained their identities. The 122 file hashes in each build record matched. The reporter's actual disk usage remains unverified.
+
 [Index](README.md) · [Português](../../pt-BR/log/launcher-install.md)
 
 ## F1 and installed mods
