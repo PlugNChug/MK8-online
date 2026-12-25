@@ -2,6 +2,12 @@
 
 [Index](README.md) · [Português](../../pt-BR/log/graphics.md)
 
+## Imported heap and the Vulkan storage limit (#491)
+
+On Intel Graphics (8086:7d67) the default 1 GiB import exceeded `maxStorageBufferRange` by four bytes. Khronos validation 1.4.370 reported [VUID 00333](https://docs.vulkan.org/refpages/latest/refpages/source/VkWriteDescriptorSet.html#VUID-VkWriteDescriptorSet-descriptorType-00333) in the menu even with experimental options off. The host now limits the storage descriptor in `gmem_desc`. The full import remains available to vertex and index reads. The device-address path keeps its original size.
+
+Windows host `65cba0a5` passed the same menu check on Intel and an RTX 5070 Ti Laptop. With validation off, both completed 7,660 scripted frames in MK8 4.0.1, including Wario’s Gold Mine at 75% with all five experimental options. Longer validation runs stalled during course entry on Intel both before and after this change. The reporter’s N97 was unavailable and the intermittent colored blocks remain unconfirmed locally.
+
 ## Starting window size (#323)
 
 The runtime used to start at 1280×720 unless a test supplied explicit dimensions. The launcher and F1 now save `window_scale` in `mk8d.ini`. The next launch scales the initial SDL window before Vulkan creates the swapchain. Missing or invalid values use 100%. Hidden runs and explicit `LARECOMP_WINDOW` overrides retain their existing behavior.
