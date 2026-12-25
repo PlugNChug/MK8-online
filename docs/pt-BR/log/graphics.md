@@ -2,6 +2,12 @@
 
 [Índice](README.md) · [English](../../en/log/graphics.md)
 
+## Heap importado e limite de armazenamento do Vulkan (#491)
+
+Na Intel Graphics (8086:7d67), a importação padrão de 1 GiB excedia `maxStorageBufferRange` em quatro bytes. A camada de validação Khronos 1.4.370 apontou a [VUID 00333](https://docs.vulkan.org/refpages/latest/refpages/source/VkWriteDescriptorSet.html#VUID-VkWriteDescriptorSet-descriptorType-00333) no menu mesmo com as opções experimentais desligadas. O host agora limita o intervalo do descritor de armazenamento em `gmem_desc`. As leituras de vértices e índices continuam usando a importação completa. O caminho por endereço de dispositivo mantém o tamanho original.
+
+No Windows, o host `65cba0a5` passou no mesmo teste de menu na Intel e na RTX 5070 Ti Laptop. Com a validação desligada, as duas concluíram 7.660 quadros do roteiro no MK8 4.0.1, incluindo Wario’s Gold Mine a 75% com as cinco opções experimentais. Na Intel, testes mais longos com validação travaram na entrada da pista antes e depois desta mudança. O N97 do relato não estava disponível e os blocos coloridos intermitentes continuam sem reprodução local.
+
 ## Tamanho inicial da janela (#323)
 
 O runtime abria em 1280×720, salvo quando um teste fornecia dimensões explícitas. O launcher e o F1 agora gravam `window_scale` em `mk8d.ini`. Na próxima abertura, o runtime ajusta a janela SDL antes de criar a swapchain do Vulkan. Valores ausentes ou inválidos usam 100%. Execuções ocultas e dimensões explícitas em `LARECOMP_WINDOW` mantêm o comportamento anterior.
