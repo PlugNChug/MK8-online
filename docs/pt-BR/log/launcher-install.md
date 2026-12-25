@@ -16,6 +16,12 @@ A versão portátil do Windows até a 0.8.1 requer a troca manual de `Launcher.e
 
 Em uma cópia nova do repositório no Windows, os testes de tradução da importação, seleção de pastas e instalação pelo GameBanana falharam sem `local/python`. Com o Python 3.12 e as dependências fixadas, os três passaram sem alterar o launcher. Os guias de contribuição agora explicam o pré-requisito.
 
+## Liberação da trava de preparação entre pedidos do launcher
+
+Na [CI do Linux](https://github.com/Vnnc1/MK8-online/actions/runs/51692952216/job/159795703683), o segundo pedido para configurar o FSR indicou pasta ocupada antes de validar o modo solicitado. Um descritor duplicado pode manter a trava após o primeiro pedido fechar o arquivo. No Windows, com uma cópia do descritor aberta, a tentativa seguinte falhou após o fechamento simples e funcionou após a liberação explícita. O log da CI não identifica quem mantinha a trava.
+
+As configurações e importações, a mudança de pasta da edição portátil e a abertura do jogo agora usam a mesma proteção do gerenciador de builds para `.build.lock`. A saída do escopo libera a trava explicitamente. Uma preparação concorrente continua impedindo a operação. O teste mantém um descritor duplicado aberto durante as duas tentativas.
+
 ## Interação e disposição dos controles do launcher
 
 O instalador desativa Instalar enquanto verifica a pasta de dados e descarta resultados de caminhos anteriores. Um sistema de arquivos incompatível impede a instalação. Pouco espaço e uso de HD continuam como avisos. A criação de salas exige a Steam disponível. Configurações volta ao primeiro campo inválido e explica quando falta um ampliador. O mapeamento do teclado separa a navegação na janela da captura de teclas. Cada alteração de FSR parte dos últimos valores aceitos para evitar que uma escolha rejeitada seja salva depois.
