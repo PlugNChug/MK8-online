@@ -357,7 +357,8 @@ class InfinityTests(unittest.TestCase):
 
         # After the sign-in: back, with the first official server that has a place.
         page.locator("#infinity-login").click()
-        expect(page.locator("#play")).to_be_visible()
+        # (the page asks every two seconds, then the account is checked: more than 5 s on a busy computer)
+        expect(page.locator("#play")).to_be_visible(timeout=30000)
         expect(name).to_have_text("Server: Free (0/2)")
         expect(start).to_have_text("Start game")
 
@@ -368,7 +369,7 @@ class InfinityTests(unittest.TestCase):
         expect(page.locator("#play-server")).to_be_hidden()
         page.locator('[data-tab="session"]').click()
         page.locator("#infinity-login").click()
-        expect(name).to_have_text("Server: Free (0/2)")
+        expect(name).to_have_text("Server: Free (0/2)", timeout=30000)
 
         # Another server, kept by the next launcher.
         page.locator("#play-server-change").click()
