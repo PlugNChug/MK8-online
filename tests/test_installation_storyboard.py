@@ -23,6 +23,7 @@ class InstallationStoryboardTests(unittest.TestCase):
         cls.process = subprocess.Popen([os.environ['MK8_LAUNCHER_EXE'], '--headless', '--data-dir', str(cls.local)],
             env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
             creationflags=subprocess.CREATE_NO_WINDOW if os.name == 'nt' else 0)
+        cls.addClassCleanup(cls.process.kill)  # (also when it does not open in time)
         deadline = time.monotonic() + 20
         while not (cls.local/'launcher.json').is_file():
             if cls.process.poll() is not None or time.monotonic() > deadline:
