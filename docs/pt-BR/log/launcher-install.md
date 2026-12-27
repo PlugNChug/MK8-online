@@ -4,6 +4,8 @@
 
 **Link de login (#507).** No Linux, o launcher pedia ao `xdg-open` para abrir o navegador e não conferia o resultado. Onde ele falha, o botão **Entrar** parecia não fazer nada. Agora o launcher tenta em seguida o `gio open` e, dentro do Distrobox, o navegador do sistema hospedeiro. Enquanto o login da Rustendo ou da Infinity espera pelo navegador, a página também mostra o endereço com o botão **Copiar link**, inclusive no Windows. Um teste em Rust passa o endereço de um programa inexistente e de outro que falha para o seguinte. Os programas do Linux em si não foram executados.
 
+**Erros ao abrir (#499).** Quando o launcher não conseguia criar ou gravar uma de suas pastas, a mensagem era só "Permission denied (os error 13)". Agora ela diz qual é a pasta, no idioma do sistema. No Linux também explica a causa mais comum: abrir o launcher uma vez com `sudo` deixa a pasta com o administrador, e `sudo chown -R` a devolve. As traduções têm teste. As pastas de quem relatou não foram vistas.
+
 **Falhas em drivers Intel (#340, #426, #503).** O jogo agora contorna a falha que os drivers Intel antigos do Windows tinham no menu ([registro de gráficos](graphics.md)). Se ele ainda fechar dentro de `igvk64.dll`, a mensagem informa a versão instalada quando ela é anterior à 31.0.101.2145 e pede essa ou uma mais nova.
 
 ## Verificações dos pacotes da 0.9.2

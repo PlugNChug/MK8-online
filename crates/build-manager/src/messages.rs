@@ -57,7 +57,11 @@ fn nested(source: &str, index: usize) -> bool {
             || source.starts_with("Falha na importação (")
             || matches!(
                 source,
-                "ValueError: {0}" | "RuntimeError: {0}" | "Erro: {0}" | "erro: {0}"
+                "ValueError: {0}"
+                    | "RuntimeError: {0}"
+                    | "Erro: {0}"
+                    | "erro: {0}"
+                    | "O Launcher não pôde iniciar: {0}"
             ))
 }
 

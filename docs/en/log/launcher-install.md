@@ -4,6 +4,8 @@
 
 **Sign-in link (#507).** On Linux the launcher asked `xdg-open` to open the browser and never looked at the result, so on a system where it fails the **Sign in** button seemed to do nothing. The launcher now tries `gio open` next and, inside Distrobox, the browser of the host. While a Rustendo or Infinity sign-in waits for the browser, the page also shows its address with a **Copy link** button, on Windows too. A Rust test hands the address from a missing and a failing program to the next one. The Linux programs themselves were not run.
 
+**Start-up errors (#499).** A folder of the launcher that cannot be created or written used to end in "Permission denied (os error 13)" and nothing else. The message now names the folder, in the language of the system. On Linux it also explains the usual cause: a launcher opened once with `sudo` leaves the folder to the administrator, and `sudo chown -R` gives it back. The translations are tested. The reporter's folders were not seen.
+
 **Intel driver crashes (#340, #426, #503).** The game now works around the crash that old Intel Windows drivers had at the menu ([graphics log](graphics.md)). If it still closes inside `igvk64.dll`, the message names the installed version when it is older than 31.0.101.2145 and asks for that one or later.
 
 ## 0.9.2 package checks

@@ -111,6 +111,8 @@
   "O suporte multijogador do MK8-online continua em desenvolvimento.": "El modo multijugador de MK8-online sigue en desarrollo.",
   "Aperte Escape ou feche esta janela para voltar ao jogo.": "Pulsa Escape o cierra esta ventana para volver al juego.",
   "Já existe outro arquivo em {0}. Escolha outra pasta do programa.": "Ya existe otro archivo en {0}. Elige otra carpeta para el programa.",
+  "O Launcher não pôde iniciar: {0}": "No se pudo iniciar el Launcher: {0}",
+  "Sem permissão para usar a pasta {0}. Se o MK8-online já foi aberto com sudo, ela ficou do administrador: devolva-a ao seu usuário com sudo chown -R e abra de novo sem sudo.": "Sin permiso para usar la carpeta {0}. Si alguna vez abriste MK8-online con sudo, ahora pertenece al administrador: devuélvela a tu usuario con sudo chown -R y ábrelo de nuevo sin sudo.",
   "Não foi possível preparar a pasta {0}: {1}": "No se pudo preparar la carpeta {0}: {1}",
   "MK8: verificando entradas e runtime.": "MK8: comprobando los archivos de entrada y el entorno de ejecución.",
   "DLL não usada removida: {0}": "DLL sin usar eliminada: {0}",
