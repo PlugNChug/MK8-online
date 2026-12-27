@@ -2,6 +2,14 @@
 
 [Índice](README.md) · [English](../../en/log/graphics.md)
 
+## Cena 3D preta com `LARECOMP_ASYNC_SHADERS` definida — 27/12/2026
+
+A [#508](https://github.com/Vnnc1/MK8-online/issues/508) (Steam Deck OLED) mostrava personagens e karts pretos, vídeos do menu pretos e a corrida preta sob um HUD normal. O relato lista `LARECOMP_ASYNC_SHADERS=0` entre as opções testadas. O upstream liga essa opção com qualquer valor, até 0, e então pula todo desenho cujo shader ainda está compilando. O MK8 desenha algumas texturas uma única vez: a tabela de cores 8×8×8 dos vídeos e da corrida, e os cubos de luz 32×32 dos modelos. Puladas uma vez, ficam vazias.
+
+Com essa variável, as três telas pretas do relato apareceram também em uma Intel UHD, portanto não vêm do driver da AMD. Ainda não se sabe se o relato também as tinha sem a variável.
+
+O `toolchain/shader_budget.py` agora lê 0 como desligado, também em `LARECOMP_NO_SHADER_PREFETCH`. `LARECOMP_ASYNC_SHADERS=1` virou o limite de espera em 0 ms, que ainda espera pelas texturas desenhadas uma vez. Com 0 e com 1, o vídeo, o personagem e a corrida saíram certos a partir de um cache de shaders vazio.
+
 ## Resolução dinâmica pelo tempo de GPU — 27/12/2026
 
 Os logs dos jogadores mostravam a regra antiga oscilando. Em uma Radeon 820M a 1600×900 ([#464](https://github.com/Vnnc1/MK8-online/issues/464)), o tamanho mudou 24 vezes em cerca de quatro minutos entre 864, 648 e 432 linhas, e cada tentativa de subir custou um trecho a 45–57 FPS. Um Intel N97 ([#302](https://github.com/Vnnc1/MK8-online/issues/302)) desceu até a metade com a GPU quase parada.

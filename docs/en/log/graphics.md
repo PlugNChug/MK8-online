@@ -2,6 +2,14 @@
 
 [Index](README.md) · [Português](../../pt-BR/log/graphics.md)
 
+## Black 3D scene with `LARECOMP_ASYNC_SHADERS` set — 2026-12-27
+
+[#508](https://github.com/Vnnc1/MK8-online/issues/508) (Steam Deck OLED) showed black characters and karts, black menu videos and a black race under a normal HUD. The report lists `LARECOMP_ASYNC_SHADERS=0` among the options tried. Upstream turns that option on with any value, 0 included, and then skips every draw whose shader is still compiling. MK8 draws some textures only once: the 8×8×8 colour table of the videos and the race, and the 32×32 light cubes of the models. Skipped once, they stay empty.
+
+With that variable the three black pictures of the report appeared on an Intel UHD too, so they do not come from the AMD driver. Whether the report also had them without the variable is not known yet.
+
+`toolchain/shader_budget.py` now reads 0 as off, also for `LARECOMP_NO_SHADER_PREFETCH`. `LARECOMP_ASYNC_SHADERS=1` became the wait limit at 0 ms, which still waits for the textures drawn once. With 0 and with 1, the video, the character and the race came out right from an empty shader cache.
+
 ## Dynamic resolution by GPU time — 2026-12-27
 
 Player logs showed the old rule hunting. On a Radeon 820M at 1600×900 ([#464](https://github.com/Vnnc1/MK8-online/issues/464)) the size changed 24 times in about four minutes among 864, 648 and 432 lines, and each try upward cost a stretch at 45–57 FPS. An Intel N97 ([#302](https://github.com/Vnnc1/MK8-online/issues/302)) went down to half while its GPU was almost idle.
