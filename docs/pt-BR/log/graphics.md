@@ -28,6 +28,32 @@ Na média, a imagem tem cerca de 1,7 vez os pixels de antes na janela de 1280×7
 
 `MK8_TRACE_DYNRES=1` registra as entradas e `MK8_DYNRES_GPU=0` volta a usar só o tempo dos quadros. `tests/test_dynamic_resolution.py` executa a regra real em um modelo de corrida com GPU fraca, média e forte, processador lento, quedas curtas, várias corridas seguidas e mudança de janela.
 
+## A cena 3D muda de tamanho em passos — 27/12/2026
+
+O MK8 tem uma resolução dinâmica própria para a cena 3D. A cada quadro, compara o tempo de GPU com 90% de 16,7 ms e move um pouco uma escala entre 0,75 e 1. No console, outro tamanho é só outra visão da mesma memória. Aqui, cada tamanho exige imagens novas para todos os alvos da cena, então uma GPU perto dessa carga as recriava o tempo todo. Os relatos dos jogadores mostram de 1.600 a 7.800 alvos substituídos por minuto ([#302](https://github.com/Vnnc1/MK8-online/issues/302), [#412](https://github.com/Vnnc1/MK8-online/issues/412), [#418](https://github.com/Vnnc1/MK8-online/issues/418), [#461](https://github.com/Vnnc1/MK8-online/issues/461), [#491](https://github.com/Vnnc1/MK8-online/issues/491)), contra 20 a 40 onde a escala fica parada em um dos extremos ([#460](https://github.com/Vnnc1/MK8-online/issues/460), [#464](https://github.com/Vnnc1/MK8-online/issues/464)).
+
+O `runtime/mk8/graphics/scene_steps.c` mantém a medição, a meta e a faixa do jogo. Ele move a escala em vigésimos, e só quando a mudança compensa:
+
+- **Descer** quando os movimentos do próprio controlador somam um passo, direto para o tamanho que cumpre a meta.
+- **Subir** quando um tamanho maior teria cumprido a meta por um segundo. Se uma subida não durar, a próxima espera mais.
+- **Quadros atrasados** também contam. A meta do jogo não inclui o que um PC faz em volta da cena: a imagem é ampliada para a janela, e o processador e a GPU se revezam em parte. Em uma Intel UHD, os quadros atrasavam com 84% de carga, o que deixa a corrida toda mais lenta, e o controlador não reagia. Agora a cena também diminui, nunca abaixo dos 0,75 do próprio jogo, quando os quadros atrasam porque o jogo espera a GPU. Um processador lento, uma tela lenta, um engasgo isolado e os 30 FPS de três e quatro jogadores não mudam nada.
+
+Wario’s Gold Mine em um i3-10110U com Intel UHD (driver 101.2145), janela de 1280×720, cache de shaders aquecido, sem mais nada em execução, da largada ao quadro 4.300 (3.700 em Igual à tela):
+
+| Resolução interna | Tamanho da cena | Corridas | FPS | Quadro mais longo | Alvos substituídos |
+| --- | --- | --- | --- | --- | --- |
+| 1344×756 | O do próprio jogo | 3 | 44,5 a 45,7 | 66 a 124 ms | 3.966 a 4.806 |
+| 1344×756 | Passos, só pela carga | 1 | 48,4 | 58 ms | 60 |
+| 1344×756 | Passos e quadros atrasados | 4 | 54,9 a 59,7 | 21 a 55 ms | 57 a 59 |
+| Igual à tela (1152×648) | O do próprio jogo | 1 | 57,6 | 25 ms | 81 |
+| Igual à tela (1152×648) | Passos e quadros atrasados | 1 | 59,8 | 28 ms | 59 |
+
+As duas corridas da última linha de 1344×756 que começaram com o notebook frio deram 59,6 e 59,7 FPS. As outras, 57,1 e 54,9, vieram logo depois de uma e de cinco corridas.
+
+Mario Kart Stadium em Igual à tela foi de 59,2 para 59,6 FPS. Nas capturas, o HUD é igual e a cena 3D fica um pouco menos nítida, como quando o próprio jogo a diminui.
+
+O `toolchain/scene_steps.py` acrescenta a chamada na cópia de compilação do `main_160.c`, cujo SHA-256 é conferido. `MK8_SCENE_STEPS=0` devolve a escala do próprio jogo, `MK8_SCENE_SCALE=<0.75–1>` fixa uma para medições e `MK8_TRACE_SCENE=1` registra a carga, o tempo do quadro e a escala a cada 120 quadros. O `tests/test_scene_steps.py` executa a regra real em um modelo do controlador do jogo.
+
 
 ## Heap importado e limite de armazenamento do Vulkan (#491)
 

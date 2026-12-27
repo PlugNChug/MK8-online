@@ -72,7 +72,8 @@ jobs:
             tests.test_shared_vram tests.test_snapshot_memory tests.test_snapshot_precise tests.test_texture_compare \
             tests.test_texture_finalize tests.test_texture_init tests.test_texture_lifetime tests.test_texture_memo \
             tests.test_texture_pool tests.test_texture_readback tests.test_texture_retire tests.test_texture_size_hoist \
-            tests.test_perf_summary tests.test_translation_cache tests.test_vcache_staged tests.test_vertex_cache_age
+            tests.test_perf_summary tests.test_translation_cache tests.test_vcache_staged tests.test_vertex_cache_age \
+            tests.test_scene_steps
           # Input and controllers.
           local/python/bin/python -m unittest tests.test_controller_motion_guest tests.test_controller_pointer \
             tests.test_controller_applet tests.test_controller_discovery tests.test_controller_reassignment \

@@ -28,6 +28,32 @@ On average the picture has about 1.7 times as many pixels in the 1280×720 windo
 
 `MK8_TRACE_DYNRES=1` logs the inputs and `MK8_DYNRES_GPU=0` goes back to frame times only. `tests/test_dynamic_resolution.py` runs the real rule against a model of a race with weak, medium and strong GPUs, a slow processor, short dips, several races in a row and a changing window.
 
+## The 3D scene changes size in steps — 2026-12-27
+
+MK8 has a dynamic resolution of its own for the 3D scene. Every frame it compares the GPU time with 90% of 16.7 ms and moves a scale between 0.75 and 1 a little. On the console another size is another view of the same memory. Here every size needs new images for all the scene's targets, so a GPU near that load made them again all the time. Player reports show 1,600 to 7,800 replaced targets per minute ([#302](https://github.com/Vnnc1/MK8-online/issues/302), [#412](https://github.com/Vnnc1/MK8-online/issues/412), [#418](https://github.com/Vnnc1/MK8-online/issues/418), [#461](https://github.com/Vnnc1/MK8-online/issues/461), [#491](https://github.com/Vnnc1/MK8-online/issues/491)), against 20 to 40 where the scale rests at either end ([#460](https://github.com/Vnnc1/MK8-online/issues/460), [#464](https://github.com/Vnnc1/MK8-online/issues/464)).
+
+`runtime/mk8/graphics/scene_steps.c` keeps the game's measurement, target and range. It moves the scale in twentieths, and only when a change is worth it:
+
+- **Down** once the controller's own moves add up to one step, straight to the size that meets the target.
+- **Up** once a larger size would have met the target for a second. A step up that does not last makes the next one wait longer.
+- **Late frames** count too. The game's target leaves out what a PC does around the scene: the picture is enlarged to the window, and the processor and the GPU partly take turns. On an Intel UHD the frames were late at 84% load, which slows the whole race down, and the controller did nothing. Now the scene also gets smaller, never below the game's own 0.75, when frames arrive late because the game waits for the GPU. A slow processor, a slow display, a single hitch and the 30 FPS of three and four players change nothing.
+
+Wario's Gold Mine on an i3-10110U with Intel UHD (driver 101.2145), 1280×720 window, warm shader cache, nothing else running, from the start of the race to frame 4,300 (3,700 for Match display):
+
+| Internal resolution | Scene size | Runs | FPS | Longest frame | Targets replaced |
+| --- | --- | --- | --- | --- | --- |
+| 1344×756 | The game's own | 3 | 44.5 to 45.7 | 66 to 124 ms | 3,966 to 4,806 |
+| 1344×756 | Steps, by the load only | 1 | 48.4 | 58 ms | 60 |
+| 1344×756 | Steps, late frames too | 4 | 54.9 to 59.7 | 21 to 55 ms | 57 to 59 |
+| Match display (1152×648) | The game's own | 1 | 57.6 | 25 ms | 81 |
+| Match display (1152×648) | Steps, late frames too | 1 | 59.8 | 28 ms | 59 |
+
+The two runs of the last 1344×756 row that began with the laptop cool gave 59.6 and 59.7 FPS. The others, 57.1 and 54.9, came right after one and five other races.
+
+Mario Kart Stadium at Match display went from 59.2 to 59.6 FPS. In the captures the HUD is the same and the 3D scene is a little less sharp, as when the game itself makes it smaller.
+
+`toolchain/scene_steps.py` adds the call to the build copy of `main_160.c`, whose SHA-256 it checks. `MK8_SCENE_STEPS=0` returns the game's own scale, `MK8_SCENE_SCALE=<0.75–1>` fixes one for measurements, and `MK8_TRACE_SCENE=1` logs the load, the frame time and the scale every 120 frames. `tests/test_scene_steps.py` runs the real rule against a model of the game's controller.
+
 
 ## Imported heap and the Vulkan storage limit (#491)
 
