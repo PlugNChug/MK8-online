@@ -807,7 +807,10 @@
         // Let GameBanana consume Escape when returning from details.
         if (dialog.id === 'gamebanana' && !dialog.dispatchEvent(
           new KeyboardEvent('keydown', {key:'Escape', cancelable:true})
-        )) return;
+        )) {
+          focus(document.activeElement);
+          return;
+        }
         if (dialog.requestClose) dialog.requestClose();
         else if (dialog.dispatchEvent(new Event('cancel', {cancelable: true}))) dialog.close();
       } else focus(home);
@@ -927,25 +930,31 @@
     }
 
     // Sample every button even when another controller wins this frame.
-    let active, key, fresh;
+    let active, key, repeating;
     for (const pad of pads) {
       const keys = actions(pad);
       const last = held.get(pad.index);
       const ready = last?.id === pad.id && last.ready;
       held.set(pad.index, {id:pad.id, keys, ready:ready || !keys.size});
-      if (!active && ready && keys.size) {
-        active = pad;
-        key = keys.values().next().value;
-        fresh = !last.keys.has(key);
+      if (!ready || active) continue;
+      for (const pressed of keys) {
+        if (!last.keys.has(pressed)) {
+          active = pad;
+          key = pressed;
+          break;
+        }
+        if (repeat?.index === pad.index && repeat.key === pressed) repeating = pad;
       }
     }
-    showController(active || pads.find(p => p.index === activeIndex) || pads[0]);
-    if (!key) { repeat = null; return; }
-    if (fresh) {
+    // A fresh press on any controller takes priority over directional repeat.
+    showController(active || repeating || pads.find(p => p.index === activeIndex) || pads[0]);
+    if (active) {
       repeat = ['up','down','left','right'].includes(key)
         ? {index:active.index, key, at:now + 420} : null;
     } else {
-      if (repeat?.index !== active.index || repeat.key !== key || now < repeat.at) return;
+      if (!repeating) { repeat = null; return; }
+      if (now < repeat.at) return;
+      key = repeat.key;
       repeat.at = now + 120;
     }
     navigate(key, dialog);

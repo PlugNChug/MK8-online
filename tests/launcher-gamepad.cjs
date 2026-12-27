@@ -46,8 +46,11 @@ async function test() {
     });
     await page.evaluate(() => document.querySelector('#browse-gamebanana').click());
     await page.click('.gb-tile');
+    await press(13);
     await press(1);
     const backToResults = await page.locator('#gamebanana[open] .gb-tile:focus').count();
+    const outlined = await page.locator('.gb-tile').evaluate(tile =>
+      document.body.classList.contains('pad-active') && getComputedStyle(tile).outlineWidth === '3px');
     if (backToResults) await press(1);
     assert(!await page.locator('#gamebanana').isVisible());
 
@@ -64,7 +67,9 @@ async function test() {
     const counts = await page.evaluate(async () => {
       const dialog = document.createElement('dialog');
       const button = document.createElement('button');
-      dialog.append(button);
+      const below = document.createElement('button');
+      below.style.display = 'block';
+      dialog.append(button, below);
       document.body.append(dialog);
       dialog.showModal();
       let clicks = 0, cancels = 0;
@@ -85,9 +90,17 @@ async function test() {
       await frame([1]);
       await frame();
       const chord = {clicks, cancels};
-      clicks = 0;
+      await frame([0]);
+      await frame([0,13]);
+      const moved = document.activeElement === below;
       await frame([13]);
-      await frame([13], [0]);
+      const stayed = document.activeElement === below;
+      await frame();
+      button.focus();
+      clicks = 0;
+      await frame([12]);
+      await frame([12], [0]);
+      const immediate = clicks;
       await frame([], [0]);
       await frame();
       const overlap = clicks;
@@ -103,10 +116,11 @@ async function test() {
       dialog.close();
       dialog.remove();
       navigator.getGamepads = () => [pad];
-      return {chord, overlap, resumed, fresh:clicks - resumed};
+      return {chord, moved, stayed, immediate, overlap, resumed, fresh:clicks - resumed};
     });
-    assert.deepEqual({backToResults, ...counts}, {
-      backToResults:1, chord:{clicks:1, cancels:1}, overlap:0, resumed:0, fresh:1
+    assert.deepEqual({backToResults, outlined, ...counts}, {
+      backToResults:1, outlined:true, chord:{clicks:1, cancels:1}, moved:true, stayed:true,
+      immediate:1, overlap:1, resumed:0, fresh:1
     });
 
     await page.click('[data-tab=install]');
