@@ -2030,6 +2030,27 @@ function chooseOnline(service) {
 $("online-infinity").onclick = () => chooseOnline("infinity");
 $("online-rustendo").onclick = () => chooseOnline("rustendo");
 
+// The sign-in address, for when the launcher could not open a browser (#507).
+function showSignInLink(service, url) {
+  const field = $(`${service}-url`);
+  $(`${service}-link`).hidden = !url;
+  if (field.value === (url || "")) return;
+  field.value = url || "";
+  i18n.text($(`${service}-copy`), "Copiar link");
+}
+for (const service of ["infinity", "rustendo"])
+  $(`${service}-copy`).onclick = async () => {
+    const field = $(`${service}-url`);
+    try {
+      await navigator.clipboard.writeText(field.value);
+      i18n.text($(`${service}-copy`), "Link copiado");
+    } catch {
+      field.focus();
+      field.select();
+      i18n.text($(`${service}-copy`), "Use Ctrl+C para copiar");
+    }
+  };
+
 // Rustendo: the browser signs in, then Rustendo is asked for a game; meanwhile the page asks again every 2 s (asking
 // is also what starts the game once Rustendo gave one, so it goes on while connecting, on any tab).
 let rustendoTimer = null;
@@ -2054,6 +2075,7 @@ async function loadRustendo() {
   $("rustendo-login").hidden = signingIn || info.signed_in;
   $("rustendo-reopen").hidden = !signingIn;
   $("rustendo-cancel").hidden = !signingIn;
+  showSignInLink("rustendo", signingIn && info.url);
   $("rustendo-play").hidden = signingIn || !info.signed_in;
   $("rustendo-play").disabled = info.connecting;
   $("rustendo-logout").hidden = signingIn || !info.signed_in;
@@ -2132,6 +2154,7 @@ function renderInfinity(info) {
   $("infinity-page").hidden = !inBrowser || native;
   if (inBrowser) $("infinity-page").href = info.url;
   else $("infinity-page").removeAttribute("href");
+  showSignInLink("infinity", inBrowser && native && info.url);
   $("infinity-cancel").hidden = !signingIn;
   $("infinity-logout").hidden = signingIn || !info.name;
   i18n.text($("infinity-profile"),

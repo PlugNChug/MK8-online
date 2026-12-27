@@ -47,11 +47,11 @@ Desactiva CTGP Deluxe. En **Jugar**, selecciona el servidor y pulsa **Iniciar ju
 
 ### Infinity
 
-Abre **En línea → Infinity → Iniciar sesión con Discord**. Al entrar te unes al servidor de Discord de Infinity. Tu cuenta debe tener al menos siete días y debes permanecer en ese servidor. Comprueba que el código coincida en el navegador y el launcher, acepta las reglas y elige un nombre si se te pide. Si el servidor está lleno, espera o pulsa **Salir de la cola**.
+Abre **En línea → Infinity → Iniciar sesión con Discord**. Al entrar te unes al servidor de Discord de Infinity. Tu cuenta debe tener al menos siete días y debes permanecer en ese servidor. Si no se abre ningún navegador, elige **Copiar enlace** y pega la dirección en uno. Comprueba que el código coincida en el navegador y el launcher, acepta las reglas y elige un nombre si se te pide. Si el servidor está lleno, espera o pulsa **Salir de la cola**.
 
 ### Rustendo
 
-Necesitas una cuenta con correo confirmado en [rustendo.network](https://rustendo.network). Elige **En línea → Rustendo → Iniciar sesión en Rustendo**. Completa el inicio de sesión en el navegador y pulsa **Jugar en Rustendo**. El servicio es experimental.
+Necesitas una cuenta con correo confirmado en [rustendo.network](https://rustendo.network). Elige **En línea → Rustendo → Iniciar sesión en Rustendo**. Completa el inicio de sesión en el navegador y pulsa **Jugar en Rustendo**. Si no se abre ningún navegador, elige **Copiar enlace** y pega la dirección en uno. El servicio es experimental.
 
 ### Steam o LAN
 

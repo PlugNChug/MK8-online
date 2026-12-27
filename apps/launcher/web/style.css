@@ -767,6 +767,8 @@ main > #support > footer { text-align: center; color: var(--muted); font-size: 0
 .online-block summary { cursor:pointer; color:var(--muted); }
 .online-block details label { margin-top:.65rem; }
 .online-block select { width:min(100%,22rem); }
+.sign-in-link { margin-top:.65rem; }
+.sign-in-link input { flex:1 1 12rem; min-width:0; }
 .mp-list { list-style:none; padding:0; margin:.4rem 0; display:flex; flex-direction:column; gap:.35rem; }
 .mp-list:empty { display:none; }
 .mp-list li { display:flex; flex-wrap:wrap; align-items:center; gap:.5rem; padding:.35rem 0; border-bottom:1px solid var(--line); }

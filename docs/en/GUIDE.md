@@ -173,7 +173,7 @@ For a local game in 0.9.2, use the arrow next to **Start game** and choose **Sta
 
 Signing in joins the Infinity Discord server. You must stay in that server to play, accept its rules and have a Discord account at least seven days old.
 
-1. Open **Online → Infinity → Sign in with Discord**. Check that the browser and launcher show the same code.
+1. Open **Online → Infinity → Sign in with Discord**. Check that the browser and launcher show the same code. If no browser opens, choose **Copy link** and paste the address into one.
 2. Accept the rules and choose a gamertag if asked.
 3. On **Play**, check the selected server, then choose **Start game**. If the server fills up, wait or select **Leave the line**.
 4. Choose **Online Play** in the game.
@@ -193,7 +193,7 @@ Infinity games on this computer share the account. Signing out affects all of th
 
 Rustendo is our own online server, still **experimental**. Expect bugs and disconnects. Its server is in Falkenstein, Germany. You need an account at [rustendo.network](https://rustendo.network) with a confirmed email.
 
-1. Open **Online → Rustendo** and choose **Sign in to Rustendo**. The sign-in opens in your browser; if you closed it, choose **Open the browser again**.
+1. Open **Online → Rustendo** and choose **Sign in to Rustendo**. The sign-in opens in your browser; if you closed it, choose **Open the browser again**. If no browser opens, choose **Copy link** and paste the address into one.
 2. Once you are signed in, choose **Play on Rustendo**.
 
 In a Rustendo session, **F1 → Online** shows your player name. Choose **Open Rustendo** to check your friends. Rustendo does not list rooms here.

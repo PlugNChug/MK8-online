@@ -173,7 +173,7 @@ Para jogar localmente na versão 0.9.2, use a seta ao lado de **Iniciar jogo** e
 
 O login adiciona você ao servidor do Infinity no Discord. Para jogar, é preciso continuar nesse servidor, aceitar as regras e ter uma conta do Discord criada há pelo menos sete dias.
 
-1. Abra **Online → Infinity → Entrar com o Discord**. Confira se o código no navegador é o mesmo do launcher.
+1. Abra **Online → Infinity → Entrar com o Discord**. Confira se o código no navegador é o mesmo do launcher. Se nenhum navegador abrir, escolha **Copiar link** e cole o endereço em um deles.
 2. Aceite as regras e escolha um gamertag se necessário.
 3. Em **Jogar**, confira o servidor selecionado e clique em **Iniciar jogo**. Se o servidor lotar, aguarde ou use **Sair da fila**.
 4. Escolha **Jogar on-line** no jogo.
@@ -193,7 +193,7 @@ Os jogos do Infinity neste computador compartilham a conta. Sair da conta afeta 
 
 O Rustendo é o nosso próprio servidor online, ainda **experimental**. Pode haver falhas e desconexões. O servidor fica em Falkenstein, Alemanha. Você precisa de uma conta em [rustendo.network](https://rustendo.network) com o e-mail confirmado.
 
-1. Abra **Online → Rustendo** e escolha **Entrar no Rustendo**. O login abre no navegador; se você o fechou, escolha **Abrir o navegador de novo**.
+1. Abra **Online → Rustendo** e escolha **Entrar no Rustendo**. O login abre no navegador; se você o fechou, escolha **Abrir o navegador de novo**. Se nenhum navegador abrir, escolha **Copiar link** e cole o endereço em um deles.
 2. Depois de entrar, escolha **Jogar no Rustendo**.
 
 Em uma sessão do Rustendo, **F1 → Online** mostra seu nome de jogador. Escolha **Abrir Rustendo** para ver seus amigos. O Rustendo não lista salas nesse menu.

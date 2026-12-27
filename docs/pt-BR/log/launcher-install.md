@@ -2,6 +2,8 @@
 
 ## Links de login, permissões da pasta de dados e falhas da Intel — 27/12/2026
 
+**Link de login (#507).** No Linux, o launcher pedia ao `xdg-open` para abrir o navegador e não conferia o resultado. Onde ele falha, o botão **Entrar** parecia não fazer nada. Agora o launcher tenta em seguida o `gio open` e, dentro do Distrobox, o navegador do sistema hospedeiro. Enquanto o login da Rustendo ou da Infinity espera pelo navegador, a página também mostra o endereço com o botão **Copiar link**, inclusive no Windows. Um teste em Rust passa o endereço de um programa inexistente e de outro que falha para o seguinte. Os programas do Linux em si não foram executados.
+
 **Falhas em drivers Intel (#340, #426, #503).** O jogo agora contorna a falha que os drivers Intel antigos do Windows tinham no menu ([registro de gráficos](graphics.md)). Se ele ainda fechar dentro de `igvk64.dll`, a mensagem informa a versão instalada quando ela é anterior à 31.0.101.2145 e pede essa ou uma mais nova.
 
 ## Verificações dos pacotes da 0.9.2

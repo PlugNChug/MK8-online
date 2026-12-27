@@ -544,6 +544,25 @@ class InfinityTests(unittest.TestCase):
         expect(page.locator("#rustendo-login")).to_have_text("Sign in to Rustendo")
         expect(page.locator("#rustendo-play")).to_be_hidden()
         self.assertEqual(page.request.get(self.url + "/service-icons/rustendo.png").status, 200)
+        # While signing in, the address is there to copy: the launcher cannot always open a browser (#507).
+        link, address, copy = (page.locator(f"#rustendo-{part}") for part in ("link", "url", "copy"))
+        expect(link).to_be_hidden()
+        page.locator("#rustendo-login").click()
+        expect(link).to_be_visible()
+        self.assertIn("/api/oauth/authorize?", address.input_value())
+        self.assertIsNotNone(address.get_attribute("readonly"))
+        page.evaluate("""() => Object.defineProperty(navigator, 'clipboard', {configurable: true, value: {
+            writeText: async text => { if (!window.allowed) throw Error('denied'); window.copied = text; }}})""")
+        copy.click()
+        expect(copy).to_have_text("Press Ctrl+C to copy")
+        self.assertEqual(page.evaluate("getSelection().toString() || document.activeElement.id"), address.input_value())
+        page.evaluate("window.allowed = true")
+        copy.click()
+        expect(copy).to_have_text("Link copied")
+        self.assertEqual(page.evaluate("window.copied"), address.input_value())
+        page.locator("#rustendo-cancel").click()
+        expect(link).to_be_hidden()
+        self.assertEqual(address.input_value(), "")
 
 
 if __name__ == "__main__":
