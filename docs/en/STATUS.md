@@ -36,6 +36,8 @@ On a laptop with Intel UHD graphics, **Dynamic** resolution held 59–60 FPS on 
 
 Intel's Windows drivers before 31.0.101.2145 closed the game at its first 3D scene (#340, #426, #503). The fix passed with the driver's fault emulated on a newer one. A PC with one of those drivers still needs to confirm it. [Old Intel drivers](log/graphics.md#old-intel-windows-drivers-closed-the-game-in-its-first-3d-scene-340-426-503--2026-12-27)
 
+When a key press at the title leaves Player 1 on the keyboard, the next button on the controller now takes Player 1 back while you play alone (#422, #480). This was tested in the game with a virtual controller. [Controller log](log/controllers.md#a-controller-takes-player-1-back-after-the-title-422-480--2026-12-27)
+
 On Windows, the game and the results screen now use the same display language with **Auto**. The compiled settings test covers Spanish from Spain and Latin America, both Chinese scripts, Portuguese and fallback to English. [Language checks](log/integration.md#automatic-game-language-on-windows)
 
 Successful runtime-only updates now check for [duplicate game data](log/launcher-install.md#runtime-only-updates-484) just like full builds. A failed update leaves the old copies in place.

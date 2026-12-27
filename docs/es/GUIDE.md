@@ -30,7 +30,7 @@ Con Discord abierto y el uso compartido de actividad permitido, otros usuarios p
 ## Primera carrera
 
 1. Para jugar sin cuenta, abre **Jugar**, pulsa la flecha junto a **Iniciar juego** y elige **Iniciar sin conexión**.
-2. En la pantalla de título, pulsa un botón del mando del primer jugador o **K** para usar el teclado. Elige el modo de un jugador.
+2. En la pantalla de título, pulsa un botón del mando del primer jugador o **K** para usar el teclado. Elige el modo de un jugador. Si juegas solo y el primer jugador quedó en el teclado, pulsa un botón del mando en un menú o durante la carrera para usarlo. El teclado sigue funcionando.
 3. Con el teclado, **K** confirma y acelera, **J** vuelve atrás y frena, **A/D** giran, **Q** usa objetos, **E** derrapa y **Enter** pausa. Abre los ajustes con **F1** en el menú principal.
 
 ## Pantalla dividida

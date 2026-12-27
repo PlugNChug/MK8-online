@@ -74,7 +74,7 @@ Para ocultar a atividade, desative **Configurações → Configurações do laun
 
 ## Controles
 
-Na tela de título, pressione um botão no controle do jogador 1 ou **K** para usar o teclado. Um clique do mouse mantém o controle atual. Volte à tela de título para trocar de controle.
+Na tela de título, pressione um botão no controle do jogador 1 ou **K** para usar o teclado. Um clique do mouse mantém o controle atual. Volte à tela de título para trocar de controle. Se o jogador 1 estiver no teclado e você jogar sozinho, pressione um botão do controle em um menu ou durante a corrida para usá-lo. O teclado continua funcionando.
 
 **Teclas padrão**
 

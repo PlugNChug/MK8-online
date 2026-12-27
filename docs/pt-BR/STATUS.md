@@ -36,6 +36,8 @@ Em um notebook com Intel UHD, a resolução **Dinâmica** ficou em 59–60 FPS e
 
 Os drivers da Intel para Windows anteriores ao 31.0.101.2145 fechavam o jogo na primeira cena 3D (#340, #426, #503). A correção passou com a falha do driver emulada em um mais novo. Falta a confirmação em um PC com um desses drivers. [Drivers Intel antigos](log/graphics.md#drivers-intel-antigos-fechavam-o-jogo-na-primeira-cena-3d-340-426-503--27122026)
 
+Quando uma tecla no título deixa o jogador 1 no teclado, o próximo botão do controle agora devolve o jogador 1 a ele enquanto você joga sozinho (#422, #480). O teste foi feito no jogo com um controle virtual. [Registro de controles](log/controllers.md#o-controle-volta-a-ser-o-jogador-1-depois-do-título-422-480--27122026)
+
 No Windows, o jogo e os resultados agora seguem o mesmo idioma de exibição com **Auto**. O teste dos ajustes compilados cobre espanhol da Espanha e da América Latina, chinês simplificado e tradicional, português e o uso do inglês como alternativa. [Testes de idioma](log/integration.md#idioma-automático-do-jogo-no-windows)
 
 Ao concluir uma atualização só do runtime, o launcher agora verifica [cópias redundantes do jogo](log/launcher-install.md#atualizações-só-do-runtime-484), como na compilação completa. Se a atualização falhar, as cópias antigas permanecem no disco.

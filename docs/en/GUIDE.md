@@ -74,7 +74,7 @@ To hide this activity, turn off **Settings → Launcher settings → Discord Ric
 
 ## Controllers
 
-At the title screen, press a button on the controller you want for Player 1 or press **K** to use the keyboard. A mouse click keeps the current controller. Return to the title screen to change it.
+At the title screen, press a button on the controller you want for Player 1 or press **K** to use the keyboard. A mouse click keeps the current controller. Return to the title screen to change it. If Player 1 is on the keyboard and you play alone, press a button on the controller in a menu or during the race to use it. The keyboard keeps working.
 
 **Default keyboard controls**
 
