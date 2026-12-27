@@ -6,6 +6,8 @@
 
 **Erros ao abrir (#499).** Quando o launcher não conseguia criar ou gravar uma de suas pastas, a mensagem era só "Permission denied (os error 13)". Agora ela diz qual é a pasta, no idioma do sistema. No Linux também explica a causa mais comum: abrir o launcher uma vez com `sudo` deixa a pasta com o administrador, e `sudo chown -R` a devolve. As traduções têm teste. As pastas de quem relatou não foram vistas.
 
+**Lista de ampliação no Linux (#396).** Lá, FSR 3, FSR 4 e DLSS são escolhidos na página **FSR** do launcher, e a lista em **Imagem** os escondia. O WebKitGTK, que desenha o launcher no Linux, mostra opções escondidas em cinza, então pareciam recursos impossíveis de ligar. Agora elas ficam fora da lista, e uma escolha salva antes só permanece até ser trocada. A página foi testada no Chromium. O que o WebKitGTK mostra foi deduzido do relato.
+
 **Falhas em drivers Intel (#340, #426, #503).** O jogo agora contorna a falha que os drivers Intel antigos do Windows tinham no menu ([registro de gráficos](graphics.md)). Se ele ainda fechar dentro de `igvk64.dll`, a mensagem informa a versão instalada quando ela é anterior à 31.0.101.2145 e pede essa ou uma mais nova.
 
 ## Verificações dos pacotes da 0.9.2

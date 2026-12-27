@@ -6,6 +6,8 @@
 
 **Start-up errors (#499).** A folder of the launcher that cannot be created or written used to end in "Permission denied (os error 13)" and nothing else. The message now names the folder, in the language of the system. On Linux it also explains the usual cause: a launcher opened once with `sudo` leaves the folder to the administrator, and `sudo chown -R` gives it back. The translations are tested. The reporter's folders were not seen.
 
+**Upscaler list on Linux (#396).** There FSR 3, FSR 4 and DLSS are chosen on the launcher's **FSR** page, and the list under **Image** hid them. WebKitGTK, which draws the launcher on Linux, shows hidden options greyed out, so they looked like features that could not be turned on. They are now left out of the list, and one saved earlier stays only until it is changed. The page was tested in Chromium. What WebKitGTK shows is inferred from the report.
+
 **Intel driver crashes (#340, #426, #503).** The game now works around the crash that old Intel Windows drivers had at the menu ([graphics log](graphics.md)). If it still closes inside `igvk64.dll`, the message names the installed version when it is older than 31.0.101.2145 and asks for that one or later.
 
 ## 0.9.2 package checks
