@@ -2,6 +2,33 @@
 
 [Índice](README.md) · [English](../../en/log/graphics.md)
 
+## Resolução dinâmica pelo tempo de GPU — 27/12/2026
+
+Os logs dos jogadores mostravam a regra antiga oscilando. Em uma Radeon 820M a 1600×900 ([#464](https://github.com/Vnnc1/MK8-online/issues/464)), o tamanho mudou 24 vezes em cerca de quatro minutos entre 864, 648 e 432 linhas, e cada tentativa de subir custou um trecho a 45–57 FPS. Um Intel N97 ([#302](https://github.com/Vnnc1/MK8-online/issues/302)) desceu até a metade com a GPU quase parada.
+
+A regra agora está em `runtime/mk8/graphics/dynamic_resolution.c`, chamada por `toolchain/dynamic_resolution.py` (substitui o `dynres_median.py`). Com a opção Dinâmica escolhida, o renderizador lê os dois marcadores de tempo da GPU em cada envio e informa quanto tempo a GPU trabalhou no quadro.
+
+- **Descer:** quando a maioria dos quadros atrasa em duas janelas seguidas de meio segundo (abaixo de uns 51 FPS basta uma) e a GPU trabalhou em pelo menos metade desse tempo, vai direto ao tamanho cujo tempo previsto de GPU cabe no quadro. Um quadro atrasado por causa do processador não reduz mais a resolução.
+- **Subir:** um décimo da tela por vez, quando o tempo medido prevê folga. Sem os marcadores da GPU, experimenta um tamanho por um período e volta se os quadros atrasarem.
+- **Memória:** um tamanho que falhou em menos de uma volta fica registrado, e a espera pela próxima tentativa dobra a cada vez. A corrida seguinte começa com metade dessa espera. O menu e as pistas guardam um tamanho cada, então a troca acontece atrás da tela de carregamento.
+- **Limites:** de 100% a 50% da opção Igual à tela, como antes, agora em passos de um décimo.
+
+Contra o Relógio em um i3-10110U com Intel UHD (driver 101.2145), cache de shaders aquecido, sem mais nada em execução. Quadros 2.600 a 5.200 em Mario Kart Stadium e 2.600 a 4.300 em Wario’s Gold Mine. As linhas novas incluem também o FSR 1 em uma passada e os passos da cena descritos aqui:
+
+| Pista e janela | Regra | FPS | Quadro mais longo | GPU ocupada por quadro | Tamanho desenhado |
+| --- | --- | --- | --- | --- | --- |
+| Stadium, 1280×720 | 0.9.2 | 59,5 e 59,5 | 57 e 113 ms | 11,2 e 11,0 ms | 768×432 em uns 70% do tempo, senão 1152×648 |
+| Stadium, 1280×720 | Nova | 60,0 e 60,0 | 25 e 31 ms | 10,3 e 9,2 ms | 1152×648 |
+| Stadium, 1920×1080 | 0.9.2 | 58,6 e 59,7 | 129 e 56 ms | 15,6 e 15,4 ms | 768×432 em uns 85% do tempo, senão 1152×648 |
+| Stadium, 1920×1080 | Nova | 59,6 e 60,0 | 29 e 42 ms | 11,9 e 11,1 ms | de 1152×648 a 1536×864 |
+| Gold Mine, 1920×1080 | 0.9.2 | 55,8 | 31 ms | 17,0 ms | 768×432 |
+| Gold Mine, 1920×1080 | Nova | 58,9 | 149 ms | 11,6 ms | 1344×756, depois 1152×648 |
+
+Na média, a imagem tem cerca de 1,7 vez os pixels de antes na janela de 1280×720 e mais que o dobro em 1920×1080, e os quadros chegam mais no tempo. Desde a abertura do jogo, o tamanho mudou de 7 a 13 vezes com a regra antiga e de 0 a 6 vezes com a nova. (1152×648 é o que a opção Igual à tela desenha em uma janela de 1280×720.) No quadro de 149 ms, o Windows segurou a apresentação da janela por 132 ms. O mesmo aconteceu uma vez na 0.9.2, em 97 dos 113 ms.
+
+`MK8_TRACE_DYNRES=1` registra as entradas e `MK8_DYNRES_GPU=0` volta a usar só o tempo dos quadros. `tests/test_dynamic_resolution.py` executa a regra real em um modelo de corrida com GPU fraca, média e forte, processador lento, quedas curtas, várias corridas seguidas e mudança de janela.
+
+
 ## Heap importado e limite de armazenamento do Vulkan (#491)
 
 Na Intel Graphics (8086:7d67), a importação padrão de 1 GiB excedia `maxStorageBufferRange` em quatro bytes. A camada de validação Khronos 1.4.370 apontou a [VUID 00333](https://docs.vulkan.org/refpages/latest/refpages/source/VkWriteDescriptorSet.html#VUID-VkWriteDescriptorSet-descriptorType-00333) no menu mesmo com as opções experimentais desligadas. O host agora limita o intervalo do descritor de armazenamento em `gmem_desc`. As leituras de vértices e índices continuam usando a importação completa. O caminho por endereço de dispositivo mantém o tamanho original.
@@ -16,7 +43,7 @@ Windows, MK8 4.0.1, GeForce RTX 5070 Ti Laptop, 16:9 original, renderização em
 
 ## Resolução dinâmica
 
-`dynres_median.py` aplica o limite das texturas e o arredondamento do renderizador nos dois eixos ao escolher o próximo passo. Só uma mudança de tamanho inicia a espera de 1,5 segundo. A mediana, os limites nominais de 50–100%, as escalas fixas e os testes de folga continuam iguais.
+(A regra foi substituída em 27/12/2026, veja acima.) `dynres_median.py` aplicava o limite das texturas e o arredondamento do renderizador nos dois eixos ao escolher o próximo passo. Só uma mudança de tamanho inicia a espera de 1,5 segundo. A mediana, os limites nominais de 50–100%, as escalas fixas e os testes de folga continuam iguais.
 
 Em Mario Kart Stadium para quatro em 1080p, a Intel no Windows mudou o fator pedido oito vezes para duas mudanças de tamanho. Com a correção, os quatro ajustes mudaram o tamanho (1080 → 864 → 648 → 864 → 1080 linhas). O Ubuntu com a GTX 1650 SUPER chegou ao mesmo mínimo de 432 linhas em três passos em vez de seis. Essas corridas usaram a resolução dinâmica e são separadas da comparação de FPS na resolução nativa.
 
@@ -38,7 +65,7 @@ Um jogador relatou uma imagem muito pixelada com o FSR 1. O runtime arredondava 
 | 2560×1440 | 1920×1080 | 1920×1080 | 1152×648 | 1344×756 |
 | 3840×2160 | 2688×1512 | 2880×1620 | 1920×1080 | 1920×1080 |
 
-A imagem de 1920×1080 do jogo e a cena de 1440×810 continuam em pixels inteiros. Igual à tela, Dinâmica e os múltiplos mantêm o passo de 0,2. Os presets Médio e Leve usam 75% e 50%, então desenham mais pixels do que antes e podem ficar mais lentos em uma GPU fraca. `tests/test_percent_resolution.py` executa o cálculo real da escala. Não verificado em corrida: a imagem, a taxa de quadros e emendas entre camadas nas novas escalas (0,3 não mostrou nenhuma em uma pista em 14/12/2026). O relato não informou a tela nem a opção usada, então esta é uma causa provável, não confirmada.
+A imagem de 1920×1080 do jogo e a cena de 1440×810 continuam em pixels inteiros. Igual à tela e os múltiplos mantêm o passo de 0,2 (Dinâmica também, até 27/12/2026). Os presets Médio e Leve usam 75% e 50%, então desenham mais pixels do que antes e podem ficar mais lentos em uma GPU fraca. `tests/test_percent_resolution.py` executa o cálculo real da escala. Não verificado em corrida: a imagem, a taxa de quadros e emendas entre camadas nas novas escalas (0,3 não mostrou nenhuma em uma pista em 14/12/2026). O relato não informou a tela nem a opção usada, então esta é uma causa provável, não confirmada.
 
 ## Resolução interna com dois jogadores (#441)
 
@@ -74,7 +101,7 @@ No Ubuntu 24.04 via WSL em `b4d01ee6`, o teste da trava de texturas passava ao C
 
 ## Falha na inicialização no Windows (#340) — 14/12/2026
 
-Quatro relatórios da 0.7.1 registraram violação de acesso em igvk64.dll na Intel UHD 8086:8a56. O launcher agora reconhece o PC do host na última exceção para os códigos 0xc0000409 e 0xc0000005. A presença do driver em outro ponto da pilha é insuficiente. Mensagens fatais explícitas têm prioridade. O launcher compilado identificou os quatro casos em inglês, espanhol e português brasileiro com os últimos 32.000 bytes de cada log do jogo. Os testes também cobrem o nome do módulo em maiúsculas e uma última exceção truncada. A causa da falha continua em aberto.
+Quatro relatórios da 0.7.1 registraram violação de acesso em igvk64.dll na Intel UHD 8086:8a56. O launcher agora reconhece o PC do host na última exceção para os códigos 0xc0000409 e 0xc0000005. A presença do driver em outro ponto da pilha é insuficiente. Mensagens fatais explícitas têm prioridade. O launcher compilado identificou os quatro casos em inglês, espanhol e português brasileiro com os últimos 32.000 bytes de cada log do jogo. Os testes também cobrem o nome do módulo em maiúsculas e uma última exceção truncada. A causa foi encontrada em 27/12/2026, veja acima.
 
 ## Tela dividida: corridas com 5–8 jogadores seguem a opção de 60 FPS em tela dividida — 2026-12-09
 

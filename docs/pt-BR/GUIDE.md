@@ -353,6 +353,8 @@ O **tamanho da janela** define o tamanho inicial no modo janela. Escolha de 25% 
 
 A **resolução interna** determina quantos pixels o jogo desenha. Em 2×, o jogo renderiza a 3840×2160 mesmo em uma janela de 1080p. Confira os tamanhos de entrada e saída na última sessão em Configurações.
 
+A opção **Dinâmica** desenha menos pixels quando a corrida fica lenta e volta a subir quando a placa de vídeo tem folga. PCs com vídeo integrado começam com ela até você escolher uma resolução.
+
 **Ampliação:** escolha uma resolução interna menor, como **75%**, e um método:
 
 | Método | Disponibilidade |

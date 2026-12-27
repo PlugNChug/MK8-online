@@ -786,8 +786,6 @@ static void camera_input(unsigned seat, uint64_t *buttons, int32_t *rx, int32_t 
     prepare_perf_summary(runtime)
     from auto_resolution import prepare as prepare_auto_resolution
     prepare_auto_resolution(runtime)
-    from dynres_median import prepare as prepare_dynres_median
-    prepare_dynres_median(runtime)
     from percent_resolution import prepare as prepare_percent_resolution
     prepare_percent_resolution(runtime)
     from build_priority import prepare as prepare_build_priority
@@ -828,6 +826,8 @@ static void camera_input(unsigned seat, uint64_t *buttons, int32_t *rx, int32_t 
     prepare_px_tex_fast(runtime)
     from pipeline_library import prepare as prepare_pipeline_library  # (last: the draw's final pipeline lines)
     prepare_pipeline_library(runtime)
+    from dynamic_resolution import prepare as prepare_dynamic_resolution  # (small steps, GPU time)
+    prepare_dynamic_resolution(runtime)
     from gpuprof_idle import prepare as prepare_gpuprof_idle  # size the pass counters from the finished executor
     prepare_gpuprof_idle(runtime)
     return runtime

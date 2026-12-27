@@ -353,6 +353,8 @@ Medium and Light can skip view updates to help maintain game speed. Changing ind
 
 **Internal resolution** controls how many pixels the game draws. At 2×, it renders at 3840×2160 even in a 1080p window. Check the last session in Settings to see the input and output sizes.
 
+**Dynamic** draws fewer pixels while a race slows down and more again once the graphics card has room. PCs with integrated graphics start with it until you choose a resolution.
+
 **Upscaling:** choose a lower internal resolution such as **75%**, then a method:
 
 | Method | Availability |

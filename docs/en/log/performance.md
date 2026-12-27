@@ -255,7 +255,7 @@ The limit is the GPU or CPU itself. The lever is holding 60 FPS.
 The long frames all fall in a course's first 5 s (the intro flyover). Mid-race, asynchronous shader compiles and the prefetch hold the pace, even with 53 compiling intervals.
 
 **Dynamic resolution:**
-- **Median instead of mean** (`toolchain/dynres_median.py`). Without GPU timing on Vulkan, it decided on the mean of 30 frames, and one loading frame made it oscillate: 8 changes in 50 s on a GPU with headroom. Each change reallocates the render targets, a hitch of its own. With the median there were 0 changes, at the same FPS.
+- **Median instead of mean** (`toolchain/dynres_median.py`, replaced on 2026-12-27 by a rule that uses the GPU time). Without GPU timing on Vulkan, it decided on the mean of 30 frames, and one loading frame made it oscillate: 8 changes in 50 s on a GPU with headroom. Each change reallocates the render targets, a hitch of its own. With the median there were 0 changes, at the same FPS.
 - **Starting point on integrated GPUs** (`toolchain/auto_resolution.py`). While `mk8d.ini` has no `resolution` line, the session starts with Dynamic. The launcher writes only what the player changed, so the line means a choice was made. `game.log` records the decision. When saving settings, the game writes the choice, which then shows in the launcher and in F1. A resolution the player chose, Match display included, is kept.
 
 ## Performance summary in game.log — 2026-12-07
@@ -446,7 +446,7 @@ In the three runs: exit 0, no `FATAL`/exception/device loss and p99 of 17.4–17
 
 **Not validated:** a 4 GB or integrated GPU, where the gain matters most; screens outside the race (menus, MKTV, multiplayer); sessions of several hours.
 
-**Hypothesis discarded.** The variable resolution does not come from the GPU measurement. With `MK8_TIMESTAMP_TOP_GPU=1` (start and end measured on the GPU, instead of mixing host and GPU clocks), `race-grand-prix-a_yjfgwl` used the same ~6 target sizes as the default (`x0sdgcp3`), with the same VRAM and 60 FPS. The default does not change.
+**Timestamp clocks.** (Corrected on 2026-12-27: the scene resolution does follow the GPU time that the game reads. This test only shows that the clock used makes no difference.) With `MK8_TIMESTAMP_TOP_GPU=1` (start and end measured on the GPU, instead of mixing host and GPU clocks), `race-grand-prix-a_yjfgwl` used the same ~6 target sizes as the default (`x0sdgcp3`), with the same VRAM and 60 FPS. The default does not change.
 
 **Vertex cache by age (`toolchain/vertex_cache_age.py`, default; `MK8_VCACHE_IDLE_S=<s>`, 60 by default, 0 turns it off).**
 - **How it works:** every ~10 s, `vc_flush` marks the pending submission and discards the ranges unused since the mark of ~60 s earlier. The discard goes through `vc_drop`, which only frees the buffer after the GPU finishes the submissions that could read it. The scan stops before filling the discard list, so as not to wait for the GPU.
@@ -601,7 +601,7 @@ Left for this class of PC:
 1. Without the import, a draw that reads vertex data written by a compute dispatch waits for the GPU on the CPU: about 60,000 waits per race, and 550–660 ms of waiting every 2 s. This caps the 50% runs at about 56 fps. A GPU-side buffer for compute output read as vertex data would remove those waits.
 2. Check the heap import on another Intel iGPU with 16 GB or more, and leave it off on Intel under Windows if it is as slow there.
 3. Cold course entries (4–6 s): warm pipelines ahead (`MK8_PIPELINE_WARM`) or a shipped cache for 2-core CPUs.
-4. GPU timestamps for dynamic resolution on Vulkan, so it does not lower the resolution when the CPU is the limit.
+4. GPU timestamps for dynamic resolution on Vulkan, so it does not lower the resolution when the CPU is the limit. (Done on 2026-12-27.)
 5. 0.8–1.3 GB uploaded every 2 s by the per-draw storage-buffer copies.
 
 ## Compute results on the GPU without the heap import — 2026-12-13
