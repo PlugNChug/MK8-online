@@ -830,6 +830,8 @@ static void camera_input(unsigned seat, uint64_t *buttons, int32_t *rx, int32_t 
     prepare_dynamic_resolution(runtime)
     from scene_steps import prepare as prepare_scene_steps  # (the waits its size rule looks at)
     prepare_scene_steps(runtime)
+    from fsr1_lite import prepare as prepare_fsr1_lite  # (after fsr and dlss: one pass on integrated GPUs)
+    prepare_fsr1_lite(runtime)
     from gpuprof_idle import prepare as prepare_gpuprof_idle  # size the pass counters from the finished executor
     prepare_gpuprof_idle(runtime)
     return runtime

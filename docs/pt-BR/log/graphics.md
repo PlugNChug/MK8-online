@@ -54,6 +54,25 @@ Mario Kart Stadium em Igual à tela foi de 59,2 para 59,6 FPS. Nas capturas, o H
 
 O `toolchain/scene_steps.py` acrescenta a chamada na cópia de compilação do `main_160.c`, cujo SHA-256 é conferido. `MK8_SCENE_STEPS=0` devolve a escala do próprio jogo, `MK8_SCENE_SCALE=<0.75–1>` fixa uma para medições e `MK8_TRACE_SCENE=1` registra a carga, o tempo do quadro e a escala a cada 120 quadros. O `tests/test_scene_steps.py` executa a regra real em um modelo do controlador do jogo.
 
+## FSR 1 em uma passada nas GPUs integradas — 27/12/2026
+
+O FSR 1 da AMD faz duas passadas de tela cheia no tamanho da janela, e uma terceira copia o resultado para ela. O custo depende só da janela, então, em uma GPU integrada, o filtro que amplia a imagem consumia boa parte do que a resolução menor economizava.
+
+`toolchain/fsr1_lite.py` troca as três por uma, desenhada direto na janela. Ela suaviza os degraus ao longo das bordas, dá nitidez com o mesmo limite do FSR 1 e não deixa nenhum pixel passar dos vizinhos em mais de 4%, então bordas fortes não ganham halo. Só é usada em GPUs integradas. As dedicadas mantêm as passadas da AMD, que custam um décimo de milissegundo nelas. `MK8_FSR1_LITE=0` volta às da AMD e `1` usa a nova em qualquer GPU. O `game.log` registra a escolha.
+
+Em uma Intel UHD, só o filtro foi de 3,7 para 0,7 ms em uma janela de 1280×720 e de 8,4 para 1,6 ms em 1920×1080.
+
+MK8 4.0.1, i3-10110U com Intel UHD, Contra o Relógio em Mario Kart Stadium, quadros 1500–4300, cache aquecido, uma execução de cada:
+
+| Interna → janela | FSR 1 | FPS | Trabalho da GPU por quadro | Espera pela GPU por quadro |
+| --- | --- | --- | --- | --- |
+| 1152×648 → 1280×720 | AMD, duas passadas | 57,2 | 14,4 ms | 4,6 ms |
+| 1152×648 → 1280×720 | Uma passada | 58,9 | 10,5 ms | 1,5 ms |
+| 960×540 → 1920×1080 | AMD, duas passadas | 58,5 | 15,6 ms | 2,2 ms |
+| 960×540 → 1920×1080 | Uma passada | 59,1 | 8,1 ms | 0,1 ms |
+
+Em seis imagens de corrida, a semelhança estrutural com o resultado da AMD é de 0,97 em 768×432 e 0,98 em 1152×648. Comparadas aos mesmos quadros desenhados na resolução da janela, as duas ficam em 0,844. O bilinear marca mais nessa medida (0,854) porque não dá nitidez, mas deixa os degraus. `tests/test_fsr1_lite.py` executa o próprio código do shader no processador: o halo, a nitidez de uma borda fraca e os degraus de bordas inclinadas contra o bilinear.
+
 
 ## Heap importado e limite de armazenamento do Vulkan (#491)
 

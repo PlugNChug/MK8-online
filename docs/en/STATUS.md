@@ -1,6 +1,6 @@
 # Project status
 
-**English** · [Português (Brasil)](../pt-BR/STATUS.md) · 2026-12-24 · [0.9.2 release notes](../releases/0.9.2.md)
+**English** · [Português (Brasil)](../pt-BR/STATUS.md) · 2026-12-27 · [0.9.2 release notes](../releases/0.9.2.md)
 
 ## Open items
 
@@ -31,6 +31,8 @@ These results include earlier builds. The 0.9.2 package checks did not repeat th
 `gameplay_verified` and `multiplayer_verified` remain `false`. Full qualification requires the menu, a complete race, restart with saved progress, picture, audio, controller and clock speed in the same test. Multiplayer needs a separate two-machine check. See the [test roadmap](ROADMAP.md).
 
 ## Latest local validation
+
+On a laptop with Intel UHD graphics, **Dynamic** resolution held 59–60 FPS on Mario Kart Stadium and Wario's Gold Mine. At 1920×1080 it drew 1152×648 to 1536×864, where 0.9.2 stayed mostly at 768×432. A fixed 1344×756 on Gold Mine went from about 45 to 55–60 FPS. The log explains the [resolution rule](log/graphics.md#dynamic-resolution-by-gpu-time--2026-12-27), the [size of the 3D scene](log/graphics.md#the-3d-scene-changes-size-in-steps--2026-12-27) and the [lighter FSR 1](log/graphics.md#fsr-1-in-one-pass-on-integrated-gpus--2026-12-27).
 
 On Windows, the game and the results screen now use the same display language with **Auto**. The compiled settings test covers Spanish from Spain and Latin America, both Chinese scripts, Portuguese and fallback to English. [Language checks](log/integration.md#automatic-game-language-on-windows)
 

@@ -54,6 +54,25 @@ Mario Kart Stadium at Match display went from 59.2 to 59.6 FPS. In the captures 
 
 `toolchain/scene_steps.py` adds the call to the build copy of `main_160.c`, whose SHA-256 it checks. `MK8_SCENE_STEPS=0` returns the game's own scale, `MK8_SCENE_SCALE=<0.75–1>` fixes one for measurements, and `MK8_TRACE_SCENE=1` logs the load, the frame time and the scale every 120 frames. `tests/test_scene_steps.py` runs the real rule against a model of the game's controller.
 
+## FSR 1 in one pass on integrated GPUs — 2026-12-27
+
+AMD's FSR 1 draws two full-screen passes at the window's size and a third one copies the result to the window. The cost depends only on the window, so on an integrated GPU the filter that enlarges the image ate much of what the lower resolution saved.
+
+`toolchain/fsr1_lite.py` replaces the three with one pass drawn straight into the window. It smooths the stair steps along an edge, sharpens with FSR 1's own limit and lets no pixel pass its neighbours by more than 4%, so strong edges get no halo. It is used on integrated GPUs only. Dedicated ones keep AMD's passes, which cost them a tenth of a millisecond. `MK8_FSR1_LITE=0` goes back to AMD's and `1` uses the new one anywhere. `game.log` records the choice.
+
+On an Intel UHD the filter alone went from 3.7 to 0.7 ms in a 1280×720 window and from 8.4 to 1.6 ms at 1920×1080.
+
+MK8 4.0.1, i3-10110U with Intel UHD, Mario Kart Stadium Time Trial, frames 1500–4300, warm cache, one run each:
+
+| Internal → window | FSR 1 | FPS | GPU work per frame | Wait for the GPU per frame |
+| --- | --- | --- | --- | --- |
+| 1152×648 → 1280×720 | AMD, two passes | 57.2 | 14.4 ms | 4.6 ms |
+| 1152×648 → 1280×720 | One pass | 58.9 | 10.5 ms | 1.5 ms |
+| 960×540 → 1920×1080 | AMD, two passes | 58.5 | 15.6 ms | 2.2 ms |
+| 960×540 → 1920×1080 | One pass | 59.1 | 8.1 ms | 0.1 ms |
+
+On six race images the structural similarity to AMD's result is 0.97 at 768×432 and 0.98 at 1152×648. Compared with the same frames drawn at the window's resolution, both score 0.844. Bilinear scores higher there (0.854) because it does not sharpen, but it leaves the stair steps. `tests/test_fsr1_lite.py` runs the shader's own source on the processor: the halo, the sharpness of a faint edge and the steps of slanted edges against bilinear.
+
 
 ## Imported heap and the Vulkan storage limit (#491)
 

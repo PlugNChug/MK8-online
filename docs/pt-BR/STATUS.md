@@ -1,6 +1,6 @@
 # Estado do projeto
 
-[English](../en/STATUS.md) · **Português (Brasil)** · 24/12/2026 · [Notas da versão 0.9.2](../releases/0.9.2.md)
+[English](../en/STATUS.md) · **Português (Brasil)** · 27/12/2026 · [Notas da versão 0.9.2](../releases/0.9.2.md)
 
 ## Pendências
 
@@ -31,6 +31,8 @@ Os resultados incluem versões anteriores. Os testes dos pacotes da 0.9.2 não r
 Os indicadores `gameplay_verified` e `multiplayer_verified` continuam em `false`. A validação completa exige menu, corrida inteira, reinício com o save, imagem, áudio, controle e velocidade do relógio no mesmo teste. O multijogador exige uma verificação separada em duas máquinas. Veja o [roteiro de testes](ROADMAP.md).
 
 ## Última validação local
+
+Em um notebook com Intel UHD, a resolução **Dinâmica** ficou em 59–60 FPS em Mario Kart Stadium e Wario’s Gold Mine. Em 1920×1080, desenhou de 1152×648 a 1536×864, onde a 0.9.2 ficava quase sempre em 768×432. Com 1344×756 fixo, Gold Mine foi de cerca de 45 para 55–60 FPS. O registro explica a [regra da resolução](log/graphics.md#resolução-dinâmica-pelo-tempo-de-gpu--27122026), o [tamanho da cena 3D](log/graphics.md#a-cena-3d-muda-de-tamanho-em-passos--27122026) e o [FSR 1 mais leve](log/graphics.md#fsr-1-em-uma-passada-nas-gpus-integradas--27122026).
 
 No Windows, o jogo e os resultados agora seguem o mesmo idioma de exibição com **Auto**. O teste dos ajustes compilados cobre espanhol da Espanha e da América Latina, chinês simplificado e tradicional, português e o uso do inglês como alternativa. [Testes de idioma](log/integration.md#idioma-automático-do-jogo-no-windows)
 
