@@ -2,6 +2,19 @@
 
 [Índice](README.md) · [English](../../en/log/performance.md)
 
+## Agrupar os envios dos cálculos da GPU: sem ganho — 27/12/2026
+
+O cálculo adiado envia o trabalho à GPU depois de cada despacho, cerca de 14 envios por quadro. Agrupá-los (`MK8_CW_SUBMIT_EVERY=100000`, 2 por quadro) parecia uma economia fácil de processador. Não foi. Wario’s Gold Mine em um i3-10110U com Intel UHD, uma corrida por caso:
+
+| Caso | Um envio por despacho | Agrupados |
+| --- | --- | --- |
+| 1152×648, a GPU é o limite | 53,5 FPS | 53,4 FPS |
+| 384×216, as quatro threads | 59,7 FPS | 60,1 FPS |
+| 384×216, duas threads | 60,0 FPS | 60,2 FPS |
+| 384×216, uma thread | 59,8 FPS | 59,1 FPS |
+
+As diferenças ficam dentro do ruído, então o padrão continua.
+
 ## Tempos de quadro no Windows (#460)
 
 MK8 4.0.1, Copa Cogumelo a 200 cc, RTX 5070 Ti Laptop, 1×, janela de 1280×720, sem geração nem salto de quadros. Usamos `scripts/test-race.py` com tempos de quadro e excluímos as capturas e os três quadros de cada lado. As taxas medem a apresentação. Não medimos o relógio da corrida nem comparamos com o console.

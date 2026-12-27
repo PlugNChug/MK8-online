@@ -2,6 +2,19 @@
 
 [Index](README.md) · [Português](../../pt-BR/log/performance.md)
 
+## Grouping the submissions of compute dispatches: no gain — 2026-12-27
+
+Deferred compute sends the GPU its work after every dispatch, about 14 submissions per frame. Grouping them (`MK8_CW_SUBMIT_EVERY=100000`, 2 per frame) looked like free processor time. It was not. Wario's Gold Mine on an i3-10110U with Intel UHD, one run each:
+
+| Case | A submission per dispatch | Grouped |
+| --- | --- | --- |
+| 1152×648, the GPU is the limit | 53.5 FPS | 53.4 FPS |
+| 384×216, all four threads | 59.7 FPS | 60.1 FPS |
+| 384×216, two threads | 60.0 FPS | 60.2 FPS |
+| 384×216, one thread | 59.8 FPS | 59.1 FPS |
+
+The differences are within the noise, so the default stays.
+
 ## Windows frame times (#460)
 
 MK8 4.0.1, 200cc Mushroom Cup, RTX 5070 Ti Laptop, 1×, 1280×720 window, frame generation and skipping off. We used `scripts/test-race.py` with frame timing enabled and excluded frames within three of each capture. Rates measure presentation. We did not measure the race clock or compare with a console.
