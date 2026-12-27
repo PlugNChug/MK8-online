@@ -41,7 +41,7 @@
 
 On Windows, **Auto** follows your Windows display language and falls back to English if the game doesn't support it. To override it, choose a language and restart the game.
 
-Use the 4.0.1 update. XCI/XCZ import and other game versions are unverified. An extracted copy can use system fonts.
+Use the 4.0.1 update. A cartridge copy converted to NSP is accepted when every extracted file matches 4.0.1. The launcher doesn’t import XCI or XCZ files directly, and other game versions are unverified. An extracted copy can use system fonts.
 
 **Install → Prepare game → Tools** shows tool progress and logs and lets you install tools separately. On Windows, CPython comes from the pinned official NuGet package. The launcher verifies the archive and dependency hashes and tries a second source if the pinned Zig download fails on Windows. Keep your antivirus enabled.
 

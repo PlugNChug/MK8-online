@@ -1,5 +1,16 @@
 # Registro técnico — Launcher, instalação e ferramentas
 
+## Cópias de cartucho e pacotes errados na importação (#279, #506) — 27/12/2026
+
+A [#279](https://github.com/Vnnc1/MK8-online/issues/279) e a [#506](https://github.com/Vnnc1/MK8-online/issues/506) mostram a mesma mensagem: o conteúdo do jogo base não corresponde às variantes verificadas. O importador procurava o NCA do programa pelo nome, e o nome de um NCA vem do hash dele. Uma cópia de cartucho tem outro cabeçalho e, por isso, outro nome. Convertida para NSP, era recusada antes de qualquer conferência do conteúdo.
+
+Quando falta o nome conhecido, o `toolchain/import_mk8.py` agora usa o único NCA com o tamanho exato, tanto no jogo base quanto na atualização. Daí em diante segue o caminho de um dump reconvertido ([#144](https://github.com/Vnnc1/MK8-online/issues/144)): o LibHac confere os dados durante a extração, e cada arquivo extraído precisa conferir com o `4.0.1-files.sha256.gz`. Nenhuma conferência foi afrouxada.
+
+- **Arquivos trocados:** se o jogo base e a atualização foram escolhidos um no campo do outro, cada um é usado no seu lugar.
+- **Pacote errado:** a mensagem diz o que foi escolhido, por exemplo “O arquivo escolhido como jogo base é a atualização”. Ela aparece antes de qualquer reconstrução, e o log lista os NCAs do pacote com os tamanhos.
+
+Testado com pacotes próprios e identificando pacotes originais do jogo base e da atualização 4.0.1, como estão e com os nomes alterados na memória. Não foi testado com uma cópia real de cartucho. A #506 não tem log, então o pacote dela pode ter outra causa.
+
 ## Links de login, permissões da pasta de dados e falhas da Intel — 27/12/2026
 
 **Link de login (#507).** No Linux, o launcher pedia ao `xdg-open` para abrir o navegador e não conferia o resultado. Onde ele falha, o botão **Entrar** parecia não fazer nada. Agora o launcher tenta em seguida o `gio open` e, dentro do Distrobox, o navegador do sistema hospedeiro. Enquanto o login da Rustendo ou da Infinity espera pelo navegador, a página também mostra o endereço com o botão **Copiar link**, inclusive no Windows. Um teste em Rust passa o endereço de um programa inexistente e de outro que falha para o seguinte. Os programas do Linux em si não foram executados.

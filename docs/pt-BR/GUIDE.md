@@ -41,7 +41,7 @@
 
 No Windows, **Auto** segue o idioma de exibição do Windows. Se o jogo não oferecer esse idioma, usa o inglês. Para escolher outro, selecione o idioma e reinicie o jogo.
 
-Use a atualização 4.0.1. A importação XCI/XCZ e outras versões do jogo ainda não foram validadas. Uma cópia extraída pode usar as fontes do sistema.
+Use a atualização 4.0.1. Uma cópia de cartucho convertida para NSP é aceita quando cada arquivo extraído confere com o 4.0.1. O launcher não importa arquivos XCI ou XCZ diretamente, e outras versões do jogo ainda não foram validadas. Uma cópia extraída pode usar as fontes do sistema.
 
 Em **Instalar → Preparar jogo → Ferramentas**, é possível acompanhar o progresso, consultar os logs e instalar as ferramentas separadamente. No Windows, o CPython vem do pacote oficial do NuGet na versão definida pelo projeto. O launcher verifica os hashes do pacote e das dependências e tenta outra fonte no Windows se o download da versão fixada do Zig falhar. Mantenha o antivírus ativo.
 

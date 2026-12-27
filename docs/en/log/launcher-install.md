@@ -1,5 +1,16 @@
 # Technical log — Launcher, installation and tools
 
+## Cartridge copies and wrong packages in the import (#279, #506) — 2026-12-27
+
+[#279](https://github.com/Vnnc1/MK8-online/issues/279) and [#506](https://github.com/Vnnc1/MK8-online/issues/506) show the same message: the base game content does not match the verified variants. The importer looked for the program NCA by name, and an NCA is named after its hash. A cartridge copy has another header, and so another name. Converted to NSP, it was refused before any of its content was checked.
+
+When the known name is missing, `toolchain/import_mk8.py` now takes the only NCA of the exact size, for the base game and for the update. From there it follows the path of a reconverted dump ([#144](https://github.com/Vnnc1/MK8-online/issues/144)): LibHac checks the data while it extracts, and every extracted file must match `4.0.1-files.sha256.gz`. No check was relaxed.
+
+- **Swapped files:** if the base game and the update were chosen in each other's field, each one is used in its place.
+- **Wrong package:** the message names what was chosen, for example “The file chosen as the base game is the update”. It appears before anything is rebuilt, and the log lists the NCAs of the package with their sizes.
+
+Tested with authored packages, and by identifying original base game and 4.0.1 update packages as they are and with the names changed in memory. Not tested with a real cartridge copy. #506 has no log, so its package may have another cause.
+
 ## Sign-in links, data folder permissions and Intel crashes — 2026-12-27
 
 **Sign-in link (#507).** On Linux the launcher asked `xdg-open` to open the browser and never looked at the result, so on a system where it fails the **Sign in** button seemed to do nothing. The launcher now tries `gio open` next and, inside Distrobox, the browser of the host. While a Rustendo or Infinity sign-in waits for the browser, the page also shows its address with a **Copy link** button, on Windows too. A Rust test hands the address from a missing and a failing program to the next one. The Linux programs themselves were not run.
