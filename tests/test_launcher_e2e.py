@@ -108,6 +108,10 @@ class LauncherTests(unittest.TestCase):
         status.update(candidate=True)
         page.route("**/api/status", lambda route: route.fulfill(json={"ok": True, "data": status}))
         page.route("**/api/mii/active", lambda route: route.fulfill(json={"ok": True, "data": "Piloto"}))
+        # (which server answers faster from this network must not decide the test)
+        servers = {"measuring": False, "measured": True, "infinity_ms": 20, "rustendo_ms": 40, "best": "infinity", "new": False}
+        page.route("**/api/servers/latency", lambda route: route.fulfill(json={"ok": True, "data": servers}))
+        page.evaluate("checkServers()")
         launches = []
 
         def play(route):

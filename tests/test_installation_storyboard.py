@@ -45,6 +45,9 @@ class InstallationStoryboardTests(unittest.TestCase):
         self.errors = []
         self.writes = []
         self.page.on('pageerror', lambda error: self.errors.append(str(error)))
+        # (a first answer from the online servers makes the launcher save that it recommended one)
+        self.page.route('**/api/servers/latency', lambda route: route.fulfill(json={'ok': True, 'data': {
+            'measuring': False, 'measured': True, 'infinity_ms': None, 'rustendo_ms': None, 'best': None, 'new': False}}))
         self.page.goto(self.url+'/?storyboard=1#install')
         expect(self.page.locator('#install-flow')).to_be_visible()
         self.page.wait_for_load_state('networkidle')
