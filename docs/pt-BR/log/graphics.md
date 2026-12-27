@@ -73,6 +73,17 @@ MK8 4.0.1, i3-10110U com Intel UHD, Contra o Relógio em Mario Kart Stadium, qua
 
 Em seis imagens de corrida, a semelhança estrutural com o resultado da AMD é de 0,97 em 768×432 e 0,98 em 1152×648. Comparadas aos mesmos quadros desenhados na resolução da janela, as duas ficam em 0,844. O bilinear marca mais nessa medida (0,854) porque não dá nitidez, mas deixa os degraus. `tests/test_fsr1_lite.py` executa o próprio código do shader no processador: o halo, a nitidez de uma borda fraca e os degraus de bordas inclinadas contra o bilinear.
 
+## Drivers Intel antigos fechavam o jogo na primeira cena 3D (#340, #426, #503) — 27/12/2026
+
+Todos os relatos com violação de acesso em `igvk64.dll` no menu vieram dos drivers do Windows 31.0.101.1660, 101.2115 ou 101.2135, sempre lendo o endereço 0x68 dentro de `vkCmdBeginRendering`. O 101.2145 roda o jogo nas mesmas GPUs.
+
+**Causa.** Esses drivers anotam no command buffer que um passe tem profundidade e só apagam a anotação quando o buffer é reiniciado. Um passe posterior sem profundidade busca então uma view de profundidade na posição seguinte às suas cores, que ainda guarda o que um passe anterior deixou ali. O primeiro quadro 3D do menu desenha seis faces de cubo em um passe, depois passes com profundidade e depois um passe de 288×163 com duas cores: a terceira posição ainda tinha uma face de cubo. Entre o `igvk64.dll` do 101.2135 e o do 101.2145, o único código diferente é uma instrução, e ela apaga essa anotação.
+
+**Reprodução.** Em uma Intel UHD com o 101.2145, essa instrução foi removida só da cópia do driver na memória do processo de teste. O menu passou a fechar como nos relatos, no mesmo endereço (`igvk64.dll+5cfab9`) e com a mesma leitura. O relatório de falha agora descreve o passe que estava começando (`toolchain/pass_report.py`) e apontou o passe de duas cores.
+
+**Correção.** Nos drivers Intel do Windows anteriores ao 101.2145, `runtime/mk8/graphics/pass_depth.c` dá a cada passe sem profundidade um anexo reserva de 16 bits, que nunca é testado nem gravado, e os pipelines desenhados ali declaram o formato dele. Ainda sem a instrução, o menu e uma corrida inteira em Mario Kart Stadium (4.300 quadros) terminaram. A GPU trabalhou 10,63 ms por quadro com os anexos e 10,57 ms sem eles. Os outros drivers continuam como antes. `MK8_PASS_DEPTH=1` liga em qualquer um e `0` desliga.
+
+O 101.1660 e o 101.2115 falham na mesma leitura da mesma função, então a correção deve valer para eles. Ela não foi executada em um PC com nenhum dos três. O FSR 3 tem outra falha no 101.2115, dentro da biblioteca da AMD, então atualizar o driver continua sendo a melhor escolha.
 
 ## Heap importado e limite de armazenamento do Vulkan (#491)
 

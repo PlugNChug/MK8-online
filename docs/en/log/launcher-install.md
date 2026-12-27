@@ -1,5 +1,9 @@
 # Technical log — Launcher, installation and tools
 
+## Sign-in links, data folder permissions and Intel crashes — 2026-12-27
+
+**Intel driver crashes (#340, #426, #503).** The game now works around the crash that old Intel Windows drivers had at the menu ([graphics log](graphics.md)). If it still closes inside `igvk64.dll`, the message names the installed version when it is older than 31.0.101.2145 and asks for that one or later.
+
 ## 0.9.2 package checks
 
 The Windows setup wizard showed all four screens in English, Brazilian Portuguese and Spanish. A fresh installation and an upgrade from the published 0.9.1 installer retained the selected language across restarts. The upgrade preserved a test save and the disabled DLC setting. Uninstalling the test copy kept its data.

@@ -34,6 +34,8 @@ These results include earlier builds. The 0.9.2 package checks did not repeat th
 
 On a laptop with Intel UHD graphics, **Dynamic** resolution held 59–60 FPS on Mario Kart Stadium and Wario's Gold Mine. At 1920×1080 it drew 1152×648 to 1536×864, where 0.9.2 stayed mostly at 768×432. A fixed 1344×756 on Gold Mine went from about 45 to 55–60 FPS. The log explains the [resolution rule](log/graphics.md#dynamic-resolution-by-gpu-time--2026-12-27), the [size of the 3D scene](log/graphics.md#the-3d-scene-changes-size-in-steps--2026-12-27) and the [lighter FSR 1](log/graphics.md#fsr-1-in-one-pass-on-integrated-gpus--2026-12-27).
 
+Intel's Windows drivers before 31.0.101.2145 closed the game at its first 3D scene (#340, #426, #503). The fix passed with the driver's fault emulated on a newer one. A PC with one of those drivers still needs to confirm it. [Old Intel drivers](log/graphics.md#old-intel-windows-drivers-closed-the-game-in-its-first-3d-scene-340-426-503--2026-12-27)
+
 On Windows, the game and the results screen now use the same display language with **Auto**. The compiled settings test covers Spanish from Spain and Latin America, both Chinese scripts, Portuguese and fallback to English. [Language checks](log/integration.md#automatic-game-language-on-windows)
 
 Successful runtime-only updates now check for [duplicate game data](log/launcher-install.md#runtime-only-updates-484) just like full builds. A failed update leaves the old copies in place.

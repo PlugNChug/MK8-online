@@ -832,6 +832,10 @@ static void camera_input(unsigned seat, uint64_t *buttons, int32_t *rx, int32_t 
     prepare_scene_steps(runtime)
     from fsr1_lite import prepare as prepare_fsr1_lite  # (after fsr and dlss: one pass on integrated GPUs)
     prepare_fsr1_lite(runtime)
+    from pass_report import prepare as prepare_pass_report  # (names the render pass a driver crashed in)
+    prepare_pass_report(runtime)
+    from pass_depth import prepare as prepare_pass_depth  # (Intel drivers before 101.2145 crash in a pass without depth)
+    prepare_pass_depth(runtime)
     from gpuprof_idle import prepare as prepare_gpuprof_idle  # size the pass counters from the finished executor
     prepare_gpuprof_idle(runtime)
     return runtime

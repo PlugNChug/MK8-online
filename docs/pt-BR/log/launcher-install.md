@@ -1,5 +1,9 @@
 # Registro técnico — Launcher, instalação e ferramentas
 
+## Links de login, permissões da pasta de dados e falhas da Intel — 27/12/2026
+
+**Falhas em drivers Intel (#340, #426, #503).** O jogo agora contorna a falha que os drivers Intel antigos do Windows tinham no menu ([registro de gráficos](graphics.md)). Se ele ainda fechar dentro de `igvk64.dll`, a mensagem informa a versão instalada quando ela é anterior à 31.0.101.2145 e pede essa ou uma mais nova.
+
 ## Verificações dos pacotes da 0.9.2
 
 O assistente de instalação do Windows exibiu as quatro telas em inglês, português brasileiro e espanhol. Tanto a instalação limpa quanto a atualização pelo instalador publicado da 0.9.1 mantiveram o idioma selecionado após reiniciar. A atualização preservou um save de teste e a opção de manter o DLC desativado. A desinstalação da cópia de teste manteve os dados.
