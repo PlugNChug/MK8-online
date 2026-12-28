@@ -2,7 +2,7 @@
 
 [Inicio](../../README.es.md) · [English](../en/GUIDE.md) · [Português (Brasil)](../pt-BR/GUIDE.md)
 
-Esta guía corresponde a la [versión 0.9.3](../../README.es.md#descarga). Los manuales completos están en [inglés](../en/GUIDE.md) y [portugués](../pt-BR/GUIDE.md).
+Esta guía cubre la [versión 0.9.3](../../README.es.md#descarga) y explica cuándo cambia la conexión en la versión en desarrollo. Los manuales completos están en [inglés](../en/GUIDE.md) y [portugués](../pt-BR/GUIDE.md).
 
 - **Empezar** — [Preparar el juego](#preparar-el-juego) · [Mii](#mii) · [Primera carrera](#primera-carrera)
 - **Jugar con amigos** — [Pantalla dividida](#pantalla-dividida) · [Infinity](#infinity) · [Rustendo](#rustendo) · [Steam o LAN](#steam-o-lan)
@@ -29,7 +29,7 @@ Con Discord abierto y el uso compartido de actividad permitido, otros usuarios p
 
 ## Primera carrera
 
-1. Para jugar sin cuenta, abre **Jugar**, pulsa la flecha junto a **Iniciar juego** y elige **Iniciar sin conexión**.
+1. En la versión 0.9.3, para jugar sin cuenta, abre **Jugar**, pulsa la flecha junto a **Iniciar juego** y elige **Iniciar sin conexión**. En la versión en desarrollo, pulsa **Jugar → Iniciar juego**. Si ya te uniste a una sala, el juego usará esa sala.
 2. En la pantalla de título, pulsa un botón del mando del primer jugador o **K** para usar el teclado. Elige el modo de un jugador. Si juegas solo y el primer jugador quedó en el teclado, pulsa un botón del mando en un menú o durante la carrera para usarlo. El teclado sigue funcionando.
 3. Con el teclado, **K** confirma y acelera, **J** vuelve atrás y frena, **A/D** giran, **Q** usa objetos, **E** derrapa y **Enter** pausa. Abre los ajustes con **F1** en el menú principal.
 
@@ -47,7 +47,13 @@ Para reasignar los mandos con 2 a 8 jugadores, pulsa **+** en el mando del prime
 
 ## Jugar en línea
 
-Desactiva CTGP Deluxe. En **Jugar**, selecciona el servidor y pulsa **Iniciar juego**. Inicia sesión si se te solicita. En el juego, elige el modo en línea. También puedes preparar tu cuenta de antemano.
+Antes de iniciar el juego, desactiva CTGP Deluxe y los paquetes de pistas adicionales, incluidos los que solo añaden arenas. En la **versión 0.9.3**, elige un servidor en **Jugar**, pulsa **Iniciar juego** e inicia sesión si se te solicita. Después elige el modo en línea en el juego.
+
+En la **versión en desarrollo**, actualiza la compilación y pulsa **Jugar → Iniciar juego**. Elige el modo en línea para uno o dos jugadores o los fantasmas en línea en Contrarreloj. Una carrera individual de Contrarreloj no requiere conexión.
+
+- Si solo hay una cuenta conectada, se usa automáticamente salvo que hayas elegido otro servicio. Si hay dos cuentas conectadas sin servicio predeterminado, el launcher te pedirá que elijas una. Para elegir el servicio antes de jugar, abre **En línea**, selecciona Infinity o Rustendo y pulsa **Usar por defecto**.
+- Si aparece **Continúa en el launcher**, inicia sesión si hace falta y pulsa **Conectarse a Infinity** o **Conectarse a Rustendo**. Si solo ves la pantalla de conexión, espera en el juego. Puedes cancelar con **B**.
+- Vuelve al menú principal para desconectarte y seguir jugando en local sin reiniciar.
 
 ### Infinity
 
@@ -55,11 +61,11 @@ Abre **En línea → Infinity → Iniciar sesión con Discord**. Al entrar te un
 
 ### Rustendo
 
-Necesitas una cuenta con correo confirmado en [rustendo.network](https://rustendo.network). Elige **En línea → Rustendo → Iniciar sesión en Rustendo**. Completa el inicio de sesión en el navegador y pulsa **Jugar en Rustendo**. Si no se abre ningún navegador, elige **Copiar enlace** y pega la dirección en uno. El servicio es experimental.
+Necesitas una cuenta con correo confirmado en [rustendo.network](https://rustendo.network). Elige **En línea → Rustendo → Iniciar sesión en Rustendo**. Completa el inicio de sesión en el navegador y, en la versión 0.9.3, pulsa **Jugar en Rustendo**. Si no se abre ningún navegador, elige **Copiar enlace** y pega la dirección en uno. El servicio es experimental.
 
 ### Steam o LAN
 
-Cada PC necesita el juego 4.0.1, el mismo ajuste de DLC, CTGP desactivado y un Mii. Para jugar por Steam, inicia sesión y activa **Configuración → Configuración del launcher → Integración con Steam**. Steam mostrará Spacewar.
+Cada PC necesita el juego 4.0.1, el mismo ajuste de DLC, CTGP y las pistas adicionales desactivados y un Mii. Para jugar por Steam, inicia sesión y activa **Configuración → Configuración del launcher → Integración con Steam**. Steam mostrará Spacewar.
 
 El anfitrión elige **En línea → Steam → Crear sala** y luego **Invitar**. Los demás aceptan la invitación. Si la entrada automática se detiene, mantén la sala conectada. En el menú principal del juego, mantén **L + R** y pulsa el **stick izquierdo** para mostrar el modo LAN. El anfitrión crea la sala y los demás la eligen. [Guía de salas en inglés](../en/GUIDE.md#steam-rooms-with-friends)
 

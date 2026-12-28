@@ -20,6 +20,8 @@ pub struct Request {
     pub candidate: bool,
     #[serde(default)]
     pub launcher_pid: Option<u32>,
+    #[serde(default)]
+    pub online_entry: Option<PathBuf>,
     #[cfg(target_os = "linux")]
     #[serde(default)]
     pub steam_shortcut: Option<SteamShortcut>,
@@ -125,8 +127,19 @@ pub fn spawn(request: &Request) -> Result<(supervisor::GameProcess, u32)> {
     })
 }
 
+/// Session tickets and presence files belong to this player, even in shared data folders.
+pub(crate) fn create_session_dir(path: &std::path::Path) -> std::io::Result<()> {
+    let builder = &mut std::fs::DirBuilder::new();
+    #[cfg(unix)]
+    std::os::unix::fs::DirBuilderExt::mode(builder, 0o700);
+    builder.create(path)
+}
+
 pub fn run() -> Result<i32> {
     let mut request: Request = supervisor::read_request()?;
+    // Session files are shared by every launcher using this profile. Keep the lock through cleanup.
+    let _guards = acquire_game(&request.root, &request.local)
+        .map_err(|e| format!("acquire game locks: {e}"))?;
     // Before the checks below, which take a while. Given back however this ends.
     let seat = match request.infinity.take() {
         Some(seat) => {
@@ -142,16 +155,26 @@ pub fn run() -> Result<i32> {
     if let Some(shortcut) = &request.steam_shortcut {
         shortcut.configure_game(request.network.is_none());
     }
-    let _guards = acquire_game(&request.root, &request.local)
-        .map_err(|e| format!("acquire game locks: {e}"))?;
     let (variants, courses) =
         if request.skip_romfs_mods || std::env::var_os("RECOMP_MOD_DIR").is_some() {
             Default::default()
         } else {
             crate::romfs_mods::variants::enabled_packs(&request.local)?
         };
-    if !courses.is_empty() && (request.network.is_some() || seat.is_some() || rustendo.is_some()) {
-        return Err(crate::romfs_mods::variants::OFFLINE.into());
+    let ctgp = mk8_installer::ctgp::enabled(&request.local)?;
+    if request.network.is_some()
+        || request.online_entry.is_some()
+        || seat.is_some()
+        || rustendo.is_some()
+    {
+        if !courses.is_empty() {
+            return Err(crate::romfs_mods::variants::OFFLINE.into());
+        }
+        if ctgp {
+            return Err(
+                "O CTGP Deluxe funciona offline. Desative-o antes de entrar em uma sala.".into(),
+            );
+        }
     }
     if request.candidate {
         mk8_installer::validate_candidate(&request.install, &request.local)
@@ -190,7 +213,6 @@ pub fn run() -> Result<i32> {
     std::env::remove_var("MK8_SETTINGS_ROMFS");
     std::env::remove_var("MK8_VARIANT_CATALOG");
     std::env::remove_var("MK8_VARIANT_PREFS");
-    let ctgp = mk8_installer::ctgp::enabled(&request.local)?;
     if wrench_layout
         && (!ctgp || !courses.is_empty())
         && !request.skip_romfs_mods
@@ -277,6 +299,43 @@ pub fn run() -> Result<i32> {
         (None, Some(files)) => Some(files.environment()),
         (None, None) => None,
     };
+    for key in [
+        "MK8_ONLINE_REQUEST",
+        "MK8_ONLINE_REPLY",
+        "MK8_ONLINE_PROMPT",
+        "RECOMP_RUSTENDO_NAT",
+    ] {
+        std::env::remove_var(key);
+    }
+    if let Some(root) = &request.online_entry {
+        let files = root.join("infinity-session");
+        std::env::set_var("MK8_ONLINE_REQUEST", root.join("request"));
+        std::env::set_var("MK8_ONLINE_REPLY", root.join("reply"));
+        std::env::set_var("MK8_ONLINE_PROMPT", root.join("prompt"));
+        for (key, file) in [
+            ("RECOMP_NET_ID_TOKEN_FILE", "ticket"),
+            ("RECOMP_NET_TLS_CA", "server.pem"),
+            ("RECOMP_INFINITY_FRIENDS", "friends"),
+            ("RECOMP_INFINITY_SHOWN", "shown"),
+            ("RECOMP_INFINITY_STATUS", "status"),
+            ("RECOMP_INFINITY_RACE", "race"),
+        ] {
+            std::env::set_var(key, files.join(file));
+        }
+    }
+    if online.is_none() && std::env::var("MK8_NEXTENDO_TEST").as_deref() != Ok("1") {
+        std::env::set_var("RECOMP_NET_BACKEND", "ours");
+        std::env::set_var("RECOMP_PRETEND_ONLINE", "0");
+        for key in [
+            "RECOMP_INFINITY_NAME",
+            "RECOMP_INFINITY_SERVER",
+            "RECOMP_NET_HOSTS",
+            "RECOMP_NET_TLS_TRUST",
+            "RECOMP_NET_NEX_TOKEN_FILE",
+        ] {
+            std::env::remove_var(key);
+        }
+    }
     if let Some(environment) = online {
         for key in [
             "RECOMP_NET_HOSTS",
@@ -288,22 +347,23 @@ pub fn run() -> Result<i32> {
         for (key, value) in environment {
             std::env::set_var(key, value);
         }
-        // Steam rooms leave Steam's test application (480) in this environment, and Steam's shader recorder then
-        // treats the game as that one. The online servers use nothing of Steam, but Steam Input can still hide the
-        // controllers from SDL: MK8_STEAM_INPUT keeps the runtime reading them through GameInput.
-        #[cfg(windows)]
-        {
-            let mut steam = false;
-            for key in ["SteamAppId", "SteamGameId"] {
-                steam |= std::env::var_os(key).is_some_and(|value| !value.is_empty());
-                std::env::remove_var(key);
-            }
-            if steam {
-                std::env::set_var("MK8_STEAM_INPUT", "1");
-            }
-            std::env::remove_var("ENABLE_VK_LAYER_VALVE_steam_fossilize_1");
-            std::env::set_var("DISABLE_VK_LAYER_VALVE_steam_fossilize_1", "1");
+    }
+    // A previous room can leave Spacewar's shader recorder active. Preserve real shortcuts
+    // on ordinary Play and keep Steam Input available to GameInput either way.
+    #[cfg(windows)]
+    if online.is_some()
+        || (request.online_entry.is_some() && std::env::var("SteamAppId").as_deref() == Ok("480"))
+    {
+        let mut steam = false;
+        for key in ["SteamAppId", "SteamGameId"] {
+            steam |= std::env::var_os(key).is_some_and(|value| !value.is_empty());
+            std::env::remove_var(key);
         }
+        if steam {
+            std::env::set_var("MK8_STEAM_INPUT", "1");
+        }
+        std::env::remove_var("ENABLE_VK_LAYER_VALVE_steam_fossilize_1");
+        std::env::set_var("DISABLE_VK_LAYER_VALVE_steam_fossilize_1", "1");
     }
     // The supervisor is a separate process. Direct launches keep normal exit codes.
     if let Some(pid) = request.launcher_pid {
@@ -344,7 +404,11 @@ pub fn run() -> Result<i32> {
     if let Some(id) = discord {
         crate::discord::start(game.id(), &request.local, id);
     }
-    let exit = game.wait().map_err(|e| e.to_string())?;
+    let exit = game.wait();
+    if let Some(directory) = &request.online_entry {
+        crate::server::entry::finished(directory);
+    }
+    let exit = exit.map_err(|e| e.to_string())?;
     Ok(exit.code().unwrap_or(1))
 }
 
@@ -749,6 +813,22 @@ pub fn exit_reason(log: &str, code: Option<i32>, language: &str) -> Option<Strin
 #[cfg(test)]
 mod tests {
     use super::exit_reason;
+
+    #[test]
+    fn session_directory_is_private_and_never_reused() {
+        let path = std::env::temp_dir().join(format!("mk8-session-{}", std::process::id()));
+        super::create_session_dir(&path).unwrap();
+        assert!(super::create_session_dir(&path).is_err());
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            assert_eq!(
+                std::fs::metadata(&path).unwrap().permissions().mode() & 0o077,
+                0
+            );
+        }
+        std::fs::remove_dir(path).unwrap();
+    }
 
     #[cfg(target_os = "linux")]
     #[test]
