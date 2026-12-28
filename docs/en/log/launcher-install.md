@@ -1,5 +1,19 @@
 # Technical log — Launcher, installation and tools
 
+## Game translation closing on some PCs (#424, #509) — 2026-12-27
+
+In [#509](https://github.com/Vnnc1/MK8-online/issues/509) (0.9.2, a Windows 11 preview build) the preparation stopped at 9% with the same fault as [#424](https://github.com/Vnnc1/MK8-online/issues/424): `gen.py` ended with 0xC0000409. This time the module had already been translated again on its own, so the retry added for #424 did not help. That second run closed about 3 seconds after it started, too early to be short of memory, and neither report shows one line of results from any of the three modules.
+
+The translator follows the jump tables of the game by running a few instructions in the Unicorn emulator, which compiles them to machine code. Here the first use comes 2.9 seconds into `main`. Everything else in that process that is not Python also runs in the parent process, which did not close. The fault is therefore in the emulator on those PCs. What triggers it there is not known: with run-time code forbidden for a test process, Unicorn fails in another way.
+
+`toolchain/recompiler/emulator` now runs those instructions in plain Python, under the name that `gen.py` imports. Values that come from floating-point registers are not computed: they count as unknown, and an address, a condition or a target that needs one leaves the table unresolved, which is slower but right.
+
+- **Same result:** the four translations of a build (`main`, `sdk`, `subsdk0` and the 5–8 player `main`) gave the same 725 files, byte for byte, as with Unicorn on this PC.
+- **Time:** `main` took 21.6 seconds instead of 26.4 on an i3-10110U. Memory use did not change (1.1 GB).
+- **Tests:** `tests/test_jump_table_emulator.py` runs random encodings of each kind of instruction in both and compares registers, flags and memory. About 256,000 were equal, and 12 of 12 wrong versions of the interpreter were caught.
+
+Not tested on a PC where Unicorn closes.
+
 ## Cartridge copies and wrong packages in the import (#279, #506) — 2026-12-27
 
 [#279](https://github.com/Vnnc1/MK8-online/issues/279) and [#506](https://github.com/Vnnc1/MK8-online/issues/506) show the same message: the base game content does not match the verified variants. The importer looked for the program NCA by name, and an NCA is named after its hash. A cartridge copy has another header, and so another name. Converted to NSP, it was refused before any of its content was checked.
