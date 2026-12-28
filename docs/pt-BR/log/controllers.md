@@ -2,6 +2,14 @@
 
 [Índice](README.md) · [English](../../en/log/controllers.md)
 
+## Steam Input no Linux (#419, #500) — 28/12/2026
+
+O launcher limpava os dois filtros de controles do SDL mesmo quando o Steam solicitava um controle virtual no Linux. Nesse caso, preservamos os filtros herdados para o Steam ocultar o controle físico que mapeou. As demais inicializações continuam limpando os filtros para manter os controles nativos visíveis.
+
+No Ubuntu, um teste do launcher com SDL 3.4.18 e três dispositivos simulados contou um Steam Controller, seu controle virtual e um controle de Xbox independente. Com a lista de exclusão do Steam preservada, só apareceram o virtual e o de Xbox. Com o Steam Input desligado, apareceram os dois físicos. Falta confirmar os relatos com um Steam Controller real.
+
+A primeira mudança só reconhecia `SDL_GAMECONTROLLER_ALLOW_STEAM_VIRTUAL_GAMEPAD=1`. Um teste de regressão mostrou que ela ainda limpava os filtros com `true`. O launcher agora interpreta a variável como a SDL 3.4.18. Um processo filho no Windows confirmou que a inicialização nativa limpa os filtros e que a simulação do Linux os mantém com os dois valores de ativação. Os mapeamentos personalizados foram preservados.
+
 ## O controle volta a ser o jogador 1 depois do título (#422, #480) — 27/12/2026
 
 Dois relatos dizem que só o teclado funciona, embora o controle seja reconhecido. Uma tecla pressionada na tela de título tem esse efeito: o teclado vira o jogador 1 e o controle passa para outra vaga. Com um jogador local, ninguém joga nessa vaga, e o controle parecia morto até o jogador voltar ao título. Um controle conectado depois do título tinha o mesmo problema. Os relatos não têm um log que prove que são este caso.

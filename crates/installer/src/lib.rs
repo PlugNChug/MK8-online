@@ -376,6 +376,21 @@ pub fn rotate_game_log(local: &Path) -> Result<()> {
     Ok(())
 }
 
+fn configure_controller_filters(game: &mut Command, linux: bool, steam_virtual: Option<&str>) {
+    // On Linux Steam Input filters out the physical counterparts of its virtual pads.
+    // Without that path the same filters can hide the only controller, notably on XInput.
+    // Match SDL_GetStringBoolean(hint, false), used by SDL_ShouldIgnoreGamepad.
+    if linux
+        && steam_virtual.is_some_and(|value| {
+            !value.is_empty() && !value.starts_with('0') && !value.eq_ignore_ascii_case("false")
+        })
+    {
+        return;
+    }
+    game.env("SDL_GAMECONTROLLER_IGNORE_DEVICES", "")
+        .env("SDL_GAMECONTROLLER_IGNORE_DEVICES_EXCEPT", "");
+}
+
 fn spawn_game(
     install: &Installation,
     local: &Path,
@@ -424,13 +439,14 @@ fn spawn_game(
     }
     let log = fs::File::create(writable.join("game.log")).map_err(|e| e.to_string())?;
     let mut cmd = Command::new(&install.executable.path);
+    let steam_virtual = std::env::var("SDL_GAMECONTROLLER_ALLOW_STEAM_VIRTUAL_GAMEPAD").ok();
+    configure_controller_filters(
+        &mut cmd,
+        cfg!(target_os = "linux"),
+        steam_virtual.as_deref(),
+    );
     // The runtime uses LARECOMP_DATA_ROOT as cwd; keep saves out of versioned builds.
     cmd.current_dir(&saves)
-        // Steam's launcher-side SDK installs SDL device exclusion lists for Steam Input.
-        // The separate MK8 runtime reads native SDL controllers and does not initialize
-        // Steam Input, so those lists can hide its physical XInput controller entirely.
-        .env("SDL_GAMECONTROLLER_IGNORE_DEVICES", "")
-        .env("SDL_GAMECONTROLLER_IGNORE_DEVICES_EXCEPT", "")
         .env("MK8_EXPERIMENTAL_NO_MII", "1")
         .env("RECOMP_USER_NAME", username)
         .env("MK8_ROOM_MENU_SIGNAL", writable.join("open-rooms"))
@@ -563,6 +579,38 @@ mod tests {
         }
         pack.arenas = "ff20".into();
         pack.validate().unwrap();
+    }
+
+    #[test]
+    fn only_linux_steam_virtual_pads_inherit_steam_device_filters() {
+        for (linux, hint, inherit) in [
+            (true, None, false),
+            (true, Some(""), false),
+            (true, Some("0"), false),
+            (true, Some("0x1"), false),
+            (true, Some("FaLsE"), false),
+            (true, Some("1"), true),
+            (true, Some("true"), true),
+            (false, Some("1"), false),
+            (false, Some("true"), false),
+        ] {
+            let mut cmd = Command::new("game");
+            configure_controller_filters(&mut cmd, linux, hint);
+            for key in [
+                "SDL_GAMECONTROLLER_IGNORE_DEVICES",
+                "SDL_GAMECONTROLLER_IGNORE_DEVICES_EXCEPT",
+            ] {
+                let entry = cmd.get_envs().find(|(name, _)| *name == key);
+                assert_eq!(
+                    entry.is_none(),
+                    inherit,
+                    "{key} on Linux={linux}, hint={hint:?}"
+                );
+                if let Some((_, value)) = entry {
+                    assert_eq!(value, Some("".as_ref()));
+                }
+            }
+        }
     }
 
     #[test]

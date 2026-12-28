@@ -220,7 +220,7 @@ Consulted the README, releases and [source/main.c of SharedFontDumper](https://g
 
 ## Native controllers and Steam — 2026-11-13
 
-The separation of controller filters between launcher and runtime was verified with SDL3 and a GameSir via USB receiver. Primary references: [SDL3 gamepad support](https://wiki.libsdl.org/SDL3/CategoryGamepad), [ignored devices filter](https://wiki.libsdl.org/SDL3/SDL_HINT_GAMECONTROLLER_IGNORE_DEVICES) and [allowed devices filter](https://wiki.libsdl.org/SDL3/SDL_HINT_GAMECONTROLLER_IGNORE_DEVICES_EXCEPT). Steam remains responsible for rooms in the launcher; the game process uses native SDL input and does not inherit those two filters. No additional SDL code was copied.
+The separation of controller filters between launcher and runtime was verified with SDL3 and a GameSir via USB receiver. Primary references: [SDL3 gamepad support](https://wiki.libsdl.org/SDL3/CategoryGamepad), [ignored devices filter](https://wiki.libsdl.org/SDL3/SDL_HINT_GAMECONTROLLER_IGNORE_DEVICES) and [allowed devices filter](https://wiki.libsdl.org/SDL3/SDL_HINT_GAMECONTROLLER_IGNORE_DEVICES_EXCEPT). Steam handles rooms in the launcher. The game inherits both filters only on Linux when SDL allows [Steam virtual gamepads](https://github.com/libsdl-org/SDL/blob/release-3.4.18/src/joystick/SDL_gamepad.c#L3068-L3093). The launcher follows [SDL 3.4.18’s boolean rules](https://github.com/libsdl-org/SDL/blob/release-3.4.18/src/SDL_hints.c#L278-L286) for that setting. No additional SDL code was copied.
 
 ## Native Python preparation — 2026-11-13
 

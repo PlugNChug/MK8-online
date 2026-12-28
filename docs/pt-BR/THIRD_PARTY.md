@@ -228,7 +228,7 @@ Referências primárias Valve: [interface C e versionamento](https://partner.ste
 
 ## Controles nativos e Steam — 13/11/2026
 
-A separação dos filtros de controles entre launcher e runtime foi verificada com SDL3 e GameSir pelo receptor USB. Referências primárias: [suporte a gamepads da SDL3](https://wiki.libsdl.org/SDL3/CategoryGamepad), [filtro de dispositivos ignorados](https://wiki.libsdl.org/SDL3/SDL_HINT_GAMECONTROLLER_IGNORE_DEVICES) e [filtro de dispositivos permitidos](https://wiki.libsdl.org/SDL3/SDL_HINT_GAMECONTROLLER_IGNORE_DEVICES_EXCEPT). A Steam permanece responsável pelas salas no launcher; o processo do jogo usa entrada SDL nativa e não herda esses dois filtros. Nenhum código SDL adicional foi copiado.
+A separação dos filtros de controles entre launcher e runtime foi verificada com SDL3 e GameSir pelo receptor USB. Referências primárias: [suporte a gamepads da SDL3](https://wiki.libsdl.org/SDL3/CategoryGamepad), [filtro de dispositivos ignorados](https://wiki.libsdl.org/SDL3/SDL_HINT_GAMECONTROLLER_IGNORE_DEVICES) e [filtro de dispositivos permitidos](https://wiki.libsdl.org/SDL3/SDL_HINT_GAMECONTROLLER_IGNORE_DEVICES_EXCEPT). A Steam cuida das salas no launcher. O jogo só herda os dois filtros no Linux quando a SDL permite [controles virtuais da Steam](https://github.com/libsdl-org/SDL/blob/release-3.4.18/src/joystick/SDL_gamepad.c#L3068-L3093). O launcher segue as [regras da SDL 3.4.18 para valores booleanos](https://github.com/libsdl-org/SDL/blob/release-3.4.18/src/SDL_hints.c#L278-L286) nessa opção. Nenhum código SDL adicional foi copiado.
 
 ## Preparação nativa do Python — 13/11/2026
 
