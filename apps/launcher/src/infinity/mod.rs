@@ -100,6 +100,7 @@ struct State {
 
     /// Each press of Play, or leaving: the answers for an older one are dropped.
     joins: u64,
+    seat_workers: Vec<std::thread::JoinHandle<()>>,
     play: Option<Play>,
     play_error: Option<String>,
 }
@@ -141,11 +142,17 @@ impl State {
         }
     }
 
+    fn release(&mut self, seat: Seat) {
+        self.seat_workers.retain(|h| !h.is_finished());
+        self.seat_workers
+            .push(std::thread::spawn(move || seat.leave()));
+    }
+
     fn leave(&mut self) {
         self.joins += 1;
         // Until it publishes a seated ticket the join worker owns the reservation.
         if let Some(seat) = self.play.take().and_then(|p| p.seat).filter(Seat::seated) {
-            std::thread::spawn(move || seat.leave());
+            self.release(seat);
         }
         self.play_error = None;
     }
@@ -833,7 +840,11 @@ impl Infinity {
         state.play_error = None;
         state.joins += 1;
         let joins = state.joins;
-        self.spawn(move |inner| inner.join(joins, &account, &endpoint, stopped));
+        let inner = self.0.clone();
+        state.seat_workers.retain(|h| !h.is_finished());
+        state.seat_workers.push(std::thread::spawn(move || {
+            inner.join(joins, &account, &endpoint, stopped)
+        }));
         Ok(())
     }
 
@@ -860,7 +871,11 @@ impl Infinity {
     /// The game did not start: the seat goes back.
     pub fn give_back(&self, seat: Seat, error: String) {
         self.fail(error);
-        self.spawn(move |_| seat.leave());
+        self.0.state().release(seat);
+    }
+
+    pub fn releasing(&self) -> bool {
+        self.0.state().seat_workers.iter().any(|h| !h.is_finished())
     }
 
     pub fn fail(&self, error: String) {
@@ -881,13 +896,8 @@ impl Infinity {
             }
             Ok(lock)
         });
-        let lock = match lock {
-            Ok(lock) => lock,
-            Err(error) => {
-                self.spawn(move |_| seat.leave());
-                return Err(error);
-            }
-        };
+        // On startup failure the launcher still owns the seat and returns it asynchronously.
+        let lock = lock?;
         let accounts = self.0.accounts.clone();
         let inner = self.0;
         let player = seat.player.clone();

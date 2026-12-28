@@ -2,18 +2,79 @@
 //! The request lives until the player returns to a local menu or the game ends.
 use super::{App, Provider};
 use crate::{infinity, rustendo};
+use mk8_build_manager::supervisor;
 use mk8_manifest::Result;
+use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use std::{
     fs,
     path::{Path, PathBuf},
+    process::Child,
     sync::{
         atomic::{AtomicBool, Ordering},
         Arc,
     },
     thread::{self, JoinHandle},
-    time::{SystemTime, UNIX_EPOCH},
+    time::{Duration, Instant, SystemTime, UNIX_EPOCH},
 };
+
+// The private pipe carries the seat and account details. Only the game settings come back.
+#[derive(Serialize, Deserialize)]
+enum Login {
+    Infinity(infinity::Seat),
+    Rustendo(rustendo::Session),
+}
+
+fn request(directory: &Path) -> Option<u64> {
+    match fs::read_to_string(directory.join("request")) {
+        Ok(s) => s
+            .strip_suffix('\n')
+            .and_then(|v| v.parse::<u64>().ok())
+            .filter(|&id| id != 0),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Some(0),
+        Err(_) => None, // File still being written.
+    }
+}
+
+/// Hold the account lock and renew the seat even if the launcher window process dies.
+pub(crate) fn run() -> Result<i32> {
+    let (directory, id, login): (PathBuf, u64, Login) = supervisor::read_request()?;
+    if id == 0 || !directory.join("running").is_file() || request(&directory) != Some(id) {
+        return Err("Entrada cancelada.".into());
+    }
+    let connection = match login {
+        Login::Infinity(seat) => {
+            Connection::Infinity(infinity::Infinity::new(&directory).keep(seat, &directory)?)
+        }
+        Login::Rustendo(session) => Connection::Rustendo(rustendo::Files::write(
+            &session,
+            directory.join("infinity-session"),
+            "server.pem",
+        )?),
+    };
+    let reply = connection.reply(id)?;
+    supervisor::send_reply(format_args!("READY {}", reply.trim_end()))?;
+    let stop = directory.join("stop");
+    let running = directory.join("running");
+    while running.exists()
+        && !stop.exists()
+        && request(&directory).is_none_or(|current| current == id)
+    {
+        thread::sleep(Duration::from_millis(100));
+    }
+    drop(connection);
+    let _ = fs::remove_file(stop);
+    let _ = fs::remove_dir(&directory);
+    Ok(0)
+}
+
+/// The game supervisor also calls this on exit if the launcher is gone.
+pub(crate) fn finished(directory: &Path) {
+    for file in ["running", "request", "reply", "reply.tmp", "prompt", "stop"] {
+        let _ = fs::remove_file(directory.join(file));
+    }
+    let _ = fs::remove_dir(directory);
+}
 
 enum Connection {
     Infinity(infinity::Keeper),
@@ -72,7 +133,8 @@ pub(super) struct Entry {
     stage: Stage,
     prompted: bool,
     provider: Option<Provider>,
-    active: Option<Connection>,
+    active: Option<Child>,
+    close_started: Option<Instant>,
     closing: Option<JoinHandle<()>>,
 }
 
@@ -86,6 +148,11 @@ impl Entry {
         fs::create_dir_all(&root)
             .and_then(|()| crate::game_session::create_session_dir(&directory))
             .map_err(|e| e.to_string())?;
+        // Keep the directory alive between requests, even when all IPC files are gone.
+        fs::File::create_new(directory.join("running")).map_err(|e| {
+            let _ = fs::remove_dir(&directory);
+            e.to_string()
+        })?;
         Ok(Self {
             directory,
             id: 0,
@@ -93,23 +160,13 @@ impl Entry {
             prompted: false,
             provider: None,
             active: None,
+            close_started: None,
             closing: None,
         })
     }
 
-    fn request(&self) -> Option<u64> {
-        match fs::read_to_string(self.directory.join("request")) {
-            Ok(s) => s
-                .strip_suffix('\n')
-                .and_then(|v| v.parse::<u64>().ok())
-                .filter(|&id| id != 0),
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => Some(0),
-            Err(_) => None, // File still being written.
-        }
-    }
-
     fn send(&self, message: &str) -> Result<()> {
-        if self.request() != Some(self.id) {
+        if request(&self.directory) != Some(self.id) {
             return Err("Entrada cancelada.".into());
         }
         let tmp = self.directory.join("reply.tmp");
@@ -130,7 +187,7 @@ impl Entry {
 
     fn matches(&self, id: Option<&str>) -> bool {
         self.id != 0
-            && self.request() == Some(self.id)
+            && request(&self.directory) == Some(self.id)
             && id.and_then(|s| s.parse().ok()) == Some(self.id)
     }
 
@@ -157,9 +214,15 @@ impl Entry {
     }
 
     fn release(&mut self) {
-        if let Some(connection) = self.active.take() {
+        if let Some(mut connection) = self.active.take() {
+            if request(&self.directory) == Some(self.id) {
+                // A failed reply may leave the original request in place.
+                let _ = fs::write(self.directory.join("stop"), b"");
+            }
             // Giving back a seat can involve several HTTP requests. Never wait on the UI thread.
-            self.closing = Some(thread::spawn(move || drop(connection)));
+            self.closing = Some(thread::spawn(move || {
+                let _ = connection.wait();
+            }));
         }
     }
 
@@ -183,7 +246,9 @@ impl Entry {
     }
 
     fn poll(&mut self, app: &mut App) {
-        let Some(id) = self.request() else { return };
+        let Some(id) = request(&self.directory) else {
+            return;
+        };
         if self.id != id {
             self.clear(app);
             self.id = id;
@@ -231,34 +296,28 @@ impl Entry {
         let Stage::Joining(provider) = self.stage else {
             return;
         };
-        let mut server = None;
-        let ready = match provider {
-            Provider::Infinity => app.infinity.seated().map(|seat| {
-                server = Some(seat.server.clone());
-                app.infinity
-                    .clone()
-                    .keep(seat, &self.directory)
-                    .map(Connection::Infinity)
-            }),
-            Provider::Rustendo => app.rustendo.take_ready().map(|session| {
-                rustendo::Files::write(
-                    &session,
-                    self.directory.join("infinity-session"),
-                    "server.pem",
-                )
-                .map(Connection::Rustendo)
-            }),
+        let login = match provider {
+            Provider::Infinity => app.infinity.seated().map(Login::Infinity),
+            Provider::Rustendo => app.rustendo.take_ready().map(Login::Rustendo),
         };
-        let Some(result) = ready else {
+        let Some(login) = login else {
             if !app.joining_server() {
                 self.choose(app);
             }
             return;
         };
-        match result.and_then(|connection| {
-            let reply = connection.reply(id);
-            self.active = Some(connection);
-            self.send(&reply?)
+        let server = match &login {
+            Login::Infinity(seat) => Some(seat.server.clone()),
+            Login::Rustendo(_) => None,
+        };
+        let result = supervisor::spawn_with_reply(
+            "--online-supervisor",
+            &(&self.directory, id, &login),
+            |reply| reply.strip_prefix("READY ").map(|line| format!("{line}\n")),
+        );
+        match result.and_then(|(child, reply)| {
+            self.active = Some(child);
+            self.send(&reply)
         }) {
             Ok(()) => {
                 self.stage = Stage::Active;
@@ -272,8 +331,13 @@ impl Entry {
                 });
             }
             Err(error) => {
+                if self.active.is_none() {
+                    if let Login::Infinity(seat) = login {
+                        app.infinity.give_back(seat, error.clone());
+                    }
+                }
                 self.release();
-                if self.request() != Some(id) {
+                if request(&self.directory) != Some(id) {
                     return;
                 }
                 match provider {
@@ -288,14 +352,7 @@ impl Entry {
 
 impl Drop for Entry {
     fn drop(&mut self) {
-        if let Some(h) = self.closing.take() {
-            let _ = h.join();
-        }
-        drop(self.active.take());
-        for file in ["request", "reply", "reply.tmp", "prompt"] {
-            let _ = fs::remove_file(self.directory.join(file));
-        }
-        let _ = fs::remove_dir(&self.directory);
+        finished(&self.directory);
         if let Some(parent) = self.directory.parent() {
             let _ = fs::remove_dir(parent);
         }
@@ -303,7 +360,7 @@ impl Drop for Entry {
 }
 
 impl App {
-    // The launcher owns the provider and the seat while an on-demand game is running.
+    // The launcher answers new connection requests while the game is running.
     pub(super) fn keep_entry_window(&mut self) {
         let Some(window) = self.window.as_ref().and_then(|parent| parent.get()) else {
             return;
@@ -339,7 +396,13 @@ impl App {
         if let Some(mut entry) = self.entry.take() {
             entry.prompted = false;
             entry.clear(self);
-            if entry.releasing() {
+            if (entry.releasing() || self.infinity.releasing())
+                && entry
+                    .close_started
+                    .get_or_insert_with(Instant::now)
+                    .elapsed()
+                    < Duration::from_secs(20)
+            {
                 self.entry = Some(entry);
                 return false;
             }

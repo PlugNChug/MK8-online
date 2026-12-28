@@ -453,8 +453,11 @@ class InfinityTests(unittest.TestCase):
         start = page.locator("#play-main")
         expect(start).to_be_enabled()
         start.press("Enter")
+        launcher = self.process
         def finish():
             (folder / "user-no-mii/finish").touch()
+            if launcher.poll() is not None:
+                return
             self.wait(lambda: not page.evaluate("api('status')")["game_pid"])
         self.addCleanup(finish)
         told = folder / "user-no-mii/told.txt"
@@ -572,11 +575,67 @@ class InfinityTests(unittest.TestCase):
             self.assertEqual(ticket.read_text(), token)
             self.assertEqual(page.evaluate("api('status')")["game_pid"], pid)
             self.assertIsNone(page.evaluate("api('status')")["online_provider"])
+            answer.unlink()
+            (request.parent / "prompt").unlink(missing_ok=True)
             request.unlink()
             self.wait(lambda: not ticket.exists())
             expect(page.locator("#play")).to_be_visible()
         self.assertEqual(self.fake.seats, 1)
         self.assertEqual(self.fake.refreshes, ["local0"])
+
+    @unittest.skipUnless(os.name == "nt", "the stand-in game is prepared for Windows")
+    def test_killed_launcher_keeps_active_seat_until_game_exit(self):
+        page = self.ready()
+        request, answer, _ = self.local_game(page)
+        request.write_bytes(b"55\n")
+        self.wait(answer.exists)
+        self.process.kill()
+        self.process.wait(timeout=10)
+        other = self.launcher("other", online=False)
+        self.assertEqual(other.evaluate("api('infinity/brief')")["name"], "Kart_1")
+        self.assertTrue((request.parent / "infinity-session/ticket").exists())
+        self.assertFalse(self.post(other, "/api/infinity/logout", {})["ok"])
+        self.fake.seat = None
+        ticket = request.parent / "infinity-session/ticket"
+        self.wait(lambda: ticket.exists() and ticket.read_text() == "ticket.seat2")
+        (self.folder / "a/user-no-mii/finish").touch()
+        self.wait(lambda: not request.parent.exists())
+        self.assertEqual(self.fake.called("DELETE /seat/v1/sessions/seat2"), ["Bearer keyseat2"])
+        self.assertTrue(self.post(other, "/api/infinity/logout", {})["ok"])
+
+    @unittest.skipUnless(os.name == "nt", "the stand-in game is prepared for Windows")
+    def test_game_exit_waits_for_delayed_join_to_release_the_seat(self):
+        page = self.ready()
+        request, _, pid = self.local_game(page)
+        self.fake.delay = "/seat/v1/sessions"
+        request.write_bytes(b"56\n")
+        try:
+            self.wait(self.fake.received.is_set)
+            (self.folder / "a/user-no-mii/finish").touch()
+            self.wait(lambda: not request.exists())
+            self.assertEqual(page.evaluate("api('status')")["game_pid"], pid)
+        finally:
+            self.fake.reply.set()
+        self.wait(lambda: not page.evaluate("api('status')")["game_pid"])
+        self.assertEqual(self.fake.called("DELETE /seat/v1/sessions/seat1"), ["Bearer keyseat1"])
+
+    @unittest.skipUnless(os.name == "nt", "the stand-in game is prepared for Windows")
+    def test_failed_ticket_write_does_not_wait_for_the_network(self):
+        page = self.ready()
+        request, _, pid = self.local_game(page)
+        blocker = request.parent / "infinity-session"
+        blocker.write_bytes(b"not a directory")
+        self.fake.delay = "/seat/v1/sessions/seat1"
+        try:
+            request.write_bytes(b"57\n")
+            self.wait(lambda: self.fake.called("DELETE /seat/v1/sessions/seat1"))
+            started = time.monotonic()
+            self.assertEqual(page.evaluate("api('status')")["game_pid"], pid)
+            self.assertLess(time.monotonic() - started, 4)
+        finally:
+            self.fake.reply.set()
+            blocker.unlink()
+        self.assertEqual(self.fake.called("DELETE /seat/v1/sessions/seat1"), ["Bearer keyseat1"])
 
     @unittest.skipUnless(os.name == "nt", "the stand-in game is prepared for Windows")
     def test_game_exit_waits_for_release_before_reporting_the_game_closed(self):

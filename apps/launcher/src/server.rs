@@ -1,4 +1,4 @@
-mod entry;
+pub(crate) mod entry;
 use mk8_build_manager::Manager;
 use mk8_manifest::{load, save, Config, Installation, Result};
 use mk8_session::{
@@ -850,7 +850,13 @@ impl App {
         Ok(pid)
     }
 
-    fn check_account_idle(&self, active: bool) -> Result<()> {
+    fn check_account_idle(&mut self, provider: Provider) -> Result<()> {
+        // The session supervisor can finish before the next launcher status poll.
+        self.poll_game();
+        let active = match provider {
+            Provider::Infinity => self.infinity_server.is_some(),
+            Provider::Rustendo => self.rustendo_active,
+        };
         if active
             || (self.game.is_none()
                 && ["infinity-session", "rustendo-session", "online-session"]
@@ -1969,7 +1975,7 @@ impl App {
                 Ok(json!({}))
             }
             ("POST", "/api/infinity/login") => {
-                self.check_account_idle(self.infinity_server.is_some())?;
+                self.check_account_idle(Provider::Infinity)?;
                 self.infinity.login(self.window.is_some())?;
                 Ok(json!({}))
             }
@@ -1990,7 +1996,7 @@ impl App {
                 Ok(json!({}))
             }
             ("POST", "/api/infinity/logout") => {
-                self.check_account_idle(self.infinity_server.is_some())?;
+                self.check_account_idle(Provider::Infinity)?;
                 self.infinity.logout()?;
                 Ok(json!({}))
             }
@@ -2002,7 +2008,7 @@ impl App {
                 Ok(status)
             }
             ("POST", "/api/rustendo/login") => {
-                self.check_account_idle(self.rustendo_active)?;
+                self.check_account_idle(Provider::Rustendo)?;
                 self.rustendo.login(self.window.is_some())?;
                 Ok(json!({}))
             }
@@ -2015,7 +2021,7 @@ impl App {
                 Ok(json!({}))
             }
             ("POST", "/api/rustendo/logout") => {
-                self.check_account_idle(self.rustendo_active)?;
+                self.check_account_idle(Provider::Rustendo)?;
                 self.rustendo.logout()?;
                 Ok(json!({}))
             }

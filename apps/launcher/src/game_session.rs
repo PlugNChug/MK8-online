@@ -404,7 +404,11 @@ pub fn run() -> Result<i32> {
     if let Some(id) = discord {
         crate::discord::start(game.id(), &request.local, id);
     }
-    let exit = game.wait().map_err(|e| e.to_string())?;
+    let exit = game.wait();
+    if let Some(directory) = &request.online_entry {
+        crate::server::entry::finished(directory);
+    }
+    let exit = exit.map_err(|e| e.to_string())?;
     Ok(exit.code().unwrap_or(1))
 }
 

@@ -345,7 +345,6 @@ impl Keeper {
             .and_then(|()| Files::write(&files.certificates(), &seat.certificates));
         if let Err(error) = stored {
             files.remove();
-            seat.leave();
             return Err(error.to_string());
         }
         let certificates = match seat.certificates.is_empty() {
