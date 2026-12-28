@@ -6,6 +6,8 @@ O relato da 0.9.3 parou na cópia de `PressStart2P-Regular.ttf`. Com o limite an
 
 O mesmo processo recuperou a preparação interrompida e preservou um arquivo vizinho. Com 99 caracteres no caminho da pasta de dados, uma build completa traduziu o jogo, reutilizou os 483 objetos em cache e ligou os três módulos. A atualização posterior só do runtime carregou a mesma biblioteca do jogo.
 
+Compilar o runtime do Windows a partir dos fontes com o mesmo limite revelou uma segunda falha. O compilador gravou o objeto temporário num caminho de 265 caracteres, mas o Python não conseguiu renomeá-lo. A pasta de objetos agora usa caminhos estendidos nas operações de arquivo e caminhos comuns para o compilador e o linker. A build completa e a atualização só do runtime passaram. A lista do linker continha os 253 objetos e o hash do objeto com o caminho mais longo coincidiu com o recibo.
+
 ## Tradução do jogo fechando em alguns PCs (#424, #509) — 27/12/2026
 
 Na [#509](https://github.com/Vnnc1/MK8-online/issues/509) (0.9.2, uma versão de teste do Windows 11) a preparação parou em 9% com a mesma falha da [#424](https://github.com/Vnnc1/MK8-online/issues/424): o `gen.py` terminou com 0xC0000409. Desta vez o módulo já tinha sido traduzido de novo sozinho, então a nova tentativa criada na #424 não resolveu. Essa segunda execução fechou cerca de 3 segundos depois de começar, cedo demais para faltar memória, e nenhum dos dois relatos mostra uma linha sequer de resultado dos três módulos.
