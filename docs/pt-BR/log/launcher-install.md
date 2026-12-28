@@ -37,6 +37,8 @@ Testado com pacotes próprios e identificando pacotes originais do jogo base e d
 
 ## Navegação com controle
 
+2026-12-27 — A página lia o controle a cada quadro, mesmo sem nenhum conectado e ao lado do jogo. Isso ocupava de 5% a 7% de um núcleo em um i3-10110U. Agora só faz isso com um controle conectado, a navegação ligada, o launcher em foco e nenhum jogo aberto. No resto do tempo, olha quatro vezes por segundo, o que ocupa cerca de 1%. O `tests/launcher-gamepad.cjs` conta as leituras em cada estado.
+
 Após os testes em Rust, a CI do Windows executa `tests/launcher-gamepad.cjs` no Edge sem interface gráfica com o launcher de depuração. PRs que pulam a etapa do Windows também pulam essa verificação.
 
 2026-12-27 — No Edge para Windows, o launcher de depuração passou nas regressões com controles simulados. B volta dos detalhes do GameBanana aos resultados antes de fechar a janela. A seta para baixo sai do menu em 400 e 820 px. Manter B pressionado ao tocar A aciona Voltar uma vez. A seta para baixo move o foco mesmo com A pressionado. Pressionar A no segundo controle ativa o botão em foco imediatamente e soltar a direção no primeiro controle não gera outro clique. O resultado do GameBanana mantém o contorno de foco após pressionar B. Após eventos simulados de perda de foco ou mudança de visibilidade, o controle precisa voltar ao estado neutro. O teste simula o catálogo e o download dos recursos Mii.

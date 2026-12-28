@@ -37,6 +37,8 @@ Tested with authored packages, and by identifying original base game and 4.0.1 u
 
 ## Controller navigation
 
+2026-12-27 — The page read the controller on every frame, also without one and beside the game. That took 5–7% of a CPU core on an i3-10110U. It now does so only while a controller is connected, navigation is on, the launcher has the focus and no game is running. Otherwise it looks four times per second, which takes about 1%. `tests/launcher-gamepad.cjs` counts the reads in each state.
+
 The Windows CI job runs `tests/launcher-gamepad.cjs` in headless Edge against the debug launcher after the Rust tests. Pull requests that skip the Windows job also skip this check.
 
 2026-12-27 — Edge on Windows passed the simulated gamepad regressions against the debug launcher. B returns from GameBanana details to results before closing the dialog. Down leaves the menu at 400 and 820 px. Holding B while tapping A triggers Back once. Down moves focus while A is still held. Pressing A on a second controller activates the focused button immediately and releasing the direction on the first controller causes no extra click. The GameBanana result keeps its focus outline after B. After simulated blur or visibility changes, input must return to neutral. The test mocks the catalog and Mii resource download.

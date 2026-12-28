@@ -882,6 +882,15 @@
   }
   window.addEventListener('blur', suspend);
   document.addEventListener('visibilitychange', suspend);
+  // Reading every frame costs about 6% of a CPU core. poll() does it only while a controller can act here.
+  let frame, timer;
+  function wake() {
+    cancelAnimationFrame(frame);
+    clearTimeout(timer);
+    frame = requestAnimationFrame(poll);
+  }
+  window.addEventListener('gamepadconnected', wake);
+  window.addEventListener('focus', wake);
   const enabled = document.getElementById('launcher-navigation');
   const layout = document.getElementById('launcher-indicators');
   let saved = {enabled: hints.dataset.enabled !== 'false', layout: hints.dataset.layout};
@@ -892,6 +901,7 @@
     layout.disabled = !enabled.checked;
     activeId = null;
     if (!enabled.checked) suspend();
+    wake();
   }
   function restore() {
     enabled.checked = saved.enabled;
@@ -915,7 +925,6 @@
   };
 
   function poll(now) {
-    requestAnimationFrame(poll);
     if (!enabled.checked) return;
     const pads = Array.from(navigator.getGamepads?.() ?? []).filter(p => p?.connected && p.mapping === 'standard');
     const dialog = document.querySelector('dialog[open]');
@@ -923,8 +932,10 @@
     if (blocked || document.hidden || !document.hasFocus()) {
       if (held.size) suspend();
       showController(pads.find(p => p.index === activeIndex) || pads[0] || {index:-1, id:''});
+      timer = setTimeout(wake, 250);
       return;
     }
+    frame = requestAnimationFrame(poll);
     for (const index of held.keys()) {
       if (!pads.some(p => p.index === index)) held.delete(index);
     }
@@ -959,5 +970,4 @@
     }
     navigate(key, dialog);
   }
-  requestAnimationFrame(poll);
 })();

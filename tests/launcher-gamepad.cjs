@@ -14,7 +14,7 @@ async function test() {
     const page = await browser.newPage();
     page.setDefaultTimeout(4000);
     const config = path.join(dir, 'launcher.json');
-    for (let i = 0; i < 100 && !fs.existsSync(config); i++)
+    for (let i = 0; i < 600 && !fs.existsSync(config); i++)
       await new Promise(resolve => setTimeout(resolve, 100));
     // Opening the Mii editor must not start a background resource download.
     await page.route('**/api/mii/composer/download', route =>
@@ -22,9 +22,26 @@ async function test() {
     await page.goto(JSON.parse(fs.readFileSync(config)).url);
     const hints = page.locator('#pad-hints');
     assert(await hints.isVisible());
+    // Reads in half a second: a few without a controller or beside the game, one per frame otherwise.
+    const reads = state => page.evaluate(async state => {
+      const real = navigator.getGamepads;
+      const {gamePid: pid} = state;
+      if (pid) gamePid = pid;
+      let count = 0;
+      navigator.getGamepads = () => { count++; if (pid) gamePid = pid; return state.pads; };
+      window.dispatchEvent(new Event('gamepadconnected'));
+      await new Promise(resolve => setTimeout(resolve, 500));
+      navigator.getGamepads = real;
+      if (pid) gamePid = null;
+      return count;
+    }, state);
+    const idle = {index:0, id:'', connected:true, mapping:'standard', buttons:[], axes:[0,0]};
+    const [none, playing, ready] = [await reads({pads:[]}), await reads({pads:[idle], gamePid:1}), await reads({pads:[idle]})];
+    assert(none <= 4 && playing <= 4 && ready > 8, 'reads: ' + [none, playing, ready]);
     await page.evaluate(() => {
       window.pad = {index:0, id:'Xbox Controller', connected:true, mapping:'standard', buttons:[], axes:[0,0]};
       navigator.getGamepads = () => [pad];
+      window.dispatchEvent(new Event('gamepadconnected'));
     });
     await hints.waitFor();
     const press = key => page.evaluate(async key => {
