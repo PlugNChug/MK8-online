@@ -409,9 +409,15 @@ static int armed(void) {  // (which races take the added cup's folders; MK8_CUPS
     mk8_cup_select(base, 25);
     if (!RACE(27)) return 85;
     if (RACE(40) || RACE(27)) return 86;             // (VS with random courses after it: the game's, then still)
-    mk8_cup_select_gp(base, 25);                     // (a Grand Prix: its four races in order)
-    if (!RACE(27) || !RACE(27) || !RACE(28) || !RACE(19) || !RACE(17)) return 87;
-    if (RACE(27)) return 88;                         // (after it, a race of its first course again: not the cup's)
+    uint32_t replay[] = {27, 28, 19, 17};
+    for (int i = 0; i < 4; i++) {
+        mk8_cup_select_gp(base, 25);
+        if (!RACE(27) || !RACE(27) || !RACE(28) || !RACE(19) || !RACE(17)) return 87;
+        // View Results can replay any of the four races. Both path builders need the same folder.
+        if (!RACE(replay[i]) || strcmp((const char *)(uintptr_t)mk8_course_folder(at, name),
+                                      (const char *[]){"CTGP01","CTGP02","CTGP03","CTGP04"}[i])) return 127;
+        if (RACE(0) || RACE(replay[i]) || RACE(27)) return 88;  // back in the menu, then random VS
+    }
     mk8_cup_select_gp(base, 25);
     if (!RACE(27) || RACE(19)) return 89;            // (a Grand Prix skipping a course: not the cup's)
     mk8_cup_select(base, 25);

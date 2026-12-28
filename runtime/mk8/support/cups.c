@@ -275,10 +275,8 @@ uint64_t mk8_cup_entry(uint64_t base, uint64_t index) {
 
 // Which races take an added cup's course folders ("armed"): only those set up by choosing that cup. A choice from
 // the cup screen (f_70004980a0, f_7000498e90) arms the next race, whichever of the cup's courses it is, and its
-// restarts (the same course again); a Grand Prix from it (f_70004fb290) arms its four races in the cup's order. A race
-// of any other course disarms: one whose course comes from elsewhere (VS with random courses calls none of these
-// readers, traced 16/11/2026) plays the game's own, even on a course ID an added cup borrows. Menu courses (IDs below
-// 16, Gu_Menu) are not races and change nothing.
+// restarts (the same course again). A Grand Prix (f_70004fb290) arms all four races in order and the results replay.
+// Returning to Gu_Menu after racing clears the choice so a random VS race can use the original course ID.
 static int g_armed_cup = -1, g_armed_gp, g_armed_slot = -1;
 static _Atomic(const char *) g_race_folder;  // also read by the audio and resource threads
 
@@ -444,8 +442,7 @@ uint64_t mk8_course_folder(uint64_t settings, uint64_t name) {
         } else if (id == 0 || id >= 16) g_arena_armed = 0;
     }
     if (id < 16 || id >= MK8_COURSE_IDS || cup < 0 || cup >= g_cups_added) {
-        if (id == 0 && cup >= 0 && cup < g_cups_added && g_armed_slot >= 0 &&
-            !strncmp(g_folders[cup][g_armed_slot], "TK", 2))
+        if (id == 0 && g_armed_slot >= 0)
             g_armed_cup = -1;  // Gu_Menu ends the race, including any podium replay
         g_race_folder = NULL;
         return name;
@@ -454,7 +451,7 @@ uint64_t mk8_course_folder(uint64_t settings, uint64_t name) {
         if (!same_course(cup, s, id)) continue;
         // (the armed race and its restarts; in a Grand Prix the next of its courses as well)
         // The podium revisits one of the GP courses after the fourth race, before Gu_Menu.
-        bool podium = g_armed_gp && g_armed_slot == 3 && !strncmp(g_folders[cup][s], "TK", 2);
+        bool podium = g_armed_gp && g_armed_slot == 3;
         if (g_armed_slot >= 0 && s != g_armed_slot && !(g_armed_gp && s == g_armed_slot + 1) && !podium) break;
         g_armed_slot = s;
         const char *folder = id == (uint32_t)g_ids[cup][s] ? g_folders[cup][s] : g_seasons[cup][id - 64];

@@ -2,6 +2,14 @@
 
 [Index](README.md) · [Português](../../pt-BR/log/ctgp-dlc.md)
 
+## CTGP Grand Prix results (#511) — 2026-12-28
+
+View Results reloads an earlier race before returning to `Gu_Menu`. In the 0.9.2 Linux report, course 54 loaded Wild Woods instead of CTGP43 immediately before the crash. After 0.9.3, #490 added podium replays for courses with a `TK` folder prefix. The lookup now keeps any selected Grand Prix cup active for that replay after race four. Returning to the menu clears the selection so random VS races can use the original folders.
+
+On Windows with Intel graphics, MK8 4.0.1 at 200cc, a control used cup 11's IDs (61, 62, 54, 64) with CTGP41 in each slot to make the race repeatable. The 0.9.3 control replayed 62 on Cheese Land. The corrected run replayed 61 on CTGP41 and returned to the menu.
+
+A second run completed all four original courses of CTGP cup 1. View Results selected course 19, loaded `Course/CTGP03`, returned to the menu and allowed a new Grand Prix. The compiled regression checks all four choices with distinct folders on Windows and Linux. The Linux crash itself was not reproduced locally.
+
 ## Extra courses and arenas
 
 **2026-12-24 · 4.0.1 · development build.** [Launcher instructions](../GUIDE.md#extra-courses-and-arenas) · [Test pack credits](../THIRD_PARTY.md#gamebanana)
