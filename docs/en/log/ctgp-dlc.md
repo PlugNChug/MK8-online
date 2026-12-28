@@ -8,6 +8,8 @@
 
 An enabled RomFS pack in **Extra courses** mode contributes courses to offline Grand Prix, VS Race and Battle. The launcher stages only the selected files under `derived/tracks/current`. Each race or arena has a private folder. It inherits missing files from the original slot. The map’s `MapObjResList` scopes replacements for existing scenery to the active course. Pack-wide UI, code patches and unrelated replacements stay out of the overlay.
 
+The save follows the course order. A partial cup with a title in any supported launcher language keeps its original slots in every language. If the new cache manifest exceeds 4 MiB, preparation stops before replacing the last usable cache.
+
 **Water Park T · Pauline Cup · 2026-12-24.** The game tried to read address `0x4` in `f_70007fa034` while looking up object 140 (`TTP_DashKanaami`). Starting directly on Water Park T reproduced the same Windows crash as switching from Roulette Road. Supplying the missing definition stopped the crash, but the ramp stayed invisible until the game could list its files under `MapObj`.
 
 The launcher reads `MapObjIdList` and placed objects in `Obj`. It adds only missing IDs to a private copy of the game’s `Data/objflow.byaml` and stages new resource folders for discovery at startup. A missing definition or model, incompatible definitions for the same new ID or conflicting files stop preparation. The four courses use 34 of the pack’s 47 additions. All 1,151 original entries and the lineup’s save ID stayed intact.
