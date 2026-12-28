@@ -13,7 +13,7 @@ import sys
 import tempfile
 import time
 
-from repair import cleanup_stale, remove_owned, unlink_link, unlink_links_on_the_way, is_link
+from repair import cleanup_stale, filesystem_path, remove_owned, unlink_link, unlink_links_on_the_way, is_link
 from build_lock import exclusive_build
 from storage import require_space, describe_io_error
 
@@ -238,15 +238,6 @@ def build(config, local, prefer_runtime_update=False):
     print(f"Runtime e ligação: {finished-native_at:.1f} s. Preparação total: {finished-started:.1f} s.", flush=True)
 
 
-def filesystem_path(path):
-    """Verbatim absolute path for Windows file I/O only. Manifests keep portable paths."""
-    path = Path(os.path.abspath(path))
-    if os.name != 'nt' or str(path).startswith('\\\\?\\'):
-        return path
-    name = str(path)
-    return Path('\\\\?\\UNC\\' + name[2:] if name.startswith('\\\\') else '\\\\?\\' + name)
-
-
 def validate_romfs_paths(source, destination):
     if not source or not (filesystem_path(source)/'Course').is_dir():
         raise ValueError('RomFS do MK8 ausente ou incompleto')
@@ -396,6 +387,9 @@ def prune_game_data(local, active, config):
     base = filesystem_path(local/'game-data')
     active = filesystem_path(active)
     try:
+        # A separately qualified installation may still reference the previous mirror.
+        if (local/'active.json').exists():
+            return
         if is_link(base) or not base.is_dir() or is_link(active) or is_link(active/'extracted'):
             return
         inputs = [filesystem_path(config[k]).resolve() for k in ('romfs', 'exefs', 'nacp') if config.get(k)]
@@ -753,6 +747,7 @@ def try_runtime_update(config, local, identity, profile, upstream, modules):
     except Exception:
         remove_owned(stage, stage.parent)
         raise
+    prune_game_data(local, data, config)
     print('Runtime atualizado; biblioteca do jogo preservada. Gameplay não qualificado.', flush=True)
     return True
 

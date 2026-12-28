@@ -172,10 +172,13 @@ class SettingsModulesTests(unittest.TestCase):
             positions = page.evaluate("""() => {
                 const main = document.querySelector('main').getBoundingClientRect();
                 const footer = document.querySelector('#settings-actions').getBoundingClientRect();
-                return [main.bottom, footer.top, footer.bottom, innerHeight];
+                const hints = document.querySelector('#pad-hints').getBoundingClientRect();
+                return [main.bottom, footer.top, footer.bottom, hints.top, hints.bottom, innerHeight];
             }""")
             self.assertAlmostEqual(positions[0], positions[1], delta=1)
             self.assertAlmostEqual(positions[2], positions[3], delta=1)
+            self.assertGreater(positions[4], positions[3])
+            self.assertAlmostEqual(positions[4], positions[5], delta=1)
         expect(page.locator('#config-preview')).to_have_css('position', 'static')
         page.locator('[data-tab="play"]').click()
         expect(page.locator('#settings-actions')).to_be_hidden()
@@ -510,10 +513,10 @@ class SettingsModulesTests(unittest.TestCase):
         page.evaluate('() => refresh()')
         expect(link).to_be_visible(timeout=2000)
         expect(resolution).to_have_value('50%')
-        # (Playwright does not report an <option> as disabled while its <select> is enabled.)
-        fsr4 = page.locator('#config-field-upscaler option[value="fsr4"]')
-        expect(fsr4).to_have_js_property('disabled', True)
-        expect(fsr4).to_have_js_property('hidden', True)
+        # (WebKitGTK would list hidden options, greyed out: #396.)
+        expect(page.locator('#config-field-upscaler option')).to_have_count(2)
+        self.assertEqual(page.locator('#config-field-upscaler option').evaluate_all('all => all.map(o => o.value)'),
+                         ['bilinear', 'fsr1'])
         link.click()
         expect(page.locator('#fsr-upscaling')).to_be_visible()
         expect(page.locator('[data-tab="fsr"]')).to_have_attribute('aria-selected', 'true')
@@ -898,6 +901,20 @@ class SettingsModulesTests(unittest.TestCase):
         page.reload()
         expect(cursor).not_to_be_checked()
         self.assertIn('auto_hide_cursor = 0', (self.local/'user-no-mii/mk8d.ini').read_text())
+
+    def test_window_size_persists_independently_of_rendering_and_fullscreen(self):
+        page = self.page
+        size = page.locator('#config-field-window_scale')
+        expect(size).to_have_value('100')
+        size.select_option('75')
+        expect(size.locator('option:checked')).to_contain_text('960×540')
+        page.locator('#graphics-preset').select_option('light')
+        page.locator('#config-field-fullscreen').check()
+        self.save_settings()
+        page.reload()
+        expect(size).to_have_value('75')
+        expect(page.locator('#config-field-fullscreen')).to_be_checked()
+        expect(page.locator('#config-field-resolution')).to_have_value('50%')
 
     def test_visual_settings_previews_drafts_and_real_save(self):
         page = self.page

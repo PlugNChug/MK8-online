@@ -2,7 +2,7 @@
 
 [Home](../../README.md) · **English** · [Português (Brasil)](../pt-BR/GUIDE.md) · [Español](../es/GUIDE.md)
 
-**[0.9.0](../releases/0.9.0.md) · Mario Kart 8 Deluxe 4.0.1** · [Download](../../README.md#download) · [Linux and Steam Deck](LINUX.md)
+**[0.9.3](../releases/0.9.3.md) · Mario Kart 8 Deluxe 4.0.1** · [Download](../../README.md#download) · [Linux and Steam Deck](LINUX.md)
 
 - **First race** — [Requirements](#requirements) · [Install and play](#install-and-play) · [Mii](#mii) · [Controls](#controllers)
 - **Play together** — [One screen](#split-screen) · [Online services](#which-server-to-use) · [Steam and LAN](#steam-rooms-with-friends)
@@ -30,7 +30,7 @@
 4. [Create or import a Mii](#mii) and wait for preparation to finish. To keep play activity private, [turn off Discord Rich Presence](#discord-rich-presence) before starting.
 5. For a first race without an account, open **Play**, click the arrow beside **Start game** and choose **Start offline**. At the title screen, press a button on your controller or **K** on the keyboard.
 
-**Imported the Booster Course Pass?** In 0.9.0, open **Play → Additional content → Booster Course Pass** and turn it on. If the switch is unavailable, choose **Show log**. [DLC help](#booster-course-pass-dlc)
+**Imported the Booster Course Pass?** New imports turn on automatically after verification. Check **Play → Additional content → Booster Course Pass**. If the switch is unavailable, choose **Show log**. [DLC help](#booster-course-pass-dlc)
 
 <details>
 <summary><strong>Language, file checks and tool logs</strong></summary>
@@ -39,7 +39,9 @@
 
 **Language:** the launcher and installer offer English, Português (Brasil) and Español (**Language / Idioma**). The game's language is set separately, in **Play → Language**.
 
-Use the 4.0.1 update. XCI/XCZ import and other game versions are unverified. An extracted copy can use system fonts.
+On Windows, **Auto** follows your Windows display language and falls back to English if the game doesn't support it. To override it, choose a language and restart the game.
+
+Use the 4.0.1 update. A cartridge copy converted to NSP is accepted when every extracted file matches 4.0.1. The launcher doesn’t import XCI or XCZ files directly, and other game versions are unverified. An extracted copy can use system fonts.
 
 **Install → Prepare game → Tools** shows tool progress and logs and lets you install tools separately. On Windows, CPython comes from the pinned official NuGet package. The launcher verifies the archive and dependency hashes and tries a second source if the pinned Zig download fails on Windows. Keep your antivirus enabled.
 
@@ -72,7 +74,7 @@ To hide this activity, turn off **Settings → Launcher settings → Discord Ric
 
 ## Controllers
 
-At the title screen, press a button on the controller you want for Player 1 or press **K** to use the keyboard. A mouse click keeps the current controller. Return to the title screen to change it.
+At the title screen, press a button on the controller you want for Player 1 or press **K** to use the keyboard. A mouse click keeps the current controller. Return to the title screen to change it. If Player 1 is on the keyboard and you play alone, press a button on the controller in a menu or during the race to use it. The keyboard keeps working.
 
 **Default keyboard controls**
 
@@ -84,18 +86,24 @@ At the title screen, press a button on the controller you want for Player 1 or p
 
 To change a binding, open **Settings → In-game settings → Controls** in the launcher. Select an action and press the new key or button. **Esc** cancels. Use **Bind Tab** to assign Tab. Save before launching again.
 
+### The launcher with a controller
+
+Move with the D-pad or left stick. **A** selects or adjusts, **B** goes back, **LB/RB** switch tabs and **LT/RT** switch subtabs. The bar at the bottom shows the buttons of the last controller you used. On PlayStation, **×** selects and **○** goes back. On Switch, **B** selects and **A** goes back.
+
+To choose which buttons the bar shows, or to turn this off and hide the bar, open **Settings → Launcher settings**.
+
 ### Split-screen
 
 1. For five to eight players, turn on **Settings → In-game settings → Experimental → 5–8 player local split-screen**, save and restart the game. Leave it off for two to four players.
 2. Choose **Multiplayer** and the player count. On the way to character selection, join with **L + R**, **SL + SR** on a single Joy-Con or **Enter** on an available keyboard. Only one player can use the keyboard directly.
-3. Player 1 confirms with **OK**. For five to eight players, everyone else joins again in order on the first visit after the title screen. To change that order, return to the title screen.
+3. Player 1 confirms with **OK**. For five to eight players, everyone else joins again in order on the first visit after the title screen.
 
 <details>
 <summary><strong>Pair or split Joy-Cons and reassign players</strong></summary>
 
 Press **SL** or **SR** to play with a single horizontal Joy-Con. With one left and one right, a face button selects the pair. With multiple halves connected, hold **L** on the left and **R** on the desired right controller, then release both.
 
-**Reassigning:** at character selection with two to four local players, press **+** on P1's controller (or the mapped Start key, or click **−/+**) to open the controller menu. Select a row to assign a spare controller or swap two players, then **Apply**.
+**Reassign controllers.** At character selection with two to eight local players, press **+** on Player 1’s controller or the key mapped to Start. With two to four players you can also click **−/+**. Select a row to assign a spare controller or swap two players, then choose **Apply**.
 
 **Splitting a pair of Joy-Cons:** in the controller menu, select the player who will receive a half and hold **SL + SR** on that Joy-Con. **Apply** splits the pair and **Cancel** keeps it. Each half then controls its own player. A Pro Controller and the keyboard can be mixed with Joy-Cons in any order.
 
@@ -165,13 +173,13 @@ On Windows, the game can read motion from one Bluetooth Switch Pro Controller wh
 - **Worldwide** — Under **Play**, choose [Infinity](#infinity-account) or [Rustendo](#rustendo-account), then **Start game**. The launcher shows the lower server response time. This helps when joining a room. Race quality also depends on the connection between players.
 - **With Steam friends** — [Create or join a room](#steam-rooms-with-friends) in the launcher. The game uses [LAN Play](#lan-play) for these rooms.
 
-For a local game in 0.9.0, use the arrow next to **Start game** and choose **Start offline**. Turn off CTGP Deluxe before joining an online room.
+For a local game in 0.9.3, use the arrow next to **Start game** and choose **Start offline**. Turn off CTGP Deluxe before joining an online room.
 
 ## Infinity account
 
 Signing in joins the Infinity Discord server. You must stay in that server to play, accept its rules and have a Discord account at least seven days old.
 
-1. Open **Online → Infinity → Sign in with Discord**. Check that the browser and launcher show the same code.
+1. Open **Online → Infinity → Sign in with Discord**. Check that the browser and launcher show the same code. If no browser opens, choose **Copy link** and paste the address into one.
 2. Accept the rules and choose a gamertag if asked.
 3. On **Play**, check the selected server, then choose **Start game**. If the server fills up, wait or select **Leave the line**.
 4. Choose **Online Play** in the game.
@@ -191,7 +199,7 @@ Infinity games on this computer share the account. Signing out affects all of th
 
 Rustendo is our own online server, still **experimental**. Expect bugs and disconnects. Its server is in Falkenstein, Germany. You need an account at [rustendo.network](https://rustendo.network) with a confirmed email.
 
-1. Open **Online → Rustendo** and choose **Sign in to Rustendo**. The sign-in opens in your browser; if you closed it, choose **Open the browser again**.
+1. Open **Online → Rustendo** and choose **Sign in to Rustendo**. The sign-in opens in your browser; if you closed it, choose **Open the browser again**. If no browser opens, choose **Copy link** and paste the address into one.
 2. Once you are signed in, choose **Play on Rustendo**.
 
 In a Rustendo session, **F1 → Online** shows your player name. Choose **Open Rustendo** to check your friends. Rustendo does not list rooms here.
@@ -223,9 +231,9 @@ You can play without opening Spacewar. Turn off **Settings → Launcher settings
 
 ## Booster Course Pass DLC
 
-**Already imported it?** Open **Play → Additional content → Booster Course Pass** and turn on the switch. In 0.9.0, new imports start disabled. Choose **Show log** to check an import. The optional file picker can be empty after a restart even when the courses are installed.
+**Already imported it?** Check **Play → Additional content → Booster Course Pass**. If you imported it in 0.9.0 and it’s still off, turn it on here. Since 0.9.1, a verified import or reinstall enables the pass. Updating without a package keeps your choice. The optional file field can be blank even when the courses are installed.
 
-To add it later, select your Booster Course Pass v65536 NSP or NSZ and your keys if needed. Choose **Import DLC NSP/NSZ…**, wait for verification, then turn the switch on. If verification fails, leave the switch off to play the base game. **Reinstall or select another NSP/NSZ** lets you retry without removing a working installation.
+To add it later, select your Booster Course Pass v65536 NSP or NSZ and your keys if needed. Choose **Import DLC NSP/NSZ…**, then wait for verification. Choose **Show log** to check the result. If verification fails, leave the switch off to play the base game. **Reinstall or select another NSP/NSZ** lets you retry without removing a working installation.
 
 ## CTGP Deluxe course pack
 
@@ -347,7 +355,11 @@ Medium and Light can skip view updates to help maintain game speed. Changing ind
 <details>
 <summary><strong>Resolution, FSR and DLSS</strong></summary>
 
+**Window size** sets the starting size in windowed mode. Choose a preset from 25% (320×180) to 100% (1280×720, the default) under **Image** in the launcher or **F1 → Settings → Display**. Save and relaunch the game. You can still resize the window by hand or press F11 for fullscreen.
+
 **Internal resolution** controls how many pixels the game draws. At 2×, it renders at 3840×2160 even in a 1080p window. Check the last session in Settings to see the input and output sizes.
+
+**Dynamic** draws fewer pixels while a race slows down and more again once the graphics card has room. PCs with integrated graphics start with it until you choose a resolution.
 
 **Upscaling:** choose a lower internal resolution such as **75%**, then a method:
 
@@ -502,6 +514,8 @@ Before launching, choose **Support → Debug mode** and select a profile for one
 <summary><strong>Profiles, capture timing and automatic hitch logs</strong></summary>
 
 Under **Support → Debug mode**, choose a profile before starting the game. **General** logs thread state during prolonged waits. **Performance** also logs video memory and texture usage. **Graphics** adds render target details during long shader waits. **Controls** counts controller reads and records which buttons Player 2 used in each interval.
+
+For stutters on Windows, choose **Performance**. With the updated runtime it records memory totals. **Graphics** scans memory in detail every ten seconds and can cause a brief pause of its own.
 
 Debug mode can affect performance. It applies to one launch. Choose **Disabled** to cancel. If the launcher asks for an update to use **F10**, prepare the game again once. Switching profiles requires no rebuild. Keep at least 4.25 GiB free.
 

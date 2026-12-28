@@ -561,6 +561,19 @@ fn intel_vulkan_fault(log: &str) -> bool {
     })
 }
 
+/// The Windows driver in `[vk] driver Intel Corporation ... (id 5, raw version 0x194843, device 8086:8a56)`, when it is
+/// older than 31.0.101.2145. The game works around the crash those have (#340), so another one asks for an update.
+fn old_intel_driver(log: &str) -> Option<String> {
+    let line = log
+        .lines()
+        .rev()
+        .find(|line| line.starts_with("[vk] driver Intel"))?;
+    let (_, raw) = line.split_once("raw version 0x")?;
+    let raw = u32::from_str_radix(raw.split(',').next()?, 16).ok()?;
+    let version = (raw >> 14, raw & 0x3fff);
+    (version < (101, 2145)).then(|| format!("{}.{}", version.0, version.1))
+}
+
 pub fn exit_reason(log: &str, code: Option<i32>, language: &str) -> Option<String> {
     let pick = |pt, en, es| crate::language::pick(language, pt, en, es);
     if let Some(fatal) = log.lines().rev().find_map(|line| {
@@ -594,6 +607,18 @@ pub fn exit_reason(log: &str, code: Option<i32>, language: &str) -> Option<Strin
                 "Abre el launcher en el entorno donde compilaste el juego o usa Actualizar compilación en el entorno donde quieres jugar.",
             )
         ));
+    }
+    if matches!(code.map(|n| n as u32), Some(0xc0000409 | 0xc0000005)) && intel_vulkan_fault(log) {
+        if let Some(version) = old_intel_driver(log) {
+            return Some(
+                pick(
+                    "O jogo fechou dentro do driver de vídeo da Intel (igvk64.dll). A versão instalada ({0}) é antiga e tem falhas conhecidas. Instale a 31.0.101.2145 ou mais nova pelo site da Intel ou do fabricante do PC.",
+                    "The game closed inside the Intel graphics driver (igvk64.dll). The installed version ({0}) is old and has known bugs. Install 31.0.101.2145 or later from Intel or the PC manufacturer.",
+                    "El juego se cerró dentro del controlador gráfico de Intel (igvk64.dll). La versión instalada ({0}) es antigua y tiene fallos conocidos. Instala la 31.0.101.2145 o posterior desde Intel o el fabricante del PC.",
+                )
+                .replace("{0}", &version),
+            );
+        }
     }
     let reason = match code.map(|n| n as u32) {
         Some(0xc0000135) => pick(
@@ -640,26 +665,33 @@ mod tests {
             super::record_steam_launch();
             let shortcut = super::steam_shortcut().unwrap();
             let original = std::env::var_os("SteamAppId");
+            let game_id = std::env::var("SteamGameId").unwrap();
+            let local = std::env::temp_dir().join(format!("mk8-shortcut-{}", std::process::id()));
+            std::fs::create_dir(&local).unwrap();
+            let setting = local.join("steam-integration.json");
+            std::fs::write(&setting, "false").unwrap();
+            unsafe { crate::startup::configure_steam(&local) };
+            assert_eq!(std::env::var_os("SteamAppId"), original);
+            assert_eq!(std::env::var("SteamGameId").unwrap(), game_id);
+            std::fs::remove_file(setting).unwrap();
+            unsafe { crate::startup::configure_steam(&local) };
+            std::fs::remove_dir(local).unwrap();
             // Model the launcher-to-supervisor request crossing a process boundary.
             let encoded = serde_json::to_vec(&shortcut).unwrap();
             let received: super::SteamShortcut = serde_json::from_slice(&encoded).unwrap();
-            std::env::set_var("SteamAppId", "777");
-            std::env::set_var("SteamGameId", "777");
             received.configure_game(false);
             assert_eq!(std::env::var("SteamAppId").unwrap(), "777");
             assert_eq!(std::env::var("SteamGameId").unwrap(), "777");
             received.configure_game(true);
             assert_eq!(std::env::var_os("SteamAppId"), original);
-            assert_eq!(
-                std::env::var("SteamGameId").unwrap(),
-                "12979583980323618816"
-            );
+            assert_eq!(std::env::var("SteamGameId").unwrap(), game_id);
             return;
         }
         for app_id in [None, Some("0")] {
             let mut cmd = std::process::Command::new(std::env::current_exe().unwrap());
             cmd.args(["--exact", "game_session::tests::solo_keeps_the_shortcut_identity_and_rooms_keep_the_configured_id"])
-                .env(PROBE, "1").env("SteamGameId", "12979583980323618816").env_remove("SteamAppId");
+                .env(PROBE, "1").env("MK8_STEAM_APPID", "777")
+                .env("SteamGameId", "12979583980323618816").env_remove("SteamAppId");
             if let Some(id) = app_id {
                 cmd.env("SteamAppId", id);
             }
@@ -725,6 +757,18 @@ mod tests {
                     .unwrap()
                     .contains("igvk64.dll"));
             }
+        }
+        // The driver line of the log tells whether an update is known to help.
+        let driver = |raw: &str| {
+            format!("[vk] driver Intel Corporation Intel driver (id 5, raw version {raw}, device 8086:8a56)\r\n{fault}")
+        };
+        for language in ["en", "pt-BR", "es"] {
+            let detail = exit_reason(&driver("0x194843"), code, language).unwrap();
+            assert!(detail.contains("(101.2115)") && detail.contains("31.0.101.2145"));
+            assert_eq!(
+                exit_reason(&driver("0x194861"), code, language),
+                exit_reason(fault, code, language)
+            );
         }
         let uppercase = fault.replace("igvk64.dll", "IGVK64.DLL");
         assert_eq!(

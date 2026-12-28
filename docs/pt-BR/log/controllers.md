@@ -2,6 +2,31 @@
 
 [Índice](README.md) · [English](../../en/log/controllers.md)
 
+## O controle volta a ser o jogador 1 depois do título (#422, #480) — 27/12/2026
+
+Dois relatos dizem que só o teclado funciona, embora o controle seja reconhecido. Uma tecla pressionada na tela de título tem esse efeito: o teclado vira o jogador 1 e o controle passa para outra vaga. Com um jogador local, ninguém joga nessa vaga, e o controle parecia morto até o jogador voltar ao título. Um controle conectado depois do título tinha o mesmo problema. Os relatos não têm um log que prove que são este caso.
+
+Agora o próximo botão desse controle dá a ele o jogador 1 enquanto a contagem do próprio jogo indicar um jogador local, nos menus e na corrida. As teclas continuam valendo junto, então um teclado que também aparece como controle nunca deixa o jogo sem comando. Analógicos, gatilhos e o botão home não contam. Com dois ou mais jogadores locais nada muda. Um controle que recebeu o jogador 1 na tela de controles mantém a vaga enquanto estiver desconectado. Se o jogador abrir depois um modo multijogador, a tela de entrada oferece o teclado ao jogador 2.
+
+**Verificado.** O runtime foi conduzido no jogo real com um controle virtual, sem entrada física.
+
+| Contra o Relógio em Mario Kart Stadium | Antes | Agora |
+| --- | --- | --- |
+| **K** no título, controle depois | para na tela de Mii, todos os botões ignorados | o primeiro botão assume o jogador 1 e fecha a tela de Mii, depois o controle inicia a corrida e dirige |
+| Teclado até a corrida, controle na corrida | não testado | o primeiro botão assume o jogador 1 e o kart acelera |
+
+Com dois jogadores locais, teclado e controle ficaram cada um na sua vaga. De volta ao menu de um jogador, o controle assumiu o jogador 1, e escolher dois jogadores de novo pediu o jogador 2 e ofereceu o teclado. Um teste compilado cobre a regra e os limites dela: controle perdido ou trocado, metade de um par de Joy-Con, um Joy-Con sozinho e a tela de entrada. Ainda não testado: um controle físico.
+
+## Atribuição de controles na seleção de personagens (#475) — 24/12/2026
+
+Com cinco a oito jogadores locais, a seleção de personagens não tem o identificador habitual das peças do veículo. O atalho de atribuição agora tolera a ausência do layout dos pilotos por um quadro enquanto a contagem confirmada permanece igual. Ao voltar e escolher menos jogadores, o jogo pode reutilizar os controles sem abrir o aviso do sistema de novo. Nesse caso, a seleção local lê do jogo a contagem atual de dois a quatro jogadores.
+
+A CI do Windows e do Linux agora executa `tests.test_settings_page`. O teste compilado cobre o atalho, o limite de um quadro e as transições 5→3 e 7→4. A primeira implementação mantinha linhas a mais nos dois últimos casos.
+
+No Windows, o executável do pacote 0.9.2 rodou MK8 4.0.1 em corrida VS a 960×540 numa GeForce RTX 5070 Ti Laptop. Na entrada direta, o **+** do jogador 1 abriu cinco e oito linhas. Ao voltar à escolha de jogadores, selecionar três depois de cinco ou quatro depois de sete e pressionar **+**, o menu mostrou três e quatro linhas, respectivamente. Em cada transição, o registro mostrou só a primeira solicitação de controles. O teste usou comandos por roteiro com entradas físicas desativadas. A reatribuição com controles físicos ainda precisa de teste.
+
+No Ubuntu 24.04, o runtime compilado a partir do tar.gz da 0.9.2 reutilizou a biblioteca do jogo. Com os mesmos comandos na corrida VS a 960×540 numa GeForce GTX 1650 SUPER, as capturas mostraram três linhas depois de 5→3, quatro depois de 7→4 e oito na entrada direta. Cada transição teve uma única solicitação de controles.
+
 ## Saída da segunda corrida VS com cinco a oito jogadores — 21/12/2026
 
 Com seis jogadores locais na 4.0.1, conclua Wii Mushroom Gorge, escolha Wii Rainbow Road e saia pelo menu de pausa normal. No Windows, tanto `1f9df8ab` quanto `9c73a2d8` falharam em `main+0x552240` ao ler o endereço `0x50` para o quinto jogador. A primeira corrida isolada não provocou a falha. A reprodução com comandos simulados deu o mesmo resultado.

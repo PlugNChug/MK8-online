@@ -14,7 +14,7 @@ Jogue **Mario Kart 8 Deluxe** nativamente no Windows ou no Linux. O launcher usa
 
 ## Download
 
-**[Versão 0.9.0][release]** · [Notas da versão](docs/releases/0.9.0.md) · [Todas as versões](https://github.com/Vnnc1/MK8-online/releases)
+**[Versão 0.9.3][release]** · [Notas da versão](docs/releases/0.9.3.md) · [Todas as versões](https://github.com/Vnnc1/MK8-online/releases)
 
 | Sistema | Escolha o pacote |
 | --- | --- |
@@ -23,9 +23,9 @@ Jogue **Mario Kart 8 Deluxe** nativamente no Windows ou no Linux. O launcher usa
 
 No **Windows**, execute o instalador. Para usar o modo portátil, extraia o ZIP em uma pasta com permissão de gravação e abra `Launcher.exe`. Mantenha o arquivo `portable.txt` na mesma pasta.
 
-No **Linux**, siga o [guia de instalação](docs/pt-BR/LINUX.md) ou as [instruções para o Steam Deck](docs/pt-BR/LINUX.md#steam-deck-ubuntu-via-distrobox). O suporte ao Linux é experimental na versão 0.9.0.
+No **Linux**, siga o [guia de instalação](docs/pt-BR/LINUX.md) ou as [instruções para o Steam Deck](docs/pt-BR/LINUX.md#steam-deck-ubuntu-via-distrobox). O suporte ao Linux é experimental na versão 0.9.3.
 
-**É a primeira vez que você joga?** Vá para [Primeiros passos](#primeiros-passos).
+**É a primeira vez que você joga?** Vá para [Primeiros passos](#primeiros-passos) ou consulte o [guia de uso](docs/pt-BR/GUIDE.md).
 
 ## Como atualizar
 
@@ -39,12 +39,15 @@ Mantenha a pasta de dados para preservar seus saves e configurações. [Como faz
 
 Se o launcher pedir, escolha **Instalar → Atualizar a build** antes de jogar. O launcher reaproveita arquivos compatíveis, mas a atualização da 0.8.1 pode exigir uma compilação completa. Mantenha `imports/mk8-4.0.1/extracted` e `dlc` na pasta de dados. Guarde uma cópia dos arquivos originais e das chaves em outro local.
 
+Se houver várias pastas em `game-data`, deixe o launcher verificar as duplicatas após uma atualização bem-sucedida. Com links físicos, essas pastas podem parecer maiores que o espaço que ocupam no disco.
+
 ## Recursos
 
 - No menu principal, abra os ajustes com **F1** no teclado ou **Home/Guide** no controle.
 - Crie um Mii, importe um save ou adicione o Booster Course Pass.
 - Jogue online pelo Infinity, pelo Rustendo ou com amigos na Steam.
 - Use o modo ultrawide de até 32:9 com um piloto local nas corridas compatíveis, inclusive no VS mundial. A geração de quadros pode elevar a taxa de exibição a 120 FPS.
+- Use o [launcher com um controle](docs/pt-BR/GUIDE.md#o-launcher-com-um-controle).
 - Atribua os controles no jogo. Use teclado e mouse, Joy-Cons juntos ou separados, Switch Pro, DualSense, controles Xbox, Steam Controller ou outros controles USB compatíveis. No Windows, também é possível parear o Wii U Pro Controller e o Wii Remote Plus.
 - Alterne entre a primeira e a terceira pessoa para cada jogador.
 - Corra nas pistas do CTGP Deluxe na versão 4.0.1. Desative o CTGP para jogar online.
@@ -66,7 +69,7 @@ Se o launcher pedir, escolha **Instalar → Atualizar a build** antes de jogar. 
 ### Iniciar a primeira corrida
 
 1. Em **Perfil Mii**, [crie um Mii ou importe um arquivo `.charinfo`](docs/pt-BR/GUIDE.md#mii). Aguarde a preparação do perfil.
-2. Para jogar sem uma conta na versão 0.9.0, abra **Jogar**, clique na seta ao lado de **Iniciar jogo** e escolha **Iniciar offline**.
+2. Para jogar sem uma conta na versão 0.9.3, abra **Jogar**, clique na seta ao lado de **Iniciar jogo** e escolha **Iniciar offline**.
 
 ## Jogar com amigos
 
@@ -80,15 +83,18 @@ Se o launcher pedir, escolha **Instalar → Atualizar a build** antes de jogar. 
 | --- | --- |
 | [Importar um save](docs/pt-BR/GUIDE.md#importar-saves) | Jogar → Saves → Importar save |
 | [Ajustar os gráficos](docs/pt-BR/GUIDE.md#gráficos), o áudio ou os controles | [F1 → Ajustes](docs/pt-BR/GUIDE.md#menu-do-jogo-e-configurações) no jogo |
+| Escolher o tamanho inicial da janela | Configurações → Configurações do jogo → Imagem → Tamanho da janela |
+| Mudar o idioma do jogo | Jogar → Idioma |
 | Adicionar o [Booster Course Pass](docs/pt-BR/GUIDE.md#dlc-booster-course-pass), o [CTGP Deluxe](docs/pt-BR/GUIDE.md#pacote-de-pistas-ctgp-deluxe) ou [mods](docs/pt-BR/GUIDE.md#mods-de-romfs) | Jogar → Conteúdo adicional |
 | Alterar o [Discord Rich Presence](docs/pt-BR/GUIDE.md#discord-rich-presence) (ativo por padrão) | Configurações → Configurações do launcher |
 
 <details>
-<summary><strong>O que mudou na 0.9.0?</strong></summary>
+<summary><strong>O que mudou na 0.9.3?</strong></summary>
 
-- Em **Mods RomFS → Explorar GameBanana**, procure e instale mods em ZIP, RAR e 7Z. Escolha [Usar como → Variante](docs/pt-BR/GUIDE.md#variantes-cosméticas-nativas) para manter o piloto ou a peça original ao lado do mod. No jogo, selecione o piloto ou pressione **X** na peça. Os outros PCs veem o original. As variantes aceitam até quatro jogadores locais. Para usá-las, desative o CTGP e o modo de 5 a 8 jogadores.
-- A **tela dividida** ajusta a renderização ao número de jogadores. A [correção do VS para 5 a 8 jogadores](docs/pt-BR/log/controllers.md) evita uma falha ao sair após a troca de pista. Conclua a atualização da compilação para aplicar a correção.
-- Para jogar sem abrir o Spacewar, desative **Integração com a Steam** em **Configurações → Configurações do launcher**. Se a Steam já estiver conectada, reinicie o launcher.
+- A resolução **Dinâmica** acompanha o tempo que a GPU gasta em cada quadro, então a imagem fica mais nítida em GPUs integradas. O FSR 1 pesa menos nelas.
+- No Windows, o jogo contorna uma falha dos drivers de vídeo da Intel anteriores ao 31.0.101.2145 que o fechava na primeira cena 3D.
+- Você pode usar o launcher com um controle. No jogo, se você joga sozinho e o jogador 1 está no teclado, basta pressionar um botão do controle.
+- A preparação do jogo não usa mais o componente que fechava em alguns PCs com o erro 3221226505. Ela aceita cópias de cartucho convertidas em NSP e diz qual pacote está errado.
 
 </details>
 
@@ -97,6 +103,8 @@ Se o launcher pedir, escolha **Instalar → Atualizar a build** antes de jogar. 
 Consulte o [guia do usuário](docs/pt-BR/GUIDE.md) e a [solução de problemas](docs/pt-BR/GUIDE.md#solução-de-problemas) ou entre no [Discord](https://discord.gg/Ge6uuhhd7s). O projeto está em teste público. Entre os [problemas conhecidos](docs/pt-BR/STATUS.md#pendências) estão os engasgos no primeiro uso de shaders e o aumento do consumo de memória de vídeo entre pistas.
 
 **Se o jogo travar, deixe a janela aberta.** No launcher, escolha **Suporte → Gerar relatório**. Confira se o ZIP contém dados pessoais ou capturas de tela que você prefere manter em sigilo. [Abra uma issue](https://github.com/Vnnc1/MK8-online/issues/new) com os passos para reproduzir a falha e anexe o relatório revisado. [Como registrar um problema recorrente com F10](docs/pt-BR/GUIDE.md#relatar-um-problema)
+
+Para investigar engasgos no Windows, escolha **Suporte → Modo de depuração → Desempenho**. Informe a pista e se a pausa ocorreu durante o carregamento ou na corrida.
 
 ## Como contribuir
 
@@ -110,8 +118,8 @@ A [GPL-3.0-or-later](LICENSE) cobre o código do projeto. Os colaboradores mant�
 
 O projeto é independente, sem afiliação nem endosso da Nintendo ou da Valve. A licença não concede direitos sobre o código, os recursos ou as marcas da Nintendo. Mario Kart e outros nomes pertencem aos respectivos titulares.
 
-[release]: https://github.com/Vnnc1/MK8-online/releases/tag/v0.9.0
-[setup]: https://github.com/Vnnc1/MK8-online/releases/download/v0.9.0/MK8-online-0.9.0-setup.exe
-[portable]: https://github.com/Vnnc1/MK8-online/releases/download/v0.9.0/MK8-online-0.9.0-windows-x64-portable.zip
-[appimage]: https://github.com/Vnnc1/MK8-online/releases/download/v0.9.0/MK8-online-0.9.0-linux-x86_64.AppImage
-[tar]: https://github.com/Vnnc1/MK8-online/releases/download/v0.9.0/MK8-online-0.9.0-linux-x86_64.tar.gz
+[release]: https://github.com/Vnnc1/MK8-online/releases/tag/v0.9.3
+[setup]: https://github.com/Vnnc1/MK8-online/releases/download/v0.9.3/MK8-online-0.9.3-setup.exe
+[portable]: https://github.com/Vnnc1/MK8-online/releases/download/v0.9.3/MK8-online-0.9.3-windows-x64-portable.zip
+[appimage]: https://github.com/Vnnc1/MK8-online/releases/download/v0.9.3/MK8-online-0.9.3-linux-x86_64.AppImage
+[tar]: https://github.com/Vnnc1/MK8-online/releases/download/v0.9.3/MK8-online-0.9.3-linux-x86_64.tar.gz

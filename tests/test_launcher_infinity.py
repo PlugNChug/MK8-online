@@ -8,7 +8,6 @@ import tempfile
 import threading
 import time
 import unittest
-from unittest import mock
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
@@ -167,6 +166,8 @@ class InfinityTests(unittest.TestCase):
         env = dict(os.environ)
         env.update(MK8_INFINITY_ACCOUNTS=self.fake.url, MK8_INFINITY_DIRECTORY=self.fake.url,
                    MK8_INFINITY_STORE=str(self.folder / "store"),
+                   # Keep the default service independent of real server latency.
+                   MK8_LATENCY_INFINITY="127.0.0.1:9", MK8_LATENCY_RUSTENDO="127.0.0.1:9",
                    # What a Steam room leaves in the launcher.
                    SteamAppId="480", SteamGameId="480", ENABLE_VK_LAYER_VALVE_steam_fossilize_1="1")
         process = subprocess.Popen(
@@ -356,7 +357,8 @@ class InfinityTests(unittest.TestCase):
 
         # After the sign-in: back, with the first official server that has a place.
         page.locator("#infinity-login").click()
-        expect(page.locator("#play")).to_be_visible()
+        # (the page asks every two seconds, then the account is checked: more than 5 s on a busy computer)
+        expect(page.locator("#play")).to_be_visible(timeout=30000)
         expect(name).to_have_text("Server: Free (0/2)")
         expect(start).to_have_text("Start game")
 
@@ -367,7 +369,7 @@ class InfinityTests(unittest.TestCase):
         expect(page.locator("#play-server")).to_be_hidden()
         page.locator('[data-tab="session"]').click()
         page.locator("#infinity-login").click()
-        expect(name).to_have_text("Server: Free (0/2)")
+        expect(name).to_have_text("Server: Free (0/2)", timeout=30000)
 
         # Another server, kept by the next launcher.
         page.locator("#play-server-change").click()
@@ -498,8 +500,7 @@ class InfinityTests(unittest.TestCase):
 
     def test_play_page_picks_infinity_or_rustendo(self):
         # Neither server answers the latency check here: Infinity until the player picks.
-        with mock.patch.dict(os.environ, MK8_LATENCY_INFINITY="127.0.0.1:9", MK8_LATENCY_RUSTENDO="127.0.0.1:9"):
-            page = self.launcher()
+        page = self.launcher()
         folder = self.folder / "a"
         self.assertTrue(self.post(page, "/api/mii/create", {"name": "Pilot", "color": 0, "gender": 0})["ok"])
         self.build(folder, infinity=True)
@@ -544,6 +545,25 @@ class InfinityTests(unittest.TestCase):
         expect(page.locator("#rustendo-login")).to_have_text("Sign in to Rustendo")
         expect(page.locator("#rustendo-play")).to_be_hidden()
         self.assertEqual(page.request.get(self.url + "/service-icons/rustendo.png").status, 200)
+        # While signing in, the address is there to copy: the launcher cannot always open a browser (#507).
+        link, address, copy = (page.locator(f"#rustendo-{part}") for part in ("link", "url", "copy"))
+        expect(link).to_be_hidden()
+        page.locator("#rustendo-login").click()
+        expect(link).to_be_visible()
+        self.assertIn("/api/oauth/authorize?", address.input_value())
+        self.assertIsNotNone(address.get_attribute("readonly"))
+        page.evaluate("""() => Object.defineProperty(navigator, 'clipboard', {configurable: true, value: {
+            writeText: async text => { if (!window.allowed) throw Error('denied'); window.copied = text; }}})""")
+        copy.click()
+        expect(copy).to_have_text("Press Ctrl+C to copy")
+        self.assertEqual(page.evaluate("getSelection().toString() || document.activeElement.id"), address.input_value())
+        page.evaluate("window.allowed = true")
+        copy.click()
+        expect(copy).to_have_text("Link copied")
+        self.assertEqual(page.evaluate("window.copied"), address.input_value())
+        page.locator("#rustendo-cancel").click()
+        expect(link).to_be_hidden()
+        self.assertEqual(address.input_value(), "")
 
 
 if __name__ == "__main__":

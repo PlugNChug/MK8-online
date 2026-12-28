@@ -1,5 +1,68 @@
 # Technical log — Launcher, installation and tools
 
+## Game translation closing on some PCs (#424, #509) — 2026-12-27
+
+In [#509](https://github.com/Vnnc1/MK8-online/issues/509) (0.9.2, a Windows 11 preview build) the preparation stopped at 9% with the same fault as [#424](https://github.com/Vnnc1/MK8-online/issues/424): `gen.py` ended with 0xC0000409. This time the module had already been translated again on its own, so the retry added for #424 did not help. That second run closed about 3 seconds after it started, too early to be short of memory, and neither report shows one line of results from any of the three modules.
+
+The translator follows the jump tables of the game by running a few instructions in the Unicorn emulator, which compiles them to machine code. Here the first use comes 2.9 seconds into `main`. Everything else in that process that is not Python also runs in the parent process, which did not close. The fault is therefore in the emulator on those PCs. What triggers it there is not known: with run-time code forbidden for a test process, Unicorn fails in another way.
+
+`toolchain/recompiler/emulator` now runs those instructions in plain Python, under the name that `gen.py` imports. Values that come from floating-point registers are not computed: they count as unknown, and an address, a condition or a target that needs one leaves the table unresolved, which is slower but right.
+
+- **Same result:** the four translations of a build (`main`, `sdk`, `subsdk0` and the 5–8 player `main`) gave the same 725 files, byte for byte, as with Unicorn on this PC.
+- **Time:** `main` took 21.6 seconds instead of 26.4 on an i3-10110U. Memory use did not change (1.1 GB).
+- **Tests:** `tests/test_jump_table_emulator.py` runs random encodings of each kind of instruction in both and compares registers, flags and memory. About 256,000 were equal, and 12 of 12 wrong versions of the interpreter were caught.
+
+Not tested on a PC where Unicorn closes.
+
+## Cartridge copies and wrong packages in the import (#279, #506) — 2026-12-27
+
+[#279](https://github.com/Vnnc1/MK8-online/issues/279) and [#506](https://github.com/Vnnc1/MK8-online/issues/506) show the same message: the base game content does not match the verified variants. The importer looked for the program NCA by name, and an NCA is named after its hash. A cartridge copy has another header, and so another name. Converted to NSP, it was refused before any of its content was checked.
+
+When the known name is missing, `toolchain/import_mk8.py` now takes the only NCA of the exact size, for the base game and for the update. From there it follows the path of a reconverted dump ([#144](https://github.com/Vnnc1/MK8-online/issues/144)): LibHac checks the data while it extracts, and every extracted file must match `4.0.1-files.sha256.gz`. No check was relaxed.
+
+- **Swapped files:** if the base game and the update were chosen in each other's field, each one is used in its place.
+- **Wrong package:** the message names what was chosen, for example “The file chosen as the base game is the update”. It appears before anything is rebuilt, and the log lists the NCAs of the package with their sizes.
+
+Tested with authored packages, and by identifying original base game and 4.0.1 update packages as they are and with the names changed in memory. Not tested with a real cartridge copy. #506 has no log, so its package may have another cause.
+
+## Sign-in links, data folder permissions and Intel crashes — 2026-12-27
+
+**Sign-in link (#507).** On Linux the launcher asked `xdg-open` to open the browser and never looked at the result, so on a system where it fails the **Sign in** button seemed to do nothing. The launcher now tries `gio open` next and, inside Distrobox, the browser of the host. While a Rustendo or Infinity sign-in waits for the browser, the page also shows its address with a **Copy link** button, on Windows too. A Rust test hands the address from a missing and a failing program to the next one. The Linux programs themselves were not run.
+
+**Start-up errors (#499).** A folder of the launcher that cannot be created or written used to end in "Permission denied (os error 13)" and nothing else. The message now names the folder, in the language of the system. On Linux it also explains the usual cause: a launcher opened once with `sudo` leaves the folder to the administrator, and `sudo chown -R` gives it back. The translations are tested. The reporter's folders were not seen.
+
+**Upscaler list on Linux (#396).** There FSR 3, FSR 4 and DLSS are chosen on the launcher's **FSR** page, and the list under **Image** hid them. WebKitGTK, which draws the launcher on Linux, shows hidden options greyed out, so they looked like features that could not be turned on. They are now left out of the list, and one saved earlier stays only until it is changed. The page was tested in Chromium. What WebKitGTK shows is inferred from the report.
+
+**Intel driver crashes (#340, #426, #503).** The game now works around the crash that old Intel Windows drivers had at the menu ([graphics log](graphics.md)). If it still closes inside `igvk64.dll`, the message names the installed version when it is older than 31.0.101.2145 and asks for that one or later.
+
+## Controller navigation
+
+2026-12-27 — The page read the controller on every frame, also without one and beside the game. That took 5–7% of a CPU core on an i3-10110U. It now does so only while a controller is connected, navigation is on, the launcher has the focus and no game is running. Otherwise it looks four times per second, which takes about 1%. `tests/launcher-gamepad.cjs` counts the reads in each state.
+
+The Windows CI job runs `tests/launcher-gamepad.cjs` in headless Edge against the debug launcher after the Rust tests. Pull requests that skip the Windows job also skip this check.
+
+2026-12-27 — Edge on Windows passed the simulated gamepad regressions against the debug launcher. B returns from GameBanana details to results before closing the dialog. Down leaves the menu at 400 and 820 px. Holding B while tapping A triggers Back once. Down moves focus while A is still held. Pressing A on a second controller activates the focused button immediately and releasing the direction on the first controller causes no extra click. The GameBanana result keeps its focus outline after B. After simulated blur or visibility changes, input must return to neutral. The test mocks the catalog and Mii resource download.
+
+2026-12-24 — Run `node tests/launcher-gamepad.cjs` with Playwright installed and `MK8_LAUNCHER_EXE` pointing to the built launcher. The test uses a temporary data directory and simulates the browser Gamepad API. It checks hint visibility, directional input, color selection and bumper navigation between game and launcher settings, Mii Name and Customize Mii, Game Files and Prepare Game, the three Play shortcuts and the Online services. With all Play shortcuts closed, RB opens Saves and LB opens Additional Content. LT/RT cycle through subtabs in Game Settings, Customize Mii and Additional Content. All hints remain visible across panels and on disconnect. Launcher Settings saves the navigation toggle and layout override in launcher-controller.json. Disabling navigation hides the bar and stops launcher input. The test also switches between simulated PlayStation and Nintendo controllers and checks disconnection. Hints use the name or vendor ID provided by the browser. Unknown devices and virtual Xbox controllers use Xbox labels. Text entry still requires a keyboard. The launcher ignores controller navigation during game launch, gameplay and button binding.
+
+## 0.9.2 package checks
+
+The Windows setup wizard showed all four screens in English, Brazilian Portuguese and Spanish. A fresh installation and an upgrade from the published 0.9.1 installer retained the selected language across restarts. The upgrade preserved a test save and the disabled DLC setting. Uninstalling the test copy kept its data.
+
+The portable ZIP retained its marker, language and test save after a manual replacement. The 0.9.1 portable updater also retained the disabled DLC setting, both on success and when it had to restore the previous launcher after a simulated startup failure. A runtime-only update used the packaged Windows host and kept the existing three-module game library.
+
+On Ubuntu 24.04, both the AppImage and the tar.gz started headlessly and ran the embedded importer. Each format upgraded from 0.9.1 and recovered the previous package after a forced startup failure. The port, language, disabled DLC setting and test save survived both paths. WebKitGTK showed the three languages and retained Spanish after restart. The AppImage used extraction mode. SteamOS Game Mode remains untested.
+
+The packaged Windows host ran Mario Kart Stadium with a 12-byte test copy of the Vulkan pipeline cache. It rejected the file, started with an empty cache and wrote a replacement. On restart with that cache, two scripted players completed all three laps and reached the results screen. The test used MK8 4.0.1, a GeForce RTX 5070 Ti Laptop, 1920×1080 at 1×, bilinear scaling and no frame generation or skipping. Audio was muted.
+
+## 0.9.1 package checks
+
+The 0.9.1 candidate includes the fixes through #473 and the [verified DLC import change](ctgp-dlc.md). The [reporter on #455](https://github.com/Vnnc1/MK8-online/issues/455) confirmed that the existing switch worked. A new import now enables the pass. An update alone preserves the previous choice.
+
+On Windows, the setup wizard completed all four screens and showed English, Brazilian Portuguese and Spanish. A clean install and an upgrade from the published 0.9.0 installer both kept the selected language across restarts. The upgrade kept the test save and the disabled DLC setting. Uninstalling the test copy left the data in place. The portable ZIP started with its bundled host. Both manual replacement and the 0.9.0 updater handoff preserved the portable marker, language and test save. The handoff also retained the disabled DLC setting.
+
+On Ubuntu 24.04, the AppImage and tar.gz both started in headless mode and ran the embedded importer without a system .NET SDK or `bsdtar`. The tar.gz updater switched from 0.9.0 to 0.9.1 and restored 0.9.0 on a simulated startup failure. Both runs kept the port, language, disabled DLC setting and test save. The packaged launcher showed all three languages in WebKitGTK 2.52 and retained Spanish after restart. SteamOS Game Mode remains untested.
+
 ## Updating to 0.9.0
 
 In 0.8.1, the optional DLC hint and the failure message still directed players to Install. Both now point to **Play → Additional content → Booster Course Pass** in all three languages. The file field queues one request. The installed state comes from the verified DLC. The browser test checks the directions, the request and the log button. The report in [#455](https://github.com/Vnnc1/MK8-online/issues/455) did not include an import log, so the outcome of that import remains unknown.
@@ -7,6 +70,12 @@ In 0.8.1, the optional DLC hint and the failure message still directed players t
 Windows portable versions through 0.8.1 need a manual `Launcher.exe` replacement. From 0.9.0 onward, **Update now** can replace the files in place. Keep `portable.txt` and `portable/`. The [update instructions](../GUIDE.md#updating-portable-mode-and-uninstalling) also apply to an already prepared game.
 
 On a fresh Windows checkout, the import translation, collection selection and GameBanana installation tests failed without `local/python`. With Python 3.12 and the pinned dependencies installed, all three passed without changing the launcher. The contribution guides now document this prerequisite.
+
+## Releasing the build lock between launcher requests
+
+In [Linux CI](https://github.com/Vnnc1/MK8-online/actions/runs/51692952216/job/159795703683), a second FSR settings request reported a busy build folder before validating the requested mode. A duplicate file handle can keep the lock alive after the first request closes its file. With a duplicate open on Windows, the next lock attempt failed after an ordinary close and succeeded after an explicit unlock. The CI log does not identify the holder.
+
+Settings and imports, portable relocation and game launch now share the build manager’s guard for `.build.lock`. It unlocks on drop. A competing build still blocks the operation. The regression keeps a duplicate handle open across both attempts.
 
 ## Launcher interaction and layout checks
 
@@ -25,6 +94,12 @@ With the native launcher on Xvfb, the window was still blank after five seconds 
 ## Reusing a package import
 
 The launcher resolves the import relative to the current data directory, including the older layout without `extracted`. It selects the folder after a successful build and on restart when the checks pass. Keeping the original package configuration lets the importer validate the files again and recover from the packages when available. The cleanup notice appears after the first successful package build. The launcher never deletes the packages.
+
+## Long paths during package import on Windows (#463)
+
+In the 0.9.0 portable build, the extractor could write a file under `romfs/Ghost/Fast` that Python then missed during verification. Cleanup reported Windows error 145 and a retry reported error 3. A Python 3.12 process with legacy Windows path limits reproduced both errors on synthetic data.
+
+Import verification and cleanup now use the same extended paths as the RomFS mirror. The extractor and saved configuration still receive ordinary paths. Tests cover successful import, rejection of changed and extra files, reuse and cleanup after interruption.
 
 ## Folders outside the Windows code page — 2026-12-20
 
@@ -151,6 +226,12 @@ Older imports and external folders use the first 16 hexadecimal digits of the bu
 After publishing `candidate.json`, a full build checks inactive mirrors against the active files by file identity, then size and SHA-256 for separate files. Selected inputs, links, legacy DLC, extra files and differing content prevent removal. Synthetic tests cover both hard links and separate copies. Physical savings on the reported installations remain unknown.
 
 A regression test reproduced loss of a file added or replaced during hashing. Cleanup now rechecks file identity, size and modification time before unlinking each verified entry and removes only empty directories. A simulated locked RomFS file was removed on retry. All 65 Windows tests in the selected suites passed. In the final manual Windows update, the tester confirmed three duplicate folders were removed while a modified copy and an unrelated folder remained.
+
+### Runtime-only updates (#484)
+
+On `2e3b1af1`, a successful runtime update left a verified duplicate under `game-data`. Both update paths now check the old folders after publishing the new candidate. If a separate `active.json` exists, cleanup waits because that installation may still use an older folder.
+
+In an isolated Windows build of MK8 4.0.1, the update reused the game library and removed two test mirrors of 15,434,003 bytes each. Only one was an independent copy. It kept four folders with modified data, DLC, an extra file or a different executable. All 6,597 RomFS files retained their identities. The 122 file hashes in each build record matched. The reporter's actual disk usage remains unverified.
 
 [Index](README.md) · [Português](../../pt-BR/log/launcher-install.md)
 

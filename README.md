@@ -14,7 +14,7 @@ Play **Mario Kart 8 Deluxe** natively on Windows or Linux. The launcher uses sta
 
 ## Download
 
-**[Release 0.9.0][release]** · [Release notes](docs/releases/0.9.0.md) · [All releases](https://github.com/Vnnc1/MK8-online/releases)
+**[Release 0.9.3][release]** · [Release notes](docs/releases/0.9.3.md) · [All releases](https://github.com/Vnnc1/MK8-online/releases)
 
 | System | Choose a download |
 | --- | --- |
@@ -23,9 +23,9 @@ Play **Mario Kart 8 Deluxe** natively on Windows or Linux. The launcher uses sta
 
 On **Windows**, run the installer. For portable mode, extract the ZIP to a writable folder and open `Launcher.exe`. Keep `portable.txt` beside it.
 
-On **Linux**, follow the [Linux setup guide](docs/en/LINUX.md) or the [Steam Deck instructions](docs/en/LINUX.md#steam-deck-ubuntu-via-distrobox). Linux support is experimental in 0.9.0.
+On **Linux**, follow the [Linux setup guide](docs/en/LINUX.md) or the [Steam Deck instructions](docs/en/LINUX.md#steam-deck-ubuntu-via-distrobox). Linux support is experimental in 0.9.3.
 
-**First time here?** [Skip to Quick start](#quick-start).
+**First time here?** [Skip to Quick start](#quick-start) or open the [user guide](docs/en/GUIDE.md).
 
 ## Updating
 
@@ -39,12 +39,15 @@ Keep your data folder to preserve your saves and settings. [How to back up your 
 
 If prompted, choose **Install → Update build** before playing. The launcher reuses compatible files, but upgrading from 0.8.1 can require a full rebuild. Keep `imports/mk8-4.0.1/extracted` and `dlc` in your data folder. Back up your original files and keys separately.
 
+If you see several folders under `game-data`, let the launcher check for duplicates after a successful update. Hard links can make those folders look larger than the disk space they use.
+
 ## Features
 
 - From the main menu, open settings with **F1** on a keyboard or **Home/Guide** on a controller.
 - Create a Mii, import a save or add the Booster Course Pass.
 - Play online with Infinity, Rustendo or friends on Steam.
 - Use ultrawide up to 32:9 with one local driver in supported races, including Worldwide VS. Frame generation can raise the displayed frame rate to 120 FPS.
+- Use the [launcher with a controller](docs/en/GUIDE.md#the-launcher-with-a-controller).
 - Assign controllers in the game. Use a keyboard and mouse, paired or split Joy-Cons, Switch Pro, DualSense, Xbox, Steam Controller or other compatible USB controllers. Windows also supports pairing a Wii U Pro Controller or Wii Remote Plus.
 - Switch between first-person and third-person views for each player.
 - Race on CTGP Deluxe courses in 4.0.1. Turn CTGP off to play online.
@@ -66,7 +69,7 @@ If prompted, choose **Install → Update build** before playing. The launcher re
 ### Start your first race
 
 1. In **Mii profile**, [create a Mii or import a `.charinfo` file](docs/en/GUIDE.md#mii). Wait for the profile to finish preparing.
-2. To play without an account in 0.9.0, open **Play**, click the arrow next to **Start game** and choose **Start offline**.
+2. To play without an account in 0.9.3, open **Play**, click the arrow next to **Start game** and choose **Start offline**.
 
 ## Play with friends
 
@@ -80,15 +83,18 @@ If prompted, choose **Install → Update build** before playing. The launcher re
 | --- | --- |
 | [Import a save](docs/en/GUIDE.md#importing-save-data) | Play → Saves → Import save |
 | [Adjust graphics](docs/en/GUIDE.md#graphics), audio or controls | [F1 → Settings](docs/en/GUIDE.md#in-game-menu-and-settings) in the game |
+| Choose the starting window size | Settings → In-game settings → Image → Window size |
+| Change the game language | Play → Language |
 | Add [Booster Course Pass](docs/en/GUIDE.md#booster-course-pass-dlc), [CTGP Deluxe](docs/en/GUIDE.md#ctgp-deluxe-course-pack) or [mods](docs/en/GUIDE.md#romfs-mods) | Play → Additional content |
 | Toggle [Discord Rich Presence](docs/en/GUIDE.md#discord-rich-presence) (on by default) | Settings → Launcher settings |
 
 <details>
-<summary><strong>What’s new in 0.9.0?</strong></summary>
+<summary><strong>What’s new in 0.9.3?</strong></summary>
 
-- **RomFS mods → Browse GameBanana** lets you find and install ZIP, RAR and 7Z mods. Choose [Use as → Variant](docs/en/GUIDE.md#native-cosmetic-variants) to keep the original driver or part alongside the mod. In the game, select the driver or press **X** on the part. Remote players see the original. Variants support up to four local players. Turn off CTGP and 5–8 player mode to use them.
-- **Split-screen** adapts rendering to the number of players. The [5–8 player VS fix](docs/en/log/controllers.md) prevents a crash when quitting after a course change. Finish the game build update to apply it.
-- To play without opening Spacewar, turn off **Steam integration** in **Settings → Launcher settings**. Restart the launcher if Steam is connected.
+- **Dynamic** resolution follows the time the GPU spends on each frame, so the picture is sharper on integrated graphics. FSR 1 costs less there.
+- On Windows, the game works around a fault in Intel graphics drivers older than 31.0.101.2145 that closed it at the first 3D scene.
+- You can use the launcher with a controller. In the game, if you play alone and Player 1 is on the keyboard, just press a button on the controller.
+- Preparing the game no longer uses the component that closed on some PCs with error 3221226505. It accepts cartridge copies converted to NSP and names a wrong package.
 
 </details>
 
@@ -97,6 +103,8 @@ If prompted, choose **Install → Update build** before playing. The launcher re
 Start with the [user guide](docs/en/GUIDE.md), [troubleshooting](docs/en/GUIDE.md#troubleshooting) or [Discord](https://discord.gg/Ge6uuhhd7s). This is a public test. First-use shader stutters and growing video memory use between courses are [known issues](docs/en/STATUS.md#open-items).
 
 **If the game freezes, leave it open.** Choose **Support → Create report** in the launcher. Check the ZIP for personal information and screenshots. [Open an issue](https://github.com/Vnnc1/MK8-online/issues/new) with the steps to reproduce the problem and attach the reviewed ZIP. [How to capture a recurring problem with F10](docs/en/GUIDE.md#reporting-a-problem)
+
+For stutters on Windows, select **Support → Debug mode → Performance**. Mention the course and whether the pause happened during loading or while driving.
 
 ## Contributing
 
@@ -110,8 +118,8 @@ Start with the [user guide](docs/en/GUIDE.md), [troubleshooting](docs/en/GUIDE.m
 
 This independent project has no affiliation with or endorsement from Nintendo or Valve. The license grants no rights to Nintendo’s code, assets or trademarks. Mario Kart and other names belong to their respective owners.
 
-[release]: https://github.com/Vnnc1/MK8-online/releases/tag/v0.9.0
-[setup]: https://github.com/Vnnc1/MK8-online/releases/download/v0.9.0/MK8-online-0.9.0-setup.exe
-[portable]: https://github.com/Vnnc1/MK8-online/releases/download/v0.9.0/MK8-online-0.9.0-windows-x64-portable.zip
-[appimage]: https://github.com/Vnnc1/MK8-online/releases/download/v0.9.0/MK8-online-0.9.0-linux-x86_64.AppImage
-[tar]: https://github.com/Vnnc1/MK8-online/releases/download/v0.9.0/MK8-online-0.9.0-linux-x86_64.tar.gz
+[release]: https://github.com/Vnnc1/MK8-online/releases/tag/v0.9.3
+[setup]: https://github.com/Vnnc1/MK8-online/releases/download/v0.9.3/MK8-online-0.9.3-setup.exe
+[portable]: https://github.com/Vnnc1/MK8-online/releases/download/v0.9.3/MK8-online-0.9.3-windows-x64-portable.zip
+[appimage]: https://github.com/Vnnc1/MK8-online/releases/download/v0.9.3/MK8-online-0.9.3-linux-x86_64.AppImage
+[tar]: https://github.com/Vnnc1/MK8-online/releases/download/v0.9.3/MK8-online-0.9.3-linux-x86_64.tar.gz

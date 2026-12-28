@@ -18,6 +18,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "toolchain"))
 import dlc
 import import_dlc
+from import_mk8 import HEADER
 from native import DEFAULT_COMPILER, WINDOWS, cflags, compiler_env
 from test_import_mk8 import package
 
@@ -154,7 +155,7 @@ class DlcImportTests(unittest.TestCase):
                     patch.object(import_dlc, "require_space"), patch.object(import_dlc.subprocess, "run", side_effect=run):
                 missing = dict(archive)
                 del missing[b"meta.cnmt.nca"]
-                missing[b"0" * 32 + b".ncz"] = bytes(import_dlc.HEADER + 16)
+                missing[b"0" * 32 + b".ncz"] = bytes(HEADER + 16)
                 missing[b"1" * 32 + b".cnmt.nca"] = b"metadados alternativos autorais"
                 for i in range(31):
                     missing[f"f{i:031x}.nca".encode()] = b"conteudo adicional autoral"
@@ -196,34 +197,55 @@ class DlcImportTests(unittest.TestCase):
                         import_dlc.install(package_path, root / "fixture.keys", local)
                 self.assertEqual(json.loads((local / "candidate.json").read_text()), candidate)
                 self.assertFalse((data / "extracted/dlc").exists())
+                # install() resolves the data folder, including Windows short names in TEMP.
+                preference = local.resolve() / "dlc.json"
+                self.assertFalse(preference.exists())
+                write_json = import_dlc.atomic_json
+
+                def locked_preference(path, value):
+                    if path == preference:
+                        raise PermissionError("locked preference")
+                    write_json(path, value)
+
+                with patch.object(import_dlc, "atomic_json", side_effect=locked_preference):
+                    with self.assertRaisesRegex(PermissionError, "locked preference"):
+                        import_dlc.install(package_path, root / "fixture.keys", local)
+                self.assertFalse(preference.exists())
+                self.assertFalse((local / "dlc").exists())
+                self.assertEqual(json.loads((local / "candidate.json").read_text()), candidate)
+                calls.clear()
                 import_dlc.install(package_path, root / "fixture.keys", local)
                 installed = json.loads((local / "candidate.json").read_text())
-                self.assertEqual(json.loads((local / "dlc.json").read_text()), {"enabled": False})
+                self.assertEqual(json.loads(preference.read_text()), {"enabled": True})
                 self.assertEqual(len(calls), 2)
                 self.assertEqual((local / "config.json").read_text(), '{"fixture":true}')
                 for key in ("dlc-manifest", "dlc-contents", "dlc-version"):
                     record = installed["files"][key]
                     self.assertEqual(import_dlc.sha(Path(record["path"])), record["sha256"])
+                preference.write_text('{"enabled":false}')
                 import_dlc.install(package_path, root / "fixture.keys", local)
+                self.assertEqual(json.loads(preference.read_text()), {"enabled": True})
                 self.assertEqual(len(calls), 2)
                 self.assertEqual(json.loads((local / "candidate.json").read_text())["identity"], installed["identity"])
-                (local / "dlc.json").write_text('{"enabled":false}')
+                preference.write_text('{"enabled":false}')
                 before_reinstall = json.loads((local / "candidate.json").read_text())
                 with patch.object(import_dlc.subprocess, "run", return_value=subprocess.CompletedProcess([], 20)):
                     with self.assertRaises(ValueError):
                         import_dlc.install(package_path, root / "fixture.keys", local, reinstall=True)
                 self.assertEqual(json.loads((local / "candidate.json").read_text()), before_reinstall)
+                self.assertEqual(json.loads(preference.read_text()), {"enabled": False})
                 self.assertEqual(list(local.glob("dlc-backup-*")), [])
                 del archive[b"unrelated.nca"]
                 del archive[b"0100000000000000.fixture.tik"]
                 package_path.write_bytes(package(archive))
                 import_dlc.install(package_path, root / "fixture.keys", local, reinstall=True)
                 self.assertEqual(len(calls), 4)
-                self.assertEqual(json.loads((local / "dlc.json").read_text()), {"enabled": False})
+                self.assertEqual(json.loads(preference.read_text()), {"enabled": True})
                 self.assertEqual(json.loads((local / "candidate.json").read_text()), before_reinstall)
                 self.assertEqual(len(list(local.glob("dlc-backup-*"))), 1)
                 content_path = Path(installed["files"]["dlc-contents"]["path"])
                 content_path.write_bytes(b"danificado")
+                preference.write_text('{"enabled":false}')
                 with patch.object(import_dlc.subprocess, "run", return_value=subprocess.CompletedProcess([], 20)):
                     with self.assertRaises(ValueError):
                         import_dlc.install(package_path, root / "fixture.keys", local)
@@ -235,6 +257,7 @@ class DlcImportTests(unittest.TestCase):
                 self.assertEqual(content_path.read_bytes(), b"danificado")
                 self.assertEqual(json.loads((local / "candidate.json").read_text()), installed)
                 self.assertEqual(len(list(local.glob("dlc-backup-*"))), 1)
+                self.assertEqual(json.loads(preference.read_text()), {"enabled": False})
                 section = struct.pack("<8sQQQQQ16s16s", b"NCZSECTN", 1, len(header), len(body), 1, 0,
                                       bytes(16), bytes(16))
                 archive[b"data.ncz"] = header + section + ZstdCompressor().compress(body)
@@ -246,6 +269,7 @@ class DlcImportTests(unittest.TestCase):
                 package_path.write_bytes(package(archive))
                 import_dlc.install(package_path, root / "fixture.keys", local)
                 self.assertEqual(content_path.read_bytes(), (authored / "contents.dat").read_bytes())
+                self.assertEqual(json.loads(preference.read_text()), {"enabled": True})
                 backups = list(local.glob("dlc-backup-*"))
                 self.assertEqual(len(backups), 2)
                 self.assertEqual(list(local.glob("dlc-stage-*")), [])
