@@ -2,7 +2,7 @@
 
 [Início](../../README.pt-BR.md) · [English](../en/GUIDE.md) · **Português (Brasil)** · [Español](../es/GUIDE.md)
 
-**[0.9.2](../releases/0.9.2.md) · Mario Kart 8 Deluxe 4.0.1** · [Download](../../README.pt-BR.md#download) · [Linux e Steam Deck](LINUX.md)
+**[0.9.3](../releases/0.9.3.md) · Mario Kart 8 Deluxe 4.0.1** · [Download](../../README.pt-BR.md#download) · [Linux e Steam Deck](LINUX.md)
 
 - **Primeira corrida** — [Requisitos](#requisitos) · [Instalar e jogar](#instalar-e-jogar) · [Mii](#mii) · [Controles](#controles)
 - **Jogar com amigos** — [Tela dividida](#tela-dividida) · [Serviços online](#qual-servidor-usar) · [Steam e LAN](#salas-steam-com-amigos)
@@ -86,6 +86,12 @@ Na tela de título, pressione um botão no controle do jogador 1 ou **K** para u
 
 Para trocar um comando, abra **Configurações → Configurações do jogo → Controles** no launcher. Selecione a ação e pressione a nova tecla ou botão. **Esc** cancela. Escolha **Usar Tab** para atribuir Tab. Salve antes de iniciar o jogo novamente.
 
+### O launcher com um controle
+
+Navegue com o direcional ou o analógico esquerdo. **A** seleciona ou ajusta, **B** volta, **LB/RB** trocam de aba e **LT/RT** trocam de subaba. A barra na parte de baixo mostra os botões do último controle usado. No PlayStation, **×** seleciona e **○** volta. No Switch, **B** seleciona e **A** volta.
+
+Para escolher os botões mostrados na barra, ou para desativar a navegação e ocultar a barra, abra **Configurações → Configurações do launcher**.
+
 ### Tela dividida
 
 1. Para cinco a oito jogadores, ative **Configurações → Configurações do jogo → Experimental → Tela dividida local para 5–8 jogadores**, salve e reinicie o jogo. Para dois a quatro, deixe a opção desligada.
@@ -167,7 +173,7 @@ No Windows, o jogo pode ler os sensores de movimento de um Switch Pro Controller
 - **Mundial** — Em **Jogar**, escolha [Infinity](#conta-infinity) ou [Rustendo](#conta-rustendo) e clique em **Iniciar jogo**. O launcher indica o servidor com menor tempo de resposta. Isso ajuda na entrada na sala. A qualidade da corrida também depende da conexão entre os jogadores.
 - **Com amigos da Steam** — [Crie uma sala ou entre em uma](#salas-steam-com-amigos) pelo launcher. O jogo usa [LAN Play](#lan-play) para essas salas.
 
-Para jogar localmente na versão 0.9.2, use a seta ao lado de **Iniciar jogo** e escolha **Iniciar offline**. Desative o CTGP Deluxe antes de entrar em uma sala online.
+Para jogar localmente na versão 0.9.3, use a seta ao lado de **Iniciar jogo** e escolha **Iniciar offline**. Desative o CTGP Deluxe antes de entrar em uma sala online.
 
 ## Conta Infinity
 

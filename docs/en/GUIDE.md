@@ -2,7 +2,7 @@
 
 [Home](../../README.md) · **English** · [Português (Brasil)](../pt-BR/GUIDE.md) · [Español](../es/GUIDE.md)
 
-**[0.9.2](../releases/0.9.2.md) · Mario Kart 8 Deluxe 4.0.1** · [Download](../../README.md#download) · [Linux and Steam Deck](LINUX.md)
+**[0.9.3](../releases/0.9.3.md) · Mario Kart 8 Deluxe 4.0.1** · [Download](../../README.md#download) · [Linux and Steam Deck](LINUX.md)
 
 - **First race** — [Requirements](#requirements) · [Install and play](#install-and-play) · [Mii](#mii) · [Controls](#controllers)
 - **Play together** — [One screen](#split-screen) · [Online services](#which-server-to-use) · [Steam and LAN](#steam-rooms-with-friends)
@@ -86,6 +86,12 @@ At the title screen, press a button on the controller you want for Player 1 or p
 
 To change a binding, open **Settings → In-game settings → Controls** in the launcher. Select an action and press the new key or button. **Esc** cancels. Use **Bind Tab** to assign Tab. Save before launching again.
 
+### The launcher with a controller
+
+Move with the D-pad or left stick. **A** selects or adjusts, **B** goes back, **LB/RB** switch tabs and **LT/RT** switch subtabs. The bar at the bottom shows the buttons of the last controller you used. On PlayStation, **×** selects and **○** goes back. On Switch, **B** selects and **A** goes back.
+
+To choose which buttons the bar shows, or to turn this off and hide the bar, open **Settings → Launcher settings**.
+
 ### Split-screen
 
 1. For five to eight players, turn on **Settings → In-game settings → Experimental → 5–8 player local split-screen**, save and restart the game. Leave it off for two to four players.
@@ -167,7 +173,7 @@ On Windows, the game can read motion from one Bluetooth Switch Pro Controller wh
 - **Worldwide** — Under **Play**, choose [Infinity](#infinity-account) or [Rustendo](#rustendo-account), then **Start game**. The launcher shows the lower server response time. This helps when joining a room. Race quality also depends on the connection between players.
 - **With Steam friends** — [Create or join a room](#steam-rooms-with-friends) in the launcher. The game uses [LAN Play](#lan-play) for these rooms.
 
-For a local game in 0.9.2, use the arrow next to **Start game** and choose **Start offline**. Turn off CTGP Deluxe before joining an online room.
+For a local game in 0.9.3, use the arrow next to **Start game** and choose **Start offline**. Turn off CTGP Deluxe before joining an online room.
 
 ## Infinity account
 

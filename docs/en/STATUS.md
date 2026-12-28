@@ -1,6 +1,6 @@
 # Project status
 
-**English** · [Português (Brasil)](../pt-BR/STATUS.md) · 2026-12-27 · [0.9.2 release notes](../releases/0.9.2.md)
+**English** · [Português (Brasil)](../pt-BR/STATUS.md) · 2026-12-27 · [0.9.3 release notes](../releases/0.9.3.md)
 
 ## Open items
 
@@ -11,15 +11,17 @@
 
 If the problem persists, [create and review a report](GUIDE.md#reporting-a-problem). Include the steps to reproduce it. For setup problems, start with [troubleshooting](GUIDE.md#troubleshooting).
 
-## Public test 0.9.2
+## Public test 0.9.3
 
-Keep your data folder and choose **Install → Update build** if prompted. With five to eight players, press **+** on Player 1’s controller at character selection to [reassign controllers](log/controllers.md). Switching to fewer players now shows the correct number of rows. [Back up your data](GUIDE.md#back-up-first)
+Keep your data folder and choose **Install → Update build** if prompted. The launcher translates the game again and reuses the files that did not change. [Back up your data](GUIDE.md#back-up-first)
 
-[Package checks](log/launcher-install.md) covered Windows setup, the portable ZIP and both Linux packages. The upgrade tests used the published 0.9.1 packages and disposable data.
+The release workflow opens the Windows portable edition and starts the launcher from both Linux packages before it publishes them. The [package checks](log/launcher-install.md) of 0.9.2 also covered the setup window and upgrades.
+
+Reports are most useful from PCs with an Intel driver older than 31.0.101.2145, from those where preparation stopped with 0xC0000409, and about the launcher with a physical controller.
 
 ## Qualification
 
-These results include earlier builds. The 0.9.2 package checks did not repeat the full course sweep.
+These results include earlier builds. The full course sweep was not repeated for 0.9.3.
 
 - **Racing.** A full Mushroom Cup run preserved progress across a restart. All 160 courses loaded in Time Trial (48 base, 48 DLC and 64 CTGP). The course sweep only checked loading.
 - **DLC.** A [verified import or reinstall](log/ctgp-dlc.md) enables the Booster Course Pass. An update preserves the [existing setting](GUIDE.md#booster-course-pass-dlc).

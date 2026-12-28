@@ -1,6 +1,6 @@
 # Estado do projeto
 
-[English](../en/STATUS.md) · **Português (Brasil)** · 27/12/2026 · [Notas da versão 0.9.2](../releases/0.9.2.md)
+[English](../en/STATUS.md) · **Português (Brasil)** · 27/12/2026 · [Notas da versão 0.9.3](../releases/0.9.3.md)
 
 ## Pendências
 
@@ -11,15 +11,17 @@
 
 Se o problema persistir, [gere e revise um relatório](GUIDE.md#relatar-um-problema). Inclua os passos para repetir a falha. Para problemas de instalação, consulte a [solução de problemas](GUIDE.md#solução-de-problemas).
 
-## Teste público 0.9.2
+## Teste público 0.9.3
 
-Mantenha a pasta de dados e escolha **Instalar → Atualizar a build** se solicitado. Com cinco a oito jogadores, pressione **+** no controle do jogador 1 na seleção de personagens para [reatribuir os controles](log/controllers.md). Ao reduzir o número de jogadores, o menu agora mostra a quantidade correta de linhas. [Faça um backup](GUIDE.md#faça-um-backup)
+Mantenha a pasta de dados e escolha **Instalar → Atualizar a build** se solicitado. O launcher traduz o jogo de novo e reaproveita os arquivos que não mudaram. [Faça um backup](GUIDE.md#faça-um-backup)
 
-As [verificações dos pacotes](log/launcher-install.md) cobriram o instalador do Windows, o ZIP portátil e os dois pacotes do Linux. Os testes de atualização usaram os pacotes publicados da 0.9.1 e dados temporários.
+O fluxo de lançamento abre a edição portátil do Windows e inicia o launcher pelos dois pacotes do Linux antes de publicá-los. As [verificações dos pacotes](log/launcher-install.md) da 0.9.2 também cobriram a janela de instalação e as atualizações.
+
+Os relatos mais úteis são os de PCs com um driver da Intel anterior ao 31.0.101.2145, os daqueles em que a preparação parou com 0xC0000409 e os do launcher com um controle físico.
 
 ## Qualificação
 
-Os resultados incluem versões anteriores. Os testes dos pacotes da 0.9.2 não repetiram a verificação de todas as pistas.
+Os resultados incluem versões anteriores. A verificação de todas as pistas não foi repetida na 0.9.3.
 
 - **Corridas.** A Taça Cogumelo foi concluída e o progresso persistiu após reiniciar. As 160 pistas abriram no Contrarrelógio (48 do jogo base, 48 do DLC e 64 do CTGP). Abrir uma pista só confirma o carregamento.
 - **DLC.** A [importação ou reinstalação verificada](log/ctgp-dlc.md) ativa o Booster Course Pass. A atualização mantém a [opção anterior](GUIDE.md#dlc-booster-course-pass).
