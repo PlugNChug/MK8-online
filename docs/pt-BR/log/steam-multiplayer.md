@@ -27,9 +27,17 @@ O launcher e o runtime trocam um pedido e uma resposta numerados em uma pasta pr
 
 O launcher e o jogo precisam ser compatíveis com a conexão durante a partida. Se você preparou o jogo com uma versão antiga, refaça a preparação antes de usar o novo fluxo. O início direto com `--play`, o CTGP e as salas conectadas mantêm seus fluxos próprios. As verificações da CI no Windows usam serviços locais e perfis isolados.
 
-## Integração opcional com a Steam (#446)
+## Sugestão de servidor depois da mudança do servidor do Infinity — 27/12/2026
 
-Em **Configurações → Configurações do launcher**, desative **Integração com a Steam** para jogar sem abrir o Spacewar. Se a Steam já estiver conectada, reinicie o launcher. A opção vem ativada. Desativá-la bloqueia conexões automáticas, consultas de amigos, salas e convites, mesmo com o marcador steam-enabled.
+O launcher mede o tempo de uma conexão com cada servidor online e sugere o mais rápido. Ele conhecia o servidor do Infinity como `deluxekartmp.infinitymp.dev`. Em 27 de dezembro o servidor já estava de volta ao primeiro nome, `deluxekartmp.anarqz.dev`, e o outro não existia mais. Por isso o launcher dizia a todos que só o Rustendo tinha respondido e que ele deveria funcionar melhor. Jogar não foi afetado, porque o launcher encontra o servidor pelo diretório do Infinity.
+
+Agora ele mede o primeiro dos dois nomes que existir. Do PC de teste, no Brasil, o Infinity responde em 60 ms e o Rustendo em 160 ms, então o launcher volta a sugerir o Infinity.
+
+## Integração opcional com a Steam (#446, #469)
+
+Em **Configurações → Configurações do launcher**, desative **Integração com a Steam** para jogar sem abrir o Spacewar. Reinicie o launcher após alterar essa opção. A opção vem ativada. Desativá-la bloqueia conexões automáticas, consultas de amigos, salas e convites, mesmo com o marcador steam-enabled.
+
+No Linux, a v0.9.0 trocava os dois IDs da Steam pelo da sala (normalmente 480) antes de ler a preferência. O launcher agora lê a opção da pasta de dados selecionada antes de iniciar as threads de trabalho. Processos auxiliares e partidas solo diretas pulam a configuração das salas. O teste do atalho verifica `SteamAppId` ausente ou igual a zero, o ID configurado para salas e a restauração dos IDs originais no modo solo. Não cobre o Gamescope.
 
 ## Votação da comunidade sobre o servidor online padrão; onde ficam os servidores — 17/12/2026
 

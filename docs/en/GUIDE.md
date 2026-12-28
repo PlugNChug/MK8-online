@@ -4,11 +4,11 @@
 
 **Development build · Mario Kart 8 Deluxe 4.0.1** · [Download](../../README.md#download) · [Linux and Steam Deck](LINUX.md)
 
-> **Using the [0.9.0 download](../releases/0.9.0.md)?** For local play, open the arrow next to **Start game** and choose **Start offline**. For online play, select Infinity or Rustendo on **Play**, then **Start game**. Connecting from inside the game requires the development launcher and an updated game build.
+> **Using the [0.9.3 download](../releases/0.9.3.md)?** For local play, open the arrow next to **Start game** and choose **Start offline**. For online play, select Infinity or Rustendo on **Play**, then **Start game**. Connecting from inside the game requires the development launcher and an updated game build.
 
 - **First race** — [Requirements](#requirements) · [Install and play](#install-and-play) · [Mii](#mii) · [Controls](#controllers)
 - **Play together** — [One screen](#split-screen) · [Connect in the game](#connecting-during-play) · [Online services](#which-server-to-use) · [Steam and LAN](#steam-rooms-with-friends)
-- **Customize** — [DLC](#booster-course-pass-dlc) · [CTGP](#ctgp-deluxe-course-pack) · [Mods](#romfs-mods) · [Variants](#native-cosmetic-variants) · [Fonts](#console-fonts)
+- **Customize** — [DLC](#booster-course-pass-dlc) · [CTGP](#ctgp-deluxe-course-pack) · [Extra courses](#extra-courses-and-arenas) · [Mods](#romfs-mods) · [Variants](#native-cosmetic-variants) · [Fonts](#console-fonts)
 - **Settings** — [Graphics](#graphics) · [F1 and audio](#in-game-menu-and-settings) · [Discord activity](#discord-rich-presence)
 - **Manage files** — [Update, back up or uninstall](#updating-portable-mode-and-uninstalling) · [Import or restore a save](#importing-save-data)
 - **Get help** — [Troubleshooting](#troubleshooting) · [Freeze or crash](#reporting-a-problem) · [Known issues](STATUS.md#open-items)
@@ -32,7 +32,7 @@
 4. [Create or import a Mii](#mii) and wait for preparation to finish. To keep play activity private, [turn off Discord Rich Presence](#discord-rich-presence) before starting.
 5. Choose **Play → Start game**. At the title screen, press a controller button or **K** on the keyboard. Local races need no account. If you already joined a room, the game uses that room.
 
-**Imported the Booster Course Pass?** In 0.9.0, open **Play → Additional content → Booster Course Pass** and turn it on. If the switch is unavailable, choose **Show log**. [DLC help](#booster-course-pass-dlc)
+**Imported the Booster Course Pass?** New imports turn on automatically after verification. Check **Play → Additional content → Booster Course Pass**. If the switch is unavailable, choose **Show log**. [DLC help](#booster-course-pass-dlc)
 
 <details>
 <summary><strong>Language, file checks and tool logs</strong></summary>
@@ -41,7 +41,9 @@
 
 **Language:** the launcher and installer offer English, Português (Brasil) and Español (**Language / Idioma**). The game's language is set separately, in **Play → Language**.
 
-Use the 4.0.1 update. XCI/XCZ import and other game versions are unverified. An extracted copy can use system fonts.
+On Windows, **Auto** follows your Windows display language and falls back to English if the game doesn't support it. To override it, choose a language and restart the game.
+
+Use the 4.0.1 update. A cartridge copy converted to NSP is accepted when every extracted file matches 4.0.1. The launcher doesn’t import XCI or XCZ files directly, and other game versions are unverified. An extracted copy can use system fonts.
 
 **Install → Prepare game → Tools** shows tool progress and logs and lets you install tools separately. On Windows, CPython comes from the pinned official NuGet package. The launcher verifies the archive and dependency hashes and tries a second source if the pinned Zig download fails on Windows. Keep your antivirus enabled.
 
@@ -76,7 +78,7 @@ To hide this activity, turn off **Settings → Launcher settings → Discord Ric
 
 ## Controllers
 
-At the title screen, press a button on the controller you want for Player 1 or press **K** to use the keyboard. A mouse click keeps the current controller. Return to the title screen to change it.
+At the title screen, press a button on the controller you want for Player 1 or press **K** to use the keyboard. A mouse click keeps the current controller. Return to the title screen to change it. If Player 1 is on the keyboard and you play alone, press a button on the controller in a menu or during the race to use it. The keyboard keeps working.
 
 **Default keyboard controls**
 
@@ -88,18 +90,24 @@ At the title screen, press a button on the controller you want for Player 1 or p
 
 To change a binding, open **Settings → In-game settings → Controls** in the launcher. Select an action and press the new key or button. **Esc** cancels. Use **Bind Tab** to assign Tab. Save before launching again.
 
+### The launcher with a controller
+
+Move with the D-pad or left stick. **A** selects or adjusts, **B** goes back, **LB/RB** switch tabs and **LT/RT** switch subtabs. The bar at the bottom shows the buttons of the last controller you used. On PlayStation, **×** selects and **○** goes back. On Switch, **B** selects and **A** goes back.
+
+To choose which buttons the bar shows, or to turn this off and hide the bar, open **Settings → Launcher settings**.
+
 ### Split-screen
 
 1. For five to eight players, turn on **Settings → In-game settings → Experimental → 5–8 player local split-screen**, save and restart the game. Leave it off for two to four players.
 2. Choose **Multiplayer** and the player count. On the way to character selection, join with **L + R**, **SL + SR** on a single Joy-Con or **Enter** on an available keyboard. Only one player can use the keyboard directly.
-3. Player 1 confirms with **OK**. For five to eight players, everyone else joins again in order on the first visit after the title screen. To change that order, return to the title screen.
+3. Player 1 confirms with **OK**. For five to eight players, everyone else joins again in order on the first visit after the title screen.
 
 <details>
 <summary><strong>Pair or split Joy-Cons and reassign players</strong></summary>
 
 Press **SL** or **SR** to play with a single horizontal Joy-Con. With one left and one right, a face button selects the pair. With multiple halves connected, hold **L** on the left and **R** on the desired right controller, then release both.
 
-**Reassigning:** at character selection with two to four local players, press **+** on P1's controller (or the mapped Start key, or click **−/+**) to open the controller menu. Select a row to assign a spare controller or swap two players, then **Apply**.
+**Reassign controllers.** At character selection with two to eight local players, press **+** on Player 1’s controller or the key mapped to Start. With two to four players you can also click **−/+**. Select a row to assign a spare controller or swap two players, then choose **Apply**.
 
 **Splitting a pair of Joy-Cons:** in the controller menu, select the player who will receive a half and hold **SL + SR** on that Joy-Con. **Apply** splits the pair and **Cancel** keeps it. Each half then controls its own player. A Pro Controller and the keyboard can be mixed with Joy-Cons in any order.
 
@@ -177,7 +185,7 @@ Return to the game's main menu to disconnect. You can then keep playing locally,
 - **Worldwide** — Select **Online Play** in the game. To set up an account ahead of time, open **Online** in the launcher and choose [Infinity](#infinity-account) or [Rustendo](#rustendo-account).
 - **With Steam friends** — [Create or join a room](#steam-rooms-with-friends) in the launcher. The game uses [LAN Play](#lan-play) for these rooms.
 
-Turn off CTGP Deluxe before joining an online room.
+Turn off CTGP Deluxe and any packs set to **Extra courses** before starting the game to play online. This includes packs containing only Battle arenas.
 
 Opening **Online** checks how quickly Infinity in São Paulo and Rustendo in Falkenstein respond. The launcher recommends the faster service. A server's distance matters most when joining rooms. During a race, the distance between players matters more.
 
@@ -187,7 +195,7 @@ The check opens a connection to each game server without sending account informa
 
 Signing in joins the Infinity Discord server. You must stay in that server to play, accept its rules and have a Discord account at least seven days old.
 
-1. Open **Online → Infinity → Sign in with Discord**. Check that the browser and launcher show the same code.
+1. Open **Online → Infinity → Sign in with Discord**. Check that the browser and launcher show the same code. If no browser opens, choose **Copy link** and paste the address into one.
 2. Accept the rules and choose a gamertag if asked.
 3. If the game is waiting, choose **Connect to Infinity**. Otherwise, select **Online Play** in the game.
 
@@ -208,7 +216,7 @@ Infinity games on this computer share the account. Signing out affects all of th
 
 Rustendo is our own online server, still **experimental**. Expect bugs and disconnects. Its server is in Falkenstein, Germany. You need an account at [rustendo.network](https://rustendo.network) with a confirmed email.
 
-1. Open **Online → Rustendo** and choose **Sign in to Rustendo**. The sign-in opens in your browser; if you closed it, choose **Open the browser again**.
+1. Open **Online → Rustendo** and choose **Sign in to Rustendo**. The sign-in opens in your browser; if you closed it, choose **Open the browser again**. If no browser opens, choose **Copy link** and paste the address into one.
 2. If the game is waiting, choose **Connect to Rustendo**. Otherwise, return to the game and choose **Online Play**.
 
 In a Rustendo session, **F1 → Online** shows your player name. Choose **Open Rustendo** to check your friends. Rustendo does not list rooms here.
@@ -217,7 +225,7 @@ Your Rustendo friends show up in the game, but joining a friend's room from the 
 
 ## Steam rooms with friends
 
-Each PC needs the same game version (4.0.1) and DLC setting, CTGP off, a Mii and a signed-in Steam account. Turn on **Settings → Launcher settings → Steam integration**. Steam displays **Spacewar**, its test app. The launcher looks for a compatible Steam library in installed games.
+Each PC needs the same game version (4.0.1) and DLC setting, CTGP and extra courses off, a Mii and a signed-in Steam account. Turn on **Settings → Launcher settings → Steam integration**. Steam displays **Spacewar**, its test app. The launcher looks for a compatible Steam library in installed games.
 
 1. As host, choose **Online → Steam → Create room**, then **Invite** next to a friend under **Steam friends**, or use **Invite through Steam**. The host's game opens and creates the LAN room.
 2. **Friend:** accept the invite in the launcher (**Accept**), in Steam chat, or with **Join** under the friend's room, and choose **one or two local players**. The game opens the LAN room list and joins; with two players, the second one registers and picks a Mii first.
@@ -240,9 +248,9 @@ You can play without opening Spacewar. Turn off **Settings → Launcher settings
 
 ## Booster Course Pass DLC
 
-**Already imported it?** Open **Play → Additional content → Booster Course Pass** and turn on the switch. In 0.9.0, new imports start disabled. Choose **Show log** to check an import. The optional file picker can be empty after a restart even when the courses are installed.
+**Already imported it?** Check **Play → Additional content → Booster Course Pass**. If you imported it in 0.9.0 and it’s still off, turn it on here. Since 0.9.1, a verified import or reinstall enables the pass. Updating without a package keeps your choice. The optional file field can be blank even when the courses are installed.
 
-To add it later, select your Booster Course Pass v65536 NSP or NSZ and your keys if needed. Choose **Import DLC NSP/NSZ…**, wait for verification, then turn the switch on. If verification fails, leave the switch off to play the base game. **Reinstall or select another NSP/NSZ** lets you retry without removing a working installation.
+To add it later, select your Booster Course Pass v65536 NSP or NSZ and your keys if needed. Choose **Import DLC NSP/NSZ…**, then wait for verification. Choose **Show log** to check the result. If verification fails, leave the switch off to play the base game. **Reinstall or select another NSP/NSZ** lets you retry without removing a working installation.
 
 ## CTGP Deluxe course pack
 
@@ -270,10 +278,10 @@ Close the game and open **Play → Additional content → RomFS mods**. Use trus
 
 1. **Get a file.** In **Browse GameBanana**, choose a category, open a listing, check its requirements and select **Download**. If you already have a ZIP, RAR or 7Z, skip this step.
 2. **Install it.** Choose **Install from file**, pick the archive and confirm the name or folders. A download alone does not install a mod. New mods start disabled.
-3. **Choose how to use it.** For a character skin that keeps the original, choose [Use as → Variant](#native-cosmetic-variants). **Replacement** changes the asset everywhere on your PC.
+3. **Choose how to use it.** For a character skin that keeps the original, choose [Use as → Variant](#native-cosmetic-variants). For courses, choose [Extra courses](#extra-courses-and-arenas) to keep the originals. **Replacement** changes the asset everywhere on your PC.
 4. **Enable and play.** Turn on the mod and start the game. For a variant, select the original driver or press **X** on the original kart, tire or glider. Use **L/R** to change driver pages.
 
-**Missing a choice?** Check that the original is unlocked and that the mod is enabled. Variants support up to four local players. Turn off CTGP, 5–8 player mode and conflicting menu replacements. Mii outfits are unsupported.
+**Missing a choice?** Check that the original is unlocked and the mod is enabled. Variants support up to four local players. Turn off 5–8 player mode and conflicting menu replacements. CTGP on its own disables variants. The [extra courses preview](#extra-courses-and-arenas) can combine them with CTGP. Mii outfits are unsupported.
 
 <details>
 <summary><strong>GameBanana categories, downloads and manual installation</strong></summary>
@@ -299,9 +307,34 @@ On builds with the native selector, leave **Use drivers as variants** checked to
 
 Use **Search installed mods** to find a mod by name. Select **Enabled only** to narrow the results to active mods. The numbers still show the full load order. Clear the filters to reorder mods if any rows are hidden.
 
-Use the table to enable, rename, delete or reorder mods. Changes take effect at the next launch. Mods lower in the list take priority when they replace the same file. When a crash leaves a mod report, the launcher automatically tries to reproduce it through the title screen in an offline test profile. It disables the mod or combination it isolates and shows the result with **Open log**. If the startup check cannot isolate the crash, the message lists all the active mods it disabled for recovery. Crashes during a race or online may need the original scenario to reproduce.
+Use the table to enable, rename, delete or reorder mods. Changes take effect at the next launch. Mods lower in the list take priority when they replace the same file.
+
+After a crash, the launcher can test ordinary replacements offline up to the title screen. It disables the mods it isolates and offers **Open log**. If it cannot isolate the cause, or if the report includes a variant or extra course, it disables the flagged mods together. Re-enable them one at a time to narrow down the cause.
 
 A replacement that changes `UI/cmn/common.sarc` or `menu.sarc` can disable the native Menu entry. Agree on manual mods with Steam friends. Use the dedicated importer for CTGP.
+
+</details>
+
+### Extra courses and arenas
+
+**Development builds only.** Prepare or update the game with this launcher to add compatible RomFS courses alongside the originals. Version 0.9.3 supports ordinary replacements and the separate CTGP importer.
+
+1. In **RomFS mods**, click **Replacement** next to the installed pack. Choose **Use as → Extra courses**.
+2. Select the courses to keep. Search by cup, course or **Battle arena**. Edit names if needed, save and enable the pack.
+3. Start the game offline. Press **L/R** on the cup screen in Grand Prix or VS Race, or on the arena screen in Battle. In VS and Battle, set **Courses** to **Choose** to pick a specific course.
+
+The game fills empty slots with originals. Courses based on DLC slots need the Booster Course Pass enabled. Time Trials keep the original courses and ghosts. Disable extra course packs before joining a room or going online.
+
+Each course lineup starts with a copy of your regular save. Changing the selection or pack order can switch saves. Disable the packs and CTGP to return to your usual progress. Keep the `save-tracks-…` folders under **Open active saves** to reuse a lineup.
+
+<details>
+<summary><strong>Combining packs and troubleshooting</strong></summary>
+
+- Up to 48 extra cups fit across four pages. CTGP Deluxe uses 16 of those. To use both, import CTGP with the default 16 new cups. Battle has room for eight extra pages.
+- Packs that use the same original slot can coexist in different cups or on different arena pages. A missing thumbnail uses the original picture.
+- If another mod replaces the course menu or object table, the launcher names the mod and file. Disable that replacement and try again.
+- If the launcher reports a missing track object, reinstall the complete pack, including its `Data` and `MapObj` folders. If two packs define the same new object differently, enable one at a time.
+- This mode skips global changes such as menu replacements and trophies. Packs that depend on code patches or a different game version may look wrong or stop loading. Disable the affected course and restart.
 
 </details>
 
@@ -364,7 +397,11 @@ Medium and Light can skip view updates to help maintain game speed. Changing ind
 <details>
 <summary><strong>Resolution, FSR and DLSS</strong></summary>
 
+**Window size** sets the starting size in windowed mode. Choose a preset from 25% (320×180) to 100% (1280×720, the default) under **Image** in the launcher or **F1 → Settings → Display**. Save and relaunch the game. You can still resize the window by hand or press F11 for fullscreen.
+
 **Internal resolution** controls how many pixels the game draws. At 2×, it renders at 3840×2160 even in a 1080p window. Check the last session in Settings to see the input and output sizes.
+
+**Dynamic** draws fewer pixels while a race slows down and more again once the graphics card has room. PCs with integrated graphics start with it until you choose a resolution.
 
 **Upscaling:** choose a lower internal resolution such as **75%**, then a method:
 
@@ -438,7 +475,7 @@ The main menu's **Info** button opens a local **How to Play** window covering co
 
 **Mods → Mod presets** saves order and enabled states in three local slots. Choose a slot, optionally enter a preset name and confirm **Save current setup**. A preset always includes the full list, even during a search. **Load preset** requires the same installed mod folder IDs. Adding or removing a mod prevents loading and leaves the current setup intact. Presets contain no mod files.
 
-**F1 → Mods** lists installed mods in load order. Search by name, author or category. Open a mod and select its name to enable or disable it. Press left or right on **Load order** to move it in the full list, even when searching. When two enabled mods replace the same file, the later one wins. Save your progress and return to the list. For ordinary replacements, confirm **Restart the game to apply**. If you see **Variant changes**, close the game and reopen it from the launcher to refresh the selector. This also applies to presets that change variants. Variants are excluded from shared-file conflicts. Install or remove mods in **Play → Additional content** in the launcher.
+**F1 → Mods** lists installed mods in load order. Search by name, author or category. Open a mod and select its name to enable or disable it. Press left or right on **Load order** to move it in the full list, even when searching. When two enabled mods replace the same file, the later one wins. Save your progress and return to the list. For ordinary replacements, confirm **Restart the game to apply**. Changes to variants or extra courses require a full relaunch, as do changes to any mod or preset while extra courses are active. When you see **Relaunch required**, close the game and start it again from the launcher. Install or remove mods in **Play → Additional content** in the launcher.
 
 </details>
 
@@ -520,6 +557,8 @@ Before launching, choose **Support → Debug mode** and select a profile for one
 
 Under **Support → Debug mode**, choose a profile before starting the game. **General** logs thread state during prolonged waits. **Performance** also logs video memory and texture usage. **Graphics** adds render target details during long shader waits. **Controls** counts controller reads and records which buttons Player 2 used in each interval.
 
+For stutters on Windows, choose **Performance**. With the updated runtime it records memory totals. **Graphics** scans memory in detail every ten seconds and can cause a brief pause of its own.
+
 Debug mode can affect performance. It applies to one launch. Choose **Disabled** to cancel. If the launcher asks for an update to use **F10**, prepare the game again once. Switching profiles requires no rebuild. Keep at least 4.25 GiB free.
 
 1. To include a game window screenshot, check the option before playing. It defaults to off. Capturing an image may briefly pause the game and can show player names without redaction.
@@ -535,7 +574,7 @@ With the updated runtime, the first qualifying gap between frames over 100 ms an
 
 **The game won’t connect**
 
-Check that you updated the game build and turned off CTGP. Try **Online Play** again. If you see **Continue in the launcher**, [choose an account](#connecting-during-play). If it still fails, report the service and, if known, whether the connection was direct or relayed.
+Check that you updated the game build and turned off CTGP and extra course packs. Try **Online Play** again. If you see **Continue in the launcher**, [choose an account](#connecting-during-play). If it still fails, report the service and, if known, whether the connection was direct or relayed.
 **The game froze or closed unexpectedly**
 
 If the window is still open, leave it open. [Create a report](#reporting-a-problem) before starting another game. If the launcher already saved a crash ZIP, look under **Support**.

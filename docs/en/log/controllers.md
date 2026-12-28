@@ -2,6 +2,31 @@
 
 [Index](README.md) · [Português](../../pt-BR/log/controllers.md)
 
+## A controller takes Player 1 back after the title (#422, #480) — 2026-12-27
+
+Two reports say that only the keyboard works although the controller is recognized. One key press at the title screen has that effect: the keyboard becomes Player 1 and the controller moves to another seat. Nobody plays on that seat with one local player, so the controller looked dead until the player went back to the title. A controller connected after the title had the same problem. The reports have no log that proves they are this case.
+
+Now the next button press on that controller gives it Player 1 while the game's own count says one local player, in the menus and in the race. The keys keep working beside it, so a keyboard that also shows up as a gamepad can never lose the game. Sticks, triggers and the home button do not count. With two or more local players nothing changes. A controller given Player 1 in the controller screen keeps that seat while it is disconnected. If the player then opens a multiplayer mode, the join prompt offers the keyboard to Player 2.
+
+**Checked.** The runtime was driven in the real game with a virtual controller, without physical input.
+
+| Time Trial in Mario Kart Stadium | Before | Now |
+| --- | --- | --- |
+| **K** at the title, controller afterwards | stays at the Mii screen, every button ignored | the first press takes Player 1 and closes the Mii screen, then the controller starts the race and drives |
+| Keyboard up to the race, controller in the race | not run | the first press takes Player 1 and the kart accelerates |
+
+With two local players, keyboard and controller each kept their own seat. Back in the one-player menu the controller took Player 1, and choosing two players again asked for Player 2 and offered the keyboard. A compiled test covers the rule and its limits: lost and replaced controllers, half of a Joy-Con pair, a single Joy-Con and the join prompt. Not yet tested: a physical controller.
+
+## Controller assignment at character selection (#475) — 2026-12-24
+
+With five to eight local players, the character screen lacks the usual kart parts identifier. The assignment shortcut now tolerates one missing driver layout frame while the confirmed count stays the same. Returning to fewer players can reuse the connected controllers without reopening the system prompt. In that case the local character screen reads the current two-to-four-player count from the game.
+
+The Windows and Linux CI workflows now run `tests.test_settings_page`. Its compiled harness covers the shortcut, the one-frame limit and the 5→3 and 7→4 transitions. With the original change the last two cases retained extra rows.
+
+On Windows, the 0.9.2 packaged host ran MK8 4.0.1 in VS Race at 960×540 on a GeForce RTX 5070 Ti Laptop. Player 1’s **+** opened five and eight rows on direct entry. Backing out to the player count, selecting three after five or four after seven, then pressing **+** showed three or four rows respectively. Each transition logged only the initial controller prompt. The test used scripted inputs with physical input disabled. Physical reassignment still needs a hardware check.
+
+On Ubuntu 24.04, the runtime built from the 0.9.2 tar.gz reused the existing game library. With the same scripted VS Race inputs at 960×540 on a GeForce GTX 1650 SUPER, the captures showed three rows after 5→3, four after 7→4 and eight on direct entry. The two transitions each used one controller prompt.
+
 ## Quitting the second VS Race with five to eight players — 2026-12-21
 
 With six local players in 4.0.1, finish Wii Mushroom Gorge, choose Wii Rainbow Road and quit from the regular pause menu. On Windows both `1f9df8ab` and `9c73a2d8` failed at `main+0x552240` reading address `0x50` for P5. The first race alone did not trigger it. The failure also occurred with scripted input.

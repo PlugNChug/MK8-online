@@ -68,6 +68,21 @@ jobs:
       - run: cargo fmt --all -- --check
       - run: cargo clippy --workspace --all-targets --locked -- -D warnings
       - run: cargo test --workspace --locked
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Test launcher gamepad navigation in Edge
+        timeout-minutes: 10
+        env:
+          MK8_LAUNCHER_EXE: ${{ github.workspace }}/target/debug/Launcher.exe
+          NODE_PATH: ${{ runner.temp }}/launcher-gamepad/node_modules
+        run: |
+          cargo build --locked --bin Launcher
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          npm install --prefix "$env:RUNNER_TEMP/launcher-gamepad" --ignore-scripts --no-audit --no-fund playwright@1.62.1
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $env:EDGE = Join-Path ${env:ProgramFiles(x86)} 'Microsoft/Edge/Application/msedge.exe'
+          node tests/launcher-gamepad.cjs
       - name: Upstream sources
         run: python scripts/fetch-upstream.py
       - name: Python tool dependencies
@@ -80,6 +95,7 @@ jobs:
         run: >-
           python -m unittest -v test_pipeline test_import_mk8 test_dlc test_import_mod test_package_payload
           test_runtime_windows_paths test_vulkan_loader_shim test_discord_assets
+          test_generate_retry test_jump_table_emulator
       - uses: actions/download-artifact@v4
         with:
           name: windows-ffmpeg
@@ -90,11 +106,12 @@ jobs:
           python scripts/setup-runtime-deps.py
       - name: Native graphics, settings and Windows controller harnesses
         run: >-
-          python -m unittest tests.test_frame_capture tests.test_settings_values tests.test_depth_clamp
-          tests.test_perf_summary tests.test_dynres_median tests.test_thread_stack
+          python -m unittest tests.test_frame_capture tests.test_settings_values tests.test_settings_page tests.test_depth_clamp
+          tests.test_perf_summary tests.test_dynamic_resolution tests.test_thread_stack tests.test_gpu_sync
           tests.test_chunk_submit tests.test_conditional_gpu tests.test_pipeline_warm tests.test_split_race_cadence
           tests.test_mixed_gamepads tests.test_steam_gamepads tests.test_dualsense_usb
-          tests.test_infinity_runtime tests.test_mode_patches tests.test_menu_content
+          tests.test_scene_steps tests.test_fsr1_lite tests.test_pass_report tests.test_pass_depth
+          tests.test_infinity_runtime tests.test_mode_patches
       - name: Online entry, account and room regressions with local services
         env:
           MK8_UPDATE_REPO: 'off'
@@ -119,8 +136,10 @@ jobs:
           $env:MK8_TEST_VULKAN_DLL = (Resolve-Path "$env:PLAYWRIGHT_BROWSERS_PATH/chromium_headless_shell-*/*/vk_swiftshader.dll" -ErrorAction Stop).Path
           $env:MK8_LAUNCHER_EXE = (Resolve-Path target/debug/Launcher.exe).Path
           python -m unittest -v tests.test_launcher_online_servers tests.test_launcher_infinity
-      - name: RomFS overlays and native cosmetic variants
-        run: python -m unittest tests.test_manual_mods tests.test_variants
+      - name: RomFS overlays, cosmetic variants and extra courses
+        run: >-
+          python -m unittest tests.test_manual_mods tests.test_menu_content tests.test_variants
+          tests.test_custom_tracks tests.test_cup_relocation tests.test_ctgp_pack
       - name: Build Windows packages and verify the portable launcher
         env:
           # The launcher reports "<version>-<short commit>" on these test builds.

@@ -194,6 +194,8 @@ class InfinityTests(unittest.TestCase):
         env.update(MK8_INFINITY_ACCOUNTS=self.fake.url, MK8_INFINITY_DIRECTORY=self.fake.url,
                    MK8_RUSTENDO_API=self.fake.url,
                    MK8_INFINITY_STORE=str(self.folder / "store"),
+                   # Keep the default service independent of real server latency.
+                   MK8_LATENCY_INFINITY="127.0.0.1:9", MK8_LATENCY_RUSTENDO="127.0.0.1:9",
                    # What a Steam room leaves in the launcher.
                    SteamAppId="480", SteamGameId="480", ENABLE_VK_LAYER_VALVE_steam_fossilize_1="1")
         (folder / "launcher.json").unlink(missing_ok=True)
@@ -690,7 +692,7 @@ class InfinityTests(unittest.TestCase):
         expect(page.locator("#online-connect")).to_be_hidden()
         page.locator("#infinity-login").click()
         servers = page.locator("#infinity-official-servers")
-        expect(servers.locator("li")).to_have_text(["Full2/2Use this server", "Free0/2Selected server"])
+        expect(servers.locator("li")).to_have_text(["Full2/2Use this server", "Free0/2Selected server"], timeout=30000)
         servers.locator("button").click()
         expect(servers.locator("li").first).to_have_text("Full2/2Selected server")
         self.assertEqual(json.loads((folder / "infinity-server.json").read_text()), "https://full.example.net")
@@ -876,6 +878,25 @@ class InfinityTests(unittest.TestCase):
         expect(page.locator("#rustendo-login")).to_have_text("Sign in to Rustendo")
         expect(page.locator("#online-connect")).to_be_hidden()
         self.assertEqual(page.request.get(self.url + "/service-icons/rustendo.png").status, 200)
+        # While signing in, the address is there to copy: the launcher cannot always open a browser (#507).
+        link, address, copy = (page.locator(f"#rustendo-{part}") for part in ("link", "url", "copy"))
+        expect(link).to_be_hidden()
+        page.locator("#rustendo-login").click()
+        expect(link).to_be_visible()
+        self.assertIn("/api/oauth/authorize?", address.input_value())
+        self.assertIsNotNone(address.get_attribute("readonly"))
+        page.evaluate("""() => Object.defineProperty(navigator, 'clipboard', {configurable: true, value: {
+            writeText: async text => { if (!window.allowed) throw Error('denied'); window.copied = text; }}})""")
+        copy.click()
+        expect(copy).to_have_text("Press Ctrl+C to copy")
+        self.assertEqual(page.evaluate("getSelection().toString() || document.activeElement.id"), address.input_value())
+        page.evaluate("window.allowed = true")
+        copy.click()
+        expect(copy).to_have_text("Link copied")
+        self.assertEqual(page.evaluate("window.copied"), address.input_value())
+        page.locator("#rustendo-cancel").click()
+        expect(link).to_be_hidden()
+        self.assertEqual(address.input_value(), "")
 
 
 if __name__ == "__main__":

@@ -2,6 +2,29 @@
 
 [Índice](README.md) · [English](../../en/log/performance.md)
 
+## Agrupar os envios dos cálculos da GPU: sem ganho — 27/12/2026
+
+O cálculo adiado envia o trabalho à GPU depois de cada despacho, cerca de 14 envios por quadro. Agrupá-los (`MK8_CW_SUBMIT_EVERY=100000`, 2 por quadro) parecia uma economia fácil de processador. Não foi. Wario’s Gold Mine em um i3-10110U com Intel UHD, uma corrida por caso:
+
+| Caso | Um envio por despacho | Agrupados |
+| --- | --- | --- |
+| 1152×648, a GPU é o limite | 53,5 FPS | 53,4 FPS |
+| 384×216, as quatro threads | 59,7 FPS | 60,1 FPS |
+| 384×216, duas threads | 60,0 FPS | 60,2 FPS |
+| 384×216, uma thread | 59,8 FPS | 59,1 FPS |
+
+As diferenças ficam dentro do ruído, então o padrão continua.
+
+## Tempos de quadro no Windows (#460)
+
+MK8 4.0.1, Copa Cogumelo a 200 cc, RTX 5070 Ti Laptop, 1×, janela de 1280×720, sem geração nem salto de quadros. Usamos `scripts/test-race.py` com tempos de quadro e excluímos as capturas e os três quadros de cada lado. As taxas medem a apresentação. Não medimos o relógio da corrida nem comparamos com o console.
+
+Com a mesma cache aquecida e apresentação automática (Mailbox), o perfil **Desempenho** anterior examinava a memória do Windows na thread de renderização a cada dez segundos. Em Mario Kart Stadium, cada um dos seis relatórios antecedeu um quadro de 57–72 ms. Com `MK8_TRACE_VRAM=summary`, esses quadros levaram 16–17 ms. Entre os quadros 3600 e 6196, o total acima de 50 ms caiu de cinco para zero. O log mantém as alocações da GPU, a contagem de texturas ativas, os shaders, os pipelines e os bytes privados. **Gráficos** e `MK8_TRACE_VRAM=1` mantêm a análise detalhada. Reativá-la no mesmo executável reproduziu os dois picos no menu.
+
+Sem perfil de depuração, ao reutilizar a cache do jogo, o pior quadro na entrada de Mario Kart Stadium caiu de 411 para 128 ms e o de Water Park, de 324 para 85 ms. Uma copa completa com FIFO e cache do jogo vazia teve média de 59,83 FPS em 45.996 quadros. Os quatro quadros mais longos ocorreram na entrada das pistas (375, 297, 255 e 234 ms). Houve também um engasgo de 107 ms durante a corrida em Mario Kart Stadium, sem compilações de shaders pendentes. A causa permanece desconhecida.
+
+Não reproduzimos a queda persistente para 30 FPS no monitor de alta frequência, mesmo após provocar uma pausa de 133 ms com uma captura. Os 120 quadros seguintes à janela da captura tiveram média de 60 FPS. O relato não informa se a depuração estava ativa. Não testamos a configuração de G-SYNC, RTSS e OBS do autor.
+
 ## Inicialização das threads gráficas
 
 O teste serial dos pacotes de desenho passou a conferir o pipeline escolhido pelo renderizador preparado (`mk8_gpl_use`). Depois da correção do teste, `MK8_DRAW_PACKET_TSAN=1` no Ubuntu mostrou duas condições de corrida nas caches sem sincronização da prioridade e do número de núcleos disponíveis. Como as consultas ocorrem na inicialização, cada thread agora lê os valores diretamente. Os limites das threads e o comportamento de `MK8_BUILD_PRIORITY=0` continuam iguais.
@@ -245,7 +268,7 @@ O limite é a própria GPU ou CPU. A alavanca é manter 60 FPS.
 Os quadros longos caem todos nos primeiros 5 s da pista (sobrevoo de apresentação). No meio da corrida a compilação assíncrona de shaders e o prefetch seguram o ritmo, mesmo com 53 intervalos compilando.
 
 **Resolução dinâmica:**
-- **Mediana em vez de média** (`toolchain/dynres_median.py`). Sem tempo de GPU no Vulkan, ela decidia pela média de 30 quadros, e um quadro de carregamento a fazia oscilar: 8 trocas em 50 s numa GPU folgada. Cada troca realoca os render targets, o que é outro engasgo. Com a mediana, foram 0 trocas, com o mesmo FPS.
+- **Mediana em vez de média** (`toolchain/dynres_median.py`, substituída em 27/12/2026 por uma regra que usa o tempo da GPU). Sem tempo de GPU no Vulkan, ela decidia pela média de 30 quadros, e um quadro de carregamento a fazia oscilar: 8 trocas em 50 s numa GPU folgada. Cada troca realoca os render targets, o que é outro engasgo. Com a mediana, foram 0 trocas, com o mesmo FPS.
 - **Ponto de partida em GPUs integradas** (`toolchain/auto_resolution.py`). Enquanto o `mk8d.ini` não tem a linha `resolution`, a sessão começa em Dinâmica. O launcher grava só o que o jogador mudou, então essa linha indica uma escolha. O `game.log` registra a decisão. Ao salvar as configurações, o jogo grava a escolha, que passa a aparecer no launcher e no F1. Uma resolução escolhida pelo jogador, inclusive Match display, é mantida.
 
 ## Resumo de desempenho no game.log — 07/12/2026
@@ -399,6 +422,8 @@ A gravação e o replay são **opt-in** (`MK8_PIPELINE_WARM=1`) e sua função �
 
 ## Persistência do cache de pipelines
 
+Na inicialização, o host verifica o tamanho do arquivo, a alocação, a leitura completa e a compatibilidade do cabeçalho Vulkan v1 com a GPU ativa antes de passar `vk_pipelines.bin` ao driver. No teste compilado, a simulação de falha de alocação antes da correção levou um ponteiro nulo a `fread`. No Windows, o host `3be4ab5f` chegou ao menu com um cache de quatro bytes na GPU Intel e com o cache resultante da Intel na RTX 5070 Ti Laptop. Nos dois casos o host começou com o cache vazio, gravou um cache para a GPU selecionada e o aceitou na próxima execução. O teste cobre apenas a inicialização e não determina a causa dos artefatos gráficos da issue #491.
+
 Validação manual posterior com Nextendo: mantenedor confirmou que os testes rodaram perfeitamente em `local/nextendo-playtest-iub0kdkc`, runtime `268ccc00`. Login confirmado pelo log; sessão de aproximadamente 11 minutos encerrada com código 0, sem `FATAL`. Sete gravações periódicas de cache registradas, agora também exercidas no jogo real. Últimas cinco janelas registram 60 FPS e máximo de quadro de 18 ms; são o fim da sessão, não uma medição de todas as corridas. Saves originais preservados. Pistas, modos e quantidade de corridas não foram detalhados; esta confirmação não encerra automaticamente as issues de CTGP, split-screen, Miis ou APU, nem qualifica multiplayer Steam entre duas máquinas. `gameplay_verified` permanece falso.
 
 Corrigida perda potencial do cache: a gravação anterior removia `vk_pipelines.bin` antes do rename e ignorava erros de fechamento/substituição. A preparação validada agora verifica snapshot completo, alocação, escrita e fechamento, e usa substituição com `MoveFileExA` no Windows sem apagar previamente o destino. O wrapper público mantém sua ABI; o gravador periódico recebe o resultado real, mantém builds pendentes em caso de falha e tenta novamente após o intervalo normal de 60 s. Não emite sucesso fictício nem entra em repetição rápida. Isso protege trabalho já compilado; não demonstra a causa dos engasgos relatados nem elimina compilação na primeira utilização.
@@ -507,7 +532,7 @@ Nas três execuções: saída 0, sem `FATAL`/exceção/perda de dispositivo e p9
 
 **Não validado:** GPU de 4 GB ou integrada, onde o ganho importa mais; telas fora da corrida (menus, MKTV, multijogador); sessões de várias horas.
 
-**Hipótese descartada.** A resolução variável não vem da medição de GPU. Com `MK8_TIMESTAMP_TOP_GPU=1` (início e fim medidos na GPU, em vez de misturar relógio do host e GPU), `race-grand-prix-a_yjfgwl` usou os mesmos ~6 tamanhos de alvo que o padrão (`x0sdgcp3`), com a mesma VRAM e 60 FPS. O padrão não muda.
+**Relógio dos marcadores.** (Corrigido em 27/12/2026: a resolução da cena acompanha, sim, o tempo de GPU que o jogo lê. Este teste só mostra que o relógio usado não faz diferença.) Com `MK8_TIMESTAMP_TOP_GPU=1` (início e fim medidos na GPU, em vez de misturar relógio do host e GPU), `race-grand-prix-a_yjfgwl` usou os mesmos ~6 tamanhos de alvo que o padrão (`x0sdgcp3`), com a mesma VRAM e 60 FPS. O padrão não muda.
 
 **Cache de vértices por idade (`toolchain/vertex_cache_age.py`, padrão; `MK8_VCACHE_IDLE_S=<s>`, 60 por padrão, 0 desliga).**
 - **Como funciona:** a cada ~10 s, `vc_flush` marca a submissão pendente e descarta as faixas sem uso desde a marca de ~60 s antes. O descarte passa por `vc_drop`, que só libera o buffer depois que a GPU termina as submissões que podiam lê-lo. A varredura para antes de encher a lista de descarte, para não esperar a GPU.
@@ -663,7 +688,7 @@ Pendente para esta classe de PC:
 1. Sem a importação, um draw que lê vértices escritos por um dispatch de compute espera a GPU na CPU: cerca de 60.000 esperas por corrida e 550 a 660 ms de espera a cada 2 s. Isso limita as execuções em 50% a cerca de 56 fps. Um buffer no lado da GPU para saída de compute lida como vértice eliminaria essas esperas.
 2. Testar a importação do heap em outra iGPU Intel com 16 GB ou mais, e deixá-la desligada na Intel no Windows se for igualmente lenta lá.
 3. Entradas de pista com cache frio (4 a 6 s): pré-aquecer pipelines (`MK8_PIPELINE_WARM`) ou distribuir um cache para CPUs de 2 núcleos.
-4. Timestamps de GPU para a resolução dinâmica no Vulkan, para ela não baixar a resolução quando o limite é a CPU.
+4. Timestamps de GPU para a resolução dinâmica no Vulkan, para ela não baixar a resolução quando o limite é a CPU. (Feito em 27/12/2026.)
 5. 0,8 a 1,3 GB enviados a cada 2 s pelas cópias por draw dos storage buffers.
 
 ## Resultados de compute na GPU sem importar o heap — 2026-12-13

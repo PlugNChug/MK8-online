@@ -13,7 +13,7 @@ import sys
 import tempfile
 import time
 
-from repair import cleanup_stale, remove_owned, unlink_link, unlink_links_on_the_way, is_link
+from repair import cleanup_stale, filesystem_path, remove_owned, unlink_link, unlink_links_on_the_way, is_link
 from build_lock import exclusive_build
 from storage import require_space, describe_io_error
 
@@ -238,15 +238,6 @@ def build(config, local, prefer_runtime_update=False):
     print(f"Runtime e ligação: {finished-native_at:.1f} s. Preparação total: {finished-started:.1f} s.", flush=True)
 
 
-def filesystem_path(path):
-    """Verbatim absolute path for Windows file I/O only. Manifests keep portable paths."""
-    path = Path(os.path.abspath(path))
-    if os.name != 'nt' or str(path).startswith('\\\\?\\'):
-        return path
-    name = str(path)
-    return Path('\\\\?\\UNC\\' + name[2:] if name.startswith('\\\\') else '\\\\?\\' + name)
-
-
 def validate_romfs_paths(source, destination):
     if not source or not (filesystem_path(source)/'Course').is_dir():
         raise ValueError('RomFS do MK8 ausente ou incompleto')
@@ -396,6 +387,9 @@ def prune_game_data(local, active, config):
     base = filesystem_path(local/'game-data')
     active = filesystem_path(active)
     try:
+        # A separately qualified installation may still reference the previous mirror.
+        if (local/'active.json').exists():
+            return
         if is_link(base) or not base.is_dir() or is_link(active) or is_link(active/'extracted'):
             return
         inputs = [filesystem_path(config[k]).resolve() for k in ('romfs', 'exefs', 'nacp') if config.get(k)]
@@ -463,6 +457,13 @@ def guest_has_split_screen_hook(files):
     # --runtime-only and --finish can reuse guest objects from an earlier build.
     imports = guest_host_imports(files)
     return bool(imports) and b'mk8_split_race_full_speed' in imports
+
+
+def guest_has_custom_tracks(files):
+    # A CTGP-only guest lacks the Time Trial guard, the expanded menu heap and the Battle selector.
+    required = {b'mk8_cup_menu_mode', b'mk8_course_menu_heap', b'mk8_course_picture_heap',
+                b'mk8_arena_pages', b'mk8_arena_turn'}
+    return required <= (guest_host_imports(files) or set())
 
 
 def prepare_variant_codec(files, output):
@@ -572,7 +573,8 @@ def finish(config, local, executable=None):
                  'files': files, 'data_root': str(data), 'shader_root': str(local/'user/shaders'), 'gameplay_verified': False, 'dlc_supported': True,
                  'split_screen_60fps_supported': guest_has_split_screen_hook(files),
                  'pack_supported': True,  # runtime/mk8/support/romfs_overlay.c: MK8_ROMFS_OVERLAY
-                 'cups_supported': True, 'temporal_upscaling_supported': True,
+                 'cups_supported': True, 'custom_tracks_supported': guest_has_custom_tracks(files),
+                 'temporal_upscaling_supported': True,
                  'romfs_long_paths_supported': True, 'infinity_supported': guest_has_infinity_friends(files),
                  'online_entry_supported': True, 'live_settings_supported': True,
                  'direct_lan_guest_supported': guest_has_direct_lan(files), 'bloom_supported': True, 'incident_capture_supported': True,
@@ -645,6 +647,7 @@ def update_runtime(local, candidate, source, output, identity, *, check_library=
     candidate['course_music_supported'] = True  # runtime/mk8/support/course_music.c (#236)
     candidate['direct_lan_guest_supported'] = guest_has_direct_lan(candidate['files'])
     candidate['cups_supported'] = candidate.get('cups_supported', False)  # (the game library's, kept as it was)
+    candidate['custom_tracks_supported'] = guest_has_custom_tracks(candidate['files'])
     atomic_json(local/'candidate.json', candidate)
 
 
@@ -755,6 +758,7 @@ def try_runtime_update(config, local, identity, profile, upstream, modules):
     except Exception:
         remove_owned(stage, stage.parent)
         raise
+    prune_game_data(local, data, config)
     print('Runtime atualizado; biblioteca do jogo preservada. Gameplay não qualificado.', flush=True)
     return True
 

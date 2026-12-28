@@ -108,6 +108,10 @@ class LauncherTests(unittest.TestCase):
         status.update(candidate=True)
         page.route("**/api/status", lambda route: route.fulfill(json={"ok": True, "data": status}))
         page.route("**/api/mii/active", lambda route: route.fulfill(json={"ok": True, "data": "Piloto"}))
+        # (which server answers faster from this network must not decide the test)
+        servers = {"measuring": False, "measured": True, "infinity_ms": 20, "rustendo_ms": 40, "best": "infinity", "new": False}
+        page.route("**/api/servers/latency", lambda route: route.fulfill(json={"ok": True, "data": servers}))
+        page.evaluate("checkServers()")
         launches = []
 
         def play(route):
@@ -477,6 +481,56 @@ class LauncherTests(unittest.TestCase):
         expect(dialog.get_by_label("Target variant")).to_have_value("0")
         expect(dialog.get_by_label("Minimap")).not_to_be_checked()
 
+    def test_extra_courses_filter_by_cup_and_keep_hidden_selections(self):
+        page = self.page(viewport={"width": 900, "height": 720})
+        self.addCleanup(page.close)
+        page.locator("#language").select_option("en")
+        expect(page.locator("html")).to_have_attribute("lang", "en")
+        marker = {"id": "Tracks", "tracks": {"Gu_Cake": {"disabled": True}}}
+        listing = {"mods": [{"id": "Tracks", "enabled": True}], "variants": {"Tracks": {"active": True, "marker": marker}},
+                   "variant_support": True, "track_support": True, "crashed": [], "recovery": False}
+        calls = []
+
+        def mods(route):
+            change = route.request.post_data_json or {}
+            data = listing
+            if change.get("action") == "inspect":
+                data = {"drivers": {}, "parts": [], "links": [], "extra": False, "tracks": [
+                    {"id": "Gu_Cake", "base": "Sweet Sweet Canyon", "name": "<Green>", "cup": "First"},
+                    {"id": "Cnsw_44", "base": "Yoshi's Island", "name": "Garden", "cup": "Second", "dlc": True},
+                    {"id": "Bu_BattleStadium", "base": "Battle Stadium", "name": "Fort", "battle": True},
+                ]}
+            elif change:
+                calls.append(change)
+            route.fulfill(json={"ok": True, "data": data})
+
+        page.route("**/api/mods", mods)
+        page.locator('[data-tab="play"]').click()
+        page.locator('[aria-controls="play-content-panel"]').click()
+        page.locator('[data-play-addon="mods"]').click()
+        page.get_by_role("button", name="Extra courses Tracks").click()
+        dialog = page.get_by_role("dialog", name="Tracks")
+        expect(dialog.get_by_text("2 of 3 courses selected")).to_be_visible()
+        expect(dialog.get_by_placeholder("<Green>")).to_be_disabled()
+        search = dialog.get_by_role("searchbox")
+        search.fill("arena")
+        expect(dialog.get_by_placeholder("Fort")).to_be_visible()
+        expect(dialog.get_by_placeholder("Garden")).to_be_hidden()
+        search.fill("First")
+        expect(dialog.get_by_placeholder("Fort")).to_be_hidden()
+        expect(dialog.get_by_placeholder("Garden")).to_be_hidden()
+        dialog.get_by_role("button", name="Select visible").click()
+        dialog.get_by_label("In-game name for Sweet Sweet Canyon").fill("Hill")
+        page.set_viewport_size({"width": 390, "height": 754})
+        self.assertTrue(dialog.evaluate("d => d.clientWidth >= d.scrollWidth"))
+        dialog.get_by_role("button", name="Save").click()
+        expect(dialog).to_be_hidden()
+        self.assertEqual(calls[0]["mode"], "tracks")
+        self.assertEqual(calls[0]["choices"], {
+            "Gu_Cake": {"disabled": False, "label": "Hill"}, "Cnsw_44": {"disabled": False},
+            "Bu_BattleStadium": {"disabled": False},
+        })
+
     def test_driver_collection_filter_edit_and_refuse_empty_selection(self):
         page = self.page(viewport={"width": 860, "height": 620})
         self.addCleanup(page.close)
@@ -645,6 +699,22 @@ class LauncherTests(unittest.TestCase):
         expect(page.locator("#notice")).to_have_text("Starting the game with CTGP Deluxe and DLC enabled. Please wait…")
         expect(page.locator("#play-hint")).to_be_hidden()  # CTGP plays offline, without Infinity
 
+    def test_extra_courses_route_primary_play_offline_without_sign_in(self):
+        page = self.page()
+        self.addCleanup(page.close)
+        page.locator("#language").select_option("en")
+        status = page.evaluate("api('status')")
+        status.update(candidate=True, tracks_enabled=True)
+        page.route("**/api/status", lambda route: route.fulfill(json={"ok": True, "data": status}))
+        page.route("**/api/mii/active", lambda route: route.fulfill(json={"ok": True, "data": "Pilot"}))
+        page.route("**/api/play", lambda route: route.fulfill(json={"ok": True, "data": {}}))
+        page.locator('[data-tab="play"]').click()
+        page.evaluate("refresh()")
+        expect(page.locator("#play-hint")).to_be_hidden()
+        with page.expect_request("**/api/play") as request:
+            page.locator("#play-main").click()
+        self.assertEqual(request.value.post_data_json, {"startup": "auto"})
+
     def test_play_feedback_prevents_duplicate_starts_and_stops_the_running_pid(self):
         page = self.page()
         page.locator("#language").select_option("en")
@@ -757,6 +827,7 @@ class LauncherTests(unittest.TestCase):
         try:
             self.show_files(page,ready=True)
             expect(page.locator('#prepare-dlc-package')).to_be_visible()
+            expect(page.locator('#prepare-dlc-hint')).to_contain_text('ativa a DLC após verificar a importação')
             expect(page.locator('#prepare-dlc-hint')).to_contain_text('Jogar → Conteúdo adicional → Booster Course Pass')
             page.locator('#prepare-dlc-package').fill('optional-owned-dlc.nsp')
             page.screenshot(path=str(ROOT/'local/screenshots/optional-dlc-install.png'),full_page=True)
@@ -988,7 +1059,12 @@ class LauncherTests(unittest.TestCase):
 
     def page(self,index=0,viewport=None):
         page=self.browser.new_page(locale="pt-BR", viewport=viewport or {"width":1365,"height":1024})
-        self.addCleanup(page.close)
+        def close():
+            if not page.is_closed():
+                # A status request still inside a test's route would raise its error in the next test.
+                page.unroute_all(behavior='wait')
+                page.close()
+        self.addCleanup(close)
         page.route('**/api/mii/composer/download', lambda route: route.fulfill(json={
             'ok':True,'data':{'state':'failed','detail':'Download indisponível no teste offline.'}}))
         page.goto(self.urls[index]);page.wait_for_load_state("networkidle")

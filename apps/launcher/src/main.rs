@@ -119,6 +119,19 @@ pub(crate) fn archive_command() -> mk8_manifest::Result<std::process::Command> {
     }
 }
 
+/// A folder the launcher cannot use, named: a bare "Permission denied" told nobody which one (#499).
+pub(crate) fn folder_error(folder: &Path, error: std::io::Error) -> Error {
+    folder_message(folder, &error, cfg!(target_os = "linux")).into()
+}
+
+fn folder_message(folder: &Path, error: &std::io::Error, linux: bool) -> String {
+    let folder = folder.display();
+    if linux && error.kind() == std::io::ErrorKind::PermissionDenied {
+        return format!("Sem permissão para usar a pasta {folder}. Se o MK8-online já foi aberto com sudo, ela ficou do administrador: devolva-a ao seu usuário com sudo chown -R e abra de novo sem sudo.");
+    }
+    format!("Não foi possível preparar a pasta {folder}: {error}")
+}
+
 pub(crate) fn fatal(message: &str) {
     eprintln!("MK8-online: {message}");
     rfd::MessageDialog::new()
@@ -126,6 +139,20 @@ pub(crate) fn fatal(message: &str) {
         .set_level(rfd::MessageLevel::Error)
         .set_description(message)
         .show();
+}
+
+fn window_builder<'a>(
+    app: &'a tauri::App,
+    label: &str,
+    target: tauri::Url,
+) -> WebviewWindowBuilder<'a, tauri::Wry, tauri::App> {
+    WebviewWindowBuilder::new(app, label, WebviewUrl::External(target))
+        .center()
+        .devtools(false)
+        .initialization_script(
+            "window.addEventListener('contextmenu', e => e.preventDefault(), true);",
+        )
+        .on_new_window(|_, _| NewWindowResponse::Deny)
 }
 
 // WebGL can crash WebKit's entire page process before the editor can catch a JS error.
@@ -180,10 +207,8 @@ mod webview_tests {
 
 fn main() {
     #[cfg(target_os = "linux")]
-    unsafe {
+    {
         game_session::record_steam_launch();
-        // Steam reads its application ID from the process environment.
-        mk8_session::steam::configure_process();
         // (#258) WebKitGTK's DMA-BUF renderer leaves the window gray on some drivers (GBM "permission
         // denied", seen on Intel Xe/X11). Shared-memory buffers draw everywhere and the launcher UI is
         // light; setting either variable keeps the player's own choice.
@@ -360,6 +385,10 @@ fn main() {
     }
     #[cfg(all(target_os = "linux", mk8_portable))]
     if !headless && installer::should_setup(&args) {
+        // The setup window can become the launcher without a process restart.
+        if let Ok(local) = installer::data_root() {
+            unsafe { startup::configure_steam(&local) };
+        }
         if let Err(error) = installer_ui::window(None) {
             fatal(&format!("A instalação não pôde continuar: {error}"));
             std::process::exit(1);
@@ -376,7 +405,10 @@ fn main() {
         } else if headless {
             eprintln!("MK8-online: {error}");
         } else {
-            fatal(&format!("O Launcher não pôde iniciar: {error}"));
+            fatal(&mk8_build_manager::messages::translate(
+                language::system(),
+                &format!("O Launcher não pôde iniciar: {error}"),
+            ));
         }
         std::process::exit(1);
     }
@@ -431,12 +463,12 @@ pub(crate) fn unpack_payload(base: &Path) -> Result<PathBuf, Error> {
         std::env::set_var("MK8_NATIVE_TOOLS", share_tools(base, &root)?);
         return Ok(root);
     }
-    fs::create_dir_all(base)?;
+    fs::create_dir_all(base).map_err(|error| folder_error(base, error))?;
     let attempt = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)?
         .as_nanos();
     let stage = base.join(format!("preparando-{}-{attempt}", std::process::id()));
-    fs::create_dir(&stage)?;
+    fs::create_dir(&stage).map_err(|error| folder_error(base, error))?;
     let archive = stage.join("payload.zip");
     fs::write(&archive, PAYLOAD)?;
     let extracted = extract_payload(&archive, &stage);
@@ -596,8 +628,8 @@ fn run_at(root: PathBuf, args: &[String], headless: bool) -> Result<(), Error> {
     let local = argument(args, "--data-dir")
         .map(PathBuf::from)
         .unwrap_or(default_data);
-    fs::create_dir_all(&local)?;
-    let local = canonical(&local)?;
+    fs::create_dir_all(&local).map_err(|error| folder_error(&local, error))?;
+    let local = canonical(&local).map_err(|error| folder_error(&local, error))?;
     if let Some(home) = &mut portable_home {
         portable::relocate(home, &root, &local)?;
         #[cfg(windows)]
@@ -628,6 +660,10 @@ fn run_at(root: PathBuf, args: &[String], headless: bool) -> Result<(), Error> {
     let needs_editor = direct
         && (local.join("active.json").is_file() || local.join("candidate.json").is_file())
         && mk8_installer::mii::read(&local)?.is_none();
+    #[cfg(target_os = "linux")]
+    if !direct || needs_editor {
+        unsafe { startup::configure_steam(&local) };
+    }
     let parent = (!headless || needs_editor).then(|| Arc::new(OnceLock::new()));
     let mut app = launcher_app(root, &local, parent.clone())?;
     app.portable_home = portable_home;
@@ -652,8 +688,7 @@ fn run_at(root: PathBuf, args: &[String], headless: bool) -> Result<(), Error> {
     let ready_url = target.clone();
     tauri::Builder::default()
         .setup(move |tauri_app| {
-            let builder =
-                WebviewWindowBuilder::new(tauri_app, "main", WebviewUrl::External(target));
+            let builder = window_builder(tauri_app, "main", target);
             #[cfg(target_os = "linux")]
             let builder = builder.on_page_load(move |_, payload| {
                 if payload.event() == tauri::webview::PageLoadEvent::Finished
@@ -666,11 +701,8 @@ fn run_at(root: PathBuf, args: &[String], headless: bool) -> Result<(), Error> {
                 .title("MK8-online")
                 .inner_size(1280.0, 880.0)
                 .min_inner_size(400.0, 560.0)
-                .center()
                 .disable_drag_drop_handler()
-                // Only the local launcher page; no external sites, no popups.
                 .on_navigation(move |url| url.origin() == origin)
-                .on_new_window(|_, _| NewWindowResponse::Deny)
                 .build()?;
             #[cfg(target_os = "linux")]
             recover_webkit(&window)?;
@@ -753,10 +785,18 @@ fn launcher_server(
     if let Some(lobby) = argument(args, "+connect_lobby") {
         app.auto_join_steam_lobby(&lobby);
     }
-    save(
-        &local.join("launcher.json"),
-        &json!({"url":url,"pid":std::process::id()}),
-    )?;
+    let state = local.join("launcher.json");
+    save(&state, &json!({"url":url,"pid":std::process::id()})).map_err(|error| {
+        // The first file written here: a data folder of another user ends the start at this point.
+        match fs::OpenOptions::new()
+            .append(true)
+            .create(true)
+            .open(&state)
+        {
+            Ok(_) => error.into(),
+            Err(error) => folder_error(local, error),
+        }
+    })?;
     Ok((server, app, authority, url, token))
 }
 
@@ -878,6 +918,32 @@ mod tests {
         fs::remove_dir_all(&base).unwrap();
         assert!(!verbatim, "{}", path.display());
         assert!(found, "{}", path.display());
+    }
+
+    #[test]
+    fn start_errors_name_the_folder_in_the_players_language() {
+        let folder = std::path::Path::new("/home/player/.local/share/MK8-online");
+        let denied = std::io::Error::from(std::io::ErrorKind::PermissionDenied);
+        let say = |language, linux| {
+            mk8_build_manager::messages::translate(
+                language,
+                &format!(
+                    "O Launcher não pôde iniciar: {}",
+                    super::folder_message(folder, &denied, linux)
+                ),
+            )
+        };
+        let english = say("en", true);
+        assert!(
+            english.starts_with("The launcher could not start: No permission"),
+            "{english}"
+        );
+        assert!(
+            english.contains("/home/player/.local/share/MK8-online"),
+            "{english}"
+        );
+        assert!(say("es", true).contains("sudo chown -R"));
+        assert!(say("en", false).contains("Could not prepare the folder /home/player"));
     }
 
     #[test]

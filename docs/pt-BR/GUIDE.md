@@ -4,11 +4,11 @@
 
 **Versão em desenvolvimento · Mario Kart 8 Deluxe 4.0.1** · [Download](../../README.pt-BR.md#download) · [Linux e Steam Deck](LINUX.md)
 
-> **Baixou a [versão 0.9.0](../releases/0.9.0.md)?** Para jogar localmente, use a seta ao lado de **Iniciar jogo** e escolha **Iniciar offline**. Para jogar online, escolha Infinity ou Rustendo em **Jogar** e selecione **Iniciar jogo**. A conexão durante o jogo requer a versão em desenvolvimento e a atualização da build.
+> **Baixou a [versão 0.9.3](../releases/0.9.3.md)?** Para jogar localmente, use a seta ao lado de **Iniciar jogo** e escolha **Iniciar offline**. Para jogar online, escolha Infinity ou Rustendo em **Jogar** e selecione **Iniciar jogo**. A conexão durante o jogo requer a versão em desenvolvimento e a atualização da build.
 
 - **Primeira corrida** — [Requisitos](#requisitos) · [Instalar e jogar](#instalar-e-jogar) · [Mii](#mii) · [Controles](#controles)
 - **Jogar com amigos** — [Tela dividida](#tela-dividida) · [Conectar no jogo](#conexão-durante-o-jogo) · [Serviços online](#qual-servidor-usar) · [Steam e LAN](#salas-steam-com-amigos)
-- **Personalizar** — [DLC](#dlc-booster-course-pass) · [CTGP](#pacote-de-pistas-ctgp-deluxe) · [Mods](#mods-de-romfs) · [Variantes](#variantes-cosméticas-nativas) · [Fontes](#fontes-do-console)
+- **Personalizar** — [DLC](#dlc-booster-course-pass) · [CTGP](#pacote-de-pistas-ctgp-deluxe) · [Pistas extras](#pistas-e-arenas-extras) · [Mods](#mods-de-romfs) · [Variantes](#variantes-cosméticas-nativas) · [Fontes](#fontes-do-console)
 - **Configurar** — [Gráficos](#gráficos) · [F1 e áudio](#menu-do-jogo-e-configurações) · [Atividade no Discord](#discord-rich-presence)
 - **Arquivos** — [Atualizar, fazer backup ou desinstalar](#atualização-modo-portátil-e-desinstalação) · [Importar ou restaurar um save](#importar-saves)
 - **Ajuda** — [Solução de problemas](#solução-de-problemas) · [Travamentos e falhas](#relatar-um-problema) · [Problemas conhecidos](STATUS.md#pendências)
@@ -32,7 +32,7 @@
 4. [Crie ou importe um Mii](#mii) e aguarde o fim da preparação. Para ocultar sua atividade, [desative o Discord Rich Presence](#discord-rich-presence) antes de iniciar o jogo.
 5. Selecione **Jogar → Iniciar jogo**. Na tela de título, pressione um botão do controle ou **K** no teclado. Para uma corrida local, você não precisa de conta. Se já tiver entrado em uma sala, o jogo usará essa sala.
 
-**Importou o Booster Course Pass?** Na versão 0.9.0, abra **Jogar → Conteúdo adicional → Booster Course Pass** e ative a opção. Se o interruptor estiver indisponível, escolha **Ver log**. [Ajuda com o DLC](#dlc-booster-course-pass)
+**Importou o Booster Course Pass?** Novas importações ativam o pacote após a verificação. Confira em **Jogar → Conteúdo adicional → Booster Course Pass**. Se o interruptor estiver indisponível, escolha **Ver log**. [Ajuda com o DLC](#dlc-booster-course-pass)
 
 <details>
 <summary><strong>Idioma, verificação de arquivos e logs das ferramentas</strong></summary>
@@ -41,7 +41,9 @@
 
 **Idioma:** o launcher e o instalador oferecem English, Português (Brasil) e Español (**Language / Idioma**). O idioma do jogo é escolhido à parte, em **Jogar → Idioma**.
 
-Use a atualização 4.0.1. A importação XCI/XCZ e outras versões do jogo ainda não foram validadas. Uma cópia extraída pode usar as fontes do sistema.
+No Windows, **Auto** segue o idioma de exibição do Windows. Se o jogo não oferecer esse idioma, usa o inglês. Para escolher outro, selecione o idioma e reinicie o jogo.
+
+Use a atualização 4.0.1. Uma cópia de cartucho convertida para NSP é aceita quando cada arquivo extraído confere com o 4.0.1. O launcher não importa arquivos XCI ou XCZ diretamente, e outras versões do jogo ainda não foram validadas. Uma cópia extraída pode usar as fontes do sistema.
 
 Em **Instalar → Preparar jogo → Ferramentas**, é possível acompanhar o progresso, consultar os logs e instalar as ferramentas separadamente. No Windows, o CPython vem do pacote oficial do NuGet na versão definida pelo projeto. O launcher verifica os hashes do pacote e das dependências e tenta outra fonte no Windows se o download da versão fixada do Zig falhar. Mantenha o antivírus ativo.
 
@@ -76,7 +78,7 @@ Para ocultar a atividade, desative **Configurações → Configurações do laun
 
 ## Controles
 
-Na tela de título, pressione um botão no controle do jogador 1 ou **K** para usar o teclado. Um clique do mouse mantém o controle atual. Volte à tela de título para trocar de controle.
+Na tela de título, pressione um botão no controle do jogador 1 ou **K** para usar o teclado. Um clique do mouse mantém o controle atual. Volte à tela de título para trocar de controle. Se o jogador 1 estiver no teclado e você jogar sozinho, pressione um botão do controle em um menu ou durante a corrida para usá-lo. O teclado continua funcionando.
 
 **Teclas padrão**
 
@@ -88,22 +90,28 @@ Na tela de título, pressione um botão no controle do jogador 1 ou **K** para u
 
 Para trocar um comando, abra **Configurações → Configurações do jogo → Controles** no launcher. Selecione a ação e pressione a nova tecla ou botão. **Esc** cancela. Escolha **Usar Tab** para atribuir Tab. Salve antes de iniciar o jogo novamente.
 
+### O launcher com um controle
+
+Navegue com o direcional ou o analógico esquerdo. **A** seleciona ou ajusta, **B** volta, **LB/RB** trocam de aba e **LT/RT** trocam de subaba. A barra na parte de baixo mostra os botões do último controle usado. No PlayStation, **×** seleciona e **○** volta. No Switch, **B** seleciona e **A** volta.
+
+Para escolher os botões mostrados na barra, ou para desativar a navegação e ocultar a barra, abra **Configurações → Configurações do launcher**.
+
 ### Tela dividida
 
 1. Para cinco a oito jogadores, ative **Configurações → Configurações do jogo → Experimental → Tela dividida local para 5–8 jogadores**, salve e reinicie o jogo. Para dois a quatro, deixe a opção desligada.
 2. Escolha **Multijogador** e o número de jogadores. Antes de selecionar os personagens, entre com **L + R** no controle, **SL + SR** em um Joy-Con ou **Enter** no teclado disponível. Só um jogador pode usar o teclado diretamente.
-3. O jogador 1 confirma com **OK**. Com cinco a oito jogadores, os demais entram de novo em ordem na primeira visita após a tela de título. Para mudar a ordem, volte à tela de título.
+3. O jogador 1 confirma com **OK**. Com cinco a oito jogadores, os demais entram de novo em ordem na primeira visita após a tela de título.
 
 <details>
 <summary><strong>Combinar ou separar Joy-Cons e trocar controles</strong></summary>
 
 Pressione **SL** ou **SR** para usar um Joy-Con na horizontal. Com um esquerdo e um direito, um botão frontal seleciona o par. Se houver vários, segure **L** no esquerdo e **R** no direito desejado e solte os dois.
 
-**Reatribuir:** na seleção de personagens, com dois a quatro jogadores locais, pressione **+** no controle do jogador 1 (ou a tecla de Start, ou clique em **−/+**) para abrir o menu de controles. Selecione uma linha para atribuir um controle livre ou trocar dois jogadores e use **Apply**.
+**Reatribuir controles.** Na seleção de personagens com dois a oito jogadores locais, pressione **+** no controle do jogador 1 ou a tecla configurada para Start. Com dois a quatro jogadores, também é possível clicar em **−/+**. Selecione uma linha para atribuir um controle livre ou trocar dois jogadores e escolha **Aplicar**.
 
-**Separar um par de Joy-Con:** no menu de controles, selecione o jogador que vai receber uma metade e segure **SL + SR** nesse Joy-Con. **Apply** separa o par e **Cancel** mantém. Cada metade passa a controlar o próprio jogador. Pro Controller e teclado podem ser combinados com Joy-Con em qualquer ordem.
+**Separar um par de Joy-Con:** no menu de controles, selecione o jogador que vai receber uma metade e segure **SL + SR** nesse Joy-Con. **Aplicar** separa o par e **Cancelar** mantém os controles juntos. Cada metade passa a controlar o próprio jogador. Pro Controller e teclado podem ser combinados com Joy-Con em qualquer ordem.
 
-**Keyboard Splitter no Windows:** o MK8-online tem uma vaga para o teclado nativo. Se uma tecla mover dois jogadores, abra o menu de controles na seleção de personagens e escolha **Clear all**. Pressione os botões mapeados como **L + R** em cada um dos dois controles virtuais, na ordem dos jogadores, e escolha **Apply**. Isso remove a atribuição do teclado nativo e deixa apenas os controles virtuais enviarem comandos para esses jogadores.
+**Keyboard Splitter no Windows:** o MK8-online tem uma vaga para o teclado nativo. Se uma tecla mover dois jogadores, abra o menu de controles na seleção de personagens e escolha **Limpar tudo**. Pressione os botões mapeados como **L + R** em cada um dos dois controles virtuais, na ordem dos jogadores, e escolha **Aplicar**. Isso remove a atribuição do teclado nativo e deixa apenas os controles virtuais enviarem comandos para esses jogadores.
 
 </details>
 
@@ -177,7 +185,7 @@ Volte ao menu principal do jogo para se desconectar. Você pode continuar jogand
 - **Mundial** — Escolha **Jogar on-line** no jogo. Para preparar a conta com antecedência, abra **Online** no launcher e escolha [Infinity](#conta-infinity) ou [Rustendo](#conta-rustendo).
 - **Com amigos da Steam** — [Crie uma sala ou entre em uma](#salas-steam-com-amigos) pelo launcher. O jogo usa [LAN Play](#lan-play) para essas salas.
 
-Desative o CTGP Deluxe antes de entrar em uma sala online.
+Para jogar online, desative o CTGP Deluxe e os pacotes configurados como **Pistas extras** antes de iniciar o jogo. Isso inclui os pacotes que só adicionam arenas de batalha.
 
 Ao abrir **Online**, o launcher mede quanto tempo o Infinity em São Paulo e o Rustendo em Falkenstein levam para responder e recomenda o serviço mais rápido. A distância até o servidor pesa mais na entrada em salas. Durante a corrida, a distância entre os jogadores importa mais.
 
@@ -187,7 +195,7 @@ A medição abre uma conexão com cada servidor sem enviar dados da conta. Os re
 
 O login adiciona você ao servidor do Infinity no Discord. Para jogar, é preciso continuar nesse servidor, aceitar as regras e ter uma conta do Discord criada há pelo menos sete dias.
 
-1. Abra **Online → Infinity → Entrar com o Discord**. Confira se o código no navegador é o mesmo do launcher.
+1. Abra **Online → Infinity → Entrar com o Discord**. Confira se o código no navegador é o mesmo do launcher. Se nenhum navegador abrir, escolha **Copiar link** e cole o endereço em um deles.
 2. Aceite as regras e escolha um gamertag se necessário.
 3. Se o jogo estiver aguardando, escolha **Conectar ao Infinity**. Caso contrário, selecione **Jogar on-line** no jogo.
 
@@ -208,7 +216,7 @@ Os jogos do Infinity neste computador compartilham a conta. Sair da conta afeta 
 
 O Rustendo é o nosso próprio servidor online, ainda **experimental**. Pode haver falhas e desconexões. O servidor fica em Falkenstein, Alemanha. Você precisa de uma conta em [rustendo.network](https://rustendo.network) com o e-mail confirmado.
 
-1. Abra **Online → Rustendo** e escolha **Entrar no Rustendo**. O login abre no navegador; se você o fechou, escolha **Abrir o navegador de novo**.
+1. Abra **Online → Rustendo** e escolha **Entrar no Rustendo**. O login abre no navegador; se você o fechou, escolha **Abrir o navegador de novo**. Se nenhum navegador abrir, escolha **Copiar link** e cole o endereço em um deles.
 2. Se o jogo estiver aguardando, escolha **Conectar ao Rustendo**. Caso contrário, volte ao jogo e selecione **Jogar on-line**.
 
 Em uma sessão do Rustendo, **F1 → Online** mostra seu nome de jogador. Escolha **Abrir Rustendo** para ver seus amigos. O Rustendo não lista salas nesse menu.
@@ -217,7 +225,7 @@ Seus amigos do Rustendo aparecem no jogo, mas entrar na sala de um amigo pela li
 
 ## Salas Steam com amigos
 
-Em cada PC, use a mesma versão do jogo (4.0.1) e configuração de DLC, com o CTGP desligado, um Mii e uma conta conectada à Steam. Ative **Configurações → Configurações do launcher → Integração com a Steam**. A Steam exibe **Spacewar**, o aplicativo de teste dela. O launcher procura uma biblioteca compatível nos jogos instalados.
+Em cada PC, use a mesma versão do jogo (4.0.1) e configuração de DLC, com o CTGP e as pistas extras desativados, um Mii e uma conta conectada à Steam. Ative **Configurações → Configurações do launcher → Integração com a Steam**. A Steam exibe **Spacewar**, o aplicativo de teste dela. O launcher procura uma biblioteca compatível nos jogos instalados.
 
 1. Como anfitrião, escolha **Online → Steam → Criar sala**, depois **Convidar** ao lado do amigo em **Amigos da Steam**, ou use **Convidar pela Steam**. O jogo do anfitrião abre e cria a sala LAN.
 2. **Amigo:** aceite o convite no launcher (**Aceitar**), no chat da Steam ou com **Entrar** na sala do amigo e escolha **um ou dois jogadores locais**. O jogo abre a lista de salas LAN e entra; com dois jogadores, o segundo se registra e escolhe o Mii antes.
@@ -240,9 +248,9 @@ Você pode jogar sem abrir o Spacewar. Desative **Configurações → Configura�
 
 ## DLC Booster Course Pass
 
-**Já importou o pacote?** Abra **Jogar → Conteúdo adicional → Booster Course Pass** e ligue o interruptor. Na versão 0.9.0, as novas importações começam desativadas. Use **Ver log** para conferir a importação. O campo de arquivo opcional pode ficar vazio após reiniciar, mesmo com as pistas instaladas.
+**Já importou o pacote?** Confira **Jogar → Conteúdo adicional → Booster Course Pass**. Se você o importou na versão 0.9.0 e ele continua desativado, ative-o aqui. Desde a versão 0.9.1, a importação ou reinstalação ativa o pacote após a verificação. Atualizar sem selecionar um pacote mantém sua escolha. O campo de arquivo opcional pode ficar vazio mesmo com as pistas instaladas.
 
-Para adicionar o pacote depois, selecione o NSP ou NSZ do Booster Course Pass v65536 e as chaves, se necessário. Escolha **Importar DLC NSP/NSZ…**, aguarde a verificação e ative o interruptor. Se a verificação falhar, deixe a opção desligada para jogar o jogo base. Use **Reinstalar ou selecionar outro NSP/NSZ** para tentar de novo sem remover uma instalação válida.
+Para adicionar o pacote depois, selecione o NSP ou NSZ do Booster Course Pass v65536 e as chaves, se necessário. Escolha **Importar DLC NSP/NSZ…** e aguarde a verificação. Confira o resultado em **Ver log**. Se a verificação falhar, deixe a opção desligada para jogar o jogo base. Use **Reinstalar ou selecionar outro NSP/NSZ** para tentar de novo sem remover uma instalação válida.
 
 ## Pacote de pistas CTGP Deluxe
 
@@ -270,10 +278,10 @@ Feche o jogo e abra **Jogar → Conteúdo adicional → Mods RomFS**. Use mods d
 
 1. **Obtenha o arquivo.** Em **Explorar GameBanana**, escolha a categoria, abra a página do mod, confira os requisitos e selecione **Baixar**. Se já tiver um ZIP, RAR ou 7Z, pule essa etapa.
 2. **Instale o mod.** Escolha **Instalar de um arquivo**, selecione o arquivo e confirme o nome ou as pastas. O download sozinho não instala o mod. Novos mods começam desativados.
-3. **Escolha como usar.** Para manter o piloto original, escolha [Usar como → Variante](#variantes-cosméticas-nativas). **Substituição** altera o recurso em todo o jogo nesse PC.
+3. **Escolha como usar.** Para manter o piloto original, escolha [Usar como → Variante](#variantes-cosméticas-nativas). Para manter as pistas originais, escolha [Pistas extras](#pistas-e-arenas-extras). **Substituição** altera o recurso em todo o jogo nesse PC.
 4. **Ative e jogue.** Ligue o mod e inicie o jogo. Para uma variante, selecione o piloto original ou pressione **X** no kart, pneu ou planador original. Use **L/R** para trocar a página de pilotos.
 
-**A opção não apareceu?** Confira se o original está desbloqueado e se o mod está ativo. As variantes aceitam até quatro jogadores locais. Desative o CTGP, o modo de 5 a 8 jogadores e as substituições de menu incompatíveis. Trajes Mii não são compatíveis.
+**A opção não apareceu?** Confira se o original está desbloqueado e se o mod está ativo. As variantes aceitam até quatro jogadores locais. Desative o modo de 5 a 8 jogadores e as substituições de menu incompatíveis. O CTGP sozinho desativa as variantes. A [prévia de pistas extras](#pistas-e-arenas-extras) permite combiná-las com o CTGP. Trajes Mii não são compatíveis.
 
 <details>
 <summary><strong>Categorias do GameBanana, downloads e instalação manual</strong></summary>
@@ -299,9 +307,34 @@ Em builds com o seletor nativo, deixe **Usar os pilotos como variantes** marcado
 
 Use **Buscar nos mods instalados** para localizar um mod pelo nome. Marque **Somente ativos** para limitar a busca aos mods ativos. Os números continuam indicando a ordem de carregamento completa. Se houver linhas ocultas, limpe os filtros para mudar a ordem dos mods.
 
-Use a tabela para ativar, renomear, excluir ou mudar a ordem dos mods. As mudanças valem na próxima execução. Os mods mais abaixo têm prioridade quando substituem o mesmo arquivo. Quando uma falha deixa um registro de mods, o launcher tenta reproduzi-la automaticamente até a tela de título, offline e num perfil de teste. Ele desativa o mod ou a combinação que conseguiu isolar e mostra o resultado com a opção **Abrir log**. Se o teste não isolar a falha, a mensagem lista todos os mods ativos que foram desativados para recuperar o jogo. Falhas durante uma corrida ou online podem exigir o cenário original para reprodução.
+Use a tabela para ativar, renomear, excluir ou mudar a ordem dos mods. As mudanças valem na próxima execução. Os mods mais abaixo têm prioridade quando substituem o mesmo arquivo.
+
+Após uma falha, o launcher pode testar as substituições comuns offline até a tela de título. Ele desativa os mods que conseguiu isolar e oferece a opção **Abrir log**. Se não conseguir isolar a causa ou se o registro incluir uma variante ou pista extra, ele desativa os mods sinalizados em conjunto. Reative um por vez para identificar a causa.
 
 Uma substituição que altera `UI/cmn/common.sarc` ou `menu.sarc` pode desativar a entrada nativa do Menu. Combine os mods manuais com os amigos da Steam. Use o importador próprio para o CTGP.
+
+</details>
+
+### Pistas e arenas extras
+
+**Apenas em versões de desenvolvimento.** Prepare ou atualize o jogo com este launcher para adicionar pistas compatíveis de mods de RomFS ao lado das originais. A versão 0.9.3 aceita substituições comuns e tem um importador próprio para o CTGP.
+
+1. Em **Mods RomFS**, clique em **Substituição** ao lado do pacote instalado. Escolha **Usar como → Pistas extras**.
+2. Marque as pistas desejadas. Pesquise pelo nome da copa ou da pista ou por **Arena de batalha**. Se quiser, edite os nomes. Salve e ative o pacote.
+3. Inicie o jogo offline. Pressione **L/R** na tela de copas do Grand Prix ou do VS ou na tela de arenas da Batalha. No VS e na Batalha, escolha as pistas manualmente para selecionar uma específica.
+
+O jogo completa as vagas com as pistas e arenas originais. As pistas que usam vagas da DLC exigem o Booster Course Pass ativo. O Contra o relógio mantém as pistas e os fantasmas originais. Desative os pacotes de pistas extras antes de entrar em uma sala ou jogar online.
+
+Cada conjunto de pistas começa com uma cópia do save normal. Mudar a seleção ou a ordem dos pacotes pode trocar o save ativo. Para retomar o progresso normal, desative os pacotes e o CTGP. Se pretende usar o mesmo conjunto de novo, mantenha as pastas `save-tracks-…` em **Abrir saves ativos**.
+
+<details>
+<summary><strong>Combinar pacotes e resolver problemas</strong></summary>
+
+- Cabem até 48 copas extras em quatro páginas. O CTGP Deluxe ocupa 16 delas. Para combinar os pacotes, importe o CTGP com a opção padrão de 16 copas novas. A Batalha aceita até oito páginas extras.
+- Mods para a mesma vaga original podem ficar em copas ou páginas de arenas diferentes. Se faltar uma miniatura, o jogo mostra a imagem original.
+- Se outro mod substituir o menu de pistas ou a tabela de objetos, o launcher indica o mod e o arquivo. Desative a substituição e tente de novo.
+- Se o launcher indicar que falta um objeto da pista, reinstale o pacote completo, incluindo as pastas `Data` e `MapObj`. Se dois pacotes definirem o mesmo objeto novo de formas diferentes, ative um de cada vez.
+- Esse modo ignora mudanças globais, como a substituição dos menus e troféus. Pacotes que dependem de alterações no código ou de outra versão do jogo podem apresentar falhas visuais ou travar ao carregar. Desmarque a pista afetada e reinicie o jogo.
 
 </details>
 
@@ -364,7 +397,11 @@ Médio e Leve podem pular atualizações das câmeras para ajudar a manter a vel
 <details>
 <summary><strong>Resolução, FSR e DLSS</strong></summary>
 
+O **tamanho da janela** define o tamanho inicial no modo janela. Escolha de 25% (320×180) a 100% (1280×720, padrão) em **Imagem** no launcher ou em **F1 → Ajustes → Tela**. Salve e reabra o jogo. Você ainda pode redimensionar a janela manualmente ou pressionar F11 para jogar em tela cheia.
+
 A **resolução interna** determina quantos pixels o jogo desenha. Em 2×, o jogo renderiza a 3840×2160 mesmo em uma janela de 1080p. Confira os tamanhos de entrada e saída na última sessão em Configurações.
+
+A opção **Dinâmica** desenha menos pixels quando a corrida fica lenta e volta a subir quando a placa de vídeo tem folga. PCs com vídeo integrado começam com ela até você escolher uma resolução.
 
 **Ampliação:** escolha uma resolução interna menor, como **75%**, e um método:
 
@@ -438,7 +475,7 @@ O botão **Info** do menu principal abre a janela local **How to Play**, com con
 
 **Mods → Perfis de mods** guarda a ordem e a seleção em três perfis locais. Escolha o perfil, digite um nome opcional e confirme **Salvar seleção atual**. O perfil inclui todos os mods, mesmo durante uma busca. **Carregar perfil** exige as mesmas pastas de mods. Se alguma mudou, a seleção é preservada. O perfil não inclui os arquivos dos mods.
 
-**F1 → Mods** lista os mods instalados em ordem de carregamento. Busque por nome, autor ou categoria. Abra um mod e selecione o nome para ativá-lo ou desativá-lo. Use esquerda ou direita em **Ordem de carga** para mudar sua posição na lista completa, mesmo com a busca ativa. Se dois mods ativos substituírem o mesmo arquivo, o último tem prioridade. Salve seu progresso e volte à lista. Para substituições comuns, confirme **Reiniciar para aplicar**. Se aparecer **Alterações de variantes**, feche o jogo e reabra pelo launcher para atualizar o seletor. Isso também vale para perfis que alteram variantes. As variantes ficam fora da lista de arquivos em conflito. Instale ou remova mods em **Jogar → Conteúdo adicional** no launcher.
+**F1 → Mods** lista os mods instalados em ordem de carregamento. Busque por nome, autor ou categoria. Abra um mod e selecione o nome para ativá-lo ou desativá-lo. Use esquerda ou direita em **Ordem de carga** para mudar sua posição na lista completa, mesmo com a busca ativa. Se dois mods ativos substituírem o mesmo arquivo, o último tem prioridade. Salve seu progresso e volte à lista. Para substituições comuns, confirme **Reiniciar para aplicar**. Mudanças em variantes ou pistas extras exigem reabrir o jogo. Com pistas extras ativas, isso vale para qualquer alteração nos mods ou perfis. Ao ver **Reabrir o jogo**, feche o jogo e abra-o de novo pelo launcher. Instale ou remova mods em **Jogar → Conteúdo adicional** no launcher.
 
 </details>
 
@@ -520,6 +557,8 @@ Antes de iniciar o jogo, selecione **Suporte → Modo de depuração** e escolha
 
 Em **Suporte → Modo de depuração**, escolha um perfil antes de iniciar o jogo. **Geral** registra threads em esperas prolongadas. **Desempenho** também registra memória de vídeo e texturas. **Gráficos** acrescenta detalhes dos alvos de renderização em esperas longas por shaders. **Controles** conta leituras e registra os botões usados pelo jogador 2 em cada intervalo.
 
+Para investigar engasgos no Windows, escolha **Desempenho**. Com o runtime atualizado, esse perfil registra os totais de memória. **Gráficos** examina a memória em detalhe a cada dez segundos e pode causar uma breve pausa.
+
 A depuração pode afetar o desempenho. Vale para uma execução. Escolha **Desativado** para cancelar. Se o launcher indicar que o jogo precisa de atualização para usar **F10**, prepare-o novamente uma vez. Trocar de perfil dispensa recompilação. Mantenha pelo menos 4,25 GiB livres.
 
 1. Se quiser incluir uma imagem da janela do jogo, marque a opção antes de jogar. Ela vem desmarcada. A captura pode causar uma breve pausa e mostrar nomes de jogadores sem ocultá-los.
@@ -535,7 +574,7 @@ Com o runtime atualizado, o primeiro intervalo entre quadros acima de 100 ms e a
 
 **O jogo não conecta**
 
-Confira se atualizou a build do jogo e desativou o CTGP. Selecione **Jogar on-line** de novo. Se aparecer **Continue no launcher**, [escolha a conta](#conexão-durante-o-jogo). Se a falha persistir, informe o serviço e, se souber, se usou conexão direta ou relay.
+Confira se atualizou a build do jogo e desativou o CTGP e os pacotes de pistas adicionais. Selecione **Jogar on-line** de novo. Se aparecer **Continue no launcher**, [escolha a conta](#conexão-durante-o-jogo). Se a falha persistir, informe o serviço e, se souber, se usou conexão direta ou relay.
 **O jogo travou ou fechou sozinho**
 
 Se a janela ainda estiver aberta, mantenha-a assim. [Gere um relatório](#relatar-um-problema) antes de abrir outro jogo. Se o launcher já salvou um ZIP da falha, procure em **Suporte**.

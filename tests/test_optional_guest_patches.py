@@ -15,9 +15,11 @@ import unittest
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'toolchain'))
 
+import cup_relocation  # noqa: E402
 import eight_players  # noqa: E402
 import experimental  # noqa: E402
 from guest_source import verified_bytes  # noqa: E402
+import scene_steps  # noqa: E402
 import settings_menu  # noqa: E402
 import split_race_cadence as cadence  # noqa: E402
 import ultrawide  # noqa: E402
@@ -54,6 +56,12 @@ class OptionalGuestPatchTest(unittest.TestCase):
         self.check_digest(ultrawide.UNIT, ultrawide.SHA256)
         self.check_digest(ultrawide_hud.UNIT, ultrawide_hud.SHA256)
 
+    def test_the_scene_size_hook_applies_to_the_generated_unit(self):
+        self.check_digest(scene_steps.UNIT, scene_steps.SHA256)
+        with tempfile.TemporaryDirectory() as folder:
+            patched = scene_steps.patch_unit(self.main / scene_steps.UNIT, Path(folder)).read_text(encoding='utf-8')
+        self.assertEqual(patched.count(scene_steps.HOOK), 1)
+
     def test_pinned_settings_hashes_match_generated_units(self):
         self.check_digest(settings_menu.UNIT, settings_menu.SOURCE_SHA256)
         self.check_digest('main_113.c', settings_menu.BUILD_SHA256)
@@ -67,11 +75,13 @@ class OptionalGuestPatchTest(unittest.TestCase):
             output = Path(temporary)
             original = self.main / cadence.UNIT
             src = experimental.patch_no_mii_unit(original, output)
+            src = cup_relocation.patch_unit(src, output)
             src = cadence.patch_unit(src, output, original)
             src = eight_players.patch_unit(src, original, output, self.main.parent)
             src = variant_hooks.patch_unit(src, original, output)
             code = src.read_text(encoding='utf-8')
             self.assertIn('if (mk8_no_mii_renderer()) return;', code)
+            self.assertIn('c->x[8] += mk8_course_menu_heap() + mk8_course_picture_heap();', code)
             self.assertIn(cadence.HOOK, code)
             self.assertIn('if (variants_enabled())', code)
             if (self.main.parent/eight_players.VARIANT/'main').is_dir():

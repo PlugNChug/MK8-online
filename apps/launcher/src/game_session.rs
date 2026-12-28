@@ -155,6 +155,27 @@ pub fn run() -> Result<i32> {
     if let Some(shortcut) = &request.steam_shortcut {
         shortcut.configure_game(request.network.is_none());
     }
+    let (variants, courses) =
+        if request.skip_romfs_mods || std::env::var_os("RECOMP_MOD_DIR").is_some() {
+            Default::default()
+        } else {
+            crate::romfs_mods::variants::enabled_packs(&request.local)?
+        };
+    let ctgp = mk8_installer::ctgp::enabled(&request.local)?;
+    if request.network.is_some()
+        || request.online_entry.is_some()
+        || seat.is_some()
+        || rustendo.is_some()
+    {
+        if !courses.is_empty() {
+            return Err(crate::romfs_mods::variants::OFFLINE.into());
+        }
+        if ctgp {
+            return Err(
+                "O CTGP Deluxe funciona offline. Desative-o antes de entrar em uma sala.".into(),
+            );
+        }
+    }
     if request.candidate {
         mk8_installer::validate_candidate(&request.install, &request.local)
     } else {
@@ -192,7 +213,16 @@ pub fn run() -> Result<i32> {
     std::env::remove_var("MK8_SETTINGS_ROMFS");
     std::env::remove_var("MK8_VARIANT_CATALOG");
     std::env::remove_var("MK8_VARIANT_PREFS");
-    if wrench_layout {
+    if wrench_layout
+        && (!ctgp || !courses.is_empty())
+        && !request.skip_romfs_mods
+        && std::env::var_os("MK8_EIGHT_PLAYERS").is_none()
+        && std::env::var_os("RECOMP_MOD_DIR").is_none()
+    {
+        prepare_variants(&request, &overlay_language, &variants)?;
+    }
+    let tracks = prepare_tracks(&request, &overlay_language, &courses, wrench_layout, ctgp)?;
+    if wrench_layout && ctgp && tracks.is_none() {
         if let Some(pack) = mk8_installer::ctgp::launch_overlay(&request.local, &request.install)
             .map_err(|e| format!("locate CTGP overlay: {e}"))?
         {
@@ -201,11 +231,6 @@ pub fn run() -> Result<i32> {
             {
                 std::env::set_var("MK8_SETTINGS_ROMFS", output);
             }
-        } else if !request.skip_romfs_mods
-            && std::env::var_os("MK8_EIGHT_PLAYERS").is_none()
-            && std::env::var_os("RECOMP_MOD_DIR").is_none()
-        {
-            prepare_variants(&request, &overlay_language)?;
         }
     }
     let signal = request.local.join("open-rooms");
@@ -357,12 +382,22 @@ pub fn run() -> Result<i32> {
             }
         }
     }
-    let mut game = launch(
-        &request.install,
-        &request.local,
-        request.network,
-        &request.username,
-    )
+    let mut game = if let Some(pack) = tracks {
+        mk8_installer::launch_tracks(
+            &request.install,
+            &request.local,
+            &request.username,
+            request.candidate,
+            &pack,
+        )
+    } else {
+        launch(
+            &request.install,
+            &request.local,
+            request.network,
+            &request.username,
+        )
+    }
     .map_err(|e| format!("start game: {e}"))?;
     // Once the game exists, a closed UI pipe must not kill it or release its locks.
     let _ = supervisor::game_ready(game.id());
@@ -373,12 +408,81 @@ pub fn run() -> Result<i32> {
     Ok(exit.code().unwrap_or(1))
 }
 
-fn prepare_variants(request: &Request, language: &str) -> Result<()> {
+fn prepare_tracks(
+    request: &Request,
+    language: &str,
+    names: &[String],
+    wrench: bool,
+    ctgp: bool,
+) -> Result<Option<mk8_installer::TrackPack>> {
+    if names.is_empty() {
+        return Ok(None);
+    }
+    if !request.install.custom_tracks_supported {
+        return Err("Prepare o jogo novamente para usar pistas extras.".into());
+    }
+    if ctgp && mk8_installer::ctgp::launch_cups(&request.local, &request.install)?.is_empty() {
+        return Err(
+            "Para combinar pistas extras com o CTGP Deluxe, importe o CTGP em copas novas.".into(),
+        );
+    }
+    let rom = request.install.data_root.join("extracted/romfs");
+    let menu = if wrench {
+        let base = std::env::var_os("MK8_SETTINGS_ROMFS")
+            .map(PathBuf::from)
+            .or_else(|| {
+                request
+                    .install
+                    .files
+                    .get("settings-layout")?
+                    .path
+                    .ancestors()
+                    .nth(3)
+                    .map(PathBuf::from)
+            })
+            .ok_or("Caminho do layout do menu inválido.")?;
+        std::env::set_var("MK8_SETTINGS_ROMFS", &base);
+        base.join("UI/cmn/menu.sarc")
+    } else {
+        rom.join("UI/cmn/menu.sarc")
+    };
+    let dlc = mk8_installer::dlc::launch_root(&request.local, &request.install)?.is_some();
+    let result = crate::romfs_mods::variants::command(&request.root)
+        .arg("--tracks")
+        .arg(&request.local)
+        .arg(&rom)
+        .arg(menu)
+        .arg(language)
+        .arg(if dlc { "1" } else { "0" })
+        .arg(if ctgp { "1" } else { "0" })
+        .args(names)
+        .output()
+        .map_err(|e| format!("prepare extra courses: {e}"))?;
+    if !result.status.success() {
+        let error = String::from_utf8_lossy(&result.stderr);
+        let message = crate::language::pick(
+            language,
+            "Não foi possível preparar as pistas extras. Confira ou desative os mods.",
+            "Could not prepare extra courses. Check or disable the selected mods.",
+            "No se pudieron preparar las pistas adicionales. Revisa o desactiva los mods.",
+        );
+        return Err(format!(
+            "{message} {}",
+            error.lines().last().unwrap_or_default()
+        ));
+    }
+    let pack: Option<_> = serde_json::from_slice(&result.stdout).map_err(|e| e.to_string())?;
+    if pack.is_some() {
+        crate::romfs_mods::variants::check_track_replacements(&request.local, language)?;
+    }
+    Ok(pack)
+}
+
+fn prepare_variants(request: &Request, language: &str, names: &[String]) -> Result<()> {
     // Older game libraries may share a new host. Only a compatible preparation has this file.
     let Some(codec) = request.install.files.get("variant-codec") else {
         return Ok(());
     };
-    let names = crate::romfs_mods::enabled_variants(&request.local).map_err(|e| e.to_string())?;
     if names.is_empty() {
         return Ok(());
     }
@@ -610,6 +714,19 @@ fn intel_vulkan_fault(log: &str) -> bool {
     })
 }
 
+/// The Windows driver in `[vk] driver Intel Corporation ... (id 5, raw version 0x194843, device 8086:8a56)`, when it is
+/// older than 31.0.101.2145. The game works around the crash those have (#340), so another one asks for an update.
+fn old_intel_driver(log: &str) -> Option<String> {
+    let line = log
+        .lines()
+        .rev()
+        .find(|line| line.starts_with("[vk] driver Intel"))?;
+    let (_, raw) = line.split_once("raw version 0x")?;
+    let raw = u32::from_str_radix(raw.split(',').next()?, 16).ok()?;
+    let version = (raw >> 14, raw & 0x3fff);
+    (version < (101, 2145)).then(|| format!("{}.{}", version.0, version.1))
+}
+
 pub fn exit_reason(log: &str, code: Option<i32>, language: &str) -> Option<String> {
     let pick = |pt, en, es| crate::language::pick(language, pt, en, es);
     if let Some(fatal) = log.lines().rev().find_map(|line| {
@@ -643,6 +760,18 @@ pub fn exit_reason(log: &str, code: Option<i32>, language: &str) -> Option<Strin
                 "Abre el launcher en el entorno donde compilaste el juego o usa Actualizar compilación en el entorno donde quieres jugar.",
             )
         ));
+    }
+    if matches!(code.map(|n| n as u32), Some(0xc0000409 | 0xc0000005)) && intel_vulkan_fault(log) {
+        if let Some(version) = old_intel_driver(log) {
+            return Some(
+                pick(
+                    "O jogo fechou dentro do driver de vídeo da Intel (igvk64.dll). A versão instalada ({0}) é antiga e tem falhas conhecidas. Instale a 31.0.101.2145 ou mais nova pelo site da Intel ou do fabricante do PC.",
+                    "The game closed inside the Intel graphics driver (igvk64.dll). The installed version ({0}) is old and has known bugs. Install 31.0.101.2145 or later from Intel or the PC manufacturer.",
+                    "El juego se cerró dentro del controlador gráfico de Intel (igvk64.dll). La versión instalada ({0}) es antigua y tiene fallos conocidos. Instala la 31.0.101.2145 o posterior desde Intel o el fabricante del PC.",
+                )
+                .replace("{0}", &version),
+            );
+        }
     }
     let reason = match code.map(|n| n as u32) {
         Some(0xc0000135) => pick(
@@ -705,26 +834,33 @@ mod tests {
             super::record_steam_launch();
             let shortcut = super::steam_shortcut().unwrap();
             let original = std::env::var_os("SteamAppId");
+            let game_id = std::env::var("SteamGameId").unwrap();
+            let local = std::env::temp_dir().join(format!("mk8-shortcut-{}", std::process::id()));
+            std::fs::create_dir(&local).unwrap();
+            let setting = local.join("steam-integration.json");
+            std::fs::write(&setting, "false").unwrap();
+            unsafe { crate::startup::configure_steam(&local) };
+            assert_eq!(std::env::var_os("SteamAppId"), original);
+            assert_eq!(std::env::var("SteamGameId").unwrap(), game_id);
+            std::fs::remove_file(setting).unwrap();
+            unsafe { crate::startup::configure_steam(&local) };
+            std::fs::remove_dir(local).unwrap();
             // Model the launcher-to-supervisor request crossing a process boundary.
             let encoded = serde_json::to_vec(&shortcut).unwrap();
             let received: super::SteamShortcut = serde_json::from_slice(&encoded).unwrap();
-            std::env::set_var("SteamAppId", "777");
-            std::env::set_var("SteamGameId", "777");
             received.configure_game(false);
             assert_eq!(std::env::var("SteamAppId").unwrap(), "777");
             assert_eq!(std::env::var("SteamGameId").unwrap(), "777");
             received.configure_game(true);
             assert_eq!(std::env::var_os("SteamAppId"), original);
-            assert_eq!(
-                std::env::var("SteamGameId").unwrap(),
-                "12979583980323618816"
-            );
+            assert_eq!(std::env::var("SteamGameId").unwrap(), game_id);
             return;
         }
         for app_id in [None, Some("0")] {
             let mut cmd = std::process::Command::new(std::env::current_exe().unwrap());
             cmd.args(["--exact", "game_session::tests::solo_keeps_the_shortcut_identity_and_rooms_keep_the_configured_id"])
-                .env(PROBE, "1").env("SteamGameId", "12979583980323618816").env_remove("SteamAppId");
+                .env(PROBE, "1").env("MK8_STEAM_APPID", "777")
+                .env("SteamGameId", "12979583980323618816").env_remove("SteamAppId");
             if let Some(id) = app_id {
                 cmd.env("SteamAppId", id);
             }
@@ -790,6 +926,18 @@ mod tests {
                     .unwrap()
                     .contains("igvk64.dll"));
             }
+        }
+        // The driver line of the log tells whether an update is known to help.
+        let driver = |raw: &str| {
+            format!("[vk] driver Intel Corporation Intel driver (id 5, raw version {raw}, device 8086:8a56)\r\n{fault}")
+        };
+        for language in ["en", "pt-BR", "es"] {
+            let detail = exit_reason(&driver("0x194843"), code, language).unwrap();
+            assert!(detail.contains("(101.2115)") && detail.contains("31.0.101.2145"));
+            assert_eq!(
+                exit_reason(&driver("0x194861"), code, language),
+                exit_reason(fault, code, language)
+            );
         }
         let uppercase = fault.replace("igvk64.dll", "IGVK64.DLL");
         assert_eq!(

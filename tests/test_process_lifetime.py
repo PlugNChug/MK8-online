@@ -102,13 +102,14 @@ class LifetimeTests(unittest.TestCase):
             if not source.is_file():
                 self.skipTest('Prepared SDL/Vulkan required for launch preflight')
             target = self.fixture.parent/name
-            shutil.copyfile(source,target)
+            # An earlier test already copied it here, and a virus scanner can still have that copy open.
+            if not target.is_file(): shutil.copyfile(source,target)
             manifest['files'][name]=identity(target)
         for source in (TOOLS/'deps/dlls').glob('*.dll'):
             if any(source.name.lower() == name.lower() for name in manifest['files']):
                 continue
             target=self.fixture.parent/source.name
-            shutil.copyfile(source,target)
+            if not target.is_file(): shutil.copyfile(source,target)
             manifest['files'][source.name]=identity(target)
         saves=data/'user-no-mii'
         (saves/'save').mkdir(parents=True)
@@ -134,7 +135,13 @@ class LifetimeTests(unittest.TestCase):
         self.assertFalse(post('/api/play')['ok'])  # Missing pilot must not consume the profile.
         self.assertTrue(post('/api/mii/create', {'name':'Pilot','color':0,'gender':0})['ok'])
         state = data/'user-no-mii/navigation.txt'
-        for debug in (True, False):
+        for profile, expected in (
+            ('graphics', {'MK8_TRACE_STALL': '1', 'MK8_TRACE_SHADER_TARGETS': '1', 'MK8_TRACE_VRAM': '1'}),
+            ('performance', {'MK8_TRACE_STALL': '1', 'MK8_TRACE_VRAM': 'summary'}),
+            (None, {}),
+        ):
+            if profile == 'performance':
+                self.assertTrue(post('/api/debug-profile', profile)['ok'])
             state.unlink(missing_ok=True)
             result = post('/api/play')
             self.assertTrue(result['ok'], result)
@@ -142,15 +149,15 @@ class LifetimeTests(unittest.TestCase):
             wait_for(lambda: post('/api/config')['ok'])
             flags = dict(line.split('=', 1) for line in state.read_text().splitlines())
             for key in ('MK8_TRACE_STALL', 'MK8_TRACE_SHADER_TARGETS', 'MK8_TRACE_VRAM'):
-                self.assertEqual(flags[key], '1' if debug else os.getenv(key, ''))
+                self.assertEqual(flags[key], expected.get(key, os.getenv(key, '')), key)
             self.assertEqual(flags['MK8_TRACE_PADS'], os.getenv('MK8_TRACE_PADS', ''))
             report = post('/api/report')
             self.assertTrue(report['ok'], report)
             with zipfile.ZipFile(report['data']['path']) as archive:
                 summary = json.loads(archive.read('report.json'))['launcher']
             self.assertIsNone(summary['next_debug'])
-            if debug:
-                self.assertEqual(summary['debug']['profile'], 'graphics')
+            if profile:
+                self.assertEqual(summary['debug']['profile'], profile)
                 self.assertGreater(summary['debug']['physical_memory_mib'], 0)
             else:
                 self.assertNotIn('debug', summary)
@@ -403,11 +410,11 @@ class LifetimeTests(unittest.TestCase):
             if not source.is_file():
                 self.skipTest('Prepared SDL/Vulkan required for the launch preflight')
             target = self.fixture.parent/name
-            shutil.copyfile(source, target)
+            if not target.is_file(): shutil.copyfile(source, target)
             manifest['files'][name] = identity(target)
         for source in (TOOLS/'deps/dlls').glob('*.dll'):
             target = self.fixture.parent/source.name
-            shutil.copyfile(source, target)
+            if not target.is_file(): shutil.copyfile(source, target)
             manifest['files'][source.name] = identity(target)
         # Refuse before spawning or rotating logs when the local loader is missing.
         (self.fixture.parent/'vulkan-1.dll').rename(self.fixture.parent/'vulkan-1.hidden')

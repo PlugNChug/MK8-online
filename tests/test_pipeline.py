@@ -84,6 +84,11 @@ class MirrorTests(unittest.TestCase):
             (modified/'extracted/romfs/Course/file').write_bytes(b'mods')
             (dlc/'extracted/dlc').mkdir()
             config = {'romfs': str(selected/'extracted/romfs')}
+            active_manifest = local/'active.json'
+            pipeline.atomic_json(active_manifest, {'data_root': str(copied)})
+            pipeline.prune_game_data(local, active, config)
+            self.assertTrue(copied.is_dir())
+            active_manifest.unlink()
             pipeline.prune_game_data(local, active, config)
             self.assertEqual(set(base.iterdir()), {active, modified, dlc, selected, other})
             self.assertEqual((active/'extracted/romfs/Course/file').read_bytes(), b'game')
@@ -411,7 +416,8 @@ class RuntimeDependencyManifestTests(unittest.TestCase):
         import shutil
         from native import DEFAULT_COMPILER
         hooks = ('mk8_split_race_full_speed', 'mk8_guest_lan_hold_boot', 'mk8_guest_lan_hide_boot_logo',
-                 'mk8_guest_lan_start', 'mk8_infinity_friend_mii')
+                 'mk8_guest_lan_start', 'mk8_infinity_friend_mii', 'mk8_cup_menu_mode',
+                 'mk8_course_picture_heap', 'mk8_arena_pages', 'mk8_arena_turn', 'mk8_course_menu_heap')
         with tempfile.TemporaryDirectory() as folder:
             stage = Path(folder)
             if os.name == 'nt':
@@ -434,6 +440,9 @@ class RuntimeDependencyManifestTests(unittest.TestCase):
             self.assertTrue(pipeline.guest_has_split_screen_hook(files))
             self.assertTrue(pipeline.guest_has_direct_lan(files))
             self.assertTrue(pipeline.guest_has_infinity_friends(files))
+            self.assertTrue(pipeline.guest_has_custom_tracks(files))
+            self.assertFalse(pipeline.guest_has_custom_tracks(library(hooks[:-1])))
+            self.assertFalse(pipeline.guest_has_custom_tracks(library(hooks[:-2] + hooks[-1:])))
             files = library(hooks[1:3])
             self.assertFalse(pipeline.guest_has_split_screen_hook(files))
             self.assertFalse(pipeline.guest_has_direct_lan(files))
@@ -516,7 +525,7 @@ class RuntimeDependencyManifestTests(unittest.TestCase):
             controller_layout.write_bytes(common_layout.read_bytes())
             (local/'candidate.json').write_text(json.dumps({'executable': pipeline.file_record(exe),
                 'files': {'gamelib': pipeline.file_record(game)}, 'data_root': str(local/'game-data/test'),
-                'gameplay_verified': False}))
+                'custom_tracks_supported': True, 'gameplay_verified': False}))
             def dependencies(*args, **kwargs):
                 (output/'vulkan-1.dll').write_bytes(b'verified loader fixture')
             # Archive derivation has separate authored tests; this fixture checks refresh records.
@@ -532,6 +541,7 @@ class RuntimeDependencyManifestTests(unittest.TestCase):
             self.assertEqual(candidate['files']['settings-layout'], pipeline.file_record(layout))
             self.assertEqual(candidate['files']['settings-common-layout'], pipeline.file_record(common_layout))
             self.assertFalse(candidate['split_screen_60fps_supported'])
+            self.assertFalse(candidate['custom_tracks_supported'])
             self.assertTrue(candidate['bloom_supported'])
             self.assertTrue(candidate['online_entry_supported'])
             self.assertTrue(candidate['incident_capture_supported'])
@@ -574,6 +584,12 @@ class RuntimeDependencyManifestTests(unittest.TestCase):
             original_romfs.mkdir()
             (original_romfs / 'asset').write_bytes(b'game asset')
             os.link(original_romfs / 'asset', romfs / 'asset')
+            old = local / 'game-data' / ('b' * 16)
+            for root in (data, old):
+                (root / 'extracted/exefs').mkdir(parents=True)
+                (root / 'extracted/exefs/main').write_bytes(b'main')
+            (old / 'extracted/romfs').mkdir()
+            (old / 'extracted/romfs/asset').write_bytes(b'game asset')
             old_host = local / 'host'
             old_host.mkdir()
             modules = ('main', 'sdk', 'subsdk0')
@@ -620,6 +636,7 @@ class RuntimeDependencyManifestTests(unittest.TestCase):
                 self.assertEqual(old_exe.read_bytes(), b'current host')
                 self.assertEqual(game.read_bytes(), GAME_NAME.encode())
                 self.assertEqual(list((local / 'builds').iterdir()), [])
+                self.assertTrue(old.is_dir())
 
                 def publish(local_path, next_candidate, source, output, identity, *, check_library):
                     self.assertEqual(source, Path('new-runtime'))
@@ -632,11 +649,14 @@ class RuntimeDependencyManifestTests(unittest.TestCase):
                     new_host = output / HOST_NAME
                     new_host.write_bytes(b'new host')
                     next_candidate['executable'] = pipeline.file_record(new_host)
+                    self.assertTrue(old.is_dir())
                     pipeline.atomic_json(local_path / 'candidate.json', next_candidate)
 
                 update.side_effect = publish
                 self.assertTrue(attempt())
                 self.assertEqual(prepare.call_count, 2)
+            self.assertFalse(old.exists())
+            self.assertTrue((romfs / 'asset').samefile(original_romfs / 'asset'))
             after = json.loads(manifest.read_text())
             self.assertEqual(after['files']['gamelib']['sha256'], records['gamelib']['sha256'])
             self.assertEqual(old_exe.read_bytes(), b'current host')
