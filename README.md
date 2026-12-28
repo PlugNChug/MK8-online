@@ -86,6 +86,7 @@ If you see several folders under `game-data`, let the launcher check for duplica
 | Choose the starting window size | Settings → In-game settings → Image → Window size |
 | Change the game language | Play → Language |
 | Add [Booster Course Pass](docs/en/GUIDE.md#booster-course-pass-dlc), [CTGP Deluxe](docs/en/GUIDE.md#ctgp-deluxe-course-pack) or [mods](docs/en/GUIDE.md#romfs-mods) | Play → Additional content |
+| Add [extra courses and arenas](docs/en/GUIDE.md#extra-courses-and-arenas) in the development build | Play → Additional content → RomFS mods → Extra courses |
 | Toggle [Discord Rich Presence](docs/en/GUIDE.md#discord-rich-presence) (on by default) | Settings → Launcher settings |
 
 <details>

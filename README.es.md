@@ -86,6 +86,7 @@ Si ves varias carpetas en `game-data`, deja que el launcher compruebe si hay dup
 | Elegir el tamaño inicial de la ventana | Configuración → Configuración del juego → Imagen → Tamaño de la ventana |
 | Cambiar el idioma del juego | Jugar → Idioma |
 | Añadir [Booster Course Pass](docs/es/GUIDE.md#booster-course-pass), [CTGP Deluxe](docs/en/GUIDE.md#ctgp-deluxe-course-pack) o [mods](docs/es/GUIDE.md#mods) | Jugar → Contenido adicional |
+| Añadir [pistas y arenas](docs/es/GUIDE.md#pistas-y-arenas-adicionales) en la versión de desarrollo | Jugar → Contenido adicional → Mods RomFS → Pistas adicionales |
 | Cambiar [Discord Rich Presence](docs/es/GUIDE.md#discord-rich-presence) (activo por defecto) | Configuración → Configuración del launcher |
 
 <details>
