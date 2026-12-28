@@ -394,6 +394,37 @@ class TrackTests(unittest.TestCase):
                 read_marker(self.mods, 'Test Pack', True)
         self.assertTrue(file.exists())
 
+    def test_partial_cup_save_is_independent_of_translation(self):
+        races = self.cup()
+        for item in races[1:3]:
+            write(self.source / 'Course' / item.key / 'course_model.szs', b'custom')
+        write(self.rom / 'UI/USes/message.sarc', sarc({'Common.msbt': msbt(self.labels)}))
+        write(self.source / 'UI/USes/message.sarc', sarc({'Common.msbt': msbt({'1301': 'Copa'})}))
+        menu = write(self.rom / tracks.MENU, b'menu')
+        markers = {'Test Pack': {'tracks': {}}}
+        with patch.object(tracks.ct, 'cup_select_add_icons', return_value=b'combined'):
+            english, spanish = [tracks.prepare(self.local, self.rom, menu, lang, False, markers)
+                                for lang in ('en', 'es')]
+        self.assertEqual(english['identity'], spanish['identity'])
+        self.assertEqual(english['cups_extra'], spanish['cups_extra'])
+
+    def test_oversized_manifest_never_replaces_working_cache(self):
+        self.cup()
+        model = write(self.source / 'Course/Gu_FirstCircuit/course_model.szs', b'custom')
+        menu = write(self.rom / tracks.MENU, b'menu')
+        args = self.local, self.rom, menu, 'en', False, {'Test Pack': {'tracks': {}}}
+        with patch.object(tracks.ct, 'cup_select_add_icons', return_value=b'combined'):
+            result = tracks.prepare(*args)
+            current = self.local / 'derived/tracks/current/manifest.json'
+            original = current.read_bytes()
+            model.write_bytes(b'changed')
+            with patch.object(tracks, 'MANIFEST_LIMIT', len(original)), \
+                 patch.object(tracks, 'signature', return_value=['x' * 256]):
+                with self.assertRaisesRegex(ValueError, 'manifest'):
+                    tracks.prepare(*args)
+            self.assertEqual(current.read_bytes(), original)
+            self.assertEqual(tracks.prepare(*args), result)
+
     def test_cache_reuses_files_and_refuses_unknown_outputs(self):
         self.cup()
         model = write(self.source / 'Course/Gu_FirstCircuit/course_model.szs', b'changed')

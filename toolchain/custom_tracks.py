@@ -32,6 +32,7 @@ class Slot(NamedTuple):
         return 12 <= self.cup < 24
 
 
+MANIFEST_LIMIT = 4 << 20
 CUPS = ct.BASE_CUPS + ct.BCP_CUPS
 SLOTS = {}
 for c, (_, _, courses) in enumerate(CUPS):
@@ -48,10 +49,10 @@ for i, key in enumerate(ct.COURSE_ORDER[67 - 16:75 - 16]):
 assert len(SLOTS) == 104
 
 
-def names(source, rom, region, keys):
+def names(source, rom, regions, keys):
     """Keep matching titles in a renamed cup. Ignore an unchanged language archive."""
     result = {}
-    for lang in dict.fromkeys((region, 'USen', 'EUen')):
+    for lang in dict.fromkeys(regions):
         rel = f'UI/{lang}/message.sarc'
         path = catalog.safe(source, rel)
         base = catalog.safe(rom, rel) if path else None
@@ -100,7 +101,7 @@ def discover(source, rom, language):
     display = embedded.game_names(rom, language)
     keys = {SLOTS[k].label for k in present}
     keys.update(CUPS[SLOTS[k].cup][0] for k in present if not SLOTS[k].battle)
-    titles = names(source, rom, embedded.region(language), keys)
+    titles = names(source, rom, (embedded.region(language), 'USen', 'EUen'), keys)
     rows = []
     for key, folders in present.items():
         slot = SLOTS[key]
@@ -164,10 +165,13 @@ def assemble(packs, rom, language, dlc):
                 page[slot.position] = course
             else:
                 by_cup.setdefault(slot.cup, []).append(course)
+        # Group authored partial cups the same way in every launcher language.
+        partial = {CUPS[n][0] for n, races in by_cup.items() if 1 < len(races) < 4}
+        named = names(source, rom, ('USen', 'EUen', 'USes', 'EUpt'), partial) if partial else {}
         for number, races in by_cup.items():
             if len(races) == 4:
                 cups.append(races)
-            elif len(races) > 1 and races[0].cup != name:
+            elif CUPS[number][0] in named:
                 selected = {x.key: x for x in races}
                 cups.append([selected.get(k) or Track(None, k, display(s.label), races[0].cup)
                              for k, s in SLOTS.items() if s.cup == number])
@@ -445,7 +449,10 @@ def stage(output, files, extra, receipt=None):
                     shutil.copyfileobj(reader, writer)
                 if receipt is not None:
                     receipt.setdefault('copies', {})[rel] = signature(dest)
-    (output / 'manifest.json').write_text(json.dumps(receipt or {'cups_extra': extra}), encoding='utf-8')
+    manifest = json.dumps(receipt or {'cups_extra': extra}).encode()
+    if len(manifest) > MANIFEST_LIMIT:
+        raise ValueError('Course cache manifest too large. Select fewer courses.')
+    (output / 'manifest.json').write_bytes(manifest)
 
 
 def signature(path):
@@ -458,7 +465,7 @@ def cache_hit(current, files, receipt):
     if not current.exists() and not current.is_symlink():
         return False
     manifest = catalog.safe(current, 'manifest.json')
-    if not manifest or manifest.stat().st_size > 4 << 20:
+    if not manifest or manifest.stat().st_size > MANIFEST_LIMIT:
         raise ValueError('Unrecognized course cache')
     previous = json.loads(manifest.read_bytes())
     if not isinstance(previous, dict) or not isinstance(previous.get('files'), dict):

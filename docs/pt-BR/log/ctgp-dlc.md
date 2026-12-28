@@ -8,6 +8,8 @@
 
 Um mod de RomFS ativo no modo **Pistas extras** acrescenta pistas ao Grand Prix, ao VS e à Batalha offline. O launcher prepara apenas os arquivos selecionados em `derived/tracks/current`. Cada pista ou arena tem uma pasta própria e usa os arquivos originais da vaga quando faltam arquivos no mod. A lista `MapObjResList` do mapa limita as substituições de objetos originais à pista em uso. Alterações globais de interface, patches de código e outras substituições do pacote ficam de fora.
 
+O save acompanha a ordem das pistas. Uma copa parcial com nome em qualquer idioma do launcher mantém as vagas originais em todos os idiomas. Se o novo manifesto do cache passar de 4 MiB, a preparação para antes de substituir o último cache válido.
+
 **Water Park T · Pauline Cup · 24/12/2026.** Ao buscar o objeto 140 (`TTP_DashKanaami`), o jogo tentou ler o endereço `0x4` em `f_70007fa034`. Começar diretamente em Water Park T reproduziu a mesma falha no Windows que a troca de Roulette Road para essa pista. Incluir a definição ausente evitou a falha, mas a rampa continuou invisível até o jogo conseguir listar seus arquivos em `MapObj`.
 
 O launcher lê a lista `MapObjIdList` e os objetos posicionados em `Obj`. Ele acrescenta apenas os IDs ausentes a uma cópia privada de `Data/objflow.byaml` do jogo e prepara as novas pastas de recursos para a leitura na inicialização. O launcher interrompe a preparação se faltar uma definição ou um modelo, se duas definições do mesmo ID novo forem incompatíveis ou se houver conflito entre arquivos. As quatro pistas usam 34 dos 47 objetos novos do pacote. As 1.151 entradas originais e o ID do save do conjunto de pistas permaneceram intactos.
