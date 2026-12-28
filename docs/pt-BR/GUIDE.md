@@ -2,7 +2,7 @@
 
 [Início](../../README.pt-BR.md) · [English](../en/GUIDE.md) · **Português (Brasil)** · [Español](../es/GUIDE.md)
 
-**[0.9.1](../releases/0.9.1.md) · Mario Kart 8 Deluxe 4.0.1** · [Download](../../README.pt-BR.md#download) · [Linux e Steam Deck](LINUX.md)
+**[0.9.3](../releases/0.9.3.md) · Mario Kart 8 Deluxe 4.0.1** · [Download](../../README.pt-BR.md#download) · [Linux e Steam Deck](LINUX.md)
 
 - **Primeira corrida** — [Requisitos](#requisitos) · [Instalar e jogar](#instalar-e-jogar) · [Mii](#mii) · [Controles](#controles)
 - **Jogar com amigos** — [Tela dividida](#tela-dividida) · [Serviços online](#qual-servidor-usar) · [Steam e LAN](#salas-steam-com-amigos)
@@ -39,9 +39,9 @@
 
 **Idioma:** o launcher e o instalador oferecem English, Português (Brasil) e Español (**Language / Idioma**). O idioma do jogo é escolhido à parte, em **Jogar → Idioma**.
 
-Nas versões para Windows posteriores à 0.9.1, **Auto** segue o idioma de exibição do Windows. Se o jogo não oferecer esse idioma, usa o inglês. Para escolher outro, selecione o idioma e reinicie o jogo.
+No Windows, **Auto** segue o idioma de exibição do Windows. Se o jogo não oferecer esse idioma, usa o inglês. Para escolher outro, selecione o idioma e reinicie o jogo.
 
-Use a atualização 4.0.1. A importação XCI/XCZ e outras versões do jogo ainda não foram validadas. Uma cópia extraída pode usar as fontes do sistema.
+Use a atualização 4.0.1. Uma cópia de cartucho convertida para NSP é aceita quando cada arquivo extraído confere com o 4.0.1. O launcher não importa arquivos XCI ou XCZ diretamente, e outras versões do jogo ainda não foram validadas. Uma cópia extraída pode usar as fontes do sistema.
 
 Em **Instalar → Preparar jogo → Ferramentas**, é possível acompanhar o progresso, consultar os logs e instalar as ferramentas separadamente. No Windows, o CPython vem do pacote oficial do NuGet na versão definida pelo projeto. O launcher verifica os hashes do pacote e das dependências e tenta outra fonte no Windows se o download da versão fixada do Zig falhar. Mantenha o antivírus ativo.
 
@@ -74,7 +74,7 @@ Para ocultar a atividade, desative **Configurações → Configurações do laun
 
 ## Controles
 
-Na tela de título, pressione um botão no controle do jogador 1 ou **K** para usar o teclado. Um clique do mouse mantém o controle atual. Volte à tela de título para trocar de controle.
+Na tela de título, pressione um botão no controle do jogador 1 ou **K** para usar o teclado. Um clique do mouse mantém o controle atual. Volte à tela de título para trocar de controle. Se o jogador 1 estiver no teclado e você jogar sozinho, pressione um botão do controle em um menu ou durante a corrida para usá-lo. O teclado continua funcionando.
 
 **Teclas padrão**
 
@@ -86,22 +86,28 @@ Na tela de título, pressione um botão no controle do jogador 1 ou **K** para u
 
 Para trocar um comando, abra **Configurações → Configurações do jogo → Controles** no launcher. Selecione a ação e pressione a nova tecla ou botão. **Esc** cancela. Escolha **Usar Tab** para atribuir Tab. Salve antes de iniciar o jogo novamente.
 
+### O launcher com um controle
+
+Navegue com o direcional ou o analógico esquerdo. **A** seleciona ou ajusta, **B** volta, **LB/RB** trocam de aba e **LT/RT** trocam de subaba. A barra na parte de baixo mostra os botões do último controle usado. No PlayStation, **×** seleciona e **○** volta. No Switch, **B** seleciona e **A** volta.
+
+Para escolher os botões mostrados na barra, ou para desativar a navegação e ocultar a barra, abra **Configurações → Configurações do launcher**.
+
 ### Tela dividida
 
 1. Para cinco a oito jogadores, ative **Configurações → Configurações do jogo → Experimental → Tela dividida local para 5–8 jogadores**, salve e reinicie o jogo. Para dois a quatro, deixe a opção desligada.
 2. Escolha **Multijogador** e o número de jogadores. Antes de selecionar os personagens, entre com **L + R** no controle, **SL + SR** em um Joy-Con ou **Enter** no teclado disponível. Só um jogador pode usar o teclado diretamente.
-3. O jogador 1 confirma com **OK**. Com cinco a oito jogadores, os demais entram de novo em ordem na primeira visita após a tela de título. Para mudar a ordem, volte à tela de título.
+3. O jogador 1 confirma com **OK**. Com cinco a oito jogadores, os demais entram de novo em ordem na primeira visita após a tela de título.
 
 <details>
 <summary><strong>Combinar ou separar Joy-Cons e trocar controles</strong></summary>
 
 Pressione **SL** ou **SR** para usar um Joy-Con na horizontal. Com um esquerdo e um direito, um botão frontal seleciona o par. Se houver vários, segure **L** no esquerdo e **R** no direito desejado e solte os dois.
 
-**Reatribuir:** na seleção de personagens, com dois a quatro jogadores locais, pressione **+** no controle do jogador 1 (ou a tecla de Start, ou clique em **−/+**) para abrir o menu de controles. Selecione uma linha para atribuir um controle livre ou trocar dois jogadores e use **Apply**.
+**Reatribuir controles.** Na seleção de personagens com dois a oito jogadores locais, pressione **+** no controle do jogador 1 ou a tecla configurada para Start. Com dois a quatro jogadores, também é possível clicar em **−/+**. Selecione uma linha para atribuir um controle livre ou trocar dois jogadores e escolha **Aplicar**.
 
-**Separar um par de Joy-Con:** no menu de controles, selecione o jogador que vai receber uma metade e segure **SL + SR** nesse Joy-Con. **Apply** separa o par e **Cancel** mantém. Cada metade passa a controlar o próprio jogador. Pro Controller e teclado podem ser combinados com Joy-Con em qualquer ordem.
+**Separar um par de Joy-Con:** no menu de controles, selecione o jogador que vai receber uma metade e segure **SL + SR** nesse Joy-Con. **Aplicar** separa o par e **Cancelar** mantém os controles juntos. Cada metade passa a controlar o próprio jogador. Pro Controller e teclado podem ser combinados com Joy-Con em qualquer ordem.
 
-**Keyboard Splitter no Windows:** o MK8-online tem uma vaga para o teclado nativo. Se uma tecla mover dois jogadores, abra o menu de controles na seleção de personagens e escolha **Clear all**. Pressione os botões mapeados como **L + R** em cada um dos dois controles virtuais, na ordem dos jogadores, e escolha **Apply**. Isso remove a atribuição do teclado nativo e deixa apenas os controles virtuais enviarem comandos para esses jogadores.
+**Keyboard Splitter no Windows:** o MK8-online tem uma vaga para o teclado nativo. Se uma tecla mover dois jogadores, abra o menu de controles na seleção de personagens e escolha **Limpar tudo**. Pressione os botões mapeados como **L + R** em cada um dos dois controles virtuais, na ordem dos jogadores, e escolha **Aplicar**. Isso remove a atribuição do teclado nativo e deixa apenas os controles virtuais enviarem comandos para esses jogadores.
 
 </details>
 
@@ -167,13 +173,13 @@ No Windows, o jogo pode ler os sensores de movimento de um Switch Pro Controller
 - **Mundial** — Em **Jogar**, escolha [Infinity](#conta-infinity) ou [Rustendo](#conta-rustendo) e clique em **Iniciar jogo**. O launcher indica o servidor com menor tempo de resposta. Isso ajuda na entrada na sala. A qualidade da corrida também depende da conexão entre os jogadores.
 - **Com amigos da Steam** — [Crie uma sala ou entre em uma](#salas-steam-com-amigos) pelo launcher. O jogo usa [LAN Play](#lan-play) para essas salas.
 
-Para jogar localmente na versão 0.9.1, use a seta ao lado de **Iniciar jogo** e escolha **Iniciar offline**. Desative o CTGP Deluxe antes de entrar em uma sala online.
+Para jogar localmente na versão 0.9.3, use a seta ao lado de **Iniciar jogo** e escolha **Iniciar offline**. Desative o CTGP Deluxe antes de entrar em uma sala online.
 
 ## Conta Infinity
 
 O login adiciona você ao servidor do Infinity no Discord. Para jogar, é preciso continuar nesse servidor, aceitar as regras e ter uma conta do Discord criada há pelo menos sete dias.
 
-1. Abra **Online → Infinity → Entrar com o Discord**. Confira se o código no navegador é o mesmo do launcher.
+1. Abra **Online → Infinity → Entrar com o Discord**. Confira se o código no navegador é o mesmo do launcher. Se nenhum navegador abrir, escolha **Copiar link** e cole o endereço em um deles.
 2. Aceite as regras e escolha um gamertag se necessário.
 3. Em **Jogar**, confira o servidor selecionado e clique em **Iniciar jogo**. Se o servidor lotar, aguarde ou use **Sair da fila**.
 4. Escolha **Jogar on-line** no jogo.
@@ -193,7 +199,7 @@ Os jogos do Infinity neste computador compartilham a conta. Sair da conta afeta 
 
 O Rustendo é o nosso próprio servidor online, ainda **experimental**. Pode haver falhas e desconexões. O servidor fica em Falkenstein, Alemanha. Você precisa de uma conta em [rustendo.network](https://rustendo.network) com o e-mail confirmado.
 
-1. Abra **Online → Rustendo** e escolha **Entrar no Rustendo**. O login abre no navegador; se você o fechou, escolha **Abrir o navegador de novo**.
+1. Abra **Online → Rustendo** e escolha **Entrar no Rustendo**. O login abre no navegador; se você o fechou, escolha **Abrir o navegador de novo**. Se nenhum navegador abrir, escolha **Copiar link** e cole o endereço em um deles.
 2. Depois de entrar, escolha **Jogar no Rustendo**.
 
 Em uma sessão do Rustendo, **F1 → Online** mostra seu nome de jogador. Escolha **Abrir Rustendo** para ver seus amigos. O Rustendo não lista salas nesse menu.
@@ -225,7 +231,7 @@ Você pode jogar sem abrir o Spacewar. Desative **Configurações → Configura�
 
 ## DLC Booster Course Pass
 
-**Já importou o pacote?** Confira **Jogar → Conteúdo adicional → Booster Course Pass**. Se você o importou na versão 0.9.0 e ele continua desativado, ative-o aqui. Na 0.9.1, a importação ou reinstalação ativa o pacote após a verificação. Atualizar sem selecionar um pacote mantém sua escolha. O campo de arquivo opcional pode ficar vazio mesmo com as pistas instaladas.
+**Já importou o pacote?** Confira **Jogar → Conteúdo adicional → Booster Course Pass**. Se você o importou na versão 0.9.0 e ele continua desativado, ative-o aqui. Desde a versão 0.9.1, a importação ou reinstalação ativa o pacote após a verificação. Atualizar sem selecionar um pacote mantém sua escolha. O campo de arquivo opcional pode ficar vazio mesmo com as pistas instaladas.
 
 Para adicionar o pacote depois, selecione o NSP ou NSZ do Booster Course Pass v65536 e as chaves, se necessário. Escolha **Importar DLC NSP/NSZ…** e aguarde a verificação. Confira o resultado em **Ver log**. Se a verificação falhar, deixe a opção desligada para jogar o jogo base. Use **Reinstalar ou selecionar outro NSP/NSZ** para tentar de novo sem remover uma instalação válida.
 
@@ -294,7 +300,7 @@ Uma substituição que altera `UI/cmn/common.sarc` ou `menu.sarc` pode desativar
 
 ### Pistas e arenas extras
 
-**Apenas em versões de desenvolvimento.** Prepare ou atualize o jogo com este launcher para adicionar pistas compatíveis de mods de RomFS ao lado das originais. A versão 0.9.1 aceita substituições comuns e tem um importador próprio para o CTGP.
+**Apenas em versões de desenvolvimento.** Prepare ou atualize o jogo com este launcher para adicionar pistas compatíveis de mods de RomFS ao lado das originais. A versão 0.9.3 aceita substituições comuns e tem um importador próprio para o CTGP.
 
 1. Em **Mods RomFS**, clique em **Substituição** ao lado do pacote instalado. Escolha **Usar como → Pistas extras**.
 2. Marque as pistas desejadas. Pesquise pelo nome da copa ou da pista ou por **Arena de batalha**. Se quiser, edite os nomes. Salve e ative o pacote.
@@ -377,6 +383,8 @@ Médio e Leve podem pular atualizações das câmeras para ajudar a manter a vel
 O **tamanho da janela** define o tamanho inicial no modo janela. Escolha de 25% (320×180) a 100% (1280×720, padrão) em **Imagem** no launcher ou em **F1 → Ajustes → Tela**. Salve e reabra o jogo. Você ainda pode redimensionar a janela manualmente ou pressionar F11 para jogar em tela cheia.
 
 A **resolução interna** determina quantos pixels o jogo desenha. Em 2×, o jogo renderiza a 3840×2160 mesmo em uma janela de 1080p. Confira os tamanhos de entrada e saída na última sessão em Configurações.
+
+A opção **Dinâmica** desenha menos pixels quando a corrida fica lenta e volta a subir quando a placa de vídeo tem folga. PCs com vídeo integrado começam com ela até você escolher uma resolução.
 
 **Ampliação:** escolha uma resolução interna menor, como **75%**, e um método:
 
