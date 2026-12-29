@@ -50,7 +50,7 @@ Se houver várias pastas em `game-data`, deixe o launcher verificar as duplicata
 - Use o [launcher com um controle](docs/pt-BR/GUIDE.md#o-launcher-com-um-controle).
 - Atribua os controles no jogo. Use teclado e mouse, Joy-Cons juntos ou separados, Switch Pro, DualSense, controles Xbox, Steam Controller ou outros controles USB compatíveis. No Windows, também é possível parear o Wii U Pro Controller e o Wii Remote Plus.
 - Alterne entre a primeira e a terceira pessoa para cada jogador.
-- Na versão de desenvolvimento, as [salas privadas do CTGP](docs/pt-BR/GUIDE.md#salas-privadas-do-ctgp) permitem votar nas 64 pistas do CTGP Deluxe, nas 48 originais e nas pistas opcionais do Booster Course Pass. Desative o CTGP para jogar em salas públicas.
+- Na versão de desenvolvimento, as [salas privadas do CTGP](docs/pt-BR/GUIDE.md#salas-privadas-do-ctgp) permitem votar nas 64 pistas do CTGP Deluxe, nas 48 originais e nas pistas opcionais do Booster Course Pass. Um anfitrião no Ubuntu e um convidado no Windows concluíram uma corrida juntos em rede local. Desative o CTGP para jogar em salas públicas.
 - Explore o GameBanana e instale mods de RomFS. Escolha **Usar como → Variante** para pilotos e peças compatíveis. A opção original continua disponível, como na escolha da cor do Yoshi.
 
 ## Primeiros passos

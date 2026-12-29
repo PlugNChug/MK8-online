@@ -24,6 +24,10 @@ With the host's DLC disabled and no DLC installed on the guest, both launchers r
 
 **Retest with the release-mode launcher.** On `3f6e367679fa` with the pass enabled, both clients finished all three laps of Omatsuri at 100cc without CPUs. Both ranked the guest first and the host second, returned to voting and started Paris Promenade (`Cnsw_11`) in the same session. The two Windows processes used separate saves and muted audio. With two Random votes, both started Hyrule Circuit. In a normal room without CTGP, both started Mario Kart Stadium.
 
+**Two computers on the same LAN, added cups.** At `ed47e1d7`, the Ubuntu host (`50afe5b5ac8e`) voted for Mario Kart Stadium and the Windows guest (`3f6e367679fa`) voted for GPDX Omatsuri Circuit. The test used the same 1,219 overlay files on each PC, the Booster Course Pass, 100cc, no CPUs, scripted controls, separate saves and muted audio.
+
+Each screen showed distinct cards for the two courses sharing number 27. Omatsuri won. Both clients loaded `CTGP01`, completed three laps and ranked the host first (3 points) and the guest second (1 point). In the same room, both then started Mario Kart Stadium (`Gu_FirstCircuit`). The script stopped each game at its own frame 27,000. Windows reached that limit first. Ubuntu showed 2618-0006 after the guest exited during the second race. Both processes returned status 0.
+
 **Base replacement checks.**
 
 Two isolated Windows clients on one PC used candidate `9da0c5b00f0e` at 100cc with no CPUs. With different votes, both loaded GPDX Omatsuri Circuit, finished three laps, showed the guest first and host second, returned to voting and loaded GP Snow Panic. The launcher rejected a same-size collision file edit, a pack switched off on one side, and an edit between joining and launching. The normal offline pack and save remain available.
@@ -32,7 +36,7 @@ The release-mode launcher (`a620986836e9`) repeated the race through the LAN con
 
 With a Random vote and a GBA Lakeside Park vote, both loaded Lakeside Park. The scripted drivers got stuck, so this only verifies course selection and loading. With two Random votes, both showed Vacay Bay and reached the same grid.
 
-With Ubuntu hosting, the two physical PCs rejected a changed synthetic file, then connected and exchanged test packets in both directions. Invitations from Windows timed out with and without CTGP. That PC used different interfaces for its local address and its route to Ubuntu. No firewall or route was changed. A two-PC race with real courses, live Steam invites, Infinity and Rustendo have not been tested with CTGP.
+In the earlier transport test, the Ubuntu host and Windows guest rejected a changed synthetic file, then connected and exchanged test packets in both directions. Invitations from Windows timed out with and without CTGP. That PC used different interfaces for its local address and its route to Ubuntu. No firewall or route was changed. Live Steam invites remain untested. Infinity and Rustendo stay disabled with CTGP.
 
 ## Extra courses and arenas
 

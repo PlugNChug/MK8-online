@@ -24,6 +24,10 @@ Com o DLC desativado no anfitrião e ausente no convidado, os dois chegaram a Pi
 
 **Reteste com o launcher em modo de lançamento.** Na candidata `3f6e367679fa`, com o passe ativado, ambos terminaram as três voltas de Omatsuri em 100 cc sem pilotos da CPU. Os dois colocaram o convidado em primeiro e o anfitrião em segundo, voltaram à votação e iniciaram Paris Promenade (`Cnsw_11`) na mesma sessão. Os processos do Windows usaram saves separados e áudio silenciado. Com dois votos aleatórios, ambos iniciaram Hyrule Circuit. Na sala normal sem CTGP, os dois iniciaram Mario Kart Stadium.
 
+**Dois computadores na mesma rede local, copas novas.** Em `ed47e1d7`, o anfitrião no Ubuntu (`50afe5b5ac8e`) votou em Mario Kart Stadium e o convidado no Windows (`3f6e367679fa`) votou em GPDX Omatsuri Circuit. O teste usou os mesmos 1.219 arquivos da sobreposição em cada PC, com o Booster Course Pass ativado, 100 cc, sem pilotos da CPU, comandos por roteiro, saves isolados e áudio silenciado.
+
+Cada tela mostrou imagens distintas para as duas pistas de número 27. Omatsuri venceu. Ambos os clientes carregaram `CTGP01`, completaram três voltas e mostraram o anfitrião em primeiro (3 pontos) e o convidado em segundo (1 ponto). Na mesma sala, os dois iniciaram Mario Kart Stadium (`Gu_FirstCircuit`). O roteiro encerrou cada jogo ao atingir o quadro 27.000. O Windows chegou a esse limite primeiro. O Ubuntu exibiu 2618-0006 após a saída do convidado durante a segunda corrida. Ambos os processos terminaram com código 0.
+
 **Testes da substituição das copas do jogo base.**
 
 Dois clientes isolados no mesmo PC Windows usaram a candidata `9da0c5b00f0e` em 100 cc, sem pilotos da CPU. Com votos diferentes, os dois carregaram GPDX Omatsuri Circuit, terminaram três voltas, mostraram o convidado em primeiro e o anfitrião em segundo, voltaram à votação e carregaram GP Snow Panic. O launcher recusou uma alteração de mesmo tamanho no arquivo de colisão, o pacote desativado de um lado e uma mudança entre a entrada na sala e o início do jogo. O pacote offline e o save do CTGP continuam disponíveis.
@@ -32,7 +36,7 @@ O launcher compilado em modo de lançamento (`a620986836e9`) repetiu a corrida p
 
 Com um voto aleatório e outro em GBA Lakeside Park, os dois carregaram Lakeside Park. Os pilotos do teste automatizado ficaram presos, então esse caso só confirma a escolha e o carregamento da pista. Com dois votos aleatórios, os dois clientes mostraram Vacay Bay e chegaram juntos ao grid de largada.
 
-Com o Ubuntu como anfitrião, os dois PCs recusaram um arquivo sintético alterado, conectaram e trocaram pacotes de teste nos dois sentidos. Os convites do Windows expiraram com e sem o CTGP. Esse PC usou interfaces diferentes para o endereço local e a rota até o Ubuntu. Nenhuma regra de firewall ou rota foi alterada. Faltam uma corrida com pistas reais em dois PCs, convites reais na Steam e testes com o CTGP no Infinity e no Rustendo.
+No teste anterior de transporte, o anfitrião no Ubuntu e o convidado no Windows recusaram um arquivo sintético alterado, conectaram e trocaram pacotes de teste nos dois sentidos. Os convites do Windows expiraram com e sem o CTGP. Esse PC usou interfaces diferentes para o endereço local e a rota até o Ubuntu. Nenhuma regra de firewall ou rota foi alterada. Faltam testes com convites reais na Steam. Infinity e Rustendo continuam desativados com o CTGP.
 
 ## Pistas e arenas extras
 

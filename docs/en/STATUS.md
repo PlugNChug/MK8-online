@@ -13,7 +13,7 @@ If the problem persists, [create and review a report](GUIDE.md#reporting-a-probl
 
 ## In development after 0.9.3
 
-**[Private CTGP rooms](GUIDE.md#private-ctgp-rooms)** can keep all 64 CTGP courses alongside the 48 base courses and optional 48 DLC courses. Two clients on one Windows PC loaded the winning variant even when two votes shared a course number. The 48-course replacement layout still works without DLC. A full race on two machines and live Steam invitations still need testing. [Details](log/ctgp-dlc.md#private-ctgp-rooms)
+**[Private CTGP rooms](GUIDE.md#private-ctgp-rooms)** can keep all 64 CTGP courses alongside the 48 base courses and optional 48 DLC courses. An Ubuntu host and a Windows guest voted for two tracks sharing number 27. Both finished Omatsuri with identical standings and started Mario Kart Stadium in the same LAN room. The 48-course replacement layout still works without DLC. Live Steam invitations remain untested. [Details](log/ctgp-dlc.md#private-ctgp-rooms)
 
 **Start game** opens a local game unless you have joined a room. Choose **Online Play** or online ghosts in Time Trials to connect without restarting. The **Online** tab lets you manage accounts and set a default service. [How to connect](GUIDE.md#connecting-during-play) · [Test details](log/steam-multiplayer.md#connecting-from-the-game)
 
