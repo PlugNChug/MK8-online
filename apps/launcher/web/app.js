@@ -2773,12 +2773,14 @@ async function refreshStatus() {
   $("community-links").dataset.native = String(status.windowed);
   const session = status.session;
   const active = session.hosting || session.slot != null || !!session.room_connecting;
-  const ctgpReady = status.ctgp?.enabled && status.ctgp.private_rooms && !status.dlc?.enabled && !status.tracks_enabled;
+  const addedCups = status.ctgp?.layout === "added";
+  const ctgpReady = status.ctgp?.enabled && status.ctgp.private_rooms && (addedCups || !status.dlc?.enabled) && !status.tracks_enabled;
   $("ctgp-room-info").hidden = !status.ctgp?.enabled;
   i18n.text($("ctgp-room-info"), status.tracks_enabled
     ? "Desative as pistas extras antes de criar ou entrar em uma sala."
+    : ctgpReady && addedCups ? "64 pistas do CTGP além das originais. Todos precisam do mesmo pacote e da mesma configuração de DLC. Outros mods RomFS ficam desativados."
     : ctgpReady ? "CTGP Deluxe · 48 pistas. Apenas por convite, com arquivos idênticos e sem outros mods RomFS."
-    : "Para salas privadas, importe o CTGP Deluxe 1.1.1 no lugar das copas do jogo base e desative o DLC.");
+    : "Para salas privadas, atualize a build e importe o CTGP Deluxe 1.1.1 em copas novas ou substitua as copas do jogo base e desative o DLC.");
   $("ctgp-lan").hidden = !ctgpReady || active;
   $("steam-overlay").hidden = !!session.ctgp_lan;
   $("ctgp-lan-code").hidden = !(session.ctgp_lan && session.hosting && session.room_code);

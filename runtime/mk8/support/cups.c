@@ -13,6 +13,7 @@
 // f_700089ec04) pedem o nome a mk8_course_folder, que devolve a pasta dela no lugar do nome da pista original.
 #include "rt.h"
 #include "romfs_paths.h"
+#include <stddef.h>
 #include <stdint.h>
 #include <stdatomic.h>
 #include <stdio.h>
@@ -37,6 +38,7 @@
 static _Alignas(64) uint8_t g_cups[MK8_CUPS_CAPACITY * MK8_CUP_BYTES];
 static uint64_t g_cups_object;
 static int g_cups_on = -1, g_cups_added, g_cups_preview = -1, g_cups_selected = -1;
+static bool g_ctgp_vote;
 static int16_t g_ids[MK8_CUPS_ADDED][4];
 static int32_t g_cup_labels[MK8_CUPS_ADDED];  // (-1: none given)
 static char g_folders[MK8_CUPS_ADDED][4][MK8_FOLDER_MAX];
@@ -226,9 +228,17 @@ void mk8_cups_built(uint64_t object) {
     int added = extra_cups((const uint8_t *)(uintptr_t)(object + MK8_CUPS_REVERSE));
     if (added >= 0) apply_ctgp_platforms(added);
     arena_pages();
+    const char *votes = getenv("MK8_CTGP_VOTE"), *dlc = getenv("MK8_DLC_ROOT");
+    g_ctgp_vote = added == 16 && votes && !strcmp(votes, "1");
     for (int i = 0; i < added; ++i) {
         g_seasons[i][0][0] = 0;
         for (int s = 0; s < 4; ++s) {
+            // LAN rejects DLC course numbers without the pass. Only the added cups borrow base numbers.
+            if (g_ctgp_vote && i >= 12 && (!dlc || !*dlc)) {
+                uint32_t id = g_ids[i - 12][s];
+                g_ids[i][s] = (int16_t)id;
+                memcpy(g_cups + (MK8_CUPS_ORIGINAL + i) * MK8_CUP_BYTES + 16 * s, &id, 4);
+            }
             const char *folder = g_folders[i][s];
             if (strncmp(folder, "TK", 2) || strlen(folder) != 5) continue;
             // A filler keeps the original name and console badge. A replacement borrows only the ID.
@@ -366,6 +376,58 @@ static bool same_course(int cup, int slot, uint32_t id) {
            (g_ids[cup][slot] == 52 && g_seasons[cup][0][0] && id >= 64 && id <= 66);
 }
 
+// LAN 4.0.1 uses 12 rows of 0x18 bytes. The first 10 bytes identify the voter,
+// +0x10 is the game's 7-bit course plus Random. Only the private room uses
+// the spare word at +0x14, with a tag and a 1-based index in the agreed pack.
+typedef struct {
+    uint8_t voter[10], pad[6], vote, reserved[3];
+    uint32_t choice;
+} CupBallot;
+_Static_assert(sizeof(CupBallot) == 0x18 && offsetof(CupBallot, vote) == 0x10 &&
+               offsetof(CupBallot, choice) == 0x14, "LAN 4.0.1 ballot");
+#define CTGP_TAG 0x43540000u
+static CupBallot g_cards[12];  // UI receives the voter ID, without the ballot table
+
+void mk8_cup_ballot(uint64_t table, uint64_t row, uint64_t source, uint64_t caller) {
+    if (!g_ctgp_vote) return;
+    CupBallot *to = (CupBallot *)(uintptr_t)row;
+    unsigned choice = 0;
+    if (caller == 0x700084b7c8ull) {
+        const CupBallot *from = (const CupBallot *)(uintptr_t)source;
+        if (from->vote == to->vote) choice = from->choice;
+    } else if (caller == 0x7000849a70ull && !(to->vote & 0x80) && g_armed_cup >= 0 && g_armed_cup < g_cups_added) {
+        for (int s = 0; s < 4; ++s)
+            if (same_course(g_armed_cup, s, to->vote)) choice = CTGP_TAG + 1 + 4 * g_armed_cup + s;
+    }
+    to->choice = choice;
+    memcpy(g_cards, (const void *)(uintptr_t)table, sizeof g_cards);
+}
+
+void mk8_cup_swap(uint64_t left, uint64_t right) {
+    if (!g_ctgp_vote) return;
+    CupBallot *a = (CupBallot *)(uintptr_t)left, *b = (CupBallot *)(uintptr_t)right;
+    uint32_t choice = a->choice;
+    a->choice = b->choice;
+    b->choice = choice;
+}
+
+static int ballot_slot(const CupBallot *rows, const void *voter, uint64_t id) {
+    for (int i = 0; i < 12; ++i) {
+        const CupBallot *b = &rows[i];
+        if (b->vote != id || memcmp(b->voter, voter, sizeof b->voter)) continue;
+        uint32_t k = b->choice - CTGP_TAG - 1;
+        if (k < 4u * g_cups_added && same_course(k / 4, k % 4, id)) return (int)k;
+    }
+    return -1;
+}
+
+void mk8_cup_winner(uint64_t table, uint64_t id) {
+    if (!g_ctgp_vote) return;
+    const CupBallot *rows = (const CupBallot *)(uintptr_t)table;
+    int slot = ballot_slot(rows, rows + 12, id);
+    cup_chosen(slot < 0 ? 0 : MK8_CUPS_ORIGINAL + slot / 4, 0);
+}
+
 // The reader that sets the selection from a course ID (f_70004a3940): it found the cup and position in the reverse
 // map, always a game cup's, and will read the record at entry + position x 16. When the added cup chosen before has
 // that course, it stays chosen and the record read is the added cup's (its name label, for one): the entry given back
@@ -412,7 +474,7 @@ uint64_t mk8_cup_by_slot(uint64_t base, uint64_t index) {
             int32_t id;
             memcpy(&id, game + 16 * k, 4);
             for (int s = 0; s < 4 && id >= 0; s++)
-                if (g_ids[cup][s] == id) {
+                if (g_ids[cup][s] == id || (g_ctgp_vote && id == 52 && g_ids[cup][s] == 64)) {
                     memcpy(g_cup_view[at] + 16 * k, added + 16 * s, 16);
                     changed = 1;
                 }
@@ -596,14 +658,16 @@ static int picture_of(int course) {  // (cup * 4 + slot -> the picture's index, 
     return -1;
 }
 
-// From f_7000418ed0, with the course ID it was given (load or find) and the suffix it chose: an added picture's own
-// for its ID; the game's otherwise.
+uint64_t mk8_course_picture_id(uint64_t id);
+
+// The menu passes a picture ID (0 find, 1 load). The race roster (2) passes the winning course number.
 uint64_t mk8_course_picture(uint64_t course, uint64_t load, uint64_t name) {
-    (void)load;
+    if (load == 2 && !g_ctgp_vote) return name;
     if (g_pictures < 0) pictures_find();
     if (g_pictures <= 0 || !course) return name;
     uint32_t id;
     memcpy(&id, (const void *)(uintptr_t)course, 4);
+    if (load == 2) id = (uint32_t)mk8_course_picture_id(id);
     if (id >= MK8_PICTURE_FIRST && id < (uint32_t)(MK8_PICTURE_FIRST + g_pictures)) {
         static uint8_t logged[MK8_PICTURES_MAX][2];
         if (!logged[id - MK8_PICTURE_FIRST][load & 1]++)
@@ -661,6 +725,13 @@ uint64_t mk8_course_picture_id(uint64_t id) {
             return k >= 0 ? (uint64_t)(MK8_PICTURE_FIRST + k) : id;
         }
     return id;
+}
+
+uint64_t mk8_ballot_picture(uint64_t voter, uint64_t id) {
+    if (!g_ctgp_vote) return id;
+    int slot = ballot_slot(g_cards, (const void *)(uintptr_t)voter, id);
+    int picture = slot < 0 ? -1 : picture_of(slot);
+    return picture < 0 ? id : (uint64_t)(MK8_PICTURE_FIRST + picture);
 }
 
 // The menu's texture manager (f_7000405f74 makes it with room for 150 textures: the game's 105 course pictures and

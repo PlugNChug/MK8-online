@@ -13,7 +13,7 @@ Se o problema persistir, [gere e revise um relatório](GUIDE.md#relatar-um-probl
 
 ## Em desenvolvimento após a versão 0.9.3
 
-As **[salas privadas do CTGP](GUIDE.md#salas-privadas-do-ctgp)** usam as mesmas 48 pistas em cada PC. Dois clientes no mesmo PC Windows concluíram uma corrida. Com o Ubuntu como anfitrião, Windows e Ubuntu trocaram pacotes de teste e recusaram arquivos diferentes. Faltam uma corrida completa em duas máquinas e convites reais pela Steam. [Detalhes](log/ctgp-dlc.md#salas-privadas-do-ctgp)
+As **[salas privadas do CTGP](GUIDE.md#salas-privadas-do-ctgp)** permitem manter as 64 pistas do CTGP junto das 48 originais e das 48 opcionais do DLC. Dois clientes no mesmo PC Windows carregaram a variante vencedora mesmo com dois votos de mesmo número. A opção de substituir as 48 pistas do jogo base continua disponível sem o DLC. Faltam uma corrida completa em duas máquinas e convites reais pela Steam. [Detalhes](log/ctgp-dlc.md#salas-privadas-do-ctgp)
 
 **Iniciar jogo** abre uma partida local, a menos que você já tenha entrado em uma sala. Escolha **Jogar on-line** ou os fantasmas online do Contra-relógio para se conectar sem reiniciar. Na aba **Online**, gerencie as contas e escolha o serviço padrão. [Como se conectar](GUIDE.md#conexão-durante-o-jogo) · [Detalhes dos testes](log/steam-multiplayer.md#conexão-a-partir-do-jogo)
 

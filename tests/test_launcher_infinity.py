@@ -30,7 +30,7 @@ fn main() {
         "MK8_STEAM_INPUT", "LARECOMP_LAN_RELAY", "LARECOMP_LAN_ROOM", "LARECOMP_LAN_SLOT",
         "MK8_ONLINE_PROMPT", "MK8_ONLINE_REQUEST", "MK8_ONLINE_REPLY"];
     let told: Vec<_> = keys.iter().map(|k| env::var(k).unwrap_or_default()).collect();
-    let content = ["MK8_ROMFS_OVERLAY", "RECOMP_MOD_DIR", "LARECOMP_SAVE_DIR", "MK8_AUTO_LAN", "MK8_CUPS_EXTRA"];
+    let content = ["MK8_ROMFS_OVERLAY", "RECOMP_MOD_DIR", "LARECOMP_SAVE_DIR", "MK8_AUTO_LAN", "MK8_CUPS_EXTRA", "MK8_CTGP_VOTE"];
     fs::write("content.txt", content.map(|k| env::var(k).unwrap_or_default()).join("\n")).unwrap();
     fs::write("told.tmp", told.join("\n")).unwrap();
     fs::rename("told.tmp", "told.txt").unwrap();
@@ -917,17 +917,28 @@ class InfinityTests(unittest.TestCase):
 
     @unittest.skipUnless(os.name == "nt", "the stand-in game is prepared for Windows")
     def test_private_ctgp_launch_rechecks_files_and_isolates_the_room(self):
+        self.private_ctgp("base")
+
+    @unittest.skipUnless(os.name == "nt", "the stand-in game is prepared for Windows")
+    def test_private_ctgp_votes_require_the_new_guest_and_unmodified_added_cups(self):
+        self.private_ctgp("added")
+
+    def private_ctgp(self, layout):
         from toolchain import ctgp_pack
 
         page = self.launcher(online=False)
         folder = self.folder / "a"
         self.build(folder, infinity=True)
         candidate = folder / "candidate.json"
-        candidate.write_text(json.dumps(dict(json.loads(candidate.read_text()), pack_supported=True)))
+        build = dict(json.loads(candidate.read_text()), pack_supported=True, cups_supported=True)
+        candidate.write_text(json.dumps(build))
         self.assertTrue(self.post(page, "/api/mii/create", {"name": "Pilot", "color": 0, "gender": 0})["ok"])
         pack = folder / "ctgp/pack"
         files = {}
-        for _, _, dirs, *_ in ctgp_pack.slots("base"):
+        added = layout == "added"
+        for slot, _, dirs, *_ in ctgp_pack.slots(layout):
+            if added:
+                dirs = (ctgp_pack.added_folder(slot),)
             for directory in dirs:
                 for name in ("course_model.szs", "course_muunt.byaml", "course_kcl.szs"):
                     key = f"Course/{directory}/{name}"
@@ -935,11 +946,23 @@ class InfinityTests(unittest.TestCase):
                     path.parent.mkdir(parents=True, exist_ok=True)
                     path.write_bytes(b"test")
                     files[key] = {"bytes": 4}
-        (pack / "manifest.json").write_text(json.dumps({
-            "schema": 1, "kind": "ctgp-deluxe", "revision": ctgp_pack.PACK_REVISION, "layout": "base",
+        manifest = pack / "manifest.json"
+        spec = ctgp_pack.cups_extra() if added else ""
+        data = {
+            "schema": 1, "kind": "ctgp-deluxe", "revision": ctgp_pack.PACK_REVISION, "layout": layout,
             "plugin_sha256": ctgp_pack.PLUGIN_111, "names_verified": True, "courses": 64, "base_courses": 48,
-            "files": files}))
+            "files": files, "cups_extra": spec}
+        manifest.write_text(json.dumps(data))
         (folder / "ctgp.json").write_text('{"enabled":true}')
+        if added:
+            self.assertFalse(page.evaluate("api('status')")["ctgp"]["private_rooms"])
+            host = {"bind": "127.0.0.1:0", "private_ctgp": True}
+            self.assertFalse(self.post(page, "/api/session/host", host)["ok"])
+            candidate.write_text(json.dumps(dict(build, ctgp_votes_supported=True)))
+            manifest.write_text(json.dumps(dict(data, cups_extra=spec.replace("CTGP64", "CTGP01"))))
+            self.assertFalse(self.post(page, "/api/session/host", host)["ok"])
+            manifest.write_text(json.dumps(data))
+            self.assertTrue(page.evaluate("api('status')")["ctgp"]["private_rooms"])
         for service in ("infinity", "rustendo"):
             denied = self.post(page, f"/api/{service}/play", {})
             self.assertFalse(denied["ok"])
@@ -961,12 +984,12 @@ class InfinityTests(unittest.TestCase):
         told = (saves / "told.txt").read_text().split("\n")
         self.assertTrue(all(told[-6:-3]))
         self.assertEqual(told[-3:], ["", "", ""])
-        overlay, mods, save, role, cups = (saves / "content.txt").read_text().split("\n")
+        overlay, mods, save, role, cups, votes = (saves / "content.txt").read_text().split("\n")
         self.assertEqual(Path(overlay), pack / "romfs")
         self.assertEqual(Path(mods), folder / ".offline-no-romfs")
         self.assertFalse(list(Path(mods).iterdir()))
         self.assertEqual(Path(save), saves / "save-ctgp")
-        self.assertEqual((role, cups), ("host", ""))
+        self.assertEqual((role, cups, votes), ("host", spec, "1" if added else "0"))
         (saves / "finish").touch()
         self.wait(lambda: not page.evaluate("api('status')")["game_pid"])
 

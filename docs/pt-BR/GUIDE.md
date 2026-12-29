@@ -267,14 +267,19 @@ Fora de uma sala privada, **Iniciar jogo** com o CTGP Deluxe ativado abre offlin
 
 ### Salas privadas do CTGP
 
-**Experimental, apenas na versão de desenvolvimento.** Todos precisam de um Mii, do jogo 4.0.1 e dos mesmos arquivos do CTGP Deluxe 1.1.1. Em **Jogar → Conteúdo adicional**, desative o Booster Course Pass e as **Pistas extras**. Importe o CTGP **No lugar das copas do jogo base** e ative-o. Todos terão as mesmas 48 pistas sem alterar os arquivos originais do jogo.
+**Experimental, apenas na versão de desenvolvimento.** Todos precisam de um Mii, do jogo 4.0.1 e dos mesmos arquivos do CTGP Deluxe 1.1.1. Recompile o jogo se a biblioteca for anterior à votação de pistas de origens diferentes. Atualizar apenas o runtime mantém o código de votação antigo.
+
+Em **Jogar → Conteúdo adicional**, desative as **Pistas extras**, importe o CTGP e ative-o. Escolha a mesma disposição em todos os PCs.
+
+- **Em 16 copas novas** acrescenta as 64 pistas do CTGP na terceira e na quarta páginas. Com o Booster Course Pass ativado em todos os PCs, é possível votar em qualquer uma das 160 pistas. Com ele desativado em todos os PCs, são 112. Escolha a pista do CTGP diretamente. A opção **Aleatória** sorteia uma das pistas do próprio jogo. Todos carregam a versão escolhida pelo jogador sorteado, mesmo quando duas pistas usam o mesmo número.
+- **No lugar das copas do jogo base** mantém a opção original da sala privada com 48 pistas do CTGP. Desative o Booster Course Pass nessa disposição.
 
 Abra **Online → Steam** nos dois PCs e escolha uma opção.
 
 - **Convite pela Steam.** Entre na Steam e ative a integração. O anfitrião escolhe **Criar sala** e convida os demais jogadores diretamente. Aceite o convite para iniciar o jogo. A sala não aparece na lista de amigos.
 - **Mesma rede.** Abra **Jogar na rede local sem a Steam**. Selecione **Criar sala local** e envie o código em particular. Os convidados colam o código e escolhem **Entrar**. Depois da conexão, cada um escolhe **Jogar na sala**. Se o anfitrião não responder, tente trocar de anfitrião.
 
-O launcher confere os arquivos ao conectar e antes de abrir o jogo. Isso pode levar alguns segundos. Os demais mods de RomFS ficam desativados durante a sessão. O progresso fica no save do CTGP. As copas novas e as disposições do DLC continuam offline. O Infinity e o Rustendo ficam indisponíveis com o CTGP ativado.
+O launcher confere os arquivos ao conectar e antes de abrir o jogo. Isso pode levar alguns segundos. Os demais mods de RomFS ficam desativados durante a sessão. O progresso fica no save do CTGP. As disposições que substituem as copas do DLC continuam offline. O Infinity e o Rustendo ficam indisponíveis com o CTGP ativado.
 
 <details>
 <summary><strong>Atualizar um pacote importado antes da 0.7.1</strong></summary>

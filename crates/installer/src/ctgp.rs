@@ -151,7 +151,7 @@ pub fn status(local: &Path, install: Option<&Installation>) -> Status {
             value.courses = m["courses"].as_u64().unwrap_or(0);
             value.base_courses = m["base_courses"].as_u64().unwrap_or(0);
             value.names_verified = m["names_verified"].as_bool().unwrap_or(false);
-            value.private_rooms = room_layout(&m);
+            value.private_rooms = room_layout(&m, install);
             value.layout = m["layout"].as_str().unwrap_or("base").to_string();
         }
         Ok((None, _)) => value.state = "missing",
@@ -221,10 +221,18 @@ pub fn launch_cups(local: &Path, install: &Installation) -> Result<String> {
 
 // toolchain/ctgp_pack.py, revision 5 of the 1.1.1 mapping.
 const PLUGIN_111: &str = "66771c3c609330649e95c30226528880e060ad649eadaf37db0356044d351345";
+// SHA-256 of ctgp_pack.cups_extra(). A slot is meaningful only with the same donor and folder.
+const ADDED_111: &str = "c8992cef1cca952aec4c7788020f840a8972e6ae8a4016c4d1a67fdf7ed45ab3";
 pub const PRIVATE_ROOM_REQUIRED: &str = "O CTGP Deluxe exige uma sala privada com o mesmo pacote.";
 
-fn room_layout(pack: &Value) -> bool {
-    pack["layout"] == "base"
+fn room_layout(pack: &Value, install: &Installation) -> bool {
+    (pack["layout"] == "base"
+        || (pack["layout"] == "added"
+            && install.cups_supported
+            && install.ctgp_votes_supported
+            && pack["cups_extra"].as_str().is_some_and(|s| {
+                s.len() <= 4096 && format!("{:x}", Sha256::digest(s.as_bytes())) == ADDED_111
+            })))
         && pack["revision"] == 5
         && pack["names_verified"] == true
         && pack["plugin_sha256"] == PLUGIN_111
@@ -232,38 +240,47 @@ fn room_layout(pack: &Value) -> bool {
         && pack["base_courses"] == 48
 }
 
-/// A private race sends only the slot number. All players need one fixed mapping and identical files.
+/// Recheck the actual files and the room's course mapping, including DLC availability, at launch.
 pub fn launch_identity(local: &Path, install: &Installation) -> Result<Option<String>> {
     if !enabled(local)? {
         return Ok(None);
     }
     let value = manifest(local, true)?.ok_or("CTGP: pacote ausente.")?;
-    if !install.pack_supported
-        || !room_layout(&value)
-        || crate::dlc::launch_root(local, install)?.is_some()
-    {
-        return Err("Para salas privadas, importe o CTGP Deluxe 1.1.1 no lugar das copas do jogo base e desative o DLC.".into());
+    let added = value["layout"] == "added";
+    let dlc = crate::dlc::launch_root(local, install)?.is_some();
+    if !install.pack_supported || !room_layout(&value, install) || (!added && dlc) {
+        return Err("Para salas privadas, atualize a build e importe o CTGP Deluxe 1.1.1 em copas novas ou substitua as copas do jogo base e desative o DLC.".into());
     }
     let files = value["files"].as_object().unwrap();
-    // 64 slots, with four seasons for the Animal Crossing slot.
-    let courses = files
-        .keys()
-        .filter_map(|name| name.strip_suffix("/course_kcl.szs"));
-    if courses
-        .filter(|dir| {
-            dir.starts_with("Course/")
-                && files.contains_key(&format!("{dir}/course_model.szs"))
-                && files.contains_key(&format!("{dir}/course_muunt.byaml"))
-        })
-        .count()
-        != 67
-    {
+    // The replacement layout has three extra folders for Animal Crossing's seasons.
+    let complete = |dir: &str| {
+        files.contains_key(&format!("{dir}/course_model.szs"))
+            && files.contains_key(&format!("{dir}/course_muunt.byaml"))
+            && files.contains_key(&format!("{dir}/course_kcl.szs"))
+    };
+    let ready = if added {
+        (1..=64).all(|n| complete(&format!("Course/CTGP{n:02}")))
+    } else {
+        files
+            .keys()
+            .filter_map(|name| name.strip_suffix("/course_kcl.szs"))
+            .filter(|dir| dir.starts_with("Course/") && complete(dir))
+            .count()
+            == 67
+    };
+    if !ready {
         return Err("CTGP: pistas incompletas. Importe novamente.".into());
     }
     // The import manifest records sizes. A linked source can change without changing its size.
     let root = pack(local).join("romfs");
     let mut hash = Sha256::new();
-    hash.update(b"mk8-ctgp-base-v1\0");
+    if added {
+        hash.update(b"mk8-ctgp-added-v1\0");
+        hash.update(ADDED_111);
+        hash.update([u8::from(dlc)]);
+    } else {
+        hash.update(b"mk8-ctgp-base-v1\0");
+    }
     let mut paths = files.keys().collect::<Vec<_>>();
     paths.sort_unstable();
     for path in paths {
@@ -338,6 +355,7 @@ mod tests {
             pack_supported: supported,
             cups_supported: supported,
             custom_tracks_supported: false,
+            ctgp_votes_supported: false,
             temporal_upscaling_supported: false,
             romfs_long_paths_supported: false,
             infinity_supported: false,

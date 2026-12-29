@@ -128,13 +128,18 @@ L_7000bbbb40:;
             if unit.startswith('sdk'):
                 continue
             out = C.patch((folder/unit).read_bytes().decode('utf-8').replace('\r\n', '\n'), unit)
-            for call in ('mk8_cup_page_id(c->x', 'mk8_cup_page_turn(c->x', 'mk8_cup_owned(LD32', 'mk8_cup_label(LD32',
+            for call in ('mk8_cup_ballot(c->x', 'mk8_cup_swap(c->x', 'mk8_cup_winner(c->x', 'mk8_ballot_picture(c->x',
+                         'mk8_cup_page_id(c->x', 'mk8_cup_page_turn(c->x', 'mk8_cup_owned(LD32', 'mk8_cup_label(LD32',
                          'mk8_arena_pages()', 'mk8_arena_turn(LD32', 'mk8_course_menu_heap()',
-                         'mk8_cup_menu_mode(c->x', 'mk8_course_picture(c->x', 'mk8_course_pictures()', 'mk8_panel_record(c->x',
+                         'mk8_cup_menu_mode(c->x', 'mk8_course_picture(c->x', 'mk8_course_picture(c->sp',
+                         'mk8_course_pictures()', 'mk8_panel_record(c->x',
                          'mk8_panel_picture(c->x', 'mk8_course_picture_id(c->x', 'mk8_course_picture_places()', 'mk8_course_picture_heap()'):
                 hooks[call] += out.count(call)
         self.assertEqual(hooks, Counter({'mk8_cup_page_id(c->x': 2, 'mk8_cup_page_turn(c->x': 2, 'mk8_cup_owned(LD32': 1,
-                                         'mk8_cup_label(LD32': 1, 'mk8_course_picture(c->x': 1, 'mk8_cup_menu_mode(c->x': 1,
+                                         'mk8_cup_ballot(c->x': 1, 'mk8_cup_swap(c->x': 1,
+                                         'mk8_cup_winner(c->x': 1, 'mk8_ballot_picture(c->x': 1,
+                                         'mk8_course_picture(c->sp': 1, 'mk8_cup_label(LD32': 1,
+                                         'mk8_course_picture(c->x': 1, 'mk8_cup_menu_mode(c->x': 1,
                                          'mk8_arena_pages()': 1, 'mk8_arena_turn(LD32': 1, 'mk8_course_menu_heap()': 3,
                                          'mk8_course_pictures()': 1, 'mk8_panel_record(c->x': 1,
                                          'mk8_panel_picture(c->x': 1, 'mk8_course_picture_id(c->x': 1,
@@ -167,6 +172,7 @@ RT_H = ('#include <stdint.h>\n#include <stdio.h>\n#include <stdlib.h>\n#define L
         '#define FATAL(...) (fprintf(stderr, __VA_ARGS__), exit(70))\n')
 HARNESS = r'''
 #include <stdint.h>
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 void mk8_cups_built(uint64_t object);
@@ -528,7 +534,97 @@ static int seasons(void) {
     }
     return 0;
 }
+void mk8_cup_ballot(uint64_t table, uint64_t row, uint64_t source, uint64_t caller);
+void mk8_cup_swap(uint64_t left, uint64_t right);
+void mk8_cup_winner(uint64_t table, uint64_t id);
+uint64_t mk8_ballot_picture(uint64_t voter, uint64_t id);
+static int ballots(void) {
+    game_cups();
+    // The game maps spring (64) back to the summer (52) Animal Crossing record.
+    memcpy(object + 0xc80 + 64 * 8, object + 0xc80 + 52 * 8, 8);
+    uint64_t base = (uintptr_t)object, original = (uintptr_t)"stock";
+    mk8_cups_built(base);
+    if (mk8_course_pictures() != 64) return 130;
+    if (!strcmp(getenv("MK8_CTGP_VOTE"), "0")) {
+        _Alignas(8) uint8_t row[0x138] = {0};
+        uint64_t table = (uintptr_t)row;
+        row[0x10] = 27;
+        row[0x14] = 42;
+        mk8_cup_select(base, 25);
+        mk8_cup_ballot(table, table, 0, 0x7000849a70ull);
+        mk8_cup_swap(table, table + 0x18);
+        mk8_cup_winner(table, 27);
+        return rd(mk8_cup_entry(base, 40) + 48) == 90 && row[0x14] == 42
+               && rd(table + 0x2c) == 0 && mk8_course_picture(mk8_cup_entry(base, 25), 2, original) == original
+               && mk8_course_picture_id(27) == 123 ? 0 : 137;
+    }
+    const char *dlc = getenv("MK8_DLC_ROOT");
+    for (int i = 0; i < 64; i++) {
+        _Alignas(8) uint8_t a[0x138] = {1}, b[0x138] = {1}, settings[0x200] = {0};
+        uint64_t local = (uintptr_t)a, remote = (uintptr_t)b, other = local + 0x18;
+        uint32_t id = rd(mk8_cup_select(base, 25 + i / 4) + 16 * (i % 4));
+        if (i >= 48 && (id >= 75) != (dlc && *dlc)) return 141;
+        memcpy(settings + 0x1a0, &id, 4);
+        a[0x10] = b[0x10] = (uint8_t)id;
+        b[9] = 1;  // same console, different player
+        mk8_cup_ballot(remote, remote, 0, 0x7000849a70ull);
+        mk8_cup_select(base, 0);
+        mk8_cup_ballot(local, local, 0, 0x7000849a70ull);
+        memcpy(a + 0x18, b, 17);
+        mk8_cup_ballot(local, other, remote, 0x700084b7c8ull);
+        if (mk8_ballot_picture(remote, id) != 123 + i || mk8_ballot_picture(local, id) != id) return 131;
+        // The game sorts the voters and their original vote bytes separately.
+        a[9] = 1; a[0x18 + 9] = 0;
+        mk8_cup_swap(local, other);
+        memcpy(a + 0x120, b, 10);
+        mk8_cup_winner(local, id);
+        char expected[16];
+        snprintf(expected, sizeof expected, "CTGP%02d_00", i + 1);
+        if (strcmp((const char *)(uintptr_t)mk8_course_picture((uintptr_t)&id, 2, original), expected)) return 135;
+        if (id == 64 && rd(mk8_cup_by_slot(base, 9) + 8) != 31000 + i) return 142;
+        snprintf(expected, sizeof expected, "CTGP%02d", i + 1);
+        if (strcmp((const char *)(uintptr_t)mk8_course_folder((uintptr_t)settings, original), expected)) return 132;
+        // Reject an invalid slot, an unknown tag and a slot belonging to a different course.
+        a[0x14] = 65;
+        mk8_cup_winner(local, id);
+        if (mk8_course_picture_id(id) != id) return 138;
+        a[0x14] = i + 1;
+        a[0x17] ^= 1;
+        mk8_cup_winner(local, id);
+        if (mk8_course_picture_id(id) != id) return 139;
+        a[0x17] ^= 1;
+        a[0x10] = (uint8_t)(id + 1);
+        mk8_cup_winner(local, id + 1);
+        if (mk8_course_picture_id(id) != id) return 140;
+        a[0x10] = (uint8_t)id;
+        mk8_cup_winner(local, id);
+        // The same number now wins as a stock or DLC vote. Never retain the previous winner.
+        a[0x129] = 0;
+        mk8_cup_winner(local, id);
+        if (mk8_course_picture((uintptr_t)&id, 2, original) != original) return 136;
+        if (mk8_course_folder((uintptr_t)settings, original) != original) return 133;
+        if (i >= 48 && (!dlc || !*dlc)) {
+            // Without DLC, two CTGP votes can also carry the same native number.
+            mk8_cup_select(base, 25 + (i - 48) / 4);
+            mk8_cup_ballot(local, other, 0, 0x7000849a70ull);
+            if (mk8_ballot_picture(other, id) != 123 + i - 48 || mk8_ballot_picture(local, id) != 123 + i) return 143;
+            mk8_cup_winner(local, id);
+            if (mk8_course_picture_id(id) != 123 + i - 48) return 144;
+            a[0x129] = 1;
+            mk8_cup_winner(local, id);
+            if (mk8_course_picture_id(id) != 123 + i) return 145;
+        }
+        mk8_cup_select(base, 25 + i / 4);
+        a[0x129] = 1;
+        a[0x10] |= 0x80;
+        mk8_cup_ballot(local, local, 0, 0x7000849a70ull);
+        mk8_cup_winner(local, id);
+        if (mk8_course_folder((uintptr_t)settings, original) != original) return 134;
+    }
+    return 0;
+}
 int main(int argc, char **argv) {
+    if (argc > 1 && !strcmp(argv[1], "votes")) return ballots();
     if (argc > 1 && !strcmp(argv[1], "seasons")) return seasons();
     if (argc > 1 && !strcmp(argv[1], "podium")) return podium();
     if (argc == 4 && !strcmp(argv[1], "platforms")) return platforms(atoi(argv[2]), atoi(argv[3]));
@@ -594,6 +690,16 @@ class CupRuntimeTests(unittest.TestCase):
                               for c in range(16))
             env16 = dict(os.environ, MK8_CUPS_EXTRA=cups16)
             self.assertEqual(subprocess.run([str(exe), 'pages16'], env=env16, timeout=60).returncode, 0)
+            import ctgp_pack
+            images = out/'votes/UI/cmn/menu'
+            images.mkdir(parents=True)
+            for n in range(1, 65):
+                (images/f'ym_CoursePict_CTGP{n:02}_00^u.bntx').write_bytes(b'BNTX')
+            votes = dict(os.environ, MK8_CUPS_EXTRA=ctgp_pack.cups_extra(), MK8_CTGP_VOTE='1',
+                         MK8_ROMFS_OVERLAY=str(out/'votes'), MK8_DLC_ROOT='')
+            subprocess.run([str(exe), 'votes'], env=dict(votes, MK8_DLC_ROOT=str(out)), check=True, timeout=60)
+            subprocess.run([str(exe), 'votes'], env=votes, check=True, timeout=60)
+            subprocess.run([str(exe), 'votes'], env=dict(votes, MK8_CTGP_VOTE='0'), check=True, timeout=60)
             env48 = dict(env16, MK8_CUPS_EXTRA=';'.join([cups16] * 3), MK8_CUSTOM_TRACKS='1')
             self.assertEqual(subprocess.run([str(exe), 'pages48'], env=env48, timeout=60).returncode, 0)
             console_overlay = out/'console-overlay'

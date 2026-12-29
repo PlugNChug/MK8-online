@@ -71,14 +71,19 @@ El anfitrión elige **En línea → Steam → Crear sala** y luego **Invitar**. 
 
 ### Salas privadas de CTGP
 
-**Experimental, solo en la versión en desarrollo.** Todos necesitan un Mii, el juego 4.0.1 y los mismos archivos de CTGP Deluxe 1.1.1. En **Jugar → Contenido adicional**, desactiva el Booster Course Pass y las pistas adicionales. Importa CTGP **En lugar de las copas del juego base** y actívalo. Todos tendrán las mismas 48 pistas sin alterar los archivos originales del juego.
+**Experimental, solo en la versión en desarrollo.** Todos necesitan un Mii, el juego 4.0.1 y los mismos archivos de CTGP Deluxe 1.1.1. Vuelve a compilar el juego si la biblioteca es anterior a la votación de pistas de distintos orígenes. Actualizar solo el runtime conserva el código de votación anterior.
+
+En **Jugar → Contenido adicional**, desactiva las pistas adicionales, importa CTGP y actívalo. Elige la misma distribución en todos los equipos.
+
+- **En 16 copas nuevas** añade las 64 pistas de CTGP en la tercera y cuarta páginas. Con el Booster Course Pass activado en todos los equipos se puede votar por cualquiera de las 160 pistas. Con el DLC desactivado en todos los equipos hay 112. Elige la pista de CTGP directamente. La selección aleatoria solo incluye pistas del propio juego. Todos cargan la versión que eligió el jugador ganador del sorteo, incluso si dos pistas comparten el mismo número.
+- **En lugar de las copas del juego base** conserva la opción original de sala privada con 48 pistas de CTGP. Desactiva el Booster Course Pass para esta distribución.
 
 Abre **En línea → Steam** en ambos equipos y elige una opción.
 
 - **Invitación de Steam.** Inicia sesión en Steam y activa la integración. El anfitrión elige **Crear sala** e invita directamente a los demás. Acepta la invitación para iniciar el juego. La sala no aparece en la lista de amigos.
 - **Misma red.** Abre **Jugar en la misma red sin Steam**. Elige **Crear sala local** y comparte el código en privado. Los invitados pegan el código y eligen **Entrar**. Una vez conectados, todos eligen **Jugar en sala**. Si el anfitrión no responde, prueba a cambiar de anfitrión.
 
-El launcher comprueba los archivos al conectar y antes de iniciar el juego. Esto puede tardar unos segundos. Los otros mods de RomFS se desactivan durante la sesión y el progreso se guarda en la partida de CTGP. Las copas nuevas y las opciones de DLC siguen sin conexión. Infinity y Rustendo no están disponibles con CTGP activado.
+El launcher comprueba los archivos al conectar y antes de iniciar el juego. Esto puede tardar unos segundos. Los otros mods de RomFS se desactivan durante la sesión y el progreso se guarda en la partida de CTGP. Las opciones que sustituyen las copas del DLC siguen sin conexión. Infinity y Rustendo no están disponibles con CTGP activado.
 
 ## Booster Course Pass
 

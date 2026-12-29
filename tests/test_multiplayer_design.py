@@ -146,6 +146,15 @@ class MultiplayerDesignTests(unittest.TestCase):
         page.evaluate('refresh()')
         expect(page.locator('#steam-host')).to_be_disabled()
         expect(page.locator('#ctgp-room-info')).to_contain_text('1.1.1')
+        self.status['ctgp'].update(private_rooms=True)
+        for enabled in (False, True):
+            self.status['dlc'].update(enabled=enabled)
+            page.evaluate('refresh()')
+            expect(page.locator('#steam-host')).to_be_enabled()
+            expect(page.locator('#ctgp-lan')).to_be_visible()
+            for lang, text in [('en', '64 CTGP courses'), ('es', '64 pistas de CTGP'), ('pt-BR', '64 pistas do CTGP')]:
+                page.locator('#language').select_option(lang)
+                expect(page.locator('#ctgp-room-info')).to_contain_text(text)
         self.status['ctgp'].update(layout='base', private_rooms=True)
         self.status['dlc'].update(enabled=True)
         page.evaluate('refresh()')

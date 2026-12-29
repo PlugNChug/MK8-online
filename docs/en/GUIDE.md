@@ -267,14 +267,19 @@ Outside a private room, **Start game** with CTGP Deluxe enabled opens offline an
 
 ### Private CTGP rooms
 
-**Experimental, development build only.** Everyone needs a Mii, game 4.0.1 and the same CTGP Deluxe 1.1.1 files. In **Play → Additional content**, disable the Booster Course Pass and any **Extra courses**. Import CTGP **In place of the base game's cups** and enable it. This gives everyone the same 48 courses without changing the original game files.
+**Experimental, development build only.** Everyone needs a Mii, game 4.0.1 and the same CTGP Deluxe 1.1.1 files. Rebuild the game if your game library predates mixed course voting. Updating only the runtime keeps the old voting code.
+
+In **Play → Additional content**, disable **Extra courses**, import CTGP and enable it. Choose the same layout on every PC.
+
+- **In 16 new cups** adds all 64 CTGP courses on pages three and four. With the Booster Course Pass enabled on every PC, you can vote for any of 160 courses. With it disabled on every PC, you have 112. Pick a CTGP course directly. **Random** draws from the game's own courses. Everyone loads the winning player's version, even when two courses share a number.
+- **In place of the base game's cups** keeps the original private-room option with 48 CTGP courses. Disable the Booster Course Pass for this layout.
 
 Open **Online → Steam** on both PCs and choose one method.
 
 - **Steam invites.** Sign in to Steam and enable Steam integration. The host selects **Create room** and invites the other players directly. Accept the invite to start the game. The room does not appear in the friends list.
 - **Same network.** Expand **Play on the same network without Steam**. Select **Host LAN room** and share the code privately. Guests paste the code and select **Join**. Once connected, each player selects **Play in room**. If the host doesn't respond, try switching hosts.
 
-The launcher checks the files when connecting and again before launch. This can take several seconds. Other RomFS mods stay off for the session. Progress goes to the CTGP save. The added cups and DLC layouts remain offline. Infinity and Rustendo are unavailable with CTGP enabled.
+The launcher checks the files when connecting and again before launch. This can take several seconds. Other RomFS mods stay off for the session. Progress goes to the CTGP save. Layouts that replace DLC cups remain offline. Infinity and Rustendo are unavailable with CTGP enabled.
 
 <details>
 <summary><strong>Updating a pack imported before 0.7.1</strong></summary>
