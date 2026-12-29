@@ -148,7 +148,13 @@ window.addEventListener("miireadytoplay", () => {
   showTab(tab);
   action(start);
 });
-const joinSteam = (lobby, players = 1) => withPilot("session", () => api("steam/join", { lobby, players }));
+function roomAction(path, body) {
+  return withPilot("session", () => {
+    if (lastCtgp?.enabled) notice("Verificando os arquivos do CTGP Deluxe…");
+    return api(path, body);
+  });
+}
+const joinSteam = (lobby, players = 1) => roomAction("steam/join", { lobby, players });
 function config() {
   return {
     ...savedConfig,
@@ -1773,6 +1779,7 @@ function renderContentPreference(id, content, busyNow) {
 function renderCtgp(status, busyNow, running) {
   const ctgp = status.ctgp || { state: "unprepared", installed: false, enabled: false };
   lastCtgp = ctgp;
+  $("ctgp-room-hint").hidden = !ctgp.enabled;
   if (lastCtgpImport === "running" && status.ctgp_import?.state === "done") $("ctgp-source").value = "";
   lastCtgpImport = status.ctgp_import?.state || "idle";
   renderContentPreference("ctgp-enabled", ctgp, busyNow);
@@ -1841,7 +1848,7 @@ function renderInstall(status) {
   const buildRunning = build.state === "running";
   const dlcRunning = status.dlc_import?.state === "running";
   const ctgpRunning = status.ctgp_import?.state === "running";
-  const busyNow = setupRunning || buildRunning || dlcRunning || ctgpRunning || !!status.game_pid || !!status.session.steam_active;
+  const busyNow = setupRunning || buildRunning || dlcRunning || ctgpRunning || !!status.game_pid || !!status.session.steam_active || !!status.session.ctgp_lan;
   settingsBlocked = busyNow;
   const dlc = status.dlc || { state: "unprepared", installed: false, enabled: false };
   if (lastDlcImport === "running" && status.dlc_import?.state === "done") dlcReplace = false;
@@ -2072,12 +2079,12 @@ function showSignInLink(service, url) {
   field.value = url || "";
   i18n.text($(`${service}-copy`), "Copiar link");
 }
-for (const service of ["infinity", "rustendo"])
+for (const service of ["infinity", "rustendo", "ctgp-lan"])
   $(`${service}-copy`).onclick = async () => {
     const field = $(`${service}-url`);
     try {
       await navigator.clipboard.writeText(field.value);
-      i18n.text($(`${service}-copy`), "Link copiado");
+      i18n.text($(`${service}-copy`), service === "ctgp-lan" ? "Código copiado" : "Link copiado");
     } catch {
       field.focus();
       field.select();
@@ -2370,7 +2377,14 @@ async function loadSteam() {
   }
   renderSteam();
 }
-const hostSteam = automatic => action(() => withPilot("session", () => api("steam/host", { automatic })));
+const hostSteam = automatic => action(() => roomAction("steam/host", { automatic }));
+$("ctgp-lan-host").onclick = () => action(() => roomAction("session/host", { private_ctgp: true }));
+$("ctgp-lan-form").onsubmit = event => {
+  event.preventDefault();
+  const invite = $("ctgp-lan-invite").value.trim();
+  if (!invite.startsWith("MK8P-")) return notice("Código de sala inválido ou incompatível.", true);
+  action(() => roomAction("session/join", { invite, private_ctgp: true }));
+};
 $("steam-host").onclick = () => hostSteam(true);
 $("steam-host-manual").onclick = () => hostSteam(false);
 i18n.text($("steam-navigation").options[0], "Entrar automaticamente no jogo");
@@ -2404,7 +2418,7 @@ function renderStartButton() {
     || (!gamePid && (!canStartGame || modsImporting));
   start.parentElement.setAttribute("aria-busy", String(!!launchPending || stopping));
   const hint = $("play-hint");
-  hint.hidden = !canStartGame || offlinePack || !!gamePid || starting || !!launchPending;
+  hint.hidden = !canStartGame || (offlinePack && !steamSession) || !!gamePid || starting || !!launchPending;
   i18n.text(hint, steamSession ? "O jogo vai entrar na sala conectada."
     : "Escolha um modo online no jogo para se conectar.");
   updateSettingsLock();
@@ -2482,7 +2496,7 @@ $("play-main").onclick = () => {
   try { playShimmer(); } catch {}
   return playAction("Iniciando jogo…", () => withPilot("play", playAuto));
 };
-$("play-online").onclick = () => action(() => withPilot("session", () => api("play", { online: true })));
+$("play-online").onclick = () => action(() => roomAction("play", { online: true }));
 let offlinePack = false;
 $("community-links").onclick = $("support-credits").onclick = $("infinity-links").onclick = event => {
   const link = event.target.closest("a");
@@ -2759,9 +2773,24 @@ async function refreshStatus() {
   $("community-links").dataset.native = String(status.windowed);
   const session = status.session;
   const active = session.hosting || session.slot != null || !!session.room_connecting;
-  for (const id of ["steam-host", "steam-host-manual"]) {
+  const ctgpReady = status.ctgp?.enabled && status.ctgp.private_rooms && !status.dlc?.enabled && !status.tracks_enabled;
+  $("ctgp-room-info").hidden = !status.ctgp?.enabled;
+  i18n.text($("ctgp-room-info"), status.tracks_enabled
+    ? "Desative as pistas extras antes de criar ou entrar em uma sala."
+    : ctgpReady ? "CTGP Deluxe · 48 pistas. Apenas por convite, com arquivos idênticos e sem outros mods RomFS."
+    : "Para salas privadas, importe o CTGP Deluxe 1.1.1 no lugar das copas do jogo base e desative o DLC.");
+  $("ctgp-lan").hidden = !ctgpReady || active;
+  $("steam-overlay").hidden = !!session.ctgp_lan;
+  $("ctgp-lan-code").hidden = !(session.ctgp_lan && session.hosting && session.room_code);
+  const code = $("ctgp-lan-code").hidden ? "" : session.room_code;
+  if ($("ctgp-lan-url").value !== code) {
+    $("ctgp-lan-url").value = code;
+    i18n.text($("ctgp-lan-copy"), "Copiar código");
+  }
+  if (session.ctgp_lan) $("ctgp-lan-invite").value = "";
+  for (const id of ["steam-host", "steam-host-manual", "ctgp-lan-host", "ctgp-lan-join"]) {
     $(id).hidden = active;
-    $(id).disabled = offlinePack || !!status.game_pid || running || status.setup.state === "running" || miiBusy || dlcBusy;
+    $(id).disabled = (offlinePack && !ctgpReady) || !!status.game_pid || running || status.setup.state === "running" || miiBusy || dlcBusy;
   }
   if (!busy && document.activeElement !== $("steam-navigation")) {
     $("steam-navigation").value = session.steam_auto_join === false ? "manual" : "automatic";
@@ -2774,6 +2803,7 @@ async function refreshStatus() {
     : session.hosting
       ? guests > 0
         ? `${guests} amigo(s) na sua sala.`
+        : session.ctgp_lan ? "Envie o código em particular a quem estiver na mesma rede."
         : "Sala aberta. Convide amigos da Steam."
       : session.connected
         ? "Você está na sala do seu amigo."

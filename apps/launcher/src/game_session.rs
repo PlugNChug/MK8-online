@@ -33,6 +33,8 @@ pub struct Request {
     #[serde(default)]
     pub skip_romfs_mods: bool,
     #[serde(default)]
+    pub ctgp_room: Option<String>,
+    #[serde(default)]
     pub infinity: Option<crate::infinity::Seat>,
     /// Rustendo online play: what Rustendo gave for this game (crate::rustendo).
     #[serde(default)]
@@ -170,10 +172,20 @@ pub fn run() -> Result<i32> {
         if !courses.is_empty() {
             return Err(crate::romfs_mods::variants::OFFLINE.into());
         }
-        if ctgp {
-            return Err(
-                "O CTGP Deluxe funciona offline. Desative-o antes de entrar em uma sala.".into(),
-            );
+        if ctgp || request.ctgp_room.is_some() {
+            // Recheck inside the game lock. A linked pack may have changed after the invite.
+            if request.network.is_none()
+                || request.online_entry.is_some()
+                || seat.is_some()
+                || rustendo.is_some()
+                || !request.skip_romfs_mods
+                || !ctgp
+                || request.ctgp_room.is_none()
+                || mk8_installer::ctgp::launch_identity(&request.local, &request.install)?
+                    != request.ctgp_room
+            {
+                return Err(mk8_installer::ctgp::PRIVATE_ROOM_REQUIRED.into());
+            }
         }
     }
     if request.candidate {

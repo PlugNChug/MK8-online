@@ -2,6 +2,22 @@
 
 [Índice](README.md) · [English](../../en/log/ctgp-dlc.md)
 
+## Salas privadas do CTGP
+
+**29/12/2026 · MK8 4.0.1 · CTGP Deluxe 1.1.1 · versão de desenvolvimento.** [Como usar o launcher](../GUIDE.md#salas-privadas-do-ctgp)
+
+Com as copas novas, Mario Kart Stadium e GPDX Omatsuri Circuit usam o número 27. Em um teste com os mesmos arquivos e votos diferentes, um cliente carregou `Gu_FirstCircuit` e o outro carregou `CTGP01`. Os dois correram em pistas diferentes na mesma partida. Para misturar as pistas na votação, todos precisam identificar a variante vencedora antes de carregá-la.
+
+O modo privado usa apenas a disposição que substitui as copas do jogo base na revisão 5 do importador, com o DLC desativado e uma pista do CTGP por posição. O launcher inclui na identidade do jogo um resumo dos caminhos ordenados e do conteúdo dos arquivos da sobreposição. Com o bloqueio da sessão adquirido, confere os arquivos novamente e suprime os demais mods de RomFS nessa partida. Isso detecta divergências acidentais. Não impede trapaças em clientes modificados. Na LAN, o código privado dispensa a descoberta de salas e o STUN. Na Steam, o launcher solicita uma sala privada e omite o link de entrada no status. Os serviços públicos e o relay externo continuam desativados.
+
+Dois clientes isolados no mesmo PC Windows usaram a candidata `9da0c5b00f0e` em 100 cc, sem pilotos da CPU. Com votos diferentes, os dois carregaram GPDX Omatsuri Circuit, terminaram três voltas, mostraram o convidado em primeiro e o anfitrião em segundo, voltaram à votação e carregaram GP Snow Panic. O launcher recusou uma alteração de mesmo tamanho no arquivo de colisão, o pacote desativado de um lado e uma mudança entre a entrada na sala e o início do jogo. O pacote offline e o save do CTGP continuam disponíveis.
+
+O launcher compilado em modo de lançamento (`a620986836e9`) repetiu a corrida pelos controles de rede local com uma importação separada para o convidado. Os 1.260 arquivos eram idênticos. O anfitrião usou **Jogar na sala** e o convidado usou **Iniciar jogo**. Os dois terminaram Omatsuri e voltaram à votação.
+
+Com um voto aleatório e outro em GBA Lakeside Park, os dois carregaram Lakeside Park. Os pilotos do teste automatizado ficaram presos, então esse caso só confirma a escolha e o carregamento da pista. Com dois votos aleatórios, os dois clientes mostraram Vacay Bay e chegaram juntos ao grid de largada.
+
+Com o Ubuntu como anfitrião, os dois PCs recusaram um arquivo sintético alterado, conectaram e trocaram pacotes de teste nos dois sentidos. Os convites do Windows expiraram com e sem o CTGP. Esse PC usou interfaces diferentes para o endereço local e a rota até o Ubuntu. Nenhuma regra de firewall ou rota foi alterada. Faltam uma corrida com pistas reais em dois PCs, convites reais na Steam e testes com o CTGP no Infinity e no Rustendo.
+
 ## Pistas e arenas extras
 
 **24/12/2026 · 4.0.1 · versão de desenvolvimento.** [Como usar o launcher](../GUIDE.md#pistas-e-arenas-extras) · [Créditos do pacote de teste](../THIRD_PARTY.md#gamebanana)

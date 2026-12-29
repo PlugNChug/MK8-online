@@ -1,5 +1,6 @@
 pub(crate) mod entry;
 use mk8_build_manager::Manager;
+use mk8_installer::ctgp::PRIVATE_ROOM_REQUIRED;
 use mk8_manifest::{load, save, Config, Installation, Result};
 use mk8_session::{
     discover,
@@ -139,6 +140,7 @@ pub struct App {
     steam_invites: Vec<(u64, u64)>,
     /// After creating or entering a Steam room: open the game in it as soon as the transport connects.
     pending_play: Option<PendingPlay>,
+    ctgp_room: Option<String>,
     steam_join_job: Option<SteamJoin>,
     room_deadline: Option<Instant>,
     steam_auto_join: bool,
@@ -327,6 +329,7 @@ impl App {
             fsr_job: None,
             steam_invites: Vec::new(),
             pending_play: None,
+            ctgp_room: None,
             steam_join_job: None,
             room_deadline: None,
             steam_auto_join,
@@ -369,14 +372,22 @@ impl App {
         self.dlc_import.running() || self.ctgp_import.running()
     }
 
-    /// The course pack the game receives at launch: its identity, empty with the pack off.
-    fn pack_active(&self) -> Result<String> {
-        match self.installation().or_else(|| self.candidate()) {
-            Some(install) => Ok(
-                mk8_installer::ctgp::launch_identity(&self.local, &install)?.unwrap_or_default()
-            ),
-            None => Ok(String::new()),
+    /// Bind the pack to the actual transport handshake, including joins without Steam metadata.
+    fn room_identity(&mut self) -> Result<(String, Option<String>)> {
+        self.check_room_preparation()?;
+        let mut identity = self.identity();
+        let mut pack = None;
+        if mk8_installer::ctgp::enabled(&self.local)? {
+            let install = self
+                .installation()
+                .or_else(|| self.candidate())
+                .ok_or("Prepare o jogo primeiro.")?;
+            let id = mk8_installer::ctgp::launch_identity(&self.local, &install)?
+                .ok_or("CTGP: pacote ausente.")?;
+            identity.push_str(&format!(":ctgp:{id}"));
+            pack = Some(id);
         }
+        Ok((identity, pack))
     }
 
     /// Same Booster Course Pass state the game receives at launch (installed and enabled).
@@ -390,17 +401,17 @@ impl App {
     fn steam_host(&mut self, automatic: bool) -> Result<Value> {
         self.poll_game();
         self.check_previous_join()?;
-        self.check_room_preparation()?;
         if self.session_busy() {
             return Err("Encerre o jogo e a sessão atual antes de criar uma sala.".into());
         }
         self.mii_name()?;
+        let (identity, pack) = self.room_identity()?;
         let (room, host, invite) = SteamRoom::host_live(
             &self.local,
-            &self.identity(),
+            &identity,
             &self.username,
             self.dlc_active()?,
-            &self.pack_active()?,
+            pack.as_deref().unwrap_or_default(),
         )?;
         let gateway = Gateway::start(invite)?;
         let code = room.code.clone();
@@ -408,6 +419,7 @@ impl App {
         self.gateway = Some(gateway);
         self.host = Some(host);
         self.steam_room = Some(room);
+        self.ctgp_room = pack;
         self.room_deadline = Some(Instant::now() + ROOM_TIMEOUT);
         self.pending_play = Some(PendingPlay {
             role: "host",
@@ -468,13 +480,19 @@ impl App {
         self.check_previous_join()?;
         let local = self.local.clone();
         let lobby = lobby.to_owned();
-        let identity = self.identity();
+        let (identity, pack) = self.room_identity()?;
         let dlc = self.dlc_active()?;
-        let pack = self.pack_active()?;
+        self.ctgp_room = pack.clone();
         self.steam_error = None;
         self.room_deadline = Some(Instant::now() + ROOM_TIMEOUT);
         self.steam_join_job = Some(std::thread::spawn(move || {
-            SteamRoom::join_live(&local, &lobby, &identity, dlc, &pack)
+            SteamRoom::join_live(
+                &local,
+                &lobby,
+                &identity,
+                dlc,
+                pack.as_deref().unwrap_or_default(),
+            )
         }));
         Ok(())
     }
@@ -523,6 +541,7 @@ impl App {
 
     fn clear_steam_session(&mut self) {
         self.room_deadline = None;
+        self.ctgp_room = None;
         self.pending_play = None;
         self.gateway = None;
         self.steam_room = None;
@@ -549,11 +568,6 @@ impl App {
     fn check_room_preparation(&mut self) -> Result<()> {
         if crate::romfs_mods::variants::tracks_enabled(&self.local)? {
             return Err(crate::romfs_mods::variants::OFFLINE.into());
-        }
-        if mk8_installer::ctgp::enabled(&self.local)? {
-            return Err(
-                "O CTGP Deluxe funciona offline. Desative-o antes de entrar em uma sala.".into(),
-            );
         }
         if self.setup.running()
             || self.build.poll().state == "running"
@@ -753,10 +767,13 @@ impl App {
         if can_connect && crate::romfs_mods::variants::tracks_enabled(&self.local)? {
             return Err(crate::romfs_mods::variants::OFFLINE.into());
         }
-        if can_connect && mk8_installer::ctgp::enabled(&self.local)? {
-            return Err(
-                "O CTGP Deluxe funciona offline. Desative-o antes de entrar em uma sala.".into(),
-            );
+        let private_ctgp = online
+            && self.ctgp_room.is_some()
+            && !on_demand
+            && infinity.is_none()
+            && self.rustendo_next.is_none();
+        if can_connect && mk8_installer::ctgp::enabled(&self.local)? != private_ctgp {
+            return Err(PRIVATE_ROOM_REQUIRED.into());
         }
         let pilot = self.mii_name()?;
         self.dlc_import.poll();
@@ -830,7 +847,8 @@ impl App {
             capture: incidents.as_ref().map(|s| s.capture),
             auto_lan: play.and_then(PendingPlay::auto_lan).map(str::to_owned),
             two_player_guest: play.is_some_and(|p| p.two_player_guest),
-            skip_romfs_mods: false,
+            skip_romfs_mods: private_ctgp,
+            ctgp_room: self.ctgp_room.clone(),
             infinity,
             rustendo: self.rustendo_next.take(),
         })?;
@@ -886,7 +904,7 @@ impl App {
         }
         if mk8_installer::ctgp::enabled(&self.local)? {
             return Err(
-                "O CTGP Deluxe funciona offline. Desative-o antes de entrar em um servidor.".into(),
+                "Desative o CTGP Deluxe para entrar em um servidor ou use uma sala privada do CTGP.".into(),
             );
         }
         mk8_installer::mii_native::launch_directory(&self.local, true)?;
@@ -1545,6 +1563,8 @@ impl App {
             .or(candidate.as_ref())
             .is_some_and(|game| game.direct_lan_guest_supported));
         status["offline_play"] = json!(self.offline_play);
+        status["session"]["ctgp_lan"] =
+            json!(self.ctgp_room.is_some() && self.steam_room.is_none() && self.gateway.is_some());
         status["gpu_check"] = json!(self.gpu_check.get().cloned().flatten());
         status["steam_join_after_mii"] =
             json!(!self.offline_play && self.steam_join_after_mii.is_some());
@@ -2417,13 +2437,25 @@ impl App {
                 }
                 let value: Value = serde_json::from_str(body).map_err(|e| e.to_string())?;
                 let explicit = value["bind"].as_str();
-                let default = format!("0.0.0.0:{DISCOVERY_PORT}");
+                let (identity, pack) = self.room_identity()?;
+                if value["private_ctgp"] == true && pack.is_none() {
+                    return Err(PRIVATE_ROOM_REQUIRED.into());
+                }
+                let default = if pack.is_some() {
+                    "0.0.0.0:0".into()
+                } else {
+                    format!("0.0.0.0:{DISCOVERY_PORT}")
+                };
                 let bind = explicit
                     .unwrap_or(&default)
                     .parse::<SocketAddr>()
                     .map_err(|e| e.to_string())?;
-                let host =
-                    Host::start_named(bind, &self.identity(), &self.username, explicit.is_none())?;
+                let host = Host::start_named(
+                    bind,
+                    &identity,
+                    &self.username,
+                    explicit.is_none() && pack.is_none(),
+                )?;
                 let local = SocketAddr::new(
                     if !host.address.ip().is_unspecified() {
                         host.address.ip()
@@ -2435,13 +2467,21 @@ impl App {
                     host.address.port(),
                 );
                 let gateway = Gateway::start(host.invite(local)?)?;
+                let message = if pack.is_some() {
+                    host.room_ticket(None)?;
+                    "Sala privada criada. Compartilhe o código em particular."
+                } else {
+                    "Sala de transporte criada. Isso ainda não confirma uma corrida."
+                };
+                self.ctgp_room = pack;
                 self.gateway = Some(gateway);
                 self.host = Some(host);
-                Ok(
-                    json!({"message":"Sala de transporte criada. Isso ainda não confirma uma corrida."}),
-                )
+                Ok(json!({"message":message}))
             }
             ("POST", "/api/session/host-internet") => {
+                if mk8_installer::ctgp::enabled(&self.local)? {
+                    return Err(PRIVATE_ROOM_REQUIRED.into());
+                }
                 if self.session_busy() {
                     return Err("Encerre o jogo e a sessão atual antes de criar uma sala.".into());
                 }
@@ -2591,7 +2631,11 @@ impl App {
                     .as_str()
                     .ok_or("Convite ou código ausente")?
                     .trim();
-                let identity = self.identity();
+                if value["private_ctgp"] == true
+                    && (!text.starts_with("MK8P-") || !mk8_installer::ctgp::enabled(&self.local)?)
+                {
+                    return Err(PRIVATE_ROOM_REQUIRED.into());
+                }
                 if text.starts_with("MK8S-") || text.starts_with("steam://") {
                     if !self.steam_integration {
                         return Err(STEAM_DISABLED.into());
@@ -2599,13 +2643,20 @@ impl App {
                     self.begin_steam_join(text)?;
                     return Ok(json!({"message":"Conectando à sala…"}));
                 }
+                if text.starts_with("MK8-") && mk8_installer::ctgp::enabled(&self.local)? {
+                    return Err(PRIVATE_ROOM_REQUIRED.into());
+                }
+                let (identity, pack) = self.room_identity()?;
                 if text.starts_with("MK8P-") {
                     let ticket = RoomTicket::decode(text)?;
                     let gateway = p2p::join_with_ticket(&ticket, &identity)?;
+                    self.ctgp_room = pack;
                     self.gateway = Some(gateway);
-                    return Ok(
-                        json!({"message":"Conectando pelo código único da sala. Aguarde confirmação do transporte."}),
-                    );
+                    return Ok(json!({"message": if self.ctgp_room.is_some() {
+                        "Conectando à sala…"
+                    } else {
+                        "Conectando pelo código único da sala. Aguarde confirmação do transporte."
+                    }}));
                 }
                 let invite = if text.starts_with("MK8-") {
                     InternetRoom::join(text, &identity)?
@@ -2613,6 +2664,7 @@ impl App {
                     Invite::decode(text, &identity)?
                 };
                 self.gateway = Some(Gateway::start(invite)?);
+                self.ctgp_room = pack;
                 Ok(json!({"message":"Conectando ao anfitrião. Aguarde confirmação do transporte."}))
             }
             ("POST", "/api/session/stop") => {
@@ -2778,8 +2830,8 @@ impl App {
                 let ctgp = mk8_installer::ctgp::enabled(&self.local)?;
                 let offline_pack =
                     ctgp || crate::romfs_mods::variants::tracks_enabled(&self.local)?;
-                let offline =
-                    startup == Some("offline") || (offline_pack && startup == Some("auto"));
+                let offline = startup == Some("offline")
+                    || (offline_pack && startup == Some("auto") && self.ctgp_room.is_none());
                 let dlc = self.dlc_active()?;
                 // A connected room wins. Only the normal local Play action can connect in-game.
                 let online = match startup {
@@ -2792,8 +2844,14 @@ impl App {
                     return Err("Feche o jogo e encerre a sala antes de jogar offline.".into());
                 }
                 let on_demand = startup == Some("auto") && !offline && !online;
-                self.start_game(online, None, on_demand, None)?;
-                self.offline_play = offline || offline_pack;
+                let play = (online && self.ctgp_room.is_some() && self.steam_room.is_none())
+                    .then_some(PendingPlay {
+                        role: if self.host.is_some() { "host" } else { "guest" },
+                        automatic: true,
+                        two_player_guest: false,
+                    });
+                self.start_game(online, play, on_demand, None)?;
+                self.offline_play = offline || (offline_pack && !online);
                 let message = match (ctgp, dlc) {
                     (true, true) => "Iniciando o jogo com CTGP Deluxe e DLC ativado. Aguarde…",
                     (true, false) => "Iniciando o jogo com CTGP Deluxe e DLC desativado. Aguarde…",
@@ -4292,6 +4350,45 @@ mod tests {
         app.game.as_mut().unwrap().wait().unwrap();
         app.game = None;
         assert!(rejected && still_running);
+        drop(app);
+        fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn ctgp_does_not_expose_a_relay_or_open_a_public_session() {
+        let root = std::env::temp_dir().join(format!("mk8-ctgp-only-{}", std::process::id()));
+        fs::create_dir_all(&root).unwrap();
+        save(&root.join("ctgp.json"), &json!({"enabled":true})).unwrap();
+        let mut app = App::new(root.clone(), root.clone(), Config::default(), None);
+        for (path, body) in [
+            ("/api/session/host-internet", "{}"),
+            ("/api/session/join", r#"{"invite":"MK8-test"}"#),
+            ("/api/session/host", r#"{"bind":"127.0.0.1:0"}"#),
+        ] {
+            assert!(app.handle(&Method::Post, path, body).is_err());
+            assert!(!app.session_busy());
+        }
+        app.ctgp_room = Some("test".into());
+        assert!(app
+            .start_game(false, None, true, None)
+            .unwrap_err()
+            .contains("CTGP"));
+        app.clear_steam_session();
+        assert!(app.ctgp_room.is_none());
+        assert!(app
+            .start_game(true, None, false, None)
+            .unwrap_err()
+            .contains("CTGP"));
+        assert!(app.entry.is_none());
+        save(&root.join("ctgp.json"), &json!({"enabled":false})).unwrap();
+        for route in ["/api/session/host", "/api/session/join"] {
+            let body = r#"{"private_ctgp":true,"invite":"MK8P-stale"}"#;
+            assert!(app
+                .handle(&Method::Post, route, body)
+                .unwrap_err()
+                .contains("CTGP"));
+            assert!(!app.session_busy());
+        }
         drop(app);
         fs::remove_dir_all(root).unwrap();
     }

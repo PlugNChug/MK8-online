@@ -50,7 +50,7 @@ Si ves varias carpetas en `game-data`, deja que el launcher compruebe si hay dup
 - Usa el [launcher con un mando](docs/es/GUIDE.md#el-launcher-con-un-mando).
 - Asigna los mandos en el juego. Usa teclado y ratón, Joy-Con juntos o por separado, mandos Pro de Nintendo Switch, DualSense, mandos de Xbox, Steam Controller u otros mandos USB compatibles. En Windows también puedes emparejar el mando Pro de Wii U y el Wii Remote Plus.
 - Alterna entre la vista en primera y en tercera persona para cada jugador.
-- Corre en los circuitos de CTGP Deluxe en la versión 4.0.1. Desactiva CTGP para jugar en línea.
+- Corre en los circuitos de CTGP Deluxe en la versión 4.0.1. La versión en desarrollo también incluye [salas privadas de CTGP](docs/es/GUIDE.md#salas-privadas-de-ctgp) con 48 pistas fijas. Desactiva CTGP para jugar en salas públicas.
 - Explora GameBanana e instala mods de RomFS. Para los pilotos y las piezas compatibles, elige **Usar como → Variante**. Podrás seguir eligiendo el original, igual que al escoger el color de Yoshi.
 
 ## Primeros pasos

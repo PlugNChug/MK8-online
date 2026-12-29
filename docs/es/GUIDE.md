@@ -65,9 +65,20 @@ Necesitas una cuenta con correo confirmado en [rustendo.network](https://rustend
 
 ### Steam o LAN
 
-Cada PC necesita el juego 4.0.1, el mismo ajuste de DLC, CTGP y las pistas adicionales desactivados y un Mii. Para jugar por Steam, inicia sesión y activa **Configuración → Configuración del launcher → Integración con Steam**. Steam mostrará Spacewar.
+Para una sala normal, cada PC necesita el juego 4.0.1, el mismo ajuste de DLC, CTGP y las pistas adicionales desactivados y un Mii. Para jugar por Steam, inicia sesión y activa **Configuración → Configuración del launcher → Integración con Steam**. Steam mostrará Spacewar.
 
 El anfitrión elige **En línea → Steam → Crear sala** y luego **Invitar**. Los demás aceptan la invitación. Si la entrada automática se detiene, mantén la sala conectada. En el menú principal del juego, mantén **L + R** y pulsa el **stick izquierdo** para mostrar el modo LAN. El anfitrión crea la sala y los demás la eligen. [Guía de salas en inglés](../en/GUIDE.md#steam-rooms-with-friends)
+
+### Salas privadas de CTGP
+
+**Experimental, solo en la versión en desarrollo.** Todos necesitan un Mii, el juego 4.0.1 y los mismos archivos de CTGP Deluxe 1.1.1. En **Jugar → Contenido adicional**, desactiva el Booster Course Pass y las pistas adicionales. Importa CTGP **En lugar de las copas del juego base** y actívalo. Todos tendrán las mismas 48 pistas sin alterar los archivos originales del juego.
+
+Abre **En línea → Steam** en ambos equipos y elige una opción.
+
+- **Invitación de Steam.** Inicia sesión en Steam y activa la integración. El anfitrión elige **Crear sala** e invita directamente a los demás. Acepta la invitación para iniciar el juego. La sala no aparece en la lista de amigos.
+- **Misma red.** Abre **Jugar en la misma red sin Steam**. Elige **Crear sala local** y comparte el código en privado. Los invitados pegan el código y eligen **Entrar**. Una vez conectados, todos eligen **Jugar en sala**. Si el anfitrión no responde, prueba a cambiar de anfitrión.
+
+El launcher comprueba los archivos al conectar y antes de iniciar el juego. Esto puede tardar unos segundos. Los otros mods de RomFS se desactivan durante la sesión y el progreso se guarda en la partida de CTGP. Las copas nuevas y las opciones de DLC siguen sin conexión. Infinity y Rustendo no están disponibles con CTGP activado.
 
 ## Booster Course Pass
 

@@ -185,7 +185,7 @@ Volte ao menu principal do jogo para se desconectar. Você pode continuar jogand
 - **Mundial** — Escolha **Jogar on-line** no jogo. Para preparar a conta com antecedência, abra **Online** no launcher e escolha [Infinity](#conta-infinity) ou [Rustendo](#conta-rustendo).
 - **Com amigos da Steam** — [Crie uma sala ou entre em uma](#salas-steam-com-amigos) pelo launcher. O jogo usa [LAN Play](#lan-play) para essas salas.
 
-Para jogar online, desative o CTGP Deluxe e os pacotes configurados como **Pistas extras** antes de iniciar o jogo. Isso inclui os pacotes que só adicionam arenas de batalha.
+Para usar os serviços online, desative o CTGP Deluxe e os pacotes configurados como **Pistas extras** antes de iniciar o jogo. Isso inclui os pacotes que só adicionam arenas de batalha. A versão de desenvolvimento também oferece [salas privadas do CTGP](#salas-privadas-do-ctgp).
 
 Ao abrir **Online**, o launcher mede quanto tempo o Infinity em São Paulo e o Rustendo em Falkenstein levam para responder e recomenda o serviço mais rápido. A distância até o servidor pesa mais na entrada em salas. Durante a corrida, a distância entre os jogadores importa mais.
 
@@ -225,7 +225,7 @@ Seus amigos do Rustendo aparecem no jogo, mas entrar na sala de um amigo pela li
 
 ## Salas Steam com amigos
 
-Em cada PC, use a mesma versão do jogo (4.0.1) e configuração de DLC, com o CTGP e as pistas extras desativados, um Mii e uma conta conectada à Steam. Ative **Configurações → Configurações do launcher → Integração com a Steam**. A Steam exibe **Spacewar**, o aplicativo de teste dela. O launcher procura uma biblioteca compatível nos jogos instalados.
+Para uma sala comum, use em cada PC a mesma versão do jogo (4.0.1) e configuração de DLC, com o CTGP e as pistas extras desativados, um Mii e uma conta conectada à Steam. Ative **Configurações → Configurações do launcher → Integração com a Steam**. A Steam exibe **Spacewar**, o aplicativo de teste dela. O launcher procura uma biblioteca compatível nos jogos instalados.
 
 1. Como anfitrião, escolha **Online → Steam → Criar sala**, depois **Convidar** ao lado do amigo em **Amigos da Steam**, ou use **Convidar pela Steam**. O jogo do anfitrião abre e cria a sala LAN.
 2. **Amigo:** aceite o convite no launcher (**Aceitar**), no chat da Steam ou com **Entrar** na sala do amigo e escolha **um ou dois jogadores locais**. O jogo abre a lista de salas LAN e entra; com dois jogadores, o segundo se registra e escolhe o Mii antes.
@@ -263,7 +263,18 @@ O CTGP Deluxe 1.1.1 foi feito para o MK8 3.0.3. O MK8-online adapta seus recurso
    - **No lugar das copas do DLC** — 48 pistas ao lado das 48 originais; requer o Booster Course Pass.
 3. Em **Jogar → Conteúdo adicional → CTGP Deluxe**, ligue o interruptor depois que o launcher verificar a importação. Uma nova importação começa desativada. Desligue o interruptor para jogar o jogo original. Com o CTGP ligado, o jogo usa saves próprios, criados uma vez como cópia dos seus.
 
-Com o CTGP Deluxe ativado, **Iniciar jogo** abre offline e mantém a configuração da DLC. Os menus próprios e o botão aleatório do CTGP não estão disponíveis. Os fantasmas de staff são os da pista original. O MK8-online não distribui o CTGP.
+Fora de uma sala privada, **Iniciar jogo** com o CTGP Deluxe ativado abre offline e mantém a configuração da DLC. Os menus próprios e o botão aleatório do CTGP não estão disponíveis. Os fantasmas de staff são os da pista original. O MK8-online não distribui o CTGP.
+
+### Salas privadas do CTGP
+
+**Experimental, apenas na versão de desenvolvimento.** Todos precisam de um Mii, do jogo 4.0.1 e dos mesmos arquivos do CTGP Deluxe 1.1.1. Em **Jogar → Conteúdo adicional**, desative o Booster Course Pass e as **Pistas extras**. Importe o CTGP **No lugar das copas do jogo base** e ative-o. Todos terão as mesmas 48 pistas sem alterar os arquivos originais do jogo.
+
+Abra **Online → Steam** nos dois PCs e escolha uma opção.
+
+- **Convite pela Steam.** Entre na Steam e ative a integração. O anfitrião escolhe **Criar sala** e convida os demais jogadores diretamente. Aceite o convite para iniciar o jogo. A sala não aparece na lista de amigos.
+- **Mesma rede.** Abra **Jogar na rede local sem a Steam**. Selecione **Criar sala local** e envie o código em particular. Os convidados colam o código e escolhem **Entrar**. Depois da conexão, cada um escolhe **Jogar na sala**. Se o anfitrião não responder, tente trocar de anfitrião.
+
+O launcher confere os arquivos ao conectar e antes de abrir o jogo. Isso pode levar alguns segundos. Os demais mods de RomFS ficam desativados durante a sessão. O progresso fica no save do CTGP. As copas novas e as disposições do DLC continuam offline. O Infinity e o Rustendo ficam indisponíveis com o CTGP ativado.
 
 <details>
 <summary><strong>Atualizar um pacote importado antes da 0.7.1</strong></summary>

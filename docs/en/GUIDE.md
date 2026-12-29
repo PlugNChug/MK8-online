@@ -185,7 +185,7 @@ Return to the game's main menu to disconnect. You can then keep playing locally,
 - **Worldwide** — Select **Online Play** in the game. To set up an account ahead of time, open **Online** in the launcher and choose [Infinity](#infinity-account) or [Rustendo](#rustendo-account).
 - **With Steam friends** — [Create or join a room](#steam-rooms-with-friends) in the launcher. The game uses [LAN Play](#lan-play) for these rooms.
 
-Turn off CTGP Deluxe and any packs set to **Extra courses** before starting the game to play online. This includes packs containing only Battle arenas.
+For online services, turn off CTGP Deluxe and any packs set to **Extra courses** before starting the game. This includes packs containing only Battle arenas. The development build has a separate [private CTGP mode](#private-ctgp-rooms).
 
 Opening **Online** checks how quickly Infinity in São Paulo and Rustendo in Falkenstein respond. The launcher recommends the faster service. A server's distance matters most when joining rooms. During a race, the distance between players matters more.
 
@@ -225,7 +225,7 @@ Your Rustendo friends show up in the game, but joining a friend's room from the 
 
 ## Steam rooms with friends
 
-Each PC needs the same game version (4.0.1) and DLC setting, CTGP and extra courses off, a Mii and a signed-in Steam account. Turn on **Settings → Launcher settings → Steam integration**. Steam displays **Spacewar**, its test app. The launcher looks for a compatible Steam library in installed games.
+For a standard room, each PC needs the same game version (4.0.1) and DLC setting, CTGP and extra courses off, a Mii and a signed-in Steam account. Turn on **Settings → Launcher settings → Steam integration**. Steam displays **Spacewar**, its test app. The launcher looks for a compatible Steam library in installed games.
 
 1. As host, choose **Online → Steam → Create room**, then **Invite** next to a friend under **Steam friends**, or use **Invite through Steam**. The host's game opens and creates the LAN room.
 2. **Friend:** accept the invite in the launcher (**Accept**), in Steam chat, or with **Join** under the friend's room, and choose **one or two local players**. The game opens the LAN room list and joins; with two players, the second one registers and picks a Mii first.
@@ -263,7 +263,18 @@ CTGP Deluxe 1.1.1 targets MK8 3.0.3. MK8-online adapts its course resources to 4
    - **Replace the DLC's cups** — 48 courses next to the 48 originals; needs the Booster Course Pass.
 3. In **Play → Additional content → CTGP Deluxe**, turn on the switch after the launcher verifies the import. A new import starts disabled. Turn it off to play the original game. With CTGP on, the game uses its own saves, created once as a copy of yours.
 
-When CTGP Deluxe is enabled, **Start game** opens offline and keeps your DLC setting. CTGP's own menus and random button are unavailable. Time Trial staff ghosts are the original course's. MK8-online does not distribute CTGP.
+Outside a private room, **Start game** with CTGP Deluxe enabled opens offline and keeps your DLC setting. CTGP's own menus and random button are unavailable. Time Trial staff ghosts are the original course's. MK8-online does not distribute CTGP.
+
+### Private CTGP rooms
+
+**Experimental, development build only.** Everyone needs a Mii, game 4.0.1 and the same CTGP Deluxe 1.1.1 files. In **Play → Additional content**, disable the Booster Course Pass and any **Extra courses**. Import CTGP **In place of the base game's cups** and enable it. This gives everyone the same 48 courses without changing the original game files.
+
+Open **Online → Steam** on both PCs and choose one method.
+
+- **Steam invites.** Sign in to Steam and enable Steam integration. The host selects **Create room** and invites the other players directly. Accept the invite to start the game. The room does not appear in the friends list.
+- **Same network.** Expand **Play on the same network without Steam**. Select **Host LAN room** and share the code privately. Guests paste the code and select **Join**. Once connected, each player selects **Play in room**. If the host doesn't respond, try switching hosts.
+
+The launcher checks the files when connecting and again before launch. This can take several seconds. Other RomFS mods stay off for the session. Progress goes to the CTGP save. The added cups and DLC layouts remain offline. Infinity and Rustendo are unavailable with CTGP enabled.
 
 <details>
 <summary><strong>Updating a pack imported before 0.7.1</strong></summary>

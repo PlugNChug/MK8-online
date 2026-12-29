@@ -2,6 +2,22 @@
 
 [Index](README.md) · [Português](../../pt-BR/log/ctgp-dlc.md)
 
+## Private CTGP rooms
+
+**2026-12-29 · MK8 4.0.1 · CTGP Deluxe 1.1.1 · development build.** [Launcher instructions](../GUIDE.md#private-ctgp-rooms)
+
+With added cups, Mario Kart Stadium and GPDX Omatsuri Circuit both use course 27. In a two-client test with identical files and different votes, one loaded `Gu_FirstCircuit` while the other loaded `CTGP01`. They drove on different roads in the same race. Mixed voting needs a way to identify the winning variant on every client before loading.
+
+The private mode uses only the base layout of import revision 5, DLC off, with one CTGP course per base slot. The launcher adds a digest of the sorted overlay paths and file contents to the game identity. It checks the files again under the launch lock and suppresses other RomFS overrides for that session. This detects accidental mismatches. It cannot police a modified client. LAN invitations use a private code without discovery or STUN. Steam requests a private lobby and omits the join link from rich presence. Public services and the external relay remain disabled.
+
+Two isolated Windows clients on one PC used candidate `9da0c5b00f0e` at 100cc with no CPUs. With different votes, both loaded GPDX Omatsuri Circuit, finished three laps, showed the guest first and host second, returned to voting and loaded GP Snow Panic. The launcher rejected a same-size collision file edit, a pack switched off on one side, and an edit between joining and launching. The normal offline pack and save remain available.
+
+The release-mode launcher (`a620986836e9`) repeated the race through the LAN controls with a separate import for the guest. All 1,260 files matched. The host used **Play in room** and the guest used **Start game**. Both finished Omatsuri and returned to voting.
+
+With a Random vote and a GBA Lakeside Park vote, both loaded Lakeside Park. The scripted drivers got stuck, so this only verifies course selection and loading. With two Random votes, both showed Vacay Bay and reached the same grid.
+
+With Ubuntu hosting, the two physical PCs rejected a changed synthetic file, then connected and exchanged test packets in both directions. Invitations from Windows timed out with and without CTGP. That PC used different interfaces for its local address and its route to Ubuntu. No firewall or route was changed. A two-PC race with real courses, live Steam invites, Infinity and Rustendo have not been tested with CTGP.
+
 ## Extra courses and arenas
 
 **2026-12-24 · 4.0.1 · development build.** [Launcher instructions](../GUIDE.md#extra-courses-and-arenas) · [Test pack credits](../THIRD_PARTY.md#gamebanana)

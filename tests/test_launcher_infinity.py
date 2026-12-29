@@ -30,6 +30,8 @@ fn main() {
         "MK8_STEAM_INPUT", "LARECOMP_LAN_RELAY", "LARECOMP_LAN_ROOM", "LARECOMP_LAN_SLOT",
         "MK8_ONLINE_PROMPT", "MK8_ONLINE_REQUEST", "MK8_ONLINE_REPLY"];
     let told: Vec<_> = keys.iter().map(|k| env::var(k).unwrap_or_default()).collect();
+    let content = ["MK8_ROMFS_OVERLAY", "RECOMP_MOD_DIR", "LARECOMP_SAVE_DIR", "MK8_AUTO_LAN", "MK8_CUPS_EXTRA"];
+    fs::write("content.txt", content.map(|k| env::var(k).unwrap_or_default()).join("\n")).unwrap();
     fs::write("told.tmp", told.join("\n")).unwrap();
     fs::rename("told.tmp", "told.txt").unwrap();
     while !Path::new("finish").exists() { thread::sleep(Duration::from_millis(50)); }
@@ -912,6 +914,61 @@ class InfinityTests(unittest.TestCase):
             (saves / "told.txt").unlink()
         self.assertTrue(all(launches[0]))
         self.assertEqual(launches[0], launches[1])
+
+    @unittest.skipUnless(os.name == "nt", "the stand-in game is prepared for Windows")
+    def test_private_ctgp_launch_rechecks_files_and_isolates_the_room(self):
+        from toolchain import ctgp_pack
+
+        page = self.launcher(online=False)
+        folder = self.folder / "a"
+        self.build(folder, infinity=True)
+        candidate = folder / "candidate.json"
+        candidate.write_text(json.dumps(dict(json.loads(candidate.read_text()), pack_supported=True)))
+        self.assertTrue(self.post(page, "/api/mii/create", {"name": "Pilot", "color": 0, "gender": 0})["ok"])
+        pack = folder / "ctgp/pack"
+        files = {}
+        for _, _, dirs, *_ in ctgp_pack.slots("base"):
+            for directory in dirs:
+                for name in ("course_model.szs", "course_muunt.byaml", "course_kcl.szs"):
+                    key = f"Course/{directory}/{name}"
+                    path = pack / "romfs" / key
+                    path.parent.mkdir(parents=True, exist_ok=True)
+                    path.write_bytes(b"test")
+                    files[key] = {"bytes": 4}
+        (pack / "manifest.json").write_text(json.dumps({
+            "schema": 1, "kind": "ctgp-deluxe", "revision": ctgp_pack.PACK_REVISION, "layout": "base",
+            "plugin_sha256": ctgp_pack.PLUGIN_111, "names_verified": True, "courses": 64, "base_courses": 48,
+            "files": files}))
+        (folder / "ctgp.json").write_text('{"enabled":true}')
+        for service in ("infinity", "rustendo"):
+            denied = self.post(page, f"/api/{service}/play", {})
+            self.assertFalse(denied["ok"])
+            self.assertIn("CTGP", denied["error"])
+        room = self.post(page, "/api/session/host", {"bind": "127.0.0.1:0", "private_ctgp": True})
+        self.assertTrue(room["ok"], room)
+        self.wait(lambda: page.evaluate("api('status')")["session"]["connected"])
+        session = page.evaluate("api('status')")["session"]
+        self.assertTrue(session["ctgp_lan"])
+        self.assertIsNone(session["stun_endpoint"])
+        saves = folder / "user-no-mii"
+        self.addCleanup((saves / "finish").touch)
+        path.write_bytes(b"edit")
+        self.assertFalse(self.post(page, "/api/play", {"startup": "auto"})["ok"])
+        self.assertFalse((saves / "told.txt").exists())
+        path.write_bytes(b"test")
+        self.assertTrue(self.post(page, "/api/play", {"startup": "auto"})["ok"])
+        self.wait((saves / "told.txt").exists)
+        told = (saves / "told.txt").read_text().split("\n")
+        self.assertTrue(all(told[-6:-3]))
+        self.assertEqual(told[-3:], ["", "", ""])
+        overlay, mods, save, role, cups = (saves / "content.txt").read_text().split("\n")
+        self.assertEqual(Path(overlay), pack / "romfs")
+        self.assertEqual(Path(mods), folder / ".offline-no-romfs")
+        self.assertFalse(list(Path(mods).iterdir()))
+        self.assertEqual(Path(save), saves / "save-ctgp")
+        self.assertEqual((role, cups), ("host", ""))
+        (saves / "finish").touch()
+        self.wait(lambda: not page.evaluate("api('status')")["game_pid"])
 
     def test_online_preference_survives_restart_and_never_changes_by_browsing(self):
         page = self.launcher()
