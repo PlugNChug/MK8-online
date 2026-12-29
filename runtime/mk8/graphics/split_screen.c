@@ -91,10 +91,10 @@ int mk8_frame_skip_view(uint32_t index) {
 unsigned mk8_frame_skip_cadence(uint64_t scheduler, uint32_t views, unsigned interval) {
     // Called by the race renderer's scheduler on the game thread.
     static uint64_t previous, active_scheduler, probe_at;
-    static unsigned late, active_interval;
+    static unsigned active_interval;
     static unsigned samples, misses, window_ns;
     static uint32_t active_views;
-    static bool reduced;
+    static bool reduced, previous_slow;
     if (!__atomic_load_n(&g_settings.frame_skipping, __ATOMIC_RELAXED) ||
         !views || views > 8 || (interval != 1 && interval != 2) || !race_rules(HEAP_BASE + kernel_heap_size())) {
         active_scheduler = 0;
@@ -110,28 +110,28 @@ unsigned mk8_frame_skip_cadence(uint64_t scheduler, uint32_t views, unsigned int
         active_interval = interval;
         active_views = views;
         samples = misses = window_ns = 0;
-        late = 0;
-        reduced = false;
+        reduced = previous_slow = false;
         return 0;
     }
 
     if (reduced) {
         if (now < probe_at) return interval * 2;
         // Try the normal cadence again once reduced views have had time to clear the backlog.
-        late = 0;
         reduced = false;
         return 0;
     }
 
-    // Ignore a single missed frame and allow for a little jitter around 16.67 ms.
-    if (elapsed > 18000000) ++late;
-    else if (late) --late;
-    // Alternating slow and fast frames can cancel every late vote at 50 Hz.
-    // Cap individual stalls so one hitch cannot dominate the average.
+    // Short ticks can make up for several small misses. Decide early only when
+    // the capped total is already a full 60 Hz tick behind schedule.
     window_ns += elapsed > 25000000 ? 25000000u : (unsigned)elapsed;
     misses += elapsed > 18000000;
-    if (++samples < 8 && late < 4) return 0;
-    bool behind = late >= 4 || (misses >= 4 && window_ns > 8 * 18000000);
+    ++samples;
+    bool four_slow_ticks = samples == 4 && misses == 4 && window_ns >= 5 * 16666667u;
+    if (samples < 8 && !four_slow_ticks) return 0;
+    // At 50 Hz or worse react in one window. Milder delays must persist.
+    bool slow = misses >= 4 && window_ns > samples * 18000000u;
+    bool behind = slow && (previous_slow || window_ns >= samples * 20000000u);
+    previous_slow = slow && !behind;
     samples = misses = window_ns = 0;
     if (!behind) return 0;
     reduced = true;
