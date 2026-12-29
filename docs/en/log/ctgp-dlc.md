@@ -8,7 +8,7 @@ View Results reloads an earlier race before returning to `Gu_Menu`. In the 0.9.2
 
 On Windows with Intel graphics, MK8 4.0.1 at 200cc, a control used cup 11's IDs (61, 62, 54, 64) with CTGP41 in each slot to make the race repeatable. The 0.9.3 control replayed 62 on Cheese Land. The corrected run replayed 61 on CTGP41 and returned to the menu.
 
-A second run completed all four original courses of CTGP cup 1. View Results selected course 19, loaded `Course/CTGP03`, returned to the menu and allowed a new Grand Prix. The compiled regression checks all four choices with distinct folders on Windows and Linux. The Linux crash itself was not reproduced locally.
+With the original CTGP folders, cup 1 replayed course 19 on `Course/CTGP03` and allowed a new Grand Prix. Cup 11 then loaded CTGP41 through CTGP44 in order. The game advanced DK Pass at its time limit. View Results replayed course 61 on `Course/CTGP41` and returned to `Gu_Menu`. Neither run selected 54 for the replay. The compiled regression checks all four choices, including 54 on CTGP43, on Windows and Linux. The reported Linux crash itself was not reproduced locally.
 
 ## Extra courses and arenas
 

@@ -8,7 +8,7 @@ Ao mostrar os resultados, o jogo recarrega uma das corridas antes de voltar a `G
 
 No Windows com GPU Intel, MK8 4.0.1 a 200 cc, o teste usou os IDs da copa 11 (61, 62, 54, 64) com CTGP41 nas quatro posições para repetir o percurso. No controle da 0.9.3, a repetição da pista 62 carregou Cheese Land. Com a correção, a repetição da pista 61 carregou CTGP41 e o jogo voltou ao menu.
 
-Outra execução completou as quatro pistas originais da copa 1 do CTGP. Ao mostrar os resultados, o jogo escolheu a pista 19, carregou `Course/CTGP03`, voltou ao menu e permitiu iniciar outro Grand Prix. A regressão compilada verifica as quatro escolhas com pastas distintas no Windows e no Linux. A falha de execução do Linux não se repetiu localmente.
+Com as pastas originais do CTGP, a copa 1 repetiu a pista 19 em `Course/CTGP03` e permitiu iniciar outro Grand Prix. A copa 11 carregou de CTGP41 a CTGP44 na ordem esperada. Em DK Pass, o jogo avançou ao atingir o limite de tempo. Ao mostrar os resultados, repetiu a pista 61 em `Course/CTGP41` e voltou a `Gu_Menu`. Nenhuma das duas execuções escolheu a pista 54 para a repetição. A regressão compilada verifica as quatro escolhas, inclusive a 54 em CTGP43, no Windows e no Linux. A falha de execução relatada no Linux não se repetiu localmente.
 
 ## Pistas e arenas extras
 
