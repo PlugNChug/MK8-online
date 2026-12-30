@@ -13,7 +13,7 @@ If the problem persists, [create and review a report](GUIDE.md#reporting-a-probl
 
 ## In development after 0.9.3
 
-**[Private CTGP rooms](GUIDE.md#private-ctgp-rooms)** can keep all 64 CTGP courses alongside the 48 base courses and optional 48 DLC courses. An Ubuntu host and a Windows guest voted for two tracks sharing number 27. Both finished Omatsuri with identical standings and started Mario Kart Stadium in the same LAN room. The 48-course replacement layout still works without DLC. Live Steam invitations remain untested. [Details](log/ctgp-dlc.md#private-ctgp-rooms)
+**[Private CTGP rooms](GUIDE.md#private-ctgp-rooms)** can keep all 64 CTGP courses alongside the 48 base courses and optional 48 DLC courses. Windows and Ubuntu players finished GPDX Omatsuri Circuit over LAN and by Steam invitation on the same home network. Steam invitations worked in both directions, including when a friend appeared offline. The 48-course replacement layout still works without DLC. [Details](log/ctgp-dlc.md#private-ctgp-rooms)
 
 **Start game** opens a local game unless you have joined a room. Choose **Online Play** or online ghosts in Time Trials to connect without restarting. The **Online** tab lets you manage accounts and set a default service. [How to connect](GUIDE.md#connecting-during-play) · [Test details](log/steam-multiplayer.md#connecting-from-the-game)
 
@@ -34,7 +34,7 @@ These results include earlier builds. The full course sweep was not repeated for
 - **Racing.** A full Mushroom Cup run preserved progress across a restart. All 160 courses loaded in Time Trial (48 base, 48 DLC and 64 CTGP). The course sweep only checked loading.
 - **DLC.** A [verified import or reinstall](log/ctgp-dlc.md) enables the Booster Course Pass. An update preserves the [existing setting](GUIDE.md#booster-course-pass-dlc).
 - **Split-screen.** In the [six-player test](log/controllers.md), players five and six kept control on the second course and quitting from pause returned to the menu on Windows and Ubuntu. This used scripted inputs. Five to eight players remain experimental.
-- **Multiplayer.** A Windows player completed an Infinity Worldwide race with local variants. The test identified all four opponents as remote. Rustendo variant coverage is limited to a simulated service. A full Steam race between two PCs still needs testing.
+- **Multiplayer.** A Windows player completed an Infinity Worldwide race with local variants. The test identified all four opponents as remote. Rustendo variant coverage is limited to a simulated service. The two-PC Steam race used a later development build with CTGP.
 - **Mods.** With both test collections enabled, the [selector](GUIDE.md#native-cosmetic-variants) registered 238 choices and preserved the original portraits.
 - **Linux.** Ubuntu 24.04 tests covered AppImage and tar.gz. A Legion Go started solo play in Game Mode with the [#232](https://github.com/Vnnc1/MK8-online/issues/232) test AppImage. With Steam integration off, the launcher also keeps the shortcut ID (#469). Game Mode still needs a retest of this setting and a full race on a physical Steam Deck.
 

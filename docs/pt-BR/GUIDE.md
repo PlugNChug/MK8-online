@@ -238,9 +238,9 @@ Se a entrada automática parar, mantenha a sala da Steam conectada. No menu prin
 <details>
 <summary><strong>Amigos ausentes, erros de biblioteca da Steam e Spacewar</strong></summary>
 
-**Limites conhecidos.** Se o launcher do seu amigo estiver fechado, a Steam pode tentar abrir o Spacewar. Abra o launcher e escolha **Entrar**. Ainda falta testar uma corrida completa pela Steam entre dois PCs. Os testes de LAN com dois jogadores usam outra conexão.
+**Limites conhecidos.** Se o launcher do seu amigo estiver fechado, a Steam pode tentar abrir o Spacewar. Abra o launcher e escolha **Entrar**. O [teste da Steam entre dois PCs](log/ctgp-dlc.md#salas-privadas-do-ctgp) usou uma sala privada do CTGP na mesma rede doméstica. Ainda falta testar a reconexão após uma queda.
 
-**DLL Steam:** o launcher tenta a DLL configurada, a pasta de dados e a pasta do executável e depois procura nas bibliotecas Steam instaladas, passando à próxima candidata se uma não inicializar as interfaces necessárias. Se ainda faltar `SteamAPI_SteamFriends_v017`, aponte `MK8_STEAM_DLL` para o caminho completo de uma `steam_api64.dll` compatível (`libsteam_api.so` no Linux) e reabra o launcher.
+**Biblioteca da Steam.** O cliente da Steam por si só pode não incluir a biblioteca necessária. O launcher procura no caminho configurado, na pasta de dados, na pasta do executável e nos jogos instalados pela Steam até encontrar uma biblioteca compatível. Se nenhuma funcionar ou aparecer um erro de ausência de `SteamAPI_SteamFriends_v017`, defina `MK8_STEAM_DLL` com o caminho completo de uma biblioteca compatível de 64 bits de um jogo instalado de confiança. Use `steam_api64.dll` no Windows ou `libsteam_api.so` no Linux. Reabra o launcher.
 
 Você pode jogar sem abrir o Spacewar. Desative **Configurações → Configurações do launcher → Integração com a Steam**. Se a Steam já estiver conectada, reinicie o launcher. Para usar as salas Steam, ative a integração de novo.
 
@@ -276,10 +276,12 @@ Em **Jogar → Conteúdo adicional**, desative as **Pistas extras**, importe o C
 
 Abra **Online → Steam** nos dois PCs e escolha uma opção.
 
-- **Convite pela Steam.** Entre na Steam e ative a integração. O anfitrião escolhe **Criar sala** e convida os demais jogadores diretamente. Aceite o convite para iniciar o jogo. A sala não aparece na lista de amigos.
-- **Mesma rede.** Abra **Jogar na rede local sem a Steam**. Selecione **Criar sala local** e envie o código em particular. Os convidados colam o código e escolhem **Entrar**. Depois da conexão, cada um escolhe **Jogar na sala**. Se o anfitrião não responder, tente trocar de anfitrião.
+- **Convite pela Steam.** Entre na Steam e ative a integração. Deixe o launcher aberto nos dois PCs. O anfitrião escolhe **Criar sala** e convida os demais jogadores diretamente. Aceite o convite no launcher para iniciar o jogo. A sala não aparece na lista de amigos.
+- **Mesma rede.** Abra **Jogar na rede local sem a Steam**. Selecione **Criar sala local** e envie o código em particular. Os convidados colam o código e escolhem **Entrar**. Depois da conexão, cada um escolhe **Jogar na sala**. Se o anfitrião não responder, confira se o firewall dele permite o launcher na rede local ou tente trocar de anfitrião.
 
-O launcher confere os arquivos ao conectar e antes de abrir o jogo. Isso pode levar alguns segundos. Os demais mods de RomFS ficam desativados durante a sessão. O progresso fica no save do CTGP. As disposições que substituem as copas do DLC continuam offline. O Infinity e o Rustendo ficam indisponíveis com o CTGP ativado.
+O launcher confere o pacote inteiro ao conectar e novamente antes de abrir o jogo. Em discos mais lentos, isso pode levar alguns minutos. Espere todos entrarem na sala antes de iniciar a corrida.
+
+Os demais mods de RomFS ficam desativados durante a sessão. O progresso fica no save do CTGP. As disposições que substituem as copas do DLC continuam offline. O Infinity e o Rustendo ficam indisponíveis com o CTGP ativado.
 
 <details>
 <summary><strong>Atualizar um pacote importado antes da 0.7.1</strong></summary>

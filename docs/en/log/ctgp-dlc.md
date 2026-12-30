@@ -28,6 +28,24 @@ With the host's DLC disabled and no DLC installed on the guest, both launchers r
 
 Each screen showed distinct cards for the two courses sharing number 27. Omatsuri won. Both clients loaded `CTGP01`, completed three laps and ranked the host first (3 points) and the guest second (1 point). In the same room, both then started Mario Kart Stadium (`Gu_FirstCircuit`). The script stopped each game at its own frame 27,000. Windows reached that limit first. Ubuntu showed 2618-0006 after the guest exited during the second race. Both processes returned status 0.
 
+**Private Steam invitations on two computers.** At `ed47e1d7`, two Steam friends on the same home network used Windows (`3f6e367679fa`) and Ubuntu (`f52e4fdda9aa`). Both launchers kept the room out of the friends list. The test accepted each invitation through the launcher after checking the incoming Steam lobby ID. It used the same added cups, DLC and race settings as the LAN test. Both games ran muted with separate saves.
+
+The Ubuntu Steam client had no compatible `libsteam_api.so` in its game library. The test set `MK8_STEAM_DLL` to the matching 64-bit Steamworks libraries from an installed game. Checking the pack on Ubuntu took about 24 seconds with the files in memory and over three minutes when reading from swap. A 150-second test timeout interrupted one setup. The longer test wait left both file checks intact.
+
+Windows hosted the first race. Ubuntu saw separate cards for the host's Mario Kart Stadium and its own Omatsuri. Stadium won and both loaded `Gu_FirstCircuit`. This run stopped during the race to realign the scripted inputs.
+
+Ubuntu then hosted and invited the Windows account, which appeared offline in the friends list. Both voted for Omatsuri, loaded `CTGP01`, finished three laps and ranked the host first. The Windows capture showed 3 points to 1. The Ubuntu capture caught the points still counting up. Both returned to voting, loaded Omatsuri again in the same room and exited with status 0. All 127 samples taken while both games ran showed two players connected via Steam. The test did not cover separate networks, a reconnect or accepting through the overlay.
+
+**Windows hosting on a LAN with a VPN route.** Windows advertised a Wi-Fi address but replied from a different address on the same port. The guest correctly ignored replies from outside the room code. On the same PC and port, binding to the advertised address fixed the reply. The default private CTGP host now binds to the address it advertises. Explicit addresses, ordinary rooms and Steam keep their previous behavior.
+
+At `d0e2a589`, the regression checks that the launcher's default private CTGP socket matches the address in the room code. It failed with the old wildcard binding. Both hosts rejected a same-size change to a test file and exchanged packets in both directions with matching files. An explicit wildcard bind on Windows still reproduced the wrong source address. No firewall or VPN changes were needed for this comparison.
+
+Windows then hosted Omatsuri for the Ubuntu guest. With screenshots every 120 frames, Ubuntu showed a communication error at the finish. Both launchers still reported a connected room and both games exited with status 0. With the same launchers, game builds and inputs but screenshots every 300 frames, both reached the results, ranked the host first, voted again and showed **2nd Race** on the Omatsuri grid. Estimated game speed on Windows and Ubuntu went from 99% and 96% to 100% and 98%. The captures and timing alone do not establish the cause of the disconnect.
+
+The last run used the updated launcher on both PCs and started capturing only at the finish. The same game builds and inputs produced matching 3–1 scores and a second grid with both players. Windows averaged 59.9 FPS and Ubuntu 59.5 FPS on the first course. Both estimated 100% game speed. All 126 samples with both games running showed two players on LAN with Steam off.
+
+In a separate launcher test, each host detected the guest's departure after about 15 seconds. The guest rejoined with the same LAN code and exchanged test packets in both directions. Each rejoin allocated a new slot. The test covered one return to the room on each host. Mid-race recovery remains untested.
+
 **Base replacement checks.**
 
 Two isolated Windows clients on one PC used candidate `9da0c5b00f0e` at 100cc with no CPUs. With different votes, both loaded GPDX Omatsuri Circuit, finished three laps, showed the guest first and host second, returned to voting and loaded GP Snow Panic. The launcher rejected a same-size collision file edit, a pack switched off on one side, and an edit between joining and launching. The normal offline pack and save remain available.
@@ -36,7 +54,7 @@ The release-mode launcher (`a620986836e9`) repeated the race through the LAN con
 
 With a Random vote and a GBA Lakeside Park vote, both loaded Lakeside Park. The scripted drivers got stuck, so this only verifies course selection and loading. With two Random votes, both showed Vacay Bay and reached the same grid.
 
-In the earlier transport test, the Ubuntu host and Windows guest rejected a changed synthetic file, then connected and exchanged test packets in both directions. Invitations from Windows timed out with and without CTGP. That PC used different interfaces for its local address and its route to Ubuntu. No firewall or route was changed. Live Steam invites remain untested. Infinity and Rustendo stay disabled with CTGP.
+Before the LAN fix above, invitations from Windows timed out with and without CTGP. Infinity and Rustendo stay disabled with CTGP.
 
 ## Extra courses and arenas
 

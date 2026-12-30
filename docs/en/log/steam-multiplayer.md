@@ -23,7 +23,7 @@ The launcher and runtime exchange a numbered request and reply in a private dire
 - With a 3.8-second delay on the local server, a signed-in player saw the game's connecting screen. An account choice showed **Continue in the launcher**. Only the current request number can trigger that hint. After ten seconds of automatic waiting, the game shows how to cancel with **B**. The prompt and the final reply use separate files so a reader on Windows can’t block the reply by reading the prompt.
 - Holding the old Infinity ticket open for 25 ms during requeue reproduced a disconnect on Windows. For a sharing or lock violation, the launcher now retries up to ten times with a 10 ms pause between attempts. Other errors still stop the renewal.
 - On the updated Windows preview at `ecd6227d`, the player reported reconnecting to Infinity Worldwide after an idle timeout, seeing the Miis on the voting globe and racing again.
-- A live Rustendo race and a full Steam race between two PCs remain unverified. The automated tests did not compare with a console or qualify audio.
+- Windows and Ubuntu completed a [private CTGP race via Steam](ctgp-dlc.md#private-ctgp-rooms) on the same home network. A live Rustendo race, Steam without CTGP and reconnection to the same room remain unverified. The automated tests did not compare with a console or qualify audio.
 
 The launcher and game must both support in-game connections. If you used an older version, select **Prepare game** again to update it. Direct `--play`, CTGP and connected room launches keep their own paths. The Windows CI checks use local test services and isolated profiles.
 

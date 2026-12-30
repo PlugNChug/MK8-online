@@ -238,9 +238,9 @@ If automatic entry stops, keep the Steam room connected. At the main menu hold *
 <details>
 <summary><strong>Missing friends, Steam library errors and Spacewar</strong></summary>
 
-**Known limits.** If your friend's launcher is closed, Steam may try to open Spacewar. Open the launcher and use **Join** instead. A full Steam race on two PCs still needs testing. Two-player LAN tests use a separate connection.
+**Known limits.** If your friend's launcher is closed, Steam may try to open Spacewar. Open the launcher and use **Join** instead. The [two-PC Steam test](log/ctgp-dlc.md#private-ctgp-rooms) used a private CTGP room on the same home network. Reconnecting after a disconnect still needs testing.
 
-**Steam DLL:** the launcher tries the configured DLL, the data folder and the executable folder, then searches installed Steam libraries, moving to the next candidate if one cannot initialize the required interfaces. If it still reports a missing `SteamAPI_SteamFriends_v017`, set `MK8_STEAM_DLL` to the full path of a compatible `steam_api64.dll` (`libsteam_api.so` on Linux) and restart the launcher.
+**Steam library.** The Steam client alone may lack the library the launcher needs. The launcher checks the configured path, the data folder, the executable folder and installed Steam games until it finds a compatible library. If none works or you see a missing `SteamAPI_SteamFriends_v017` error, set `MK8_STEAM_DLL` to the full path of a compatible 64-bit `steam_api64.dll` (Windows) or `libsteam_api.so` (Linux) from a trusted installed game. Restart the launcher.
 
 You can play without opening Spacewar. Turn off **Settings → Launcher settings → Steam integration**. If Steam is already connected, restart the launcher. Turn integration back on to use Steam rooms.
 
@@ -276,10 +276,12 @@ In **Play → Additional content**, disable **Extra courses**, import CTGP and e
 
 Open **Online → Steam** on both PCs and choose one method.
 
-- **Steam invites.** Sign in to Steam and enable Steam integration. The host selects **Create room** and invites the other players directly. Accept the invite to start the game. The room does not appear in the friends list.
-- **Same network.** Expand **Play on the same network without Steam**. Select **Host LAN room** and share the code privately. Guests paste the code and select **Join**. Once connected, each player selects **Play in room**. If the host doesn't respond, try switching hosts.
+- **Steam invites.** Sign in to Steam and enable Steam integration. Keep both launchers open. The host selects **Create room** and invites the other players directly. Accept the invitation in the launcher to start the game. The room does not appear in the friends list.
+- **Same network.** Expand **Play on the same network without Steam**. Select **Host LAN room** and share the code privately. Guests paste the code and select **Join**. Once connected, each player selects **Play in room**. If the host doesn't respond, check whether the host's firewall allows the launcher on your local network or try switching hosts.
 
-The launcher checks the files when connecting and again before launch. This can take several seconds. Other RomFS mods stay off for the session. Progress goes to the CTGP save. Layouts that replace DLC cups remain offline. Infinity and Rustendo are unavailable with CTGP enabled.
+The launcher checks the entire pack when connecting and again before launch. On slower storage this can take a few minutes. Wait for everyone to join before starting the race.
+
+Other RomFS mods stay off for the session. Progress goes to the CTGP save. Layouts that replace DLC cups remain offline. Infinity and Rustendo are unavailable with CTGP enabled.
 
 <details>
 <summary><strong>Updating a pack imported before 0.7.1</strong></summary>

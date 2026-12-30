@@ -13,7 +13,7 @@ Se o problema persistir, [gere e revise um relatório](GUIDE.md#relatar-um-probl
 
 ## Em desenvolvimento após a versão 0.9.3
 
-As **[salas privadas do CTGP](GUIDE.md#salas-privadas-do-ctgp)** permitem manter as 64 pistas do CTGP junto das 48 originais e das 48 opcionais do DLC. Um anfitrião no Ubuntu e um convidado no Windows votaram em duas pistas de número 27. Ambos terminaram Omatsuri com a mesma classificação e iniciaram Mario Kart Stadium na mesma sala da rede local. A opção de substituir as 48 pistas do jogo base continua disponível sem o DLC. Faltam testes com convites reais pela Steam. [Detalhes](log/ctgp-dlc.md#salas-privadas-do-ctgp)
+As **[salas privadas do CTGP](GUIDE.md#salas-privadas-do-ctgp)** permitem manter as 64 pistas do CTGP junto das 48 originais e das 48 opcionais do DLC. Jogadores no Windows e no Ubuntu concluíram GPDX Omatsuri Circuit pela LAN e por convite da Steam na mesma rede doméstica. Os convites funcionaram nos dois sentidos, mesmo com um amigo aparecendo como offline. A opção de substituir as 48 pistas do jogo base continua disponível sem o DLC. [Detalhes](log/ctgp-dlc.md#salas-privadas-do-ctgp)
 
 **Iniciar jogo** abre uma partida local, a menos que você já tenha entrado em uma sala. Escolha **Jogar on-line** ou os fantasmas online do Contra-relógio para se conectar sem reiniciar. Na aba **Online**, gerencie as contas e escolha o serviço padrão. [Como se conectar](GUIDE.md#conexão-durante-o-jogo) · [Detalhes dos testes](log/steam-multiplayer.md#conexão-a-partir-do-jogo)
 
@@ -34,7 +34,7 @@ Os resultados incluem versões anteriores. A verificação de todas as pistas n�
 - **Corridas.** A Taça Cogumelo foi concluída e o progresso persistiu após reiniciar. As 160 pistas abriram no Contrarrelógio (48 do jogo base, 48 do DLC e 64 do CTGP). Abrir uma pista só confirma o carregamento.
 - **DLC.** A [importação ou reinstalação verificada](log/ctgp-dlc.md) ativa o Booster Course Pass. A atualização mantém a [opção anterior](GUIDE.md#dlc-booster-course-pass).
 - **Tela dividida.** No [teste com seis jogadores](log/controllers.md), os jogadores cinco e seis mantiveram o controle na segunda pista e a saída pela pausa voltou ao menu no Windows e no Ubuntu. O teste usou comandos por script. O modo para cinco a oito jogadores continua experimental.
-- **Multijogador.** No Windows, um jogador concluiu uma corrida mundial no Infinity com variantes locais. O teste identificou os quatro adversários como remotos. Com variantes, o Rustendo só foi testado em simulação. Falta uma corrida Steam completa entre dois PCs.
+- **Multijogador.** No Windows, um jogador concluiu uma corrida mundial no Infinity com variantes locais. O teste identificou os quatro adversários como remotos. Com variantes, o Rustendo só foi testado em simulação. O teste de corrida pela Steam entre dois PCs usou uma versão de desenvolvimento posterior com CTGP.
 - **Mods.** Com as duas coleções de teste ativas, o [seletor](GUIDE.md#variantes-cosméticas-nativas) registrou 238 opções e preservou os retratos originais.
 - **Linux.** Os pacotes AppImage e tar.gz foram testados no Ubuntu 24.04. Um Legion Go iniciou o modo solo no modo de jogo com a AppImage de teste da [#232](https://github.com/Vnnc1/MK8-online/issues/232). Com a integração com a Steam desativada, o launcher também preserva o ID do atalho (#469). Faltam o reteste dessa opção no modo de jogo e uma corrida completa no Steam Deck físico.
 

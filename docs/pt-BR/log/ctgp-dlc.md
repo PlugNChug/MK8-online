@@ -28,6 +28,24 @@ Com o DLC desativado no anfitrião e ausente no convidado, os dois chegaram a Pi
 
 Cada tela mostrou imagens distintas para as duas pistas de número 27. Omatsuri venceu. Ambos os clientes carregaram `CTGP01`, completaram três voltas e mostraram o anfitrião em primeiro (3 pontos) e o convidado em segundo (1 ponto). Na mesma sala, os dois iniciaram Mario Kart Stadium (`Gu_FirstCircuit`). O roteiro encerrou cada jogo ao atingir o quadro 27.000. O Windows chegou a esse limite primeiro. O Ubuntu exibiu 2618-0006 após a saída do convidado durante a segunda corrida. Ambos os processos terminaram com código 0.
 
+**Convites privados pela Steam entre dois computadores.** Em `ed47e1d7`, duas contas amigas na Steam usaram Windows (`3f6e367679fa`) e Ubuntu (`f52e4fdda9aa`) na mesma rede doméstica. A sala ficou oculta na lista de amigos dos dois launchers. O teste aceitou cada convite pelo launcher após conferir o identificador da sala recebido pela Steam. Foram usadas as mesmas copas novas, o DLC e as configurações de corrida do teste em LAN. Os dois jogos rodaram com áudio silenciado e saves separados.
+
+A biblioteca de jogos da Steam no Ubuntu não tinha uma `libsteam_api.so` compatível. O teste apontou `MK8_STEAM_DLL` para as bibliotecas Steamworks de 64 bits de um jogo instalado, uma para cada sistema. A conferência do pacote no Ubuntu levou cerca de 24 segundos com os arquivos na memória e mais de três minutos ao ler da área de troca. O limite de 150 segundos do roteiro interrompeu uma tentativa de criar a sala. Ampliamos a espera sem alterar as duas conferências dos arquivos.
+
+O Windows hospedou a primeira corrida. O Ubuntu exibiu cartões distintos para Mario Kart Stadium, escolhido pelo anfitrião, e Omatsuri, escolhido pelo convidado. O estádio venceu e ambos carregaram `Gu_FirstCircuit`. Interrompemos essa corrida para sincronizar os comandos do roteiro.
+
+Depois, o Ubuntu hospedou a sala e convidou a conta do Windows, que aparecia offline na lista de amigos. Os dois votaram em Omatsuri, carregaram `CTGP01`, completaram três voltas e classificaram o anfitrião em primeiro. A captura do Windows mostrou 3 pontos a 1. A do Ubuntu registrou a contagem em andamento. Os dois voltaram à votação, carregaram Omatsuri de novo na mesma sala e saíram com código 0. As 127 amostras colhidas com os dois jogos abertos mostraram os dois jogadores conectados pela Steam. O teste não cobriu redes diferentes, reconexão nem aceite pela sobreposição da Steam.
+
+**Windows como anfitrião em LAN com rota por VPN.** O Windows anunciava o endereço do Wi-Fi, mas respondia por outro endereço na mesma porta. O convidado ignorava corretamente respostas de fora da lista do código da sala. No mesmo PC e na mesma porta, a resposta chegou pelo endereço correto ao vincular o socket ao endereço anunciado. O anfitrião padrão de uma sala privada do CTGP agora usa esse endereço. Endereços explícitos, salas comuns e Steam mantêm o comportamento anterior.
+
+Em `d0e2a589`, o teste de regressão confere se o endereço do socket padrão da sala privada do CTGP coincide com o endereço no código da sala. O teste falhou com a vinculação anterior a todas as interfaces. Os dois anfitriões recusaram uma alteração que preservava o tamanho do arquivo de teste e trocaram pacotes nos dois sentidos com arquivos iguais. No Windows, a escolha explícita de todas as interfaces ainda reproduziu o endereço de origem incorreto. A comparação não exigiu mudanças no firewall ou na VPN.
+
+Em seguida, o Windows hospedou Omatsuri com o Ubuntu como convidado. Com capturas a cada 120 quadros, o Ubuntu mostrou um erro de comunicação na chegada. Os dois launchers continuaram indicando conexão e ambos os jogos saíram com código 0. Com os mesmos launchers, builds do jogo e comandos, mas com capturas a cada 300 quadros, os dois chegaram ao resultado, classificaram o anfitrião em primeiro, votaram de novo e mostraram **2nd Race** na largada de Omatsuri. A velocidade estimada do jogo no Windows e no Ubuntu passou de 99% e 96% para 100% e 98%. As capturas e os tempos por si só não identificam a causa da desconexão.
+
+No último teste, os dois PCs usaram o launcher atualizado e só começaram a capturar imagens na chegada. Com as mesmas builds do jogo e os mesmos comandos, ambos mostraram o placar de 3 a 1 e os dois jogadores na segunda largada. Na primeira pista, o Windows registrou média de 59,9 FPS e o Ubuntu de 59,5 FPS. Ambos estimaram 100% de velocidade do jogo. As 126 amostras com os dois jogos abertos mostraram dois jogadores em LAN com a Steam desativada.
+
+Em um teste separado do launcher, cada anfitrião detectou a saída do convidado após cerca de 15 segundos. O convidado voltou com o mesmo código de LAN e trocou pacotes de teste nos dois sentidos. Cada retorno ocupou outra vaga. O teste cobriu um retorno à sala com cada anfitrião. A recuperação no meio de uma corrida ainda precisa de teste.
+
 **Testes da substituição das copas do jogo base.**
 
 Dois clientes isolados no mesmo PC Windows usaram a candidata `9da0c5b00f0e` em 100 cc, sem pilotos da CPU. Com votos diferentes, os dois carregaram GPDX Omatsuri Circuit, terminaram três voltas, mostraram o convidado em primeiro e o anfitrião em segundo, voltaram à votação e carregaram GP Snow Panic. O launcher recusou uma alteração de mesmo tamanho no arquivo de colisão, o pacote desativado de um lado e uma mudança entre a entrada na sala e o início do jogo. O pacote offline e o save do CTGP continuam disponíveis.
@@ -36,7 +54,7 @@ O launcher compilado em modo de lançamento (`a620986836e9`) repetiu a corrida p
 
 Com um voto aleatório e outro em GBA Lakeside Park, os dois carregaram Lakeside Park. Os pilotos do teste automatizado ficaram presos, então esse caso só confirma a escolha e o carregamento da pista. Com dois votos aleatórios, os dois clientes mostraram Vacay Bay e chegaram juntos ao grid de largada.
 
-No teste anterior de transporte, o anfitrião no Ubuntu e o convidado no Windows recusaram um arquivo sintético alterado, conectaram e trocaram pacotes de teste nos dois sentidos. Os convites do Windows expiraram com e sem o CTGP. Esse PC usou interfaces diferentes para o endereço local e a rota até o Ubuntu. Nenhuma regra de firewall ou rota foi alterada. Faltam testes com convites reais na Steam. Infinity e Rustendo continuam desativados com o CTGP.
+Antes da correção de LAN descrita acima, os convites do Windows expiraram com e sem o CTGP. Infinity e Rustendo continuam desativados com o CTGP.
 
 ## Pistas e arenas extras
 

@@ -69,6 +69,8 @@ Para una sala normal, cada PC necesita el juego 4.0.1, el mismo ajuste de DLC, C
 
 El anfitrión elige **En línea → Steam → Crear sala** y luego **Invitar**. Los demás aceptan la invitación. Si la entrada automática se detiene, mantén la sala conectada. En el menú principal del juego, mantén **L + R** y pulsa el **stick izquierdo** para mostrar el modo LAN. El anfitrión crea la sala y los demás la eligen. [Guía de salas en inglés](../en/GUIDE.md#steam-rooms-with-friends)
 
+**Biblioteca de Steam.** El cliente de Steam por sí solo puede no incluir la biblioteca necesaria. Si el launcher no encuentra una compatible, configura `MK8_STEAM_DLL` con la ruta completa de la biblioteca de 64 bits de un juego instalado de confianza. Usa `steam_api64.dll` en Windows o `libsteam_api.so` en Linux. Reinicia el launcher.
+
 ### Salas privadas de CTGP
 
 **Experimental, solo en la versión en desarrollo.** Todos necesitan un Mii, el juego 4.0.1 y los mismos archivos de CTGP Deluxe 1.1.1. Vuelve a compilar el juego si la biblioteca es anterior a la votación de pistas de distintos orígenes. Actualizar solo el runtime conserva el código de votación anterior.
@@ -80,10 +82,12 @@ En **Jugar → Contenido adicional**, desactiva las pistas adicionales, importa 
 
 Abre **En línea → Steam** en ambos equipos y elige una opción.
 
-- **Invitación de Steam.** Inicia sesión en Steam y activa la integración. El anfitrión elige **Crear sala** e invita directamente a los demás. Acepta la invitación para iniciar el juego. La sala no aparece en la lista de amigos.
-- **Misma red.** Abre **Jugar en la misma red sin Steam**. Elige **Crear sala local** y comparte el código en privado. Los invitados pegan el código y eligen **Entrar**. Una vez conectados, todos eligen **Jugar en sala**. Si el anfitrión no responde, prueba a cambiar de anfitrión.
+- **Invitación de Steam.** Inicia sesión en Steam y activa la integración. Mantén el launcher abierto en ambos equipos. El anfitrión elige **Crear sala** e invita directamente a los demás. Acepta la invitación en el launcher para iniciar el juego. La sala no aparece en la lista de amigos.
+- **Misma red.** Abre **Jugar en la misma red sin Steam**. Elige **Crear sala local** y comparte el código en privado. Los invitados pegan el código y eligen **Entrar**. Una vez conectados, todos eligen **Jugar en sala**. Si el anfitrión no responde, comprueba si su cortafuegos permite que el launcher se comunique en la red local o prueba a cambiar de anfitrión.
 
-El launcher comprueba los archivos al conectar y antes de iniciar el juego. Esto puede tardar unos segundos. Los otros mods de RomFS se desactivan durante la sesión y el progreso se guarda en la partida de CTGP. Las opciones que sustituyen las copas del DLC siguen sin conexión. Infinity y Rustendo no están disponibles con CTGP activado.
+El launcher comprueba el paquete completo al conectar y de nuevo antes de iniciar el juego. En discos más lentos esto puede tardar unos minutos. Espera a que todos entren en la sala antes de iniciar la carrera.
+
+Los otros mods de RomFS se desactivan durante la sesión y el progreso se guarda en la partida de CTGP. Las opciones que sustituyen las copas del DLC siguen sin conexión. Infinity y Rustendo no están disponibles con CTGP activado.
 
 ## Booster Course Pass
 
