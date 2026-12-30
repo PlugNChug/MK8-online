@@ -620,6 +620,15 @@ static int ballots(void) {
         if (strcmp((const char *)(uintptr_t)mk8_course_folder((uintptr_t)settings, original), expected)) return 132;
         if (mk8_ctgp_friends_race() != friends) return 162;
         if (friends) {
+            // Next race: the game cleared a voter's key but kept the old choice in an empty row.
+            a[2*24 + 16] = (uint8_t)id;
+            memcpy(a+2*24+20, a+20, 4);
+            mk8_cup_winner(local, id);
+            if (mk8_course_picture_id(id) != 123+i) return 170;
+            memset(a+0x120, 0, 10);
+            mk8_cup_winner(local, id);
+            if (mk8_course_picture_id(id) != id) return 171;
+            memcpy(a+0x120, b, 10);
             // A stock player, another pack, changed seats, a missing vote or a duplicate cannot opt in.
             uint32_t token = rd(other+20);
             memset(a+0x18+20, 0, 4);

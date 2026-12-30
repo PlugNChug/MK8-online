@@ -497,6 +497,9 @@ void mk8_cup_swap(uint64_t left, uint64_t right) {
 }
 
 static int ballot_slot(const CupBallot *rows, const void *voter, uint64_t id, uint32_t tag) {
+    uint64_t key;
+    memcpy(&key, voter, sizeof key);
+    if (!key) return -1;
     for (int i = 0; i < 12; ++i) {
         const CupBallot *b = &rows[i];
         if (b->vote != id || memcmp(b->voter, voter, sizeof b->voter)) continue;
@@ -515,10 +518,8 @@ static bool friends_agree(const CupBallot *rows) {
         const CupBallot *b = &rows[i];
         uint64_t key;
         memcpy(&key, b->voter, sizeof key);
-        if (!key) {
-            if (b->choice) return false;
-            continue;
-        }
+        // Between races MK8 clears the voter key but can leave the previous choice behind.
+        if (!key) continue;
         unsigned j = 0;
         while (j < n && memcmp(b->voter, players[j], 10)) ++j;
         if (j == n || (seen & (1u << j))) return false;
