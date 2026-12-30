@@ -449,10 +449,14 @@ bool mk8_cup_online_tick(bool entry, bool home) {
     return entry;
 }
 
+bool mk8_ctgp_rustendo(void) {
+    return g_friends_pack && mk8_online_rustendo();
+}
+
 // Rustendo 109/38 embeds MatchmakeSession at +0x10. 109/39 has its own user_password.
 // Keep the game's NEX string storage and let the regular serializer write both requests.
 bool mk8_ctgp_room_password(uint64_t param, bool create) {
-    if (!g_friends_pack || !mk8_online_rustendo()) return true;
+    if (!mk8_ctgp_rustendo()) return true;
     if ((param & 7) || param < GUEST_LO || param > GUEST_HI - (create ? 0x135 : 0x60)) return false;
     uint8_t *p = (uint8_t *)(uintptr_t)param;
     uint8_t *str = p + (create ? 0x10 + 0xf8 : 0x38);
