@@ -763,16 +763,15 @@ impl App {
         if self.joining_server() {
             return Err("Você já está entrando em um servidor.".into());
         }
-        let can_connect = online || on_demand || infinity.is_some() || self.rustendo_next.is_some();
+        let internet = on_demand || infinity.is_some() || self.rustendo_next.is_some();
+        let can_connect = online || internet;
         if can_connect && crate::romfs_mods::variants::tracks_enabled(&self.local)? {
             return Err(crate::romfs_mods::variants::OFFLINE.into());
         }
-        let private_ctgp = online
-            && self.ctgp_room.is_some()
-            && !on_demand
-            && infinity.is_none()
-            && self.rustendo_next.is_none();
-        if can_connect && mk8_installer::ctgp::enabled(&self.local)? != private_ctgp {
+        let ctgp_network = can_connect && mk8_installer::ctgp::enabled(&self.local)?;
+        if (online && (internet || ctgp_network != self.ctgp_room.is_some()))
+            || (internet && self.ctgp_room.is_some())
+        {
             return Err(PRIVATE_ROOM_REQUIRED.into());
         }
         let pilot = self.mii_name()?;
@@ -822,6 +821,12 @@ impl App {
         };
         let infinity_server = infinity.as_ref().map(|seat| seat.server.clone());
         let rustendo_active = self.rustendo_next.is_some();
+        if ctgp_network
+            && !online
+            && (!on_demand || !mk8_installer::ctgp::online_available(&self.local, &install)?)
+        {
+            return Err(mk8_installer::ctgp::ONLINE_REQUIRED.into());
+        }
         let entry = (on_demand && install.infinity_supported && install.online_entry_supported)
             .then(|| entry::Entry::new(&self.local))
             .transpose()?;
@@ -847,7 +852,7 @@ impl App {
             capture: incidents.as_ref().map(|s| s.capture),
             auto_lan: play.and_then(PendingPlay::auto_lan).map(str::to_owned),
             two_player_guest: play.is_some_and(|p| p.two_player_guest),
-            skip_romfs_mods: private_ctgp,
+            skip_romfs_mods: ctgp_network,
             ctgp_room: self.ctgp_room.clone(),
             infinity,
             rustendo: self.rustendo_next.take(),
@@ -896,16 +901,18 @@ impl App {
         // Another launcher may own this profile. The supervisor repeats this check at launch.
         drop(mk8_build_manager::acquire_game(&self.root, &self.local)?);
         let install = self.installation().or_else(|| self.candidate());
-        if !install.is_some_and(|game| game.infinity_supported) {
-            return Err("Atualize a build do jogo para jogar online.".into());
-        }
+        let game = install
+            .filter(|game| game.infinity_supported)
+            .ok_or("Atualize a build do jogo para jogar online.")?;
         if crate::romfs_mods::variants::tracks_enabled(&self.local)? {
             return Err(crate::romfs_mods::variants::OFFLINE.into());
         }
+        // A preconnected launch skips the in-game guard for custom Time Trial records.
         if mk8_installer::ctgp::enabled(&self.local)? {
-            return Err(
-                "Desative o CTGP Deluxe para entrar em um servidor ou use uma sala privada do CTGP.".into(),
-            );
+            if mk8_installer::ctgp::online_available(&self.local, &game)? {
+                return Err("Escolha um modo online no jogo antes de conectar.".into());
+            }
+            return Err(mk8_installer::ctgp::ONLINE_REQUIRED.into());
         }
         mk8_installer::mii_native::launch_directory(&self.local, true)?;
         self.mii_name().map(|_| ())
@@ -2827,8 +2834,15 @@ impl App {
                 self.poll_game();
                 let startup = value["startup"].as_str();
                 let ctgp = mk8_installer::ctgp::enabled(&self.local)?;
-                let offline_pack =
-                    ctgp || crate::romfs_mods::variants::tracks_enabled(&self.local)?;
+                let offline_pack = crate::romfs_mods::variants::tracks_enabled(&self.local)?
+                    || (ctgp
+                        && self.ctgp_room.is_none()
+                        && match self.installation().or_else(|| self.candidate()) {
+                            Some(game) => {
+                                !mk8_installer::ctgp::online_available(&self.local, &game)?
+                            }
+                            None => true,
+                        });
                 let offline = startup == Some("offline")
                     || (offline_pack && startup == Some("auto") && self.ctgp_room.is_none());
                 let dlc = self.dlc_active()?;
@@ -4800,6 +4814,7 @@ mod tests {
             cups_supported: false,
             custom_tracks_supported: false,
             ctgp_votes_supported: false,
+            ctgp_friends_supported: false,
             temporal_upscaling_supported: false,
             romfs_long_paths_supported: false,
             infinity_supported: false,

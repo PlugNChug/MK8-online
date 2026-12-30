@@ -581,6 +581,7 @@ def finish(config, local, executable=None):
                  'pack_supported': True,  # runtime/mk8/support/romfs_overlay.c: MK8_ROMFS_OVERLAY
                  'cups_supported': True, 'custom_tracks_supported': guest_has_custom_tracks(files),
                  'ctgp_votes_supported': guest_has_ctgp_votes(files),
+                 'ctgp_friends_supported': True,
                  'temporal_upscaling_supported': True,
                  'romfs_long_paths_supported': True, 'infinity_supported': guest_has_infinity_friends(files),
                  'online_entry_supported': True, 'live_settings_supported': True,
@@ -656,6 +657,7 @@ def update_runtime(local, candidate, source, output, identity, *, check_library=
     candidate['cups_supported'] = candidate.get('cups_supported', False)  # (the game library's, kept as it was)
     candidate['custom_tracks_supported'] = guest_has_custom_tracks(candidate['files'])
     candidate['ctgp_votes_supported'] = guest_has_ctgp_votes(candidate['files'])
+    candidate['ctgp_friends_supported'] = True
     atomic_json(local/'candidate.json', candidate)
 
 

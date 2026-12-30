@@ -16,8 +16,9 @@ class ModePatchTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             runtime = prepare_host_sources(ROOT/'upstream/smm2recomp/recomp', Path(folder))
             notice = (runtime/'ui/online_rows.mm').read_text(encoding='utf-8')
-            self.assertIn('if (pack && *pack)', notice)
-            self.assertIn('Online features are disabled when CTGP Deluxe is enabled. Please disable CTGP Deluxe to re-enable them.', notice)
+            self.assertIn('if (pack && *pack && !getenv("MK8_CUSTOM_TRACKS"))', notice)
+            self.assertIn('For online CTGP races, use new cups and Start game.', notice)
+            self.assertNotIn('else\n        (void)menu;', notice)
             self.assertLess(notice.index('getenv("MK8_ROMFS_OVERLAY")'), notice.index('else if (nextendo_signed_in()'))
             self.assertIn('set up Infinity or Rustendo', notice)
             self.assertIn('Press B to cancel', notice)

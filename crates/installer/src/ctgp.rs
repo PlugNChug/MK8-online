@@ -29,6 +29,7 @@ pub struct Status {
     pub base_courses: u64,
     pub names_verified: bool,
     pub private_rooms: bool,
+    pub online: bool,
     /// "base": in place of the base game's cups (+4 DLC cups); "dlc" / "dlc-late": CTGP cups 1-12 / 5-16 in place
     /// of the DLC's cups only; "added": all 16 as cups of their own after the game's (a third and a fourth page).
     pub layout: String,
@@ -133,6 +134,7 @@ pub fn status(local: &Path, install: Option<&Installation>) -> Status {
         base_courses: 0,
         names_verified: false,
         private_rooms: false,
+        online: false,
         layout: String::new(),
     };
     let Some(install) = install else {
@@ -152,6 +154,7 @@ pub fn status(local: &Path, install: Option<&Installation>) -> Status {
             value.base_courses = m["base_courses"].as_u64().unwrap_or(0);
             value.names_verified = m["names_verified"].as_bool().unwrap_or(false);
             value.private_rooms = room_layout(&m, install);
+            value.online = online_layout(&m, install);
             value.layout = m["layout"].as_str().unwrap_or("base").to_string();
         }
         Ok((None, _)) => value.state = "missing",
@@ -224,6 +227,8 @@ const PLUGIN_111: &str = "66771c3c609330649e95c30226528880e060ad649eadaf37db0356
 // SHA-256 of ctgp_pack.cups_extra(). A slot is meaningful only with the same donor and folder.
 const ADDED_111: &str = "c8992cef1cca952aec4c7788020f840a8972e6ae8a4016c4d1a67fdf7ed45ab3";
 pub const PRIVATE_ROOM_REQUIRED: &str = "O CTGP Deluxe exige uma sala privada com o mesmo pacote.";
+pub const ONLINE_REQUIRED: &str =
+    "Para jogar online com o CTGP, atualize a build e importe o CTGP Deluxe 1.1.1 em copas novas.";
 
 fn room_layout(pack: &Value, install: &Installation) -> bool {
     (pack["layout"] == "base"
@@ -240,12 +245,52 @@ fn room_layout(pack: &Value, install: &Installation) -> bool {
         && pack["base_courses"] == 48
 }
 
+// A mixed room must be able to load the original course regardless of the winning vote.
+fn online_layout(pack: &Value, install: &Installation) -> bool {
+    install.pack_supported
+        && install.infinity_supported
+        && install.online_entry_supported
+        && install.custom_tracks_supported
+        && install.ctgp_friends_supported
+        && pack["layout"] == "added"
+        && room_layout(pack, install)
+        && pack["files"].as_object().is_some_and(|files| {
+            files.keys().all(|path| {
+                matches!(
+                    path.as_str(),
+                    "mk8-ctgp-platforms.bin" | "Audio/Static/BGM.bars"
+                ) || path.starts_with("UI/")
+                    || path.starts_with("Audio/Resource/Stream/CTGP")
+                    || path.strip_prefix("Course/CTGP").is_some_and(|rest| {
+                        rest.split_once('/').is_some_and(|(n, _)| {
+                            n.len() == 2 && matches!(n.parse::<u8>(), Ok(1..=64))
+                        })
+                    })
+            })
+        })
+}
+
+pub fn online_available(local: &Path, install: &Installation) -> Result<bool> {
+    Ok(manifest(local, false)?.is_some_and(|m| online_layout(&m, install)))
+}
+
 /// Recheck the actual files and the room's course mapping, including DLC availability, at launch.
 pub fn launch_identity(local: &Path, install: &Installation) -> Result<Option<String>> {
+    checked_identity(local, install, false)
+}
+
+pub fn online_identity(local: &Path, install: &Installation) -> Result<String> {
+    checked_identity(local, install, true)?.ok_or_else(|| ONLINE_REQUIRED.into())
+}
+
+fn checked_identity(local: &Path, install: &Installation, online: bool) -> Result<Option<String>> {
     if !enabled(local)? {
         return Ok(None);
     }
     let value = manifest(local, true)?.ok_or("CTGP: pacote ausente.")?;
+    if online && !online_layout(&value, install) {
+        return Err(ONLINE_REQUIRED.into());
+    }
     let added = value["layout"] == "added";
     let dlc = crate::dlc::launch_root(local, install)?.is_some();
     if !install.pack_supported || !room_layout(&value, install) || (!added && dlc) {
@@ -356,6 +401,7 @@ mod tests {
             cups_supported: supported,
             custom_tracks_supported: false,
             ctgp_votes_supported: false,
+            ctgp_friends_supported: false,
             temporal_upscaling_supported: false,
             romfs_long_paths_supported: false,
             infinity_supported: false,

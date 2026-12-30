@@ -547,6 +547,7 @@ class RuntimeDependencyManifestTests(unittest.TestCase):
             self.assertFalse(candidate['split_screen_60fps_supported'])
             self.assertFalse(candidate['custom_tracks_supported'])
             self.assertFalse(candidate['ctgp_votes_supported'])
+            self.assertTrue(candidate['ctgp_friends_supported'])
             self.assertTrue(candidate['bloom_supported'])
             self.assertTrue(candidate['online_entry_supported'])
             self.assertTrue(candidate['incident_capture_supported'])

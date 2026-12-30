@@ -642,6 +642,7 @@ mod tests {
             cups_supported: false,
             custom_tracks_supported: false,
             ctgp_votes_supported: false,
+            ctgp_friends_supported: false,
             temporal_upscaling_supported: false,
             romfs_long_paths_supported: false,
             infinity_supported: false,

@@ -2420,6 +2420,7 @@ function renderStartButton() {
   const hint = $("play-hint");
   hint.hidden = !canStartGame || (offlinePack && !steamSession) || !!gamePid || starting || !!launchPending;
   i18n.text(hint, steamSession ? "O jogo vai entrar na sala conectada."
+    : lastCtgp?.enabled && lastCtgp.online ? "CTGP experimental em Amigos com o mesmo pacote e DLC. As demais salas usam as pistas originais. Outros mods RomFS ficam desativados."
     : "Escolha um modo online no jogo para se conectar.");
   updateSettingsLock();
 }
@@ -2652,7 +2653,7 @@ async function refreshStatus() {
   const status = await api("status");
   playNetwork = status.online_provider;
   setBuildOutdated(!!status.candidate_outdated);
-  offlinePack = !!status.ctgp?.enabled || !!status.tracks_enabled;
+  offlinePack = (status.ctgp?.enabled && !status.ctgp.online) || !!status.tracks_enabled;
   const nextGamePid = status.game_pid || null;
   if (gamePid && gamePid !== nextGamePid) settingsSyncPending = true;
   gamePid = nextGamePid;

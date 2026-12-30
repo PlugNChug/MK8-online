@@ -39,6 +39,11 @@ static _Alignas(64) uint8_t g_cups[MK8_CUPS_CAPACITY * MK8_CUP_BYTES];
 static uint64_t g_cups_object;
 static int g_cups_on = -1, g_cups_added, g_cups_preview = -1, g_cups_selected = -1;
 static bool g_ctgp_vote;
+static uint32_t g_friends_pack, g_card_tag;
+static bool g_internet, g_time_trial;
+static int g_winning_slot = -1;
+extern unsigned mk8_friends_roster(uint8_t players[][10]);
+extern void mk8_online_message(int status);
 static int16_t g_ids[MK8_CUPS_ADDED][4];
 static int32_t g_cup_labels[MK8_CUPS_ADDED];  // (-1: none given)
 static char g_folders[MK8_CUPS_ADDED][4][MK8_FOLDER_MAX];
@@ -219,6 +224,13 @@ static int extra_cups(const uint8_t *reverse) {
     return added;
 }
 
+static uint32_t vote_fingerprint(const void *data, unsigned len) {
+    const uint8_t *bytes = data;
+    uint32_t hash = 2166136261u;
+    for (unsigned i = 0; i < len; ++i) hash = (hash ^ bytes[i]) * 16777619u;
+    return hash;
+}
+
 // At the end of the cup builder (f_70003f96b0): its object's 25 entries, the added cups after them and empty ones.
 // The game's reverse map (course ID -> cup, position) and its count stay as they are: each course keeps its own cup.
 void mk8_cups_built(uint64_t object) {
@@ -230,11 +242,16 @@ void mk8_cups_built(uint64_t object) {
     arena_pages();
     const char *votes = getenv("MK8_CTGP_VOTE"), *dlc = getenv("MK8_DLC_ROOT");
     g_ctgp_vote = added == 16 && votes && !strcmp(votes, "1");
+    const char *pack = getenv("MK8_CTGP_FRIENDS");
+    g_friends_pack = 0;
+    // Keep the online guards active even for a zero hash. Only the low 25 bits enter a vote.
+    if (added == 16 && !g_ctgp_vote && pack && strlen(pack) == 64 && strspn(pack, "0123456789abcdef") == 64)
+        g_friends_pack = vote_fingerprint(pack, 64) | 0x80000000u;
     for (int i = 0; i < added; ++i) {
         g_seasons[i][0][0] = 0;
         for (int s = 0; s < 4; ++s) {
             // LAN rejects DLC course numbers without the pass. Only the added cups borrow base numbers.
-            if (g_ctgp_vote && i >= 12 && (!dlc || !*dlc)) {
+            if ((g_ctgp_vote || g_friends_pack) && i >= 12 && (!dlc || !*dlc)) {
                 uint32_t id = g_ids[i - 12][s];
                 g_ids[i][s] = (int16_t)id;
                 memcpy(g_cups + (MK8_CUPS_ORIGINAL + i) * MK8_CUP_BYTES + 16 * s, &id, 4);
@@ -292,6 +309,10 @@ uint64_t mk8_cup_entry(uint64_t base, uint64_t index) {
 static int g_armed_cup = -1, g_armed_gp, g_armed_slot = -1;
 static _Atomic(const char *) g_race_folder;  // also read by the audio and resource threads
 
+bool mk8_ctgp_friends_race(void) {
+    return g_internet && g_race_folder != NULL;
+}
+
 static void cup_chosen(uint64_t at, int gp) {
     if (at == UINT64_MAX) return;
     if ((int)at != g_cups_selected) {
@@ -326,10 +347,11 @@ uint64_t mk8_cup_select_gp(uint64_t base, uint64_t index) {
 // cups nothing changes.
 static int g_cup_page = -1, g_cup_turn, g_stock_cups_only;
 
-// Time Trials key records and staff ghosts by the donor ID. Keep both original pages intact.
-void mk8_cup_menu_mode(uint64_t mode) {
-    if (g_cups_added <= 0 || !getenv("MK8_CUSTOM_TRACKS")) return;
-    int stock = mode != 0 && mode != 2;  // added races in local Grand Prix and VS
+static void stock_pages(bool stock) {
+    if (stock && g_internet) {
+        g_card_tag = 0;
+        g_winning_slot = -1;
+    }
     if (stock != g_stock_cups_only) {
         g_stock_cups_only = stock;
         g_cup_turn = 0;
@@ -337,8 +359,16 @@ void mk8_cup_menu_mode(uint64_t mode) {
     }
 }
 
+// Time Trials key records and staff ghosts by the donor ID. Keep both original pages intact.
+void mk8_cup_menu_mode(uint64_t mode) {
+    if (g_friends_pack && !g_internet) g_time_trial = mode == 1;
+    if (g_cups_added > 0 && !g_internet && getenv("MK8_CUSTOM_TRACKS")) stock_pages(mode != 0 && mode != 2);
+}
+
 // From the navigation, after it switches the game's page: which way (bit 12 forward, bit 11 back).
 void mk8_cup_page_turn(uint64_t input) {
+    // The online picker skips the offline menu-mode hook.
+    if (g_internet) stock_pages(mk8_friends_roster(NULL) < 2);
     if (g_cups_added > 0 && !g_stock_cups_only)
         g_cup_turn = ((input >> 12) & 1) ? 1 : ((input >> 11) & 1) ? -1 : 1;
 }
@@ -346,6 +376,7 @@ void mk8_cup_page_turn(uint64_t input) {
 // From the button setups, for each button's cup (0-11 on the first page, 12-23 on the second): the page decided at
 // the first button (after a turn, the next page that way; on opening, the page of the chosen cup if it is added).
 uint64_t mk8_cup_page_id(uint64_t id) {
+    if (g_internet && (id == 0 || id == 12)) stock_pages(mk8_friends_roster(NULL) < 2);
     if (g_cups_added <= 0 || g_stock_cups_only || id >= MK8_RACE_CUPS) return id;
     int slot = (int)(id % 12), game = (int)(id / 12), pages = 2 + (g_cups_added + 11) / 12;
     if (slot == 0) {
@@ -376,9 +407,9 @@ static bool same_course(int cup, int slot, uint32_t id) {
            (g_ids[cup][slot] == 52 && g_seasons[cup][0][0] && id >= 64 && id <= 66);
 }
 
-// LAN 4.0.1 uses 12 rows of 0x18 bytes. The first 10 bytes identify the voter,
-// +0x10 is the game's 7-bit course plus Random. Only the private room uses
-// the spare word at +0x14, with a tag and a 1-based index in the agreed pack.
+// 4.0.1 uses 12 rows of 0x18 bytes. The first 10 bytes identify the voter.
+// +0x10 is the game's 7-bit course plus Random. Private votes use the spare
+// word at +0x14, leaving the game's course and packet size intact.
 typedef struct {
     uint8_t voter[10], pad[6], vote, reserved[3];
     uint32_t choice;
@@ -387,44 +418,132 @@ _Static_assert(sizeof(CupBallot) == 0x18 && offsetof(CupBallot, vote) == 0x10 &&
                offsetof(CupBallot, choice) == 0x14, "LAN 4.0.1 ballot");
 #define CTGP_TAG 0x43540000u
 static CupBallot g_cards[12];  // UI receives the voter ID, without the ballot table
+static _Atomic bool g_fallback;
+static bool g_notified;
+
+bool mk8_cup_online_tick(bool entry, bool home) {
+    static bool warned;
+    if (!g_friends_pack) return entry;
+    if (home) g_time_trial = false;
+    // Online Ghosts shares the connecting page with Online Play. A custom
+    // record must never be submitted as the original course it borrows.
+    if (entry && g_time_trial) {
+        if (!warned) mk8_online_message(-5);
+        warned = true;
+        return false;
+    }
+    warned = false;
+    if ((entry && !g_internet) || (home && g_internet)) {
+        g_internet = entry;
+        g_stock_cups_only = entry;
+        g_cup_turn = g_card_tag = 0;
+        g_cup_page = g_cups_selected = g_armed_cup = g_winning_slot = -1;
+        g_race_folder = NULL;
+        g_notified = g_fallback = false;
+    }
+    if (g_fallback && atomic_exchange(&g_fallback, false)) mk8_online_message(-4);
+    return entry;
+}
+
+// The launcher already verifies every file for LAN. Friends has no pack
+// handshake, so each voter also confirms the pack and the same set of seats.
+// This compact compatibility check is not authentication.
+static uint32_t friends_tag(const uint8_t players[][10], unsigned count) {
+    if (count < 2 || count > 12) return 0;
+    uint32_t tag = g_friends_pack;
+    for (unsigned i = 0; i < count; ++i) tag += vote_fingerprint(players[i], 10); // seat order can differ
+    tag <<= 7; // 0 for stock/Random, 1..64 for an added course
+    return tag == CTGP_TAG ? 0 : tag;
+}
 
 void mk8_cup_ballot(uint64_t table, uint64_t row, uint64_t source, uint64_t caller) {
-    if (!g_ctgp_vote) return;
+    if (!g_ctgp_vote && !g_internet) return;
     CupBallot *to = (CupBallot *)(uintptr_t)row;
+    uint32_t tag = CTGP_TAG;
+    if (g_internet) {
+        uint8_t players[12][10];
+        unsigned n = mk8_friends_roster(players);
+        tag = friends_tag(players, n);
+        if (caller == 0x7000849a70ull) {
+            g_winning_slot = -1;
+            g_notified = false;
+        }
+        if (!tag) {
+            g_card_tag = 0;
+            return;
+        }
+    }
     unsigned choice = 0;
     if (caller == 0x700084b7c8ull) {
         const CupBallot *from = (const CupBallot *)(uintptr_t)source;
         if (from->vote == to->vote) choice = from->choice;
-    } else if (caller == 0x7000849a70ull && !(to->vote & 0x80) && g_armed_cup >= 0 && g_armed_cup < g_cups_added) {
-        for (int s = 0; s < 4; ++s)
-            if (same_course(g_armed_cup, s, to->vote)) choice = CTGP_TAG + 1 + 4 * g_armed_cup + s;
+    } else if (caller == 0x7000849a70ull) {
+        if (g_internet) choice = tag;
+        if (!(to->vote & 0x80) && g_armed_cup >= 0 && g_armed_cup < g_cups_added)
+            for (int s = 0; s < 4; ++s)
+                if (same_course(g_armed_cup, s, to->vote)) choice = tag + 1 + 4 * g_armed_cup + s;
     }
+    g_card_tag = tag;
     to->choice = choice;
     memcpy(g_cards, (const void *)(uintptr_t)table, sizeof g_cards);
 }
 
 void mk8_cup_swap(uint64_t left, uint64_t right) {
-    if (!g_ctgp_vote) return;
+    if (!g_ctgp_vote && !(g_internet && g_card_tag)) return;
     CupBallot *a = (CupBallot *)(uintptr_t)left, *b = (CupBallot *)(uintptr_t)right;
     uint32_t choice = a->choice;
     a->choice = b->choice;
     b->choice = choice;
 }
 
-static int ballot_slot(const CupBallot *rows, const void *voter, uint64_t id) {
+static int ballot_slot(const CupBallot *rows, const void *voter, uint64_t id, uint32_t tag) {
     for (int i = 0; i < 12; ++i) {
         const CupBallot *b = &rows[i];
         if (b->vote != id || memcmp(b->voter, voter, sizeof b->voter)) continue;
-        uint32_t k = b->choice - CTGP_TAG - 1;
+        uint32_t k = b->choice - tag - 1;
         if (k < 4u * g_cups_added && same_course(k / 4, k % 4, id)) return (int)k;
     }
     return -1;
 }
 
+static bool friends_agree(const CupBallot *rows) {
+    uint8_t players[12][10];
+    unsigned n = mk8_friends_roster(players);
+    if (!g_card_tag || friends_tag(players, n) != g_card_tag) return false;
+    unsigned seen = 0;
+    for (int i = 0; i < 12; ++i) {
+        const CupBallot *b = &rows[i];
+        uint64_t key;
+        memcpy(&key, b->voter, sizeof key);
+        if (!key) {
+            if (b->choice) return false;
+            continue;
+        }
+        unsigned j = 0;
+        while (j < n && memcmp(b->voter, players[j], 10)) ++j;
+        if (j == n || (seen & (1u << j))) return false;
+        seen |= 1u << j;
+        uint32_t k = b->choice - g_card_tag;
+        if (k && (k > 64 || !same_course((k - 1) / 4, (k - 1) % 4, b->vote))) return false;
+    }
+    return seen == (1u << n) - 1;
+}
+
 void mk8_cup_winner(uint64_t table, uint64_t id) {
-    if (!g_ctgp_vote) return;
+    if (!g_ctgp_vote && !g_internet) return;
     const CupBallot *rows = (const CupBallot *)(uintptr_t)table;
-    int slot = ballot_slot(rows, rows + 12, id);
+    int slot = g_card_tag ? ballot_slot(rows, rows + 12, id, g_card_tag) : -1;
+    if (g_internet) {
+        if (g_card_tag && !friends_agree(rows)) {
+            // The game resolves the winner repeatedly as it merges votes.
+            if (!g_notified && (slot >= 0 || g_armed_cup >= 0)) {
+                LOG("[mk8:cups] CTGP Friends vote incomplete or mismatched, using original course\n");
+                g_notified = g_fallback = true;
+            }
+            slot = -1;
+        }
+        g_winning_slot = slot;
+    }
     cup_chosen(slot < 0 ? 0 : MK8_CUPS_ORIGINAL + slot / 4, 0);
 }
 
@@ -474,7 +593,7 @@ uint64_t mk8_cup_by_slot(uint64_t base, uint64_t index) {
             int32_t id;
             memcpy(&id, game + 16 * k, 4);
             for (int s = 0; s < 4 && id >= 0; s++)
-                if (g_ids[cup][s] == id || (g_ctgp_vote && id == 52 && g_ids[cup][s] == 64)) {
+                if (g_ids[cup][s] == id || ((g_ctgp_vote || g_internet) && id == 52 && g_ids[cup][s] == 64)) {
                     memcpy(g_cup_view[at] + 16 * k, added + 16 * s, 16);
                     changed = 1;
                 }
@@ -494,6 +613,12 @@ uint64_t mk8_course_folder(uint64_t settings, uint64_t name) {
     uint32_t id;
     memcpy(&id, (const void *)(uintptr_t)(settings + MK8_SETTINGS_COURSE), 4);
     int cup = g_armed_cup;
+    if (g_internet && id == 0 && g_armed_slot >= 0) g_winning_slot = -1;
+    if (g_internet && (g_winning_slot < 0 || cup != g_winning_slot / 4 ||
+                       !same_course(cup, g_winning_slot % 4, id))) {
+        g_race_folder = NULL;
+        return name;
+    }
     if (g_arena_armed) {
         unsigned bit = id - MK8_ARENA_FIRST;
         if (bit < 8) {
@@ -662,7 +787,7 @@ uint64_t mk8_course_picture_id(uint64_t id);
 
 // The menu passes a picture ID (0 find, 1 load). The race roster (2) passes the winning course number.
 uint64_t mk8_course_picture(uint64_t course, uint64_t load, uint64_t name) {
-    if (load == 2 && !g_ctgp_vote) return name;
+    if (load == 2 && !g_ctgp_vote && !g_internet) return name;
     if (g_pictures < 0) pictures_find();
     if (g_pictures <= 0 || !course) return name;
     uint32_t id;
@@ -728,8 +853,8 @@ uint64_t mk8_course_picture_id(uint64_t id) {
 }
 
 uint64_t mk8_ballot_picture(uint64_t voter, uint64_t id) {
-    if (!g_ctgp_vote) return id;
-    int slot = ballot_slot(g_cards, (const void *)(uintptr_t)voter, id);
+    if (!g_card_tag) return id;
+    int slot = ballot_slot(g_cards, (const void *)(uintptr_t)voter, id, g_card_tag);
     int picture = slot < 0 ? -1 : picture_of(slot);
     return picture < 0 ? id : (uint64_t)(MK8_PICTURE_FIRST + picture);
 }

@@ -31,7 +31,7 @@ fn main() {
         "MK8_STEAM_INPUT", "LARECOMP_LAN_RELAY", "LARECOMP_LAN_ROOM", "LARECOMP_LAN_SLOT",
         "MK8_ONLINE_PROMPT", "MK8_ONLINE_REQUEST", "MK8_ONLINE_REPLY"];
     let told: Vec<_> = keys.iter().map(|k| env::var(k).unwrap_or_default()).collect();
-    let content = ["MK8_ROMFS_OVERLAY", "RECOMP_MOD_DIR", "LARECOMP_SAVE_DIR", "MK8_AUTO_LAN", "MK8_CUPS_EXTRA", "MK8_CTGP_VOTE"];
+    let content = ["MK8_ROMFS_OVERLAY", "RECOMP_MOD_DIR", "LARECOMP_SAVE_DIR", "MK8_AUTO_LAN", "MK8_CUPS_EXTRA", "MK8_CTGP_VOTE", "MK8_CTGP_FRIENDS"];
     fs::write("content.txt", content.map(|k| env::var(k).unwrap_or_default()).join("\n")).unwrap();
     fs::write("told.tmp", told.join("\n")).unwrap();
     fs::rename("told.tmp", "told.txt").unwrap();
@@ -215,6 +215,8 @@ class InfinityTests(unittest.TestCase):
             time.sleep(0.05)
         self.url = json.loads((folder / "launcher.json").read_text())["url"]
         page = self.browser.new_page(locale="en-US")
+        # Physical controllers must not switch provider tabs during account tests.
+        page.add_init_script("navigator.getGamepads = () => []")
         self.addCleanup(page.close)
         page.goto(self.url)
         self.page = page
@@ -565,7 +567,9 @@ class InfinityTests(unittest.TestCase):
     def test_two_accounts_can_switch_services_without_restarting_the_game(self):
         page = self.ready()
         self.rustendo_login(page)
-        request, answer, pid = self.local_game(page)
+        self.switch_services(page, *self.local_game(page))
+
+    def switch_services(self, page, request, answer, pid):
         ticket = request.parent / "infinity-session/ticket"
         for entry, provider, token in [(31, "rustendo", "local.ticket"), (32, "infinity", "ticket.seat1")]:
             request.write_bytes(f"{entry}\n".encode())
@@ -924,16 +928,12 @@ class InfinityTests(unittest.TestCase):
     def test_private_ctgp_votes_require_the_new_guest_and_unmodified_added_cups(self):
         self.private_ctgp("added")
 
-    def private_ctgp(self, layout):
+    def ctgp_pack(self, folder, layout):
         from toolchain import ctgp_pack
 
-        page = self.launcher(online=False)
-        folder = self.folder / "a"
-        self.build(folder, infinity=True)
         candidate = folder / "candidate.json"
         build = dict(json.loads(candidate.read_text()), pack_supported=True, cups_supported=True)
         candidate.write_text(json.dumps(build))
-        self.assertTrue(self.post(page, "/api/mii/create", {"name": "Pilot", "color": 0, "gender": 0})["ok"])
         pack = folder / "ctgp/pack"
         files = {}
         added = layout == "added"
@@ -955,6 +955,15 @@ class InfinityTests(unittest.TestCase):
             "files": files, "cups_extra": spec}
         manifest.write_text(json.dumps(data))
         (folder / "ctgp.json").write_text('{"enabled":true}')
+        return candidate, build, manifest, data, path
+
+    def private_ctgp(self, layout):
+        page = self.launcher(online=False)
+        folder = self.folder / "a"
+        self.build(folder, infinity=True)
+        self.assertTrue(self.post(page, "/api/mii/create", {"name": "Pilot", "color": 0, "gender": 0})["ok"])
+        candidate, build, manifest, data, path = self.ctgp_pack(folder, layout)
+        added, spec, pack = layout == "added", data["cups_extra"], manifest.parent
         host = {"private_ctgp": True}
         if added:
             self.assertFalse(page.evaluate("api('status')")["ctgp"]["private_rooms"])
@@ -990,7 +999,8 @@ class InfinityTests(unittest.TestCase):
         told = (saves / "told.txt").read_text().split("\n")
         self.assertTrue(all(told[-6:-3]))
         self.assertEqual(told[-3:], ["", "", ""])
-        overlay, mods, save, role, cups, votes = (saves / "content.txt").read_text().split("\n")
+        overlay, mods, save, role, cups, votes, friends = (saves / "content.txt").read_text().split("\n")
+        self.assertFalse(friends)
         self.assertEqual(Path(overlay), pack / "romfs")
         self.assertEqual(Path(mods), folder / ".offline-no-romfs")
         self.assertFalse(list(Path(mods).iterdir()))
@@ -998,6 +1008,65 @@ class InfinityTests(unittest.TestCase):
         self.assertEqual((role, cups, votes), ("host", spec, "1" if added else "0"))
         (saves / "finish").touch()
         self.wait(lambda: not page.evaluate("api('status')")["game_pid"])
+
+    @unittest.skipUnless(os.name == "nt", "the stand-in game is prepared for Windows")
+    def test_ctgp_offline_keeps_ghosts_and_votes_local(self):
+        with mock.patch.dict(os.environ, MK8_CTGP_FRIENDS="abcd" * 16):
+            page = self.ready()
+        folder = self.folder / "a"
+        candidate, build, *_ = self.ctgp_pack(folder, "added")
+        candidate.write_text(json.dumps(dict(build, ctgp_votes_supported=True, ctgp_friends_supported=True,
+                                             custom_tracks_supported=True)))
+        self.assertTrue(page.evaluate("api('status')")["ctgp"]["online"])
+        saves = folder / "user-no-mii"
+        self.assertTrue(self.post(page, "/api/play", {"startup": "offline"})["ok"])
+        try:
+            self.wait((saves / "told.txt").exists)
+            self.assertEqual((saves / "told.txt").read_text().split("\n")[-3:], ["", "", ""])
+            self.assertEqual((saves / "content.txt").read_text().split("\n")[-2:], ["0", ""])
+            self.assertEqual(self.fake.seats, 0)
+        finally:
+            (saves / "finish").touch()
+            self.wait(lambda: not page.evaluate("api('status')")["game_pid"])
+
+    @unittest.skipUnless(os.name == "nt", "the stand-in game is prepared for Windows")
+    def test_ctgp_friends_requires_added_cups_and_switches_providers_in_place(self):
+        page = self.ready()
+        folder = self.folder / "a"
+        self.rustendo_login(page)
+        candidate, build, manifest, data, path = self.ctgp_pack(folder, "added")
+        candidate.write_text(json.dumps(dict(build, ctgp_votes_supported=True)))
+        self.assertFalse(page.evaluate("api('status')")["ctgp"]["online"])
+        build.update(ctgp_votes_supported=True, ctgp_friends_supported=True, custom_tracks_supported=False)
+        candidate.write_text(json.dumps(build))
+        self.assertFalse(page.evaluate("api('status')")["ctgp"]["online"])
+        candidate.write_text(json.dumps(dict(build, custom_tracks_supported=True)))
+        # A pack replacing an original track would desync even with the CTGP votes disabled.
+        bad = "Course/Gu_FirstCircuit/course_kcl.szs"
+        intruder = manifest.parent / "romfs" / bad
+        intruder.parent.mkdir()
+        intruder.write_bytes(b"test")
+        manifest.write_text(json.dumps(dict(data, files={**data["files"], bad: {"bytes": 4}})))
+        self.assertFalse(page.evaluate("api('status')")["ctgp"]["online"])
+        for service in ("infinity", "rustendo"):
+            self.assertIn("CTGP", self.post(page, f"/api/{service}/play", {})["error"])
+        intruder.unlink()
+        manifest.write_text(json.dumps(data))
+        self.assertTrue(page.evaluate("api('status')")["ctgp"]["online"])
+        for service in ("infinity", "rustendo"):
+            self.assertFalse(self.post(page, f"/api/{service}/play", {})["ok"])
+        self.assertEqual(self.fake.seats, 0)
+        page.locator('[data-tab="play"]').click()
+        expect(page.locator("#play-hint")).to_contain_text("CTGP races in Friends")
+        request, answer, pid = self.local_game(page)
+        saves = folder / "user-no-mii"
+        overlay, mods, save, role, cups, votes, friends = (saves / "content.txt").read_text().split("\n")
+        self.assertEqual(Path(overlay), manifest.parent / "romfs")
+        self.assertEqual(Path(save), saves / "save-ctgp")
+        self.assertEqual(Path(mods), folder / ".offline-no-romfs")
+        self.assertEqual((role, cups, votes), ("", data["cups_extra"], "0"))
+        self.assertRegex(friends, r"^[0-9a-f]{64}$")
+        self.switch_services(page, request, answer, pid)
 
     def test_online_preference_survives_restart_and_never_changes_by_browsing(self):
         page = self.launcher()

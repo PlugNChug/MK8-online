@@ -10,7 +10,15 @@ MESSAGES = '''extern "C" const char *mk8_online_error(void) {
 }
 extern "C" void mk8_online_message(int status) {
     auto lang = mk8_menu_language();
-    if (status == -3)
+    if (status == -5)
+        menu_notice(mk8_menu_text(lang, "Online ghosts are unavailable with CTGP. Your records stay on this device.",
+            "Fantasmas online indisponíveis com o CTGP. Seus recordes ficam neste dispositivo.",
+            "Los fantasmas en línea no están disponibles con CTGP. Tus récords se guardan en este dispositivo."), 5);
+    else if (status == -4)
+        menu_notice(mk8_menu_text(lang, "CTGP could not be confirmed for everyone. Loading the original course.",
+            "Não foi possível confirmar o CTGP para todos. Carregando a pista original.",
+            "No se pudo confirmar CTGP para todos. Se cargará el circuito original."), 5);
+    else if (status == -3)
         menu_notice(mk8_menu_text(lang, "Turn off the experimental Mii head in the launcher before playing online.",
             "Desative a cabeça Mii experimental no launcher antes de jogar online.",
             "Desactiva la cabeza Mii experimental en el launcher antes de jugar en línea."), 4);
@@ -31,19 +39,18 @@ extern "C" void mk8_online_message(int status) {
 OLD = '''        snprintf(t, sizeof t, "You're offline. The game needs its online service, even for Course Practice: open %s, "
                  "Online, and sign in to Nextendo Network.", menu);
 '''
-NEW = '''        (void)menu;
-        snprintf(t, sizeof t, "%s", mk8_menu_text(mk8_menu_language(),
+NEW = '''        snprintf(t, sizeof t, "%s", mk8_menu_text(mk8_menu_language(),
                  "Open Online in the launcher to set up Infinity or Rustendo. For LAN races, join a room in the MK8-online launcher.",
                  "Abra Online no launcher para configurar o Infinity ou o Rustendo. Para jogar em LAN, entre em uma sala do launcher.",
                  "Abre En línea en el launcher para configurar Infinity o Rustendo. Para jugar en LAN, únete a una sala del launcher."));
 '''
 SIGNED_IN = "    if (nextendo_signed_in() && net_backend_setting() != NET_BACKEND_NEXTENDO)"
 CTGP_NOTICE = '''    const char *pack = getenv("MK8_ROMFS_OVERLAY");
-    if (pack && *pack)
+    if (pack && *pack && !getenv("MK8_CUSTOM_TRACKS"))
         snprintf(t, sizeof t, "%s", mk8_menu_text(mk8_menu_language(),
-                 "Online features are disabled when CTGP Deluxe is enabled. Please disable CTGP Deluxe to re-enable them.",
-                 "Os recursos online ficam desativados com o CTGP Deluxe ativado. Desative o CTGP Deluxe para reativá-los.",
-                 "Las funciones en línea se desactivan cuando CTGP Deluxe está activado. Desactiva CTGP Deluxe para volver a habilitarlas."));
+                 "Offline. For online CTGP races, use new cups and Start game. For Steam or LAN rooms, select LAN Play.",
+                 "Offline. Para jogar CTGP online, use copas novas e Iniciar jogo. Para salas Steam ou LAN, selecione Jogo em LAN.",
+                 "Sin conexión. Para jugar a CTGP en línea, usa copas nuevas e Iniciar juego. Para salas de Steam o LAN, elige Juego en LAN."));
     else if (nextendo_signed_in() && net_backend_setting() != NET_BACKEND_NEXTENDO)'''
 
 

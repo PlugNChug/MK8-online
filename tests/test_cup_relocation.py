@@ -171,6 +171,7 @@ L_7000bbbb40:;
 RT_H = ('#include <stdint.h>\n#include <stdio.h>\n#include <stdlib.h>\n#define LOG(...) ((void)0)\n'
         '#define FATAL(...) (fprintf(stderr, __VA_ARGS__), exit(70))\n')
 HARNESS = r'''
+#include <stdbool.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -538,6 +539,15 @@ void mk8_cup_ballot(uint64_t table, uint64_t row, uint64_t source, uint64_t call
 void mk8_cup_swap(uint64_t left, uint64_t right);
 void mk8_cup_winner(uint64_t table, uint64_t id);
 uint64_t mk8_ballot_picture(uint64_t voter, uint64_t id);
+bool mk8_cup_online_tick(bool entry, bool home);
+bool mk8_ctgp_friends_race(void);
+static unsigned seats, notices, ghost_notices;
+static uint8_t roster[12][10] = {{1}, {1,0,0,0,0,0,0,0,0,1}, {2}};
+unsigned mk8_friends_roster(uint8_t players[][10]) {
+    if (players) memcpy(players, roster, sizeof roster);
+    return seats;
+}
+void mk8_online_message(int status) { if (status == -4) notices++; if (status == -5) ghost_notices++; }
 static int ballots(void) {
     game_cups();
     // The game maps spring (64) back to the summer (52) Animal Crossing record.
@@ -545,7 +555,31 @@ static int ballots(void) {
     uint64_t base = (uintptr_t)object, original = (uintptr_t)"stock";
     mk8_cups_built(base);
     if (mk8_course_pictures() != 64) return 130;
-    if (!strcmp(getenv("MK8_CTGP_VOTE"), "0")) {
+    bool friends = getenv("MK8_CTGP_FRIENDS") != NULL;
+    if (friends) {
+        _Alignas(8) uint8_t a[0x138] = {1}, settings[0x200] = {0};
+        uint64_t table = (uintptr_t)a;
+        settings[0x1a0] = a[0x10] = 27;
+        mk8_cup_select(base, 25);
+        if (mk8_course_folder((uintptr_t)settings, original) == original) return 146;
+        mk8_cup_menu_mode(1);
+        if (mk8_cup_online_tick(true, false) || mk8_cup_online_tick(true, false) || ghost_notices != 1) return 160;
+        mk8_cup_online_tick(false, true);
+        if (!mk8_cup_online_tick(true, false)) return 161;
+        if (mk8_course_folder((uintptr_t)settings, original) != original) return 147;
+        // Worldwide and an incomplete room never advertise a choice or use a local selection.
+        for (seats = 0; seats < 2; ++seats) {
+            mk8_cup_menu_mode(2);
+            mk8_cup_page_turn(4096);
+            if (mk8_cup_page_id(12) != 12) return 148;
+            mk8_cup_select(base, 25);
+            mk8_cup_ballot(table, table, 0, 0x7000849a70ull);
+            if (rd(table+20) || mk8_course_folder((uintptr_t)settings, original) != original) return 149;
+        }
+        // Unlike offline play, the online picker starts without the menu-mode call.
+        mk8_cup_page_turn(4096);
+        if (mk8_cup_page_id(0) != 25) return 150;
+    } else if (!strcmp(getenv("MK8_CTGP_VOTE"), "0")) {
         _Alignas(8) uint8_t row[0x138] = {0};
         uint64_t table = (uintptr_t)row;
         row[0x10] = 27;
@@ -584,11 +618,49 @@ static int ballots(void) {
         if (id == 64 && rd(mk8_cup_by_slot(base, 9) + 8) != 31000 + i) return 142;
         snprintf(expected, sizeof expected, "CTGP%02d", i + 1);
         if (strcmp((const char *)(uintptr_t)mk8_course_folder((uintptr_t)settings, original), expected)) return 132;
+        if (mk8_ctgp_friends_race() != friends) return 162;
+        if (friends) {
+            // A stock player, another pack, changed seats, a missing vote or a duplicate cannot opt in.
+            uint32_t token = rd(other+20);
+            memset(a+0x18+20, 0, 4);
+            mk8_cup_winner(local, id);
+            if (mk8_course_folder((uintptr_t)settings, original) != original) return 151;
+            if (mk8_ctgp_friends_race()) return 163;
+            mk8_cup_online_tick(false, false);
+            if (!notices) return 152;
+            unsigned shown = notices;
+            mk8_cup_winner(local, id);
+            mk8_cup_online_tick(false, false);
+            if (notices != shown) return 164;
+            memcpy(a+0x18+20, &token, 4);
+            a[0x18+23] ^= 8;
+            mk8_cup_winner(local, id);
+            if (mk8_course_picture_id(id) != id) return 153;
+            a[0x18+23] ^= 8;
+            seats=3;
+            mk8_cup_winner(local, id);
+            if (mk8_course_picture_id(id) != id) return 154;
+            seats=2;
+            roster[1][9]=2;
+            mk8_cup_winner(local, id);
+            if (mk8_course_picture_id(id) != id) return 155;
+            roster[1][9]=1;
+            a[0x18]=0;
+            mk8_cup_winner(local, id);
+            if (mk8_course_picture_id(id) != id) return 156;
+            a[0x18]=1; a[0x18+9]=1;
+            mk8_cup_winner(local, id);
+            if (mk8_course_picture_id(id) != id) return 157;
+            a[0x18+9]=0;
+            mk8_cup_winner(local, id);
+            if (mk8_course_picture_id(id) != 123+i) return 158;
+        }
         // Reject an invalid slot, an unknown tag and a slot belonging to a different course.
-        a[0x14] = 65;
+        uint8_t valid = a[0x14];
+        a[0x14] = (valid & 128) | 65;
         mk8_cup_winner(local, id);
         if (mk8_course_picture_id(id) != id) return 138;
-        a[0x14] = i + 1;
+        a[0x14] = valid;
         a[0x17] ^= 1;
         mk8_cup_winner(local, id);
         if (mk8_course_picture_id(id) != id) return 139;
@@ -620,6 +692,38 @@ static int ballots(void) {
         mk8_cup_ballot(local, local, 0, 0x7000849a70ull);
         mk8_cup_winner(local, id);
         if (mk8_course_folder((uintptr_t)settings, original) != original) return 134;
+    }
+    if (friends) {
+        // A full room can list the same players in another order. All 12 must agree.
+        _Alignas(8) uint8_t rows[0x138] = {0};
+        uint64_t table = (uintptr_t)rows;
+        seats = 12;
+        for (int n = 0; n < 12; ++n) {
+            roster[n][0] = 1 + n;
+            memcpy(rows + 24 * (11-n), roster[n], 10);
+        }
+        for (int n = 0; n < 12; ++n) {
+            rows[24*n + 16] = 27;
+            mk8_cup_select(base, n == 11 ? 25 : 0);
+            mk8_cup_ballot(table, table + 24*n, 0, 0x7000849a70ull);
+        }
+        memcpy(rows+0x120, roster[0], 10);
+        mk8_cup_winner(table, 27);
+        if (mk8_course_picture_id(27) != 123) return 165;
+        seats = 11;
+        mk8_cup_winner(table, 27);
+        if (mk8_course_picture_id(27) != 27) return 166;
+        // Returning to public matchmaking in the same session hides added cups.
+        if (mk8_ballot_picture(table + 0x120, 27) != 123) return 168;
+        seats = 0;
+        mk8_cup_page_turn(4096);
+        if (mk8_cup_page_id(0) != 0 || mk8_cup_owned(25) != 1) return 167;
+        if (mk8_ballot_picture(table + 0x120, 27) != 27) return 169;
+        mk8_cup_online_tick(false, true);
+        mk8_cup_select(base, 25);
+        uint8_t settings[0x200] = {0};
+        settings[0x1a0] = 27;
+        if (mk8_course_folder((uintptr_t)settings, original) == original) return 159;
     }
     return 0;
 }
@@ -700,6 +804,9 @@ class CupRuntimeTests(unittest.TestCase):
             subprocess.run([str(exe), 'votes'], env=dict(votes, MK8_DLC_ROOT=str(out)), check=True, timeout=60)
             subprocess.run([str(exe), 'votes'], env=votes, check=True, timeout=60)
             subprocess.run([str(exe), 'votes'], env=dict(votes, MK8_CTGP_VOTE='0'), check=True, timeout=60)
+            for dlc in ('', str(out)):
+                friends = dict(votes, MK8_CTGP_VOTE='0', MK8_CTGP_FRIENDS='ae15b36f'*8, MK8_DLC_ROOT=dlc)
+                subprocess.run([str(exe), 'votes'], env=friends, check=True, timeout=60)
             env48 = dict(env16, MK8_CUPS_EXTRA=';'.join([cups16] * 3), MK8_CUSTOM_TRACKS='1')
             self.assertEqual(subprocess.run([str(exe), 'pages48'], env=env48, timeout=60).returncode, 0)
             console_overlay = out/'console-overlay'

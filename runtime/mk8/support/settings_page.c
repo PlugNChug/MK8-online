@@ -151,8 +151,10 @@ static unsigned camera_native_rows(uint64_t content, const CameraRect *rows, uns
 bool mk8_camera_menu_enabled(void);
 
 extern void mk8_online_tick(bool entry, bool home, bool cancel);
+extern bool mk8_cup_online_tick(bool entry, bool home);
 RT_ON_RESET(settings_page_reset) {
     mk8_online_tick(false,true,false);
+    mk8_cup_online_tick(false,true);
     mk8_camera_menu_publish(0);
     camera_hide_pointers();
     memset(camera_presentations,0,sizeof camera_presentations);
@@ -256,7 +258,7 @@ static unsigned menu_presence(uint64_t manager,uint64_t end,bool main_menu) {
 // 4.0.1 main+0x854394 resolves the online service through context slot 7.
 // +0x847aa4 maintains the 12 player records. +0x82423c clears the key on
 // departure. Count occupied seats even before a player has cast a vote.
-static unsigned lobby_humans(uint64_t end) {
+static unsigned lobby_roster(uint64_t end,uint8_t players[][10]) {
     uint64_t app=LD64(MAIN_BASE+0x1358c70);
     if(app!=MAIN_BASE+0x133ebd0) return 0;
     uint64_t context=LD64(app+0x28);
@@ -277,9 +279,25 @@ static unsigned lobby_humans(uint64_t end) {
             uint64_t prev=room+0x1b8+j*0x30;
             if(LD64(prev)==key && LD16(prev+8)==LD16(slot+8)) return 0;
         }
+        if(players) memcpy(players[humans],(const void *)(uintptr_t)slot,10);
         humans++;
     }
     return humans;
+}
+
+static unsigned lobby_humans(uint64_t end) { return lobby_roster(end,NULL); }
+
+// Check the native Friends mode at the vote itself. A Friends list, LAN or
+// a public race joined via a friend is not evidence of a private ballot.
+extern bool mk8_online_infinity(void);
+extern bool mk8_online_rustendo(void);
+unsigned mk8_friends_roster(uint8_t players[][10]) {
+    if(!mk8_online_infinity() && !mk8_online_rustendo()) return 0;
+    uint64_t end=HEAP_BASE+kernel_heap_size(), root=LD64(MAIN_BASE+0x135bb20);
+    if(!race_heap(root,0x18,end)) return 0;
+    uint64_t manager=LD64(root+0x10);
+    if(!race_heap(manager,0xb60,end) || online_presence(manager,end)!=RPC_FRIEND) return 0;
+    return lobby_roster(end,players);
 }
 
 // The supervisor owns game.log. Publish only numeric IDs and expire stale
@@ -2642,16 +2660,18 @@ void mk8_settings_page_frame(uint64_t manager) {
     uint64_t page=race_heap(manager,0xc70,end) ? LD64(manager+0xc68) : 0;
     // 4.0.1 page 7 follows Online Play (after P2's Mii) or Online Ghosts.
     // The speculative Time Trial lookup on page 35 must stay local.
-    bool entry=false, home=false;
+    bool entry=false, home=false, trial=false;
     if(race_heap(page,0x128,end)) {
         switch(LD32(page+0xe8)) {
         case 7: entry=registered_page(manager,page,MAIN_BASE+0x12723e0,7,end); break;
         case 32: home=registered_page(manager,page,MAIN_BASE+0x127cb38,32,end); break;
         case 33: home=registered_page(manager,page,MAIN_BASE+0x127c840,33,end); break;
-        case 56: home=registered_page(manager,page,MAIN_BASE+0x12760e0,56,end); break;
+        case 56: trial=registered_page(manager,page,MAIN_BASE+0x12760e0,56,end); break;
         }
     }
-    mk8_online_tick(entry,home,((raw_buttons|fixed_buttons|buttons)&2)!=0);
+    // Returning to the Time Trial course list ends an online session, not the trial.
+    entry=mk8_cup_online_tick(entry,home);
+    mk8_online_tick(entry,home||trial,((raw_buttons|fixed_buttons|buttons)&2)!=0);
     enum Mk8TitlePhase title_input=MK8_TITLE_INACTIVE;
     if(race_heap(page,0x128,end) && LD64(page)==MAIN_BASE+0x127cb38 && !mk8_auto_lan_requested()) {
         unsigned phase=LD32(page+0x120),step=LD32(page+0x124);
