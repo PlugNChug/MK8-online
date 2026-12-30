@@ -108,6 +108,14 @@ With DLC disabled on both clients, the two players chose Moo Moo Mountain. Both 
 
 In one attempt, a guest left the room ID prompt open and saw a communication error before the server logged a room lookup. Restarting the guest and entering the same ID promptly worked. The cause is unconfirmed. These tests used a local server and one Windows PC. Separate networks, the public Rustendo and Infinity services, and an original console comparison remain untested.
 
+## CTGP Grand Prix results (#511) — 2026-12-28
+
+View Results reloads an earlier race before returning to `Gu_Menu`. In the 0.9.2 Linux report, course 54 loaded Wild Woods instead of CTGP43 immediately before the crash. After 0.9.3, #490 added podium replays for courses with a `TK` folder prefix. The lookup now keeps any selected Grand Prix cup active for that replay after race four. Returning to the menu clears the selection so random VS races can use the original folders.
+
+On Windows with Intel graphics, MK8 4.0.1 at 200cc, a control used cup 11's IDs (61, 62, 54, 64) with CTGP41 in each slot to make the race repeatable. The 0.9.3 control replayed 62 on Cheese Land. The corrected run replayed 61 on CTGP41 and returned to the menu.
+
+With the original CTGP folders, cup 1 replayed course 19 on `Course/CTGP03` and allowed a new Grand Prix. Cup 11 then loaded CTGP41 through CTGP44 in order. The game advanced DK Pass at its time limit. View Results replayed course 61 on `Course/CTGP41` and returned to `Gu_Menu`. Neither run selected 54 for the replay. The compiled regression checks all four choices, including 54 on CTGP43, on Windows and Linux. The reported Linux crash itself was not reproduced locally.
+
 ## Extra courses and arenas
 
 **2026-12-24 · 4.0.1 · development build.** [Launcher instructions](../GUIDE.md#extra-courses-and-arenas) · [Test pack credits](../THIRD_PARTY.md#gamebanana)
