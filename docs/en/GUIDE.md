@@ -271,7 +271,7 @@ CTGP Deluxe 1.1.1 targets MK8 3.0.3. MK8-online adapts its course resources to 4
 
 In **Play → Additional content**, disable **Extra courses**, import CTGP and enable it. Choose the same layout on every PC.
 
-- **In 16 new cups** adds all 64 CTGP courses on pages three and four. With the Booster Course Pass enabled on every PC, you can vote for any of 160 courses. With it disabled on every PC, you have 112. Pick a CTGP course directly. **Random** draws from the game's own courses. Everyone loads the winning player's version, even when two courses share a number.
+- **In 16 new cups** adds all 64 CTGP courses on pages three and four. With the Booster Course Pass enabled on every PC, you can vote for any of 160 courses. With it disabled on every PC, you have 112. Pick a CTGP course directly. On page four, choose one of the first four cups. The remaining slots are empty and can show an old DLC notice. **Random** draws from the game's own courses. Everyone loads the winning player's version, even when two courses share a number.
 - **In place of the base game's cups** keeps the original private-room option with 48 CTGP courses. Disable the Booster Course Pass for this layout.
 
 Open **Online → Steam** on both PCs and choose one method.
@@ -286,7 +286,7 @@ Other RomFS mods stay off for the session. Progress goes to the CTGP save. Layou
 **Friends via Rustendo (experimental).** Update the launcher, prepare the game again and use **In 16 new cups** with the same CTGP files and DLC setting on every PC. Choose **Start game → Online Play**, connect to Rustendo and open **Friends**.
 
 1. The host chooses **Create Room**, displays the five-digit room ID with **−** or **+** and shares it privately.
-2. Have the ID ready. Other players choose **Search by Room ID** and enter those digits, even if the keyboard asks for a name. This worked on our local Rustendo server when **Join** on the friend's card was unavailable.
+2. Have the ID ready. Other players choose **Search by Room ID** and enter the five digits, even if the keyboard asks for a name. Clear any previous ID before entering a new one. This worked on our local Rustendo server when **Join** on the friend's card was unavailable.
 3. Join before the vote ends. On Rustendo, the host closes the room when the winning course is decided. If the room is closed, try **Search by Room ID** again with the same ID when the group returns to course selection or the lobby. A spectator who missed the vote may see the original track.
 4. With at least two racers, turn past the DLC page to vote for a CTGP course. If the group or packs do not match at voting time, the game falls back to the original course. Check the course on the loading screen before counting the result.
 

@@ -271,7 +271,7 @@ O CTGP Deluxe 1.1.1 foi feito para o MK8 3.0.3. O MK8-online adapta seus recurso
 
 Em **Jogar → Conteúdo adicional**, desative as **Pistas extras**, importe o CTGP e ative-o. Escolha a mesma disposição em todos os PCs.
 
-- **Em 16 copas novas** acrescenta as 64 pistas do CTGP na terceira e na quarta páginas. Com o Booster Course Pass ativado em todos os PCs, é possível votar em qualquer uma das 160 pistas. Com ele desativado em todos os PCs, são 112. Escolha a pista do CTGP diretamente. A opção **Aleatória** sorteia uma das pistas do próprio jogo. Todos carregam a versão escolhida pelo jogador sorteado, mesmo quando duas pistas usam o mesmo número.
+- **Em 16 copas novas** acrescenta as 64 pistas do CTGP na terceira e na quarta páginas. Com o Booster Course Pass ativado em todos os PCs, é possível votar em qualquer uma das 160 pistas. Com ele desativado em todos os PCs, são 112. Escolha a pista do CTGP diretamente. Na quarta página, use uma das quatro primeiras copas. As outras posições estão vazias e podem exibir um aviso antigo de DLC. A opção **Aleatória** sorteia uma das pistas do próprio jogo. Todos carregam a versão escolhida pelo jogador sorteado, mesmo quando duas pistas usam o mesmo número.
 - **No lugar das copas do jogo base** mantém a opção original da sala privada com 48 pistas do CTGP. Desative o Booster Course Pass nessa disposição.
 
 Abra **Online → Steam** nos dois PCs e escolha uma opção.
@@ -286,7 +286,7 @@ Os demais mods de RomFS ficam desativados durante a sessão. O progresso fica no
 **Amigos pelo Rustendo (experimental).** Atualize o launcher, prepare o jogo de novo e use **Em 16 copas novas** com os mesmos arquivos do CTGP e a mesma configuração de DLC em todos os PCs. Escolha **Iniciar jogo → Jogar on-line**, conecte-se ao Rustendo e abra **Amigos**.
 
 1. O anfitrião cria a sala, aperta **−** ou **+** para ver o ID de cinco dígitos e o compartilha em particular.
-2. Tenha o ID em mãos. Os demais jogadores escolhem a busca pelo ID da sala e digitam os cinco números, mesmo se o teclado pedir um nome. No servidor local do Rustendo, a busca funcionou com o botão de entrada desativado no cartão do amigo.
+2. Tenha o ID em mãos. Os demais jogadores escolhem a busca pelo ID da sala e digitam os cinco números, mesmo se o teclado pedir um nome. Apague o ID anterior antes de digitar outro. No servidor local do Rustendo, a busca funcionou com o botão de entrada desativado no cartão do amigo.
 3. Entre antes do fim da votação. No Rustendo, o anfitrião fecha a sala assim que a pista é definida. Se a sala estiver fechada, tente entrar de novo com o mesmo ID quando o grupo voltar à seleção de pistas ou à sala de espera. Quem entrar como espectador depois da votação poderá ver a pista original.
 4. Com dois ou mais pilotos, avance além da página do DLC para votar em uma pista do CTGP. Se o grupo ou os pacotes não coincidirem na votação, o jogo carrega a pista original. Confira a pista na tela de carregamento antes de contar o resultado.
 
