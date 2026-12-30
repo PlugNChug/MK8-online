@@ -393,7 +393,7 @@ static int pictures(void) {  // (MK8_ROMFS_OVERLAY with only UI/cmn/menu/ym_Cour
     if (mk8_course_picture_id(28) != 0x7b || mk8_course_picture_id(27) != 27 || mk8_course_picture_id(40) != 40) return 77;
     return 0;
 }
-static int armed(void) {  // (which races take the added cup's folders; MK8_CUPS_EXTRA with one cup)
+static int armed(void) {  // (which races take the added cups' folders)
     game_cups();
     uint64_t base = (uint64_t)(uintptr_t)object;
     mk8_cups_built(base);
@@ -409,9 +409,16 @@ static int armed(void) {  // (which races take the added cup's folders; MK8_CUPS
     mk8_cup_select(base, 25);
     if (!RACE(27)) return 85;
     if (RACE(40) || RACE(27)) return 86;             // (VS with random courses after it: the game's, then still)
-    mk8_cup_select_gp(base, 25);                     // (a Grand Prix: its four races in order)
-    if (!RACE(27) || !RACE(27) || !RACE(28) || !RACE(19) || !RACE(17)) return 87;
-    if (RACE(27)) return 88;                         // (after it, a race of its first course again: not the cup's)
+    // CTGP cup 11: the reported replay used ID 54, shared with Wild Woods.
+    const uint32_t replay[] = {61, 62, 54, 64};
+    const char *folders[] = {"CTGP41", "CTGP42", "CTGP43", "CTGP44"};
+    for (int i = 0; i < 4; i++) {
+        mk8_cup_select_gp(base, 26);
+        if (!RACE(61) || !RACE(61) || !RACE(62) || !RACE(54) || !RACE(64)) return 87;
+        // View Results can replay any of the four races. Both path builders need the same folder.
+        if (!RACE(replay[i]) || strcmp((const char *)(uintptr_t)mk8_course_folder(at, name), folders[i])) return 127;
+        if (RACE(0) || RACE(replay[i]) || RACE(61)) return 88;  // back in the menu, then random VS
+    }
     mk8_cup_select_gp(base, 25);
     if (!RACE(27) || RACE(19)) return 89;            // (a Grand Prix skipping a course: not the cup's)
     mk8_cup_select(base, 25);
@@ -643,6 +650,7 @@ class CupRuntimeTests(unittest.TestCase):
             env['MK8_ROMFS_OVERLAY'] = str(pictures)
             for mode in (env, dict(env, MK8_CUSTOM_TRACKS='1')):
                 self.assertEqual(subprocess.run([str(exe), 'pictures'], env=mode, timeout=60).returncode, 0)
+            env['MK8_CUPS_EXTRA'] += ';30010=61:31040:CTGP41,62:31041:CTGP42,54:31042:CTGP43,64:31043:CTGP44'
             self.assertEqual(subprocess.run([str(exe), 'armed'], env=env, timeout=60).returncode, 0)
             env = dict(os.environ, MK8_CUPS_EXTRA='27:20001:CTGP01,5:20002:CTGP02,19:20003:CTGP03,17:20004:CTGP04')
             run = subprocess.run([str(exe), 'added'], env=env, timeout=60, capture_output=True)

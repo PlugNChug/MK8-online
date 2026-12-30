@@ -2,6 +2,14 @@
 
 [Índice](README.md) · [English](../../en/log/ctgp-dlc.md)
 
+## Resultados do Grand Prix do CTGP (#511) — 28/12/2026
+
+Ao mostrar os resultados, o jogo recarrega uma das corridas antes de voltar a `Gu_Menu`. No relato da 0.9.2 no Linux, a pista 54 carregou Wild Woods em vez de CTGP43 logo antes da falha. Após a 0.9.3, a #490 passou a permitir a repetição do pódio para pistas com o prefixo `TK` na pasta. Agora a copa escolhida no Grand Prix continua ativa para a repetição após a quarta corrida, qualquer que seja o prefixo. A volta ao menu desfaz a seleção para que as corridas aleatórias de VS usem as pastas originais.
+
+No Windows com GPU Intel, MK8 4.0.1 a 200 cc, o teste usou os IDs da copa 11 (61, 62, 54, 64) com CTGP41 nas quatro posições para repetir o percurso. No controle da 0.9.3, a repetição da pista 62 carregou Cheese Land. Com a correção, a repetição da pista 61 carregou CTGP41 e o jogo voltou ao menu.
+
+Com as pastas originais do CTGP, a copa 1 repetiu a pista 19 em `Course/CTGP03` e permitiu iniciar outro Grand Prix. A copa 11 carregou de CTGP41 a CTGP44 na ordem esperada. Em DK Pass, o jogo avançou ao atingir o limite de tempo. Ao mostrar os resultados, repetiu a pista 61 em `Course/CTGP41` e voltou a `Gu_Menu`. Nenhuma das duas execuções escolheu a pista 54 para a repetição. A regressão compilada verifica as quatro escolhas, inclusive a 54 em CTGP43, no Windows e no Linux. A falha de execução relatada no Linux não se repetiu localmente.
+
 ## Pistas e arenas extras
 
 **24/12/2026 · 4.0.1 · versão de desenvolvimento.** [Como usar o launcher](../GUIDE.md#pistas-e-arenas-extras) · [Créditos do pacote de teste](../THIRD_PARTY.md#gamebanana)
