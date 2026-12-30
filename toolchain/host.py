@@ -11,6 +11,7 @@ import sys
 
 from native import (CPU_LEVEL, DEFAULT_COMPILER, GAME_ABI_ID, LINUX_CODE_MODEL, ROOT, TARGET, TARGET_FLAGS, TOOLS, WINDOWS, cc,
                     compiler_env, compiler_path, default_workers, digest)
+from repair import filesystem_path
 
 DEPS = TOOLS / 'deps/packages/ucrt64'
 HOST_NAME = 'mk8drecomp.exe' if WINDOWS else 'mk8drecomp'
@@ -1007,9 +1008,12 @@ def build_host(source, output, workers=None, game_library=None):
         print('Runtime Windows pré-compilado do pacote: chave e hashes conferidos, sem recompilar.', flush=True)
         return prebuilt
 
+    # Python can hit MAX_PATH on a pending object even when the compiler wrote it successfully.
+    object_dir = filesystem_path(output/'obj') if WINDOWS else output/'obj'
+
     def compile_one(src):
         relative = relative_of(src)
-        obj = output/'obj'/relative.with_suffix('.o'); obj.parent.mkdir(parents=True, exist_ok=True)
+        obj = object_dir/relative.with_suffix('.o'); obj.parent.mkdir(parents=True, exist_ok=True)
         stamp = obj.with_suffix('.json')
         key = {'environment': environment, 'source': digest(src)}
         if obj.exists() and stamp.exists():
@@ -1024,7 +1028,7 @@ def build_host(source, output, workers=None, game_library=None):
             flags.extend(['-include', 'cstdint'])
         pending = obj.with_suffix('.pending.o')
         require_space(output)
-        run([*cc(cpp=cpp), *common, *flags, '-c', src, '-o', pending], obj.with_suffix('.log'), env)
+        run([*cc(cpp=cpp), *common, *flags, '-c', src, '-o', compiler_path(pending)], obj.with_suffix('.log'), env)
         pending.replace(obj)
         stamp.write_text(json.dumps({'input': key, 'sha256': digest(obj)}), encoding='utf-8')
         return obj
@@ -1032,7 +1036,7 @@ def build_host(source, output, workers=None, game_library=None):
     with concurrent.futures.ThreadPoolExecutor(max_workers=workers or default_workers()) as pool:
         objects = []
         for i, obj in enumerate(pool.map(compile_one, sources), 1):
-            objects.append(obj)
+            objects.append(compiler_path(obj))
             print(f'Runtime {TARGET}: {i}/{len(sources)} unidades', flush=True)
     rsp = output/'host.rsp'
     rsp.write_text('\n'.join('"'+str(p).replace('\\','/')+'"' for p in objects), encoding='utf-8')

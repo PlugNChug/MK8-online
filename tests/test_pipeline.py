@@ -379,6 +379,27 @@ class PipelineTests(unittest.TestCase):
             self.assertNotIn("0x7004000060ull", table)  # zero-sized NOTYPE stays interior
             self.assertIn("void f_7004000040(", (generated/"sdk/sdk_000.c").read_text())
 
+    @unittest.skipUnless(os.name == 'nt', 'Windows MAX_PATH')
+    def test_runtime_staging_can_exceed_max_path_without_changing_compiler_paths(self):
+        from native import compiler_path
+        with tempfile.TemporaryDirectory(dir=pipeline.filesystem_path(tempfile.gettempdir())) as temporary:
+            root = compiler_path(temporary)
+            job = root/('p' * max(1, 170 - len(str(root))))
+            pipeline.filesystem_path(job).mkdir(parents=True)
+            font = Path('third_party/fonts/PressStart2P/PressStart2P-Regular.ttf')
+            self.assertGreaterEqual(len(str(job/'runtime-pending-1234567890123456789'/font)), 260)
+            upstream = ROOT/'upstream/smm2recomp'
+            profile = ROOT/'games/mk8d/profiles/development.json'
+            with patch.object(pipeline.subprocess, 'run', wraps=subprocess.run) as launch:
+                self.assertEqual(pipeline.prepare_runtime(job, upstream, profile), job/'runtime')
+                self.assertEqual(pipeline.prepare_runtime(job, upstream, profile), job/'runtime')
+            launch.assert_called_once()
+            args = launch.call_args.args[0]
+            stage = args[args.index('--output') + 1]
+            self.assertEqual(stage, pipeline.filesystem_path(stage))  # Also check on long-path-aware Python.
+            receipt = json.loads(pipeline.filesystem_path(job/'runtime-hashes.json').read_text())
+            self.assertEqual(receipt[str(font)], pipeline.sha(upstream/'recomp'/font))
+
     def test_missing_runtime_receipt_never_rebaselines_changed_sources(self):
         with tempfile.TemporaryDirectory(prefix='mk8-runtime-repair-') as temporary:
             job = Path(temporary)/'build'

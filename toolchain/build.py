@@ -120,6 +120,9 @@ def runtime_matches(prepared, receipt):
 
 
 def prepare_runtime(job, upstream, profile_path):
+    # Staging can exceed MAX_PATH. Keep the original path for compiler arguments and receipts.
+    source = job / "runtime"
+    job = filesystem_path(job)
     require_space(job)
     prepared = job / "runtime"
     print("Etapa: validar e adaptar runtime", flush=True)
@@ -135,7 +138,7 @@ def prepare_runtime(job, upstream, profile_path):
         print("Runtime preparado anteriormente; verificado.", flush=True)
     runtime_hashes = {str(p.relative_to(prepared)): sha(p) for p in prepared.rglob("*") if p.is_file() and "__pycache__" not in p.parts}
     atomic_json(job / "runtime-hashes.json", runtime_hashes)
-    return prepared
+    return source
 
 
 def game_data_root(config, local, identity):
