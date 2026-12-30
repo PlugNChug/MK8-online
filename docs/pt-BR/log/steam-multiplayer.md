@@ -194,11 +194,9 @@ Essas APIs continuam no servidor (`scripts/test-multiplayer.py` e os testes usam
 
 **Entrada automática dentro do jogo (experimental):** `runtime/mk8/net/auto_lan.inc`, aplicado por `toolchain/auto_lan.py`.
 
-- Liga com `MK8_AUTO_LAN=host|guest`, que o launcher define só para salas Steam (`game_session::Request.auto_lan`), ou com `1` (o slot 0 hospeda).
-- Aperta os botões pela entrada do próprio jogo (`g_test_buttons`, somada à do jogador). Espera **marcos observados**, e não quadros fixos:
-  - o vídeo do menu (`MovieMenu.mp4`) abrir;
-  - a rede virtual (`vlan`) subir, o que mostra que o jogo entrou no Lobby LAN.
-- Sequência: título → menu → L+R+analógico → Lobby.
+- O launcher define `MK8_AUTO_LAN=host|guest` na entrada automática. Com `1`, o slot 0 hospeda.
+- No 4.0.1, o anfitrião espera `MovieMenu.mp4` e confirma a tela de título. Um save novo abre a seleção de Mii (página 59). Com o Mii salvo, o jogo pode ir direto ao menu principal (página 33), onde um A extra abre o modo de um jogador. Isso ocorreu no Windows e no Ubuntu em salas privadas do CTGP.
+- O anfitrião só confirma a seleção de Mii registrada e ativa e espera o menu principal antes de apertar L+R e clicar no analógico. Se uma das telas não for reconhecida em 900 quadros, o jogador retoma o controle. A entrada no lobby da LAN continua exigindo que a rede virtual (`vlan`) esteja ativa.
 - **Anfitrião:** aperta **Create Room** e transmite pela `vlan`, uma vez por segundo, um aviso numa porta que o jogo não usa (47999). O `vlan.c` consome esse aviso e nunca o entrega ao jogo.
 - **Convidado:** só desce até a sala e aperta A **depois de receber o aviso**. Sem ele, nunca aperta A (numa lista vazia, A criaria uma sala).
 - Qualquer espera esgotada encerra a sequência e o jogador continua à mão. Personagem e regras ficam com o jogador.

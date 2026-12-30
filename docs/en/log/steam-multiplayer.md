@@ -194,11 +194,9 @@ These APIs remain on the server (`scripts/test-multiplayer.py` and the tests use
 
 **Automatic entry inside the game (experimental):** `runtime/mk8/net/auto_lan.inc`, applied by `toolchain/auto_lan.py`.
 
-- Enabled with `MK8_AUTO_LAN=host|guest`, which the launcher sets only for Steam rooms (`game_session::Request.auto_lan`), or with `1` (slot 0 hosts).
-- Presses the buttons through the game's own input (`g_test_buttons`, added to the player's). Waits for **observed milestones**, not fixed frames:
-  - the menu video (`MovieMenu.mp4`) opening;
-  - the virtual network (`vlan`) coming up, which shows the game entered the LAN Lobby.
-- Sequence: title → menu → L+R+stick click → Lobby.
+- The launcher sets `MK8_AUTO_LAN=host|guest` for automatic entry. With `1`, slot 0 hosts.
+- On 4.0.1, the host waits for `MovieMenu.mp4` and confirms the title. A fresh save opens the Mii picker (page 59). A saved Mii can go straight to the main menu (page 33), where an extra A opens Single Player. This happened on Windows and Ubuntu with private CTGP rooms.
+- The host confirms only the active, registered picker and waits for the main menu before pressing L+R and clicking the stick. If either screen stays unrecognized for 900 frames, the player takes over. Entering the LAN lobby still requires the virtual network (`vlan`) to come up.
 - **Host:** presses **Create Room** and broadcasts over `vlan`, once per second, a notice on a port the game does not use (47999). `vlan.c` consumes that notice and never delivers it to the game.
 - **Guest:** only goes down to the room and presses A **after receiving the notice**. Without it, it never presses A (on an empty list, A would create a room).
 - Any wait that times out ends the sequence and the player continues by hand. Character and rules are left to the player.

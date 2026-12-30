@@ -9,7 +9,6 @@
 #include "controller_edit.h"
 #include "controller_tips.h"
 #include "../net/auto_lan_menu.h"
-bool mk8_auto_lan_requested(void);
 #include <stdatomic.h>
 #include <pthread.h>
 #include <stdlib.h>
@@ -2775,6 +2774,14 @@ void mk8_settings_page_frame(uint64_t manager) {
         case 33: home=registered_page(manager,page,MAIN_BASE+0x127c840,33,end); break;
         case 56: trial=registered_page(manager,page,MAIN_BASE+0x12760e0,56,end); break;
         }
+    }
+    if(mk8_auto_lan_requested()) {
+        enum Mk8LanFocus focus=MK8_LAN_FOCUS_NONE;
+        if(race_heap(page,0x128,end) && LD32(page+0x120)==4) {
+            if(home && LD32(page+0xe8)==33) focus=MK8_LAN_TOP;
+            else if(registered_page(manager,page,MAIN_BASE+0x1277a68,59,end)) focus=MK8_LAN_MII;
+        }
+        mk8_auto_lan_focus(focus);
     }
     // Returning to the Time Trial course list ends an online session, not the trial.
     entry=mk8_cup_online_tick(entry,home);
