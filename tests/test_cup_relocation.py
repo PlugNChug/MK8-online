@@ -559,6 +559,23 @@ unsigned mk8_friends_roster(uint8_t players[][10]) {
     return seats;
 }
 void mk8_online_message(int status) { if (status == -4) notices++; if (status == -5) ghost_notices++; }
+static bool local_ctgp_donors(uint64_t base, uint64_t original) {
+    // Local records use the original donor IDs, even on a launch that can enter Friends.
+    uint8_t settings[0x200] = {0};
+    for (unsigned i = 0; i < 16; ++i) {
+        uint32_t id = rd(mk8_cup_select(base, 25 + 12 + i / 4) + 16 * (i % 4));
+        memcpy(settings + 0x1a0, &id, 4);
+        char folder[16];
+        snprintf(folder, sizeof folder, "CTGP%02u", 49 + i);
+        const char *actual = (const char *)(uintptr_t)mk8_course_folder((uintptr_t)settings, original);
+        uint32_t expected = i == 11 ? 98 : 75 + i; // DS Rainbow Road borrows 3DS Rainbow Road's audio event.
+        if (id != expected || strcmp(actual, folder)) {
+            fprintf(stderr, "Expected local %s with ID %u, got %s with ID %u\n", folder, expected, actual, id);
+            return false;
+        }
+    }
+    return true;
+}
 static int ballots(void) {
     game_cups();
     // The game maps spring (64) back to the summer (52) Animal Crossing record.
@@ -594,6 +611,7 @@ static int ballots(void) {
     if (friends) {
         _Alignas(8) uint8_t a[0x138] = {1}, settings[0x200] = {0};
         uint64_t table = (uintptr_t)a;
+        if (!local_ctgp_donors(base, original)) return 179;
         settings[0x1a0] = a[0x10] = 27;
         mk8_cup_select(base, 25);
         if (mk8_course_folder((uintptr_t)settings, original) == original) return 146;
@@ -601,6 +619,7 @@ static int ballots(void) {
         if (mk8_cup_online_tick(true, false) || mk8_cup_online_tick(true, false) || ghost_notices != 1) return 160;
         mk8_cup_online_tick(false, true);
         if (!mk8_cup_online_tick(true, false)) return 161;
+        mk8_cups_built(base); // Rebuilding the cup table during the session keeps the voting IDs.
         if (mk8_course_folder((uintptr_t)settings, original) != original) return 147;
         // Worldwide and an incomplete room never advertise a choice or use a local selection.
         for (seats = 0; seats < 2; ++seats) {
@@ -764,6 +783,11 @@ static int ballots(void) {
         if (mk8_cup_page_id(0) != 0 || mk8_cup_owned(25) != 1) return 167;
         if (mk8_ballot_picture(table + 0x120, 27) != 27) return 169;
         mk8_cup_online_tick(false, true);
+        if (!local_ctgp_donors(base, original)) return 180;
+        if (!mk8_cup_online_tick(true, false) ||
+            rd(mk8_cup_entry(base, 37)) != (dlc && *dlc ? 75 : 27)) return 181;
+        mk8_cup_online_tick(false, true);
+        if (!local_ctgp_donors(base, original)) return 182;
         mk8_cup_select(base, 25);
         uint8_t settings[0x200] = {0};
         settings[0x1a0] = 27;

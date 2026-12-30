@@ -38,7 +38,7 @@
 static _Alignas(64) uint8_t g_cups[MK8_CUPS_CAPACITY * MK8_CUP_BYTES];
 static uint64_t g_cups_object;
 static int g_cups_on = -1, g_cups_added, g_cups_preview = -1, g_cups_selected = -1;
-static bool g_ctgp_vote;
+static bool g_ctgp_vote, g_ctgp_remap;
 static uint32_t g_friends_pack, g_card_tag;
 static char g_room_password[16];
 static bool g_internet, g_time_trial;
@@ -47,6 +47,7 @@ extern unsigned mk8_friends_roster(uint8_t players[][10]);
 extern bool mk8_online_rustendo(void);
 extern void mk8_online_message(int status);
 static int16_t g_ids[MK8_CUPS_ADDED][4];
+static int16_t g_local_donors[4][4];
 static int32_t g_cup_labels[MK8_CUPS_ADDED];  // (-1: none given)
 static char g_folders[MK8_CUPS_ADDED][4][MK8_FOLDER_MAX];
 static char g_seasons[MK8_CUPS_ADDED][3][MK8_FOLDER_MAX];
@@ -233,6 +234,19 @@ static uint32_t vote_fingerprint(const void *data, unsigned len) {
     return hash;
 }
 
+// Without the pass, multiplayer rejects DLC IDs. Only borrow the first four cups'
+// IDs for CTGP49–64 during the session, keeping local Time Trial records distinct.
+static void ctgp_donors(bool multiplayer) {
+    if (!g_ctgp_remap) return;
+    for (int i = 0; i < 4; ++i) {
+        for (int s = 0; s < 4; ++s) {
+            uint32_t id = multiplayer ? g_ids[i][s] : g_local_donors[i][s];
+            g_ids[12 + i][s] = (int16_t)id;
+            memcpy(g_cups + (MK8_CUPS_ORIGINAL + 12 + i) * MK8_CUP_BYTES + 16 * s, &id, sizeof id);
+        }
+    }
+}
+
 // At the end of the cup builder (f_70003f96b0): its object's 25 entries, the added cups after them and empty ones.
 // The game's reverse map (course ID -> cup, position) and its count stay as they are: each course keeps its own cup.
 void mk8_cups_built(uint64_t object) {
@@ -251,15 +265,14 @@ void mk8_cups_built(uint64_t object) {
         g_friends_pack = vote_fingerprint(pack, 64) | 0x80000000u;
         memcpy(g_room_password, pack, sizeof g_room_password - 1);
     }
+    g_ctgp_remap = (g_ctgp_vote || g_friends_pack) && (!dlc || !*dlc);
+    if (g_ctgp_remap) {
+        memcpy(g_local_donors, g_ids + 12, sizeof g_local_donors);
+        if (g_ctgp_vote || g_internet) ctgp_donors(true);
+    }
     for (int i = 0; i < added; ++i) {
         g_seasons[i][0][0] = 0;
         for (int s = 0; s < 4; ++s) {
-            // LAN rejects DLC course numbers without the pass. Only the added cups borrow base numbers.
-            if ((g_ctgp_vote || g_friends_pack) && i >= 12 && (!dlc || !*dlc)) {
-                uint32_t id = g_ids[i - 12][s];
-                g_ids[i][s] = (int16_t)id;
-                memcpy(g_cups + (MK8_CUPS_ORIGINAL + i) * MK8_CUP_BYTES + 16 * s, &id, 4);
-            }
             const char *folder = g_folders[i][s];
             if (strncmp(folder, "TK", 2) || strlen(folder) != 5) continue;
             // A filler keeps the original name and console badge. A replacement borrows only the ID.
@@ -437,6 +450,7 @@ bool mk8_cup_online_tick(bool entry, bool home) {
     warned = false;
     if ((entry && !g_internet) || (home && g_internet)) {
         g_internet = entry;
+        ctgp_donors(entry);
         g_stock_cups_only = entry;
         g_cup_turn = g_card_tag = 0;
         g_cup_page = g_cups_selected = g_armed_cup = g_winning_slot = -1;
