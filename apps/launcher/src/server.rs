@@ -2441,15 +2441,14 @@ impl App {
                 if value["private_ctgp"] == true && pack.is_none() {
                     return Err(PRIVATE_ROOM_REQUIRED.into());
                 }
-                let default = if pack.is_some() {
-                    "0.0.0.0:0".into()
-                } else {
-                    format!("0.0.0.0:{DISCOVERY_PORT}")
+                let bind = match explicit {
+                    Some(addr) => addr.parse::<SocketAddr>().map_err(|e| e.to_string())?,
+                    // A wildcard socket can reply through a VPN from an address absent from the room code.
+                    None if pack.is_some() => {
+                        Host::lan_endpoint(0).ok_or("Informe IP acessível e porta do anfitrião.")?
+                    }
+                    None => SocketAddr::from(([0, 0, 0, 0], DISCOVERY_PORT)),
                 };
-                let bind = explicit
-                    .unwrap_or(&default)
-                    .parse::<SocketAddr>()
-                    .map_err(|e| e.to_string())?;
                 let host = Host::start_named(
                     bind,
                     &identity,

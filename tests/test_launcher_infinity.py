@@ -1,4 +1,5 @@
 """The Infinity tab against a fake Identity Provider and server directory: no real account, no outside service."""
+import base64
 import hashlib
 import json
 import os
@@ -954,25 +955,30 @@ class InfinityTests(unittest.TestCase):
             "files": files, "cups_extra": spec}
         manifest.write_text(json.dumps(data))
         (folder / "ctgp.json").write_text('{"enabled":true}')
+        host = {"private_ctgp": True}
         if added:
             self.assertFalse(page.evaluate("api('status')")["ctgp"]["private_rooms"])
-            host = {"bind": "127.0.0.1:0", "private_ctgp": True}
             self.assertFalse(self.post(page, "/api/session/host", host)["ok"])
             candidate.write_text(json.dumps(dict(build, ctgp_votes_supported=True)))
             manifest.write_text(json.dumps(dict(data, cups_extra=spec.replace("CTGP64", "CTGP01"))))
             self.assertFalse(self.post(page, "/api/session/host", host)["ok"])
             manifest.write_text(json.dumps(data))
             self.assertTrue(page.evaluate("api('status')")["ctgp"]["private_rooms"])
+        else:
+            host["bind"] = "127.0.0.1:0"
         for service in ("infinity", "rustendo"):
             denied = self.post(page, f"/api/{service}/play", {})
             self.assertFalse(denied["ok"])
             self.assertIn("CTGP", denied["error"])
-        room = self.post(page, "/api/session/host", {"bind": "127.0.0.1:0", "private_ctgp": True})
+        room = self.post(page, "/api/session/host", host)
         self.assertTrue(room["ok"], room)
         self.wait(lambda: page.evaluate("api('status')")["session"]["connected"])
         session = page.evaluate("api('status')")["session"]
         self.assertTrue(session["ctgp_lan"])
         self.assertIsNone(session["stun_endpoint"])
+        encoded = session["room_code"].removeprefix("MK8P-")
+        ticket = json.loads(base64.urlsafe_b64decode(encoded + "=" * (-len(encoded) % 4)))
+        self.assertEqual(ticket["endpoints"], [session["relay"]])
         saves = folder / "user-no-mii"
         self.addCleanup((saves / "finish").touch)
         path.write_bytes(b"edit")
