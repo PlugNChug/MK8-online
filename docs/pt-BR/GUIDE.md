@@ -185,7 +185,7 @@ Volte ao menu principal do jogo para se desconectar. Você pode continuar jogand
 - **Mundial** — Escolha **Jogar on-line** no jogo. Para preparar a conta com antecedência, abra **Online** no launcher e escolha [Infinity](#conta-infinity) ou [Rustendo](#conta-rustendo).
 - **Com amigos da Steam** — [Crie uma sala ou entre em uma](#salas-steam-com-amigos) pelo launcher. O jogo usa [LAN Play](#lan-play) para essas salas.
 
-Para usar os serviços online, desative o CTGP Deluxe e os pacotes configurados como **Pistas extras** antes de iniciar o jogo. Isso inclui os pacotes que só adicionam arenas de batalha. A versão de desenvolvimento também oferece [salas privadas do CTGP](#salas-privadas-do-ctgp).
+Desative os pacotes de **Pistas extras** antes de conectar, inclusive os que só acrescentam arenas de batalha. Na versão 0.9.3, desative também o CTGP Deluxe. A versão de desenvolvimento permite testar o [CTGP com amigos](#salas-privadas-do-ctgp).
 
 Ao abrir **Online**, o launcher mede quanto tempo o Infinity em São Paulo e o Rustendo em Falkenstein levam para responder e recomenda o serviço mais rápido. A distância até o servidor pesa mais na entrada em salas. Durante a corrida, a distância entre os jogadores importa mais.
 
@@ -263,7 +263,7 @@ O CTGP Deluxe 1.1.1 foi feito para o MK8 3.0.3. O MK8-online adapta seus recurso
    - **No lugar das copas do DLC** — 48 pistas ao lado das 48 originais; requer o Booster Course Pass.
 3. Em **Jogar → Conteúdo adicional → CTGP Deluxe**, ligue o interruptor depois que o launcher verificar a importação. Uma nova importação começa desativada. Desligue o interruptor para jogar o jogo original. Com o CTGP ligado, o jogo usa saves próprios, criados uma vez como cópia dos seus.
 
-Fora de uma sala privada, **Iniciar jogo** com o CTGP Deluxe ativado abre offline e mantém a configuração da DLC. Os menus próprios e o botão aleatório do CTGP não estão disponíveis. Os fantasmas de staff são os da pista original. O MK8-online não distribui o CTGP.
+**Iniciar offline** mantém a configuração do DLC e permite usar outros mods de RomFS. Os menus próprios e o botão aleatório do CTGP não estão disponíveis. Os fantasmas de staff são os da pista original. Os tempos das pistas modificadas ficam neste dispositivo. Desative o CTGP para usar fantasmas online. O MK8-online não distribui o CTGP.
 
 ### Salas privadas do CTGP
 
@@ -281,7 +281,9 @@ Abra **Online → Steam** nos dois PCs e escolha uma opção.
 
 O launcher confere o pacote inteiro ao conectar e novamente antes de abrir o jogo. Em discos mais lentos, isso pode levar alguns minutos. Espere todos entrarem na sala antes de iniciar a corrida.
 
-Os demais mods de RomFS ficam desativados durante a sessão. O progresso fica no save do CTGP. As disposições que substituem as copas do DLC continuam offline. O Infinity e o Rustendo ficam indisponíveis com o CTGP ativado.
+Os demais mods de RomFS ficam desativados durante a sessão. O progresso fica no save do CTGP. As disposições que substituem as copas do DLC continuam offline.
+
+**Amigos pelo Infinity ou Rustendo (experimental).** Atualize o launcher e prepare o jogo de novo. Use **Em 16 copas novas** com os mesmos arquivos e a mesma configuração de DLC em todos os PCs. Escolha **Iniciar jogo → Jogar on-line**, conecte-se ao mesmo serviço e crie uma sala privada em **Amigos** ou entre nela. Com dois ou mais pilotos, avance além da página do DLC para votar em uma pista do CTGP. Nas corridas públicas, o jogo mantém as pistas originais. Se o jogo não conseguir confirmar os votos de todos, carrega a pista original daquele número. Os demais mods de RomFS ficam desativados nessa sessão. A votação nos serviços reais ainda precisa de testes. Para uma corrida marcada, use a opção já testada pela LAN ou pela Steam.
 
 <details>
 <summary><strong>Atualizar um pacote importado antes da 0.7.1</strong></summary>
@@ -592,7 +594,7 @@ Com o runtime atualizado, o primeiro intervalo entre quadros acima de 100 ms e a
 
 **O jogo não conecta**
 
-Confira se atualizou a build do jogo e desativou o CTGP e os pacotes de pistas adicionais. Selecione **Jogar on-line** de novo. Se aparecer **Continue no launcher**, [escolha a conta](#conexão-durante-o-jogo). Se a falha persistir, informe o serviço e, se souber, se usou conexão direta ou relay.
+Atualize a build do jogo e desative os pacotes de pistas adicionais. Para isolar um problema de conexão, teste também com o CTGP desativado. Selecione **Jogar on-line** de novo. Se aparecer **Continue no launcher**, [escolha a conta](#conexão-durante-o-jogo). Se a falha persistir, informe o serviço e, se souber, se usou conexão direta ou relay.
 **O jogo travou ou fechou sozinho**
 
 Se a janela ainda estiver aberta, mantenha-a assim. [Gere um relatório](#relatar-um-problema) antes de abrir outro jogo. Se o launcher já salvou um ZIP da falha, procure em **Suporte**.

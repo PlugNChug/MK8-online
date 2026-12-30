@@ -25,7 +25,7 @@ The launcher and runtime exchange a numbered request and reply in a private dire
 - On the updated Windows preview at `ecd6227d`, the player reported reconnecting to Infinity Worldwide after an idle timeout, seeing the Miis on the voting globe and racing again.
 - Windows and Ubuntu completed a [private CTGP race via Steam](ctgp-dlc.md#private-ctgp-rooms) on the same home network. A live Rustendo race, Steam without CTGP and reconnection to the same room remain unverified. The automated tests did not compare with a console or qualify audio.
 
-The launcher and game must both support in-game connections. If you used an older version, select **Prepare game** again to update it. Direct `--play`, CTGP and connected room launches keep their own paths. The Windows CI checks use local test services and isolated profiles.
+The launcher and game must both support in-game connections. If you used an older version, select **Prepare game** again to update it. Direct `--play` and connected room launches keep their own paths. [CTGP with added cups](ctgp-dlc.md#private-ctgp-rooms) uses the in-game request for Online Play only. In the 4.0.1 Time Trial menu, page 56 ends a network session but keeps the mode selected on page 54. Choosing Online Ghosts on page 57 then reaching page 7 with CTGP shows the local-record notice without requesting a seat. After returning to the main menu, Online Play still prompts for a provider. The Windows CI checks use local test services and isolated profiles.
 
 ## Server suggestion after Infinity's server moved — 2026-12-27
 

@@ -47,9 +47,9 @@ Para reasignar los mandos con 2 a 8 jugadores, pulsa **+** en el mando del prime
 
 ## Jugar en línea
 
-Antes de iniciar el juego, desactiva CTGP Deluxe y los paquetes de pistas adicionales, incluidos los que solo añaden arenas. En la **versión 0.9.3**, elige un servidor en **Jugar**, pulsa **Iniciar juego** e inicia sesión si se te solicita. Después elige el modo en línea en el juego.
+Antes de iniciar el juego, desactiva los paquetes de pistas adicionales, incluidos los que solo añaden arenas. En la **versión 0.9.3**, desactiva también CTGP Deluxe, elige un servidor en **Jugar**, pulsa **Iniciar juego** e inicia sesión si se te solicita. Después elige el modo en línea en el juego.
 
-En la **versión en desarrollo**, actualiza la compilación y pulsa **Jugar → Iniciar juego**. Elige el modo en línea para uno o dos jugadores o los fantasmas en línea en Contrarreloj. Una carrera individual de Contrarreloj no requiere conexión.
+En la **versión en desarrollo**, actualiza la compilación y pulsa **Jugar → Iniciar juego**. Elige el modo en línea para uno o dos jugadores o los fantasmas en línea en Contrarreloj. Una carrera individual de Contrarreloj no requiere conexión. Desactiva CTGP para usar fantasmas en línea. Los tiempos de las pistas modificadas se guardan en este dispositivo.
 
 - Si solo hay una cuenta conectada, se usa automáticamente salvo que hayas elegido otro servicio. Si hay dos cuentas conectadas sin servicio predeterminado, el launcher te pedirá que elijas una. Para elegir el servicio antes de jugar, abre **En línea**, selecciona Infinity o Rustendo y pulsa **Usar por defecto**.
 - Si aparece **Continúa en el launcher**, inicia sesión si hace falta y pulsa **Conectarse a Infinity** o **Conectarse a Rustendo**. Si solo ves la pantalla de conexión, espera en el juego. Puedes cancelar con **B**.
@@ -87,7 +87,9 @@ Abre **En línea → Steam** en ambos equipos y elige una opción.
 
 El launcher comprueba el paquete completo al conectar y de nuevo antes de iniciar el juego. En discos más lentos esto puede tardar unos minutos. Espera a que todos entren en la sala antes de iniciar la carrera.
 
-Los otros mods de RomFS se desactivan durante la sesión y el progreso se guarda en la partida de CTGP. Las opciones que sustituyen las copas del DLC siguen sin conexión. Infinity y Rustendo no están disponibles con CTGP activado.
+Los otros mods de RomFS se desactivan durante la sesión y el progreso se guarda en la partida de CTGP. Las opciones que sustituyen las copas del DLC siguen sin conexión.
+
+**Amigos por Infinity o Rustendo (experimental).** Actualiza el launcher y vuelve a preparar el juego. Usa **En 16 copas nuevas** con los mismos archivos y la misma configuración del DLC en todos los equipos. Elige **Iniciar juego → Juego en línea**, conéctate al mismo servicio y crea una sala privada en **Amigos** o únete a ella. Con dos o más pilotos, pasa de la página del DLC para votar por una pista de CTGP. Las carreras públicas mantienen las pistas originales. Si el juego no puede confirmar los votos de todos, carga la pista original de ese número. Los demás mods de RomFS se desactivan durante la sesión. Aún falta verificar la votación en los servicios reales. Para una carrera programada, usa la opción ya probada por LAN o Steam.
 
 ## Booster Course Pass
 

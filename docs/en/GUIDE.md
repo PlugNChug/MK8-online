@@ -185,7 +185,7 @@ Return to the game's main menu to disconnect. You can then keep playing locally,
 - **Worldwide** — Select **Online Play** in the game. To set up an account ahead of time, open **Online** in the launcher and choose [Infinity](#infinity-account) or [Rustendo](#rustendo-account).
 - **With Steam friends** — [Create or join a room](#steam-rooms-with-friends) in the launcher. The game uses [LAN Play](#lan-play) for these rooms.
 
-For online services, turn off CTGP Deluxe and any packs set to **Extra courses** before starting the game. This includes packs containing only Battle arenas. The development build has a separate [private CTGP mode](#private-ctgp-rooms).
+Disable **Extra courses** packs, including packs with only Battle arenas, before connecting. In 0.9.3 also disable CTGP Deluxe. Development builds can test [CTGP with friends](#private-ctgp-rooms).
 
 Opening **Online** checks how quickly Infinity in São Paulo and Rustendo in Falkenstein respond. The launcher recommends the faster service. A server's distance matters most when joining rooms. During a race, the distance between players matters more.
 
@@ -263,7 +263,7 @@ CTGP Deluxe 1.1.1 targets MK8 3.0.3. MK8-online adapts its course resources to 4
    - **Replace the DLC's cups** — 48 courses next to the 48 originals; needs the Booster Course Pass.
 3. In **Play → Additional content → CTGP Deluxe**, turn on the switch after the launcher verifies the import. A new import starts disabled. Turn it off to play the original game. With CTGP on, the game uses its own saves, created once as a copy of yours.
 
-Outside a private room, **Start game** with CTGP Deluxe enabled opens offline and keeps your DLC setting. CTGP's own menus and random button are unavailable. Time Trial staff ghosts are the original course's. MK8-online does not distribute CTGP.
+**Start offline** keeps your DLC setting and allows other RomFS mods. CTGP's own menus and random button are unavailable. Staff ghosts belong to the original courses. Online ghosts require turning off CTGP so custom times stay local. MK8-online does not distribute CTGP.
 
 ### Private CTGP rooms
 
@@ -281,7 +281,9 @@ Open **Online → Steam** on both PCs and choose one method.
 
 The launcher checks the entire pack when connecting and again before launch. On slower storage this can take a few minutes. Wait for everyone to join before starting the race.
 
-Other RomFS mods stay off for the session. Progress goes to the CTGP save. Layouts that replace DLC cups remain offline. Infinity and Rustendo are unavailable with CTGP enabled.
+Other RomFS mods stay off for the session. Progress goes to the CTGP save. Layouts that replace DLC cups remain offline.
+
+**Friends via Infinity or Rustendo (experimental).** Update the launcher and prepare the game again. Use **In 16 new cups** with the same pack and DLC setting on every PC. Choose **Start game → Online Play**, connect to the same service, and create or join a private **Friends** room. With at least two racers, turn past the DLC page to vote for a CTGP course. Public races keep the original courses. If the game cannot confirm everyone's votes, it loads the original course for that number. Other RomFS mods are off for this launch. Live service voting still needs verification. For a scheduled race, use the tested LAN or Steam option above.
 
 <details>
 <summary><strong>Updating a pack imported before 0.7.1</strong></summary>
@@ -592,7 +594,7 @@ With the updated runtime, the first qualifying gap between frames over 100 ms an
 
 **The game won’t connect**
 
-Check that you updated the game build and turned off CTGP and extra course packs. Try **Online Play** again. If you see **Continue in the launcher**, [choose an account](#connecting-during-play). If it still fails, report the service and, if known, whether the connection was direct or relayed.
+Update the game build and turn off extra course packs. To isolate a connection problem, also try with CTGP off. Try **Online Play** again. If you see **Continue in the launcher**, [choose an account](#connecting-during-play). If it still fails, report the service and, if known, whether the connection was direct or relayed.
 **The game froze or closed unexpectedly**
 
 If the window is still open, leave it open. [Create a report](#reporting-a-problem) before starting another game. If the launcher already saved a crash ZIP, look under **Support**.
