@@ -89,16 +89,18 @@ El launcher comprueba el paquete completo al conectar y de nuevo antes de inicia
 
 Los otros mods de RomFS se desactivan durante la sesión y el progreso se guarda en la partida de CTGP. Las opciones que sustituyen las copas del DLC siguen sin conexión.
 
-**Amigos por Infinity o Rustendo (experimental).** Actualiza el launcher, vuelve a preparar el juego y usa **En 16 copas nuevas** con los mismos archivos de CTGP y la misma configuración del DLC en todos los equipos. Elige **Iniciar juego → Juego en línea**, conéctate al mismo servicio y abre **Amigos**.
+**Amigos por Rustendo (experimental).** Actualiza el launcher, vuelve a preparar el juego y usa **En 16 copas nuevas** con los mismos archivos de CTGP y la misma configuración del DLC en todos los equipos. Elige **Iniciar juego → Juego en línea**, conéctate a Rustendo y abre **Amigos**.
 
 1. El anfitrión crea la sala, pulsa **−** o **+** para ver el ID de cinco dígitos y lo comparte en privado.
 2. Ten el ID a mano. Los demás jugadores eligen la búsqueda por ID de sala e introducen los cinco dígitos, aunque el teclado pida un nombre. En el servidor local de Rustendo, la búsqueda funcionó incluso con el botón para unirse desactivado en la ficha del amigo.
-3. Entra antes de que termine la votación. En Rustendo, el anfitrión cierra la sala cuando se decide la pista. Si la sala está cerrada, vuelve a intentarlo con el mismo ID cuando el grupo vuelva a la selección de pistas o a la sala de espera. En Infinity o con un anfitrión que use una versión anterior, quienes se unan como espectadores durante la carrera pueden ver la pista original.
+3. Entra antes de que termine la votación. En Rustendo, el anfitrión cierra la sala cuando se decide la pista. Si la sala está cerrada, vuelve a intentarlo con el mismo ID cuando el grupo vuelva a la selección de pistas o a la sala de espera. Quien entre como espectador después de la votación podría ver la pista original.
 4. Con dos o más pilotos, pasa de la página del DLC para votar por una pista de CTGP. Si el grupo o los paquetes no coinciden al votar, el juego carga la pista original. Comprueba la pista en la pantalla de carga antes de contar el resultado.
 
 **Comprobación de la sala en Rustendo.** El juego establece una contraseña automáticamente al crear una sala con CTGP activado. Los invitados solo tienen que introducir el ID de cinco dígitos. Si aparece `2618-0545`, comprueba que todos hayan vuelto a preparar el juego, tengan el mismo paquete de CTGP en 16 copas nuevas y usen la misma configuración del DLC. La contraseña comprueba la compatibilidad. Mantén el ID de la sala en privado.
 
-Las carreras públicas mantienen las pistas originales. Los demás mods de RomFS se desactivan durante la sesión. Quedan pendientes las pruebas en los dos servicios públicos. Para una carrera programada, usa la LAN o Steam.
+Las carreras públicas mantienen las pistas originales. Los demás mods de RomFS se desactivan durante la sesión. Con CTGP activado, solo Rustendo está disponible en el modo en línea. Para usar Infinity, desactiva CTGP y reinicia el juego. El servicio predeterminado no cambia.
+
+**Si alguien pierde la conexión**, su kart puede seguir sumando puntos, incluso sin CTGP. Comprueba quién terminó la carrera antes de registrar la clasificación de una liga. Si el anfitrión sale durante la carrera, quizá haya que crear otra sala. Hasta que probemos el servicio público de Rustendo, usa la red local o Steam para carreras programadas.
 
 ## Booster Course Pass
 

@@ -283,16 +283,18 @@ The launcher checks the entire pack when connecting and again before launch. On 
 
 Other RomFS mods stay off for the session. Progress goes to the CTGP save. Layouts that replace DLC cups remain offline.
 
-**Friends via Infinity or Rustendo (experimental).** Update the launcher, prepare the game again and use **In 16 new cups** with the same CTGP files and DLC setting on every PC. Choose **Start game → Online Play**, connect to the same service and open **Friends**.
+**Friends via Rustendo (experimental).** Update the launcher, prepare the game again and use **In 16 new cups** with the same CTGP files and DLC setting on every PC. Choose **Start game → Online Play**, connect to Rustendo and open **Friends**.
 
 1. The host chooses **Create Room**, displays the five-digit room ID with **−** or **+** and shares it privately.
 2. Have the ID ready. Other players choose **Search by Room ID** and enter those digits, even if the keyboard asks for a name. This worked on our local Rustendo server when **Join** on the friend's card was unavailable.
-3. Join before the vote ends. On Rustendo, the host closes the room when the winning course is decided. If the room is closed, try **Search by Room ID** again with the same ID when the group returns to course selection or the lobby. On Infinity or with an older host, late spectators may see the original track.
+3. Join before the vote ends. On Rustendo, the host closes the room when the winning course is decided. If the room is closed, try **Search by Room ID** again with the same ID when the group returns to course selection or the lobby. A spectator who missed the vote may see the original track.
 4. With at least two racers, turn past the DLC page to vote for a CTGP course. If the group or packs do not match at voting time, the game falls back to the original course. Check the course on the loading screen before counting the result.
 
 **Rustendo room check.** The game sets a password automatically when you host with CTGP enabled. Guests only need the five-digit room ID. If you see `2618-0545`, check that everyone has rebuilt the game, selected the same CTGP pack with 16 added cups and matched the host’s DLC setting. The password checks compatibility. Keep the room ID private.
 
-Public races keep the original courses. Other RomFS mods are off for this launch. Both public services still need testing. For a scheduled race, use LAN or Steam.
+Public races keep the original courses. Other RomFS mods are off for this launch. With CTGP enabled, only Rustendo is available for Online Play. To use Infinity, turn off CTGP and restart the game. Your default service stays the same.
+
+**If someone disconnects**, their kart can still score points, even without CTGP. Check the finishers before recording league standings. If the host exits mid-race, the group may have to create a new room. Until we test the live Rustendo service, use LAN or Steam for scheduled races.
 
 <details>
 <summary><strong>Updating a pack imported before 0.7.1</strong></summary>
