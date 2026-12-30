@@ -567,9 +567,7 @@ class InfinityTests(unittest.TestCase):
     def test_two_accounts_can_switch_services_without_restarting_the_game(self):
         page = self.ready()
         self.rustendo_login(page)
-        self.switch_services(page, *self.local_game(page))
-
-    def switch_services(self, page, request, answer, pid):
+        request, answer, pid = self.local_game(page)
         ticket = request.parent / "infinity-session/ticket"
         for entry, provider, token in [(31, "rustendo", "local.ticket"), (32, "infinity", "ticket.seat1")]:
             request.write_bytes(f"{entry}\n".encode())
@@ -1030,9 +1028,11 @@ class InfinityTests(unittest.TestCase):
             self.wait(lambda: not page.evaluate("api('status')")["game_pid"])
 
     @unittest.skipUnless(os.name == "nt", "the stand-in game is prepared for Windows")
-    def test_ctgp_friends_requires_added_cups_and_switches_providers_in_place(self):
+    def test_ctgp_friends_requires_added_cups_and_keeps_infinity_out_of_the_game(self):
         page = self.ready()
         folder = self.folder / "a"
+        page.locator("#online-default").click()
+        self.wait(lambda: page.evaluate("api('status')")["online_provider"] == "infinity")
         self.rustendo_login(page)
         candidate, build, manifest, data, path = self.ctgp_pack(folder, "added")
         candidate.write_text(json.dumps(dict(build, ctgp_votes_supported=True)))
@@ -1057,7 +1057,7 @@ class InfinityTests(unittest.TestCase):
             self.assertFalse(self.post(page, f"/api/{service}/play", {})["ok"])
         self.assertEqual(self.fake.seats, 0)
         page.locator('[data-tab="play"]').click()
-        expect(page.locator("#play-hint")).to_contain_text("CTGP races in Friends")
+        expect(page.locator("#play-hint")).to_contain_text("CTGP races in Friends on Rustendo")
         request, answer, pid = self.local_game(page)
         saves = folder / "user-no-mii"
         overlay, mods, save, role, cups, votes, friends = (saves / "content.txt").read_text().split("\n")
@@ -1066,7 +1066,25 @@ class InfinityTests(unittest.TestCase):
         self.assertEqual(Path(mods), folder / ".offline-no-romfs")
         self.assertEqual((role, cups, votes), ("", data["cups_extra"], "0"))
         self.assertRegex(friends, r"^[0-9a-f]{64}$")
-        self.switch_services(page, request, answer, pid)
+        request.write_bytes(b"31\n")
+        expect(page.locator("#online-rustendo-panel")).to_be_visible()
+        expect(page.locator("#online-infinity")).to_be_disabled()
+        expect(page.locator("#server-advice")).to_be_hidden()
+        expect(page.locator("#online-prompt")).to_contain_text("Connect to Rustendo to play with CTGP.")
+        expect(page.locator("#online-connect")).to_have_text("Connect to Rustendo")
+        denied = self.post(page, "/api/infinity/play", {"entry": "31", "endpoint": self.fake.url})
+        self.assertIn("CTGP", denied["error"])
+        self.assertFalse(answer.exists())
+        self.assertEqual(self.fake.refreshes, [])
+        page.locator("#online-connect").click()
+        self.wait(lambda: answer.exists() and answer.read_text().startswith("31 "))
+        self.assertEqual((request.parent / "infinity-session/ticket").read_text(), "local.ticket")
+        self.assertEqual(page.evaluate("api('status')")["game_pid"], pid)
+        request.unlink()
+        self.wait(lambda: not (request.parent / "infinity-session").exists())
+        expect(page.locator("#online-infinity")).to_be_enabled()
+        self.assertEqual(page.evaluate("api('status')")["online_provider"], "infinity")
+        self.assertEqual(self.fake.seats, 0)
 
     def test_online_preference_survives_restart_and_never_changes_by_browsing(self):
         page = self.launcher()

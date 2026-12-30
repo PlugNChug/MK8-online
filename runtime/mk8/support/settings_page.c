@@ -304,10 +304,9 @@ static unsigned lobby_humans(uint64_t end) { return lobby_roster(end,NULL); }
 
 // Check the native Friends mode at the vote itself. A Friends list, LAN or
 // a public race joined via a friend is not evidence of a private ballot.
-extern bool mk8_online_infinity(void);
 extern bool mk8_online_rustendo(void);
 unsigned mk8_friends_roster(uint8_t players[][10]) {
-    if(!mk8_online_infinity() && !mk8_online_rustendo()) return 0;
+    if(!mk8_online_rustendo()) return 0;
     uint64_t end=HEAP_BASE+kernel_heap_size(), root=LD64(MAIN_BASE+0x135bb20);
     if(!race_heap(root,0x18,end)) return 0;
     uint64_t manager=LD64(root+0x10);
@@ -1156,7 +1155,8 @@ static void draw_play_info(Cpu *c,Mk8MenuLanguage lang) {
         row_opacity(panes->labels[5],205);
         row_opacity(panes->values[5],255);
         text(c,panes->labels[4],mk8_menu_text(lang,"Steam: LAN Play","Steam: LAN","Steam: LAN"));
-        text(c,panes->values[4],mk8_menu_text(lang,"Online Play: Infinity / Rustendo","Jogo online: Infinity / Rustendo","Juego en línea: Infinity / Rustendo"));
+        text(c,panes->values[4],play_session.rustendo_only ? mk8_menu_play_text(lang,&play_session,PLAY_INSTRUCTION)
+            : mk8_menu_text(lang,"Online Play: Infinity / Rustendo","Jogo online: Infinity / Rustendo","Juego en línea: Infinity / Rustendo"));
         return;
     }
     row_ink(panes->labels[5],false); row_ink(panes->values[5],false);

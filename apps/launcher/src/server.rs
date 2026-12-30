@@ -828,7 +828,7 @@ impl App {
             return Err(mk8_installer::ctgp::ONLINE_REQUIRED.into());
         }
         let entry = (on_demand && install.infinity_supported && install.online_entry_supported)
-            .then(|| entry::Entry::new(&self.local))
+            .then(|| entry::Entry::new(&self.local, ctgp_network))
             .transpose()?;
         let started = SystemTime::now();
         let incidents = self

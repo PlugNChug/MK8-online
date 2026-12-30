@@ -1539,10 +1539,12 @@ static void check_lobby_humans(void) {
     ST32(state+0x1fac,1); reporting=rustendo=false;
     assert(!mk8_friends_roster(players)); // No service
     reporting=true;
+    assert(!mk8_friends_roster(players)); // Infinity has no CTGP partition yet.
+    reporting=false; rustendo=true;
     assert(mk8_friends_roster(players)==3 && players[1][9]==1 && players[2][0]==2);
     ST32(state+0x1fac,0);
     assert(!mk8_friends_roster(players)); // Worldwide
-    ST32(state+0x1fac,1); reporting=false; rustendo=true;
+    ST32(state+0x1fac,1);
     assert(mk8_friends_roster(NULL)==3);
     ST8(state+0x1f99,1);
     assert(!mk8_friends_roster(players)); // LAN

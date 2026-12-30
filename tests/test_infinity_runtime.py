@@ -197,7 +197,11 @@ int main(void) {
     assert(!mk8_infinity_name() && !net_resolve("nncs1-%.n.n.srv.nintendo.net", &ip));
     assert(!mk8_online_connect("203.0.113.5:443bad", "invalid", "", true));
     assert(!mk8_online_connect("203.0.113.5:443", "", "203.0.113.9", false));
+    SET("MK8_CTGP_FRIENDS", "pack");
+    assert(!mk8_online_connect("203.0.113.5:44300", "play.example.net", "", false));
+    assert(!net_real_sockets());
     assert(mk8_online_connect("203.0.113.5:443", "", "203.0.113.9", true));
+    SET("MK8_CTGP_FRIENDS", "");
     assert(mk8_online_rustendo() && !mk8_infinity_name() && net_tls_trust() == NET_TRUST_LOCAL_CA);
     assert(!mk8_online_infinity());
     assert(net_resolve("nncs2-%.n.n.srv.nintendo.net", &ip) && ip == 0xCB007109u);

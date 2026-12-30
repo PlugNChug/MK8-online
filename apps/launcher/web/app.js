@@ -2237,8 +2237,10 @@ function renderOnlineChoice() {
   const rustendo = onlineService === "rustendo";
   const account = rustendo ? rustendoInfo?.signed_in : infinityInfo?.verified && infinityInfo.selected;
   const prompt = $("online-prompt");
+  $("server-advice").hidden = !!entry?.ctgp || !latencyInfo?.best;
   $("online-choice").hidden = steam;
   $("online-steam").disabled = !!entry;
+  $("online-infinity").disabled = !!entry?.ctgp;
   $("online-default").hidden = !!entry || playNetwork === onlineService;
   $("online-cancel").hidden = !entry;
   $("online-connect").hidden = !canChoose() || !account;
@@ -2248,6 +2250,7 @@ function renderOnlineChoice() {
     ? playNetwork === "infinity" ? "O jogo usa o Infinity para jogar online."
       : playNetwork === "rustendo" ? "O jogo usa o Rustendo para jogar online."
       : "Se você entrar em apenas uma conta, o jogo usará essa conta."
+    : canChoose() && entry.ctgp ? "Com o CTGP, conecte-se ao Rustendo. Para usar o Infinity, desative o CTGP e reinicie o jogo."
     : canChoose() ? account ? "O jogo está aguardando sua conexão."
       : !rustendo && infinityInfo?.verified ? "Escolha um servidor para continuar no jogo."
       : "Entre na sua conta para continuar no jogo."
@@ -2420,7 +2423,7 @@ function renderStartButton() {
   const hint = $("play-hint");
   hint.hidden = !canStartGame || (offlinePack && !steamSession) || !!gamePid || starting || !!launchPending;
   i18n.text(hint, steamSession ? "O jogo vai entrar na sala conectada."
-    : lastCtgp?.enabled && lastCtgp.online ? "CTGP experimental em Amigos com o mesmo pacote e DLC. As demais salas usam as pistas originais. Outros mods RomFS ficam desativados."
+    : lastCtgp?.enabled && lastCtgp.online ? "CTGP experimental em Amigos no Rustendo com o mesmo pacote e DLC. As demais salas usam as pistas originais. Outros mods RomFS ficam desativados."
     : "Escolha um modo online no jogo para se conectar.");
   updateSettingsLock();
 }
@@ -2934,9 +2937,9 @@ function renderAdvice(element, info) {
 let latencyTimer = null;
 async function checkServers() {
   clearTimeout(latencyTimer);
-  if ($("session").hidden) return;
+  if ($("session").hidden || onlineEntry?.ctgp) return;
   const info = await api("servers/latency").catch(() => null);
-  if (!info || $("session").hidden) return;
+  if (!info || $("session").hidden || onlineEntry?.ctgp) return;
   if (!info.measured) {
     latencyTimer = setTimeout(checkServers, 1500);
     return;
