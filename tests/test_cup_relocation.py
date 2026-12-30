@@ -560,7 +560,7 @@ unsigned mk8_friends_roster(uint8_t players[][10]) {
 }
 void mk8_online_message(int status) { if (status == -4) notices++; if (status == -5) ghost_notices++; }
 static bool local_ctgp_donors(uint64_t base, uint64_t original) {
-    // Local records use the original donor IDs, even on a launch that can enter Friends.
+    // Local records use the original donor IDs, even on a launch that can enter multiplayer.
     uint8_t settings[0x200] = {0};
     for (unsigned i = 0; i < 16; ++i) {
         uint32_t id = rd(mk8_cup_select(base, 25 + 12 + i / 4) + 16 * (i % 4));
@@ -647,6 +647,15 @@ static int ballots(void) {
                && mk8_course_picture_id(27) == 123 ? 0 : 137;
     }
     const char *dlc = getenv("MK8_DLC_ROOT");
+    if (!friends) {
+        // With manual LAN entry the player can still visit local Time Trials.
+        mk8_cup_menu_mode(1);
+        if (!local_ctgp_donors(base, original)) return 183;
+        mk8_cups_built(base);
+        if (!local_ctgp_donors(base, original)) return 184;
+        mk8_cup_online_tick(false, true);
+        if (rd(mk8_cup_entry(base, 37)) != (dlc && *dlc ? 75 : 27)) return 185;
+    }
     for (int i = 0; i < 64; i++) {
         _Alignas(8) uint8_t a[0x138] = {1}, b[0x138] = {1}, settings[0x200] = {0};
         uint64_t local = (uintptr_t)a, remote = (uintptr_t)b, other = local + 0x18;

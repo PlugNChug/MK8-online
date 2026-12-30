@@ -268,7 +268,7 @@ void mk8_cups_built(uint64_t object) {
     g_ctgp_remap = (g_ctgp_vote || g_friends_pack) && (!dlc || !*dlc);
     if (g_ctgp_remap) {
         memcpy(g_local_donors, g_ids + 12, sizeof g_local_donors);
-        if (g_ctgp_vote || g_internet) ctgp_donors(true);
+        if ((g_ctgp_vote && !g_time_trial) || g_internet) ctgp_donors(true);
     }
     for (int i = 0; i < added; ++i) {
         g_seasons[i][0][0] = 0;
@@ -376,7 +376,11 @@ static void stock_pages(bool stock) {
 
 // Time Trials key records and staff ghosts by the donor ID. Keep both original pages intact.
 void mk8_cup_menu_mode(uint64_t mode) {
-    if (g_friends_pack && !g_internet) g_time_trial = mode == 1;
+    if (!g_internet && (g_friends_pack || g_ctgp_vote)) {
+        g_time_trial = mode == 1;
+        // Manual LAN and Steam launches can reach local records before entering the room.
+        if (g_ctgp_vote) ctgp_donors(!g_time_trial);
+    }
     if (g_cups_added > 0 && !g_internet && getenv("MK8_CUSTOM_TRACKS")) stock_pages(mode != 0 && mode != 2);
 }
 
@@ -438,8 +442,11 @@ static bool g_notified;
 
 bool mk8_cup_online_tick(bool entry, bool home) {
     static bool warned;
+    if (home && g_time_trial) {
+        g_time_trial = false;
+        if (g_ctgp_vote) ctgp_donors(true);
+    }
     if (!g_friends_pack) return entry;
-    if (home) g_time_trial = false;
     // Online Ghosts shares the connecting page with Online Play. A custom
     // record must never be submitted as the original course it borrows.
     if (entry && g_time_trial) {
