@@ -169,6 +169,7 @@ L_7000bbbb40:;
 
 
 RT_H = ('#include <stdint.h>\n#include <stdio.h>\n#include <stdlib.h>\n#define LOG(...) ((void)0)\n'
+        '#define GUEST_LO 1ull\n#define GUEST_HI UINT64_MAX\n'
         '#define FATAL(...) (fprintf(stderr, __VA_ARGS__), exit(70))\n')
 HARNESS = r'''
 #include <stdbool.h>
@@ -541,6 +542,9 @@ void mk8_cup_winner(uint64_t table, uint64_t id);
 uint64_t mk8_ballot_picture(uint64_t voter, uint64_t id);
 bool mk8_cup_online_tick(bool entry, bool home);
 bool mk8_ctgp_friends_race(void);
+bool mk8_ctgp_room_password(uint64_t param, bool create);
+static bool rustendo;
+bool mk8_online_rustendo(void) { return rustendo; }
 static unsigned seats, notices, ghost_notices;
 static uint8_t roster[12][10] = {{1}, {1,0,0,0,0,0,0,0,0,1}, {2}};
 unsigned mk8_friends_roster(uint8_t players[][10]) {
@@ -556,6 +560,30 @@ static int ballots(void) {
     mk8_cups_built(base);
     if (mk8_course_pictures() != 64) return 130;
     bool friends = getenv("MK8_CTGP_FRIENDS") != NULL;
+    for (unsigned create = 0; create <= 1; ++create) {
+        _Alignas(8) uint8_t request[0x1b0] = {0};
+        uint8_t *field = request + (create ? 0x108 : 0x38);
+        uint64_t param = (uintptr_t)request, data = (uintptr_t)(field + 8), cap = 16;
+        memcpy(field + 0x18, &data, 8);
+        memcpy(field + 0x20, &cap, 8);
+        rustendo = false;
+        if (!mk8_ctgp_room_password(param, create) || field[8] || request[0x134]) return 172;
+        rustendo = true;
+        if (!mk8_ctgp_room_password(param, create) || request[0x134] != (friends && create) ||
+            strcmp((char *)field + 8, friends ? "ae15b36fae15b36" : "")) return 173;
+        if (friends) {
+            if (!mk8_ctgp_room_password(param, create)) return 174; // same request, retried
+            if (mk8_ctgp_room_password(param + 1, create) || mk8_ctgp_room_password(UINT64_MAX - 7, create)) return 175;
+            field[8] = 'x';
+            if (mk8_ctgp_room_password(param, create) || field[8] != 'x') return 176;
+            field[8] = 0;
+            field[0x20] = 8;
+            if (mk8_ctgp_room_password(param, create) || field[8]) return 177;
+            field[0x20] = 16;
+            memset(field + 0x18, 0, 8);
+            if (mk8_ctgp_room_password(param, create) || field[8]) return 178;
+        }
+    }
     if (friends) {
         _Alignas(8) uint8_t a[0x138] = {1}, settings[0x200] = {0};
         uint64_t table = (uintptr_t)a;

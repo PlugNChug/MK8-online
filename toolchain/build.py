@@ -472,6 +472,11 @@ def guest_has_ctgp_votes(files):
     return required <= (guest_host_imports(files) or set())
 
 
+def guest_has_ctgp_friends(files):
+    # A host-only update cannot add the password to an older guest's Friends requests.
+    return b'mk8_ctgp_room_password' in (guest_host_imports(files) or ())
+
+
 def prepare_variant_codec(files, output):
     # The same verified file is the launcher's capability check. An old guest stays stock
     # on --finish and runtime-only updates, even if its new host exports the callback.
@@ -581,7 +586,7 @@ def finish(config, local, executable=None):
                  'pack_supported': True,  # runtime/mk8/support/romfs_overlay.c: MK8_ROMFS_OVERLAY
                  'cups_supported': True, 'custom_tracks_supported': guest_has_custom_tracks(files),
                  'ctgp_votes_supported': guest_has_ctgp_votes(files),
-                 'ctgp_friends_supported': True,
+                 'ctgp_friends_supported': guest_has_ctgp_friends(files),
                  'temporal_upscaling_supported': True,
                  'romfs_long_paths_supported': True, 'infinity_supported': guest_has_infinity_friends(files),
                  'online_entry_supported': True, 'live_settings_supported': True,
@@ -657,7 +662,7 @@ def update_runtime(local, candidate, source, output, identity, *, check_library=
     candidate['cups_supported'] = candidate.get('cups_supported', False)  # (the game library's, kept as it was)
     candidate['custom_tracks_supported'] = guest_has_custom_tracks(candidate['files'])
     candidate['ctgp_votes_supported'] = guest_has_ctgp_votes(candidate['files'])
-    candidate['ctgp_friends_supported'] = True
+    candidate['ctgp_friends_supported'] = guest_has_ctgp_friends(candidate['files'])
     atomic_json(local/'candidate.json', candidate)
 
 

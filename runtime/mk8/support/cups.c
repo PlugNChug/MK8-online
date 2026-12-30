@@ -40,9 +40,11 @@ static uint64_t g_cups_object;
 static int g_cups_on = -1, g_cups_added, g_cups_preview = -1, g_cups_selected = -1;
 static bool g_ctgp_vote;
 static uint32_t g_friends_pack, g_card_tag;
+static char g_room_password[16];
 static bool g_internet, g_time_trial;
 static int g_winning_slot = -1;
 extern unsigned mk8_friends_roster(uint8_t players[][10]);
+extern bool mk8_online_rustendo(void);
 extern void mk8_online_message(int status);
 static int16_t g_ids[MK8_CUPS_ADDED][4];
 static int32_t g_cup_labels[MK8_CUPS_ADDED];  // (-1: none given)
@@ -245,8 +247,10 @@ void mk8_cups_built(uint64_t object) {
     const char *pack = getenv("MK8_CTGP_FRIENDS");
     g_friends_pack = 0;
     // Keep the online guards active even for a zero hash. Only the low 25 bits enter a vote.
-    if (added == 16 && !g_ctgp_vote && pack && strlen(pack) == 64 && strspn(pack, "0123456789abcdef") == 64)
+    if (added == 16 && !g_ctgp_vote && pack && strlen(pack) == 64 && strspn(pack, "0123456789abcdef") == 64) {
         g_friends_pack = vote_fingerprint(pack, 64) | 0x80000000u;
+        memcpy(g_room_password, pack, sizeof g_room_password - 1);
+    }
     for (int i = 0; i < added; ++i) {
         g_seasons[i][0][0] = 0;
         for (int s = 0; s < 4; ++s) {
@@ -445,8 +449,27 @@ bool mk8_cup_online_tick(bool entry, bool home) {
     return entry;
 }
 
-// The launcher already verifies every file for LAN. Friends has no pack
-// handshake, so each voter also confirms the pack and the same set of seats.
+// Rustendo 109/38 embeds MatchmakeSession at +0x10. 109/39 has its own user_password.
+// Keep the game's NEX string storage and let the regular serializer write both requests.
+bool mk8_ctgp_room_password(uint64_t param, bool create) {
+    if (!g_friends_pack || !mk8_online_rustendo()) return true;
+    if ((param & 7) || param < GUEST_LO || param > GUEST_HI - (create ? 0x135 : 0x60)) return false;
+    uint8_t *p = (uint8_t *)(uintptr_t)param;
+    uint8_t *str = p + (create ? 0x10 + 0xf8 : 0x38);
+    uint64_t data, capacity;
+    memcpy(&data, str + 0x18, 8);
+    memcpy(&capacity, str + 0x20, 8);
+    if (data != (uintptr_t)(str + 8) || capacity != sizeof g_room_password ||
+        (str[8] && memcmp(str + 8, g_room_password, sizeof g_room_password))) {
+        LOG("[mk8:cups] Rustendo: unexpected room password field, cancelling request\n");
+        return false;
+    }
+    memcpy(str + 8, g_room_password, sizeof g_room_password);
+    if (create) p[0x10 + 0x124] = 1;
+    return true;
+}
+
+// Each voter also confirms the pack and the same set of seats.
 // This compact compatibility check is not authentication.
 static uint32_t friends_tag(const uint8_t players[][10], unsigned count) {
     if (count < 2 || count > 12) return 0;

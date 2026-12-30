@@ -337,6 +337,24 @@ class InfinityRuntimeTests(unittest.TestCase):
                 text = infinity.patch_guest(unit, Path(tmp)/'out', unit).read_text(encoding='utf-8')
         self.assertEqual(text.count('mk8_infinity_friend_mii(friend_mii)'), 1)
 
+    def test_room_password_only_wraps_the_verified_request_writers(self):
+        import infinity
+        with tempfile.TemporaryDirectory() as tmp:
+            unit = Path(tmp)/'main'/infinity.ROOM_UNIT
+            unit.parent.mkdir()
+            calls = 'f_7000b0a6bc(c);\nf_7000b0ab10(c);\n'
+            unit.write_text(calls, encoding='utf-8')
+            with self.assertRaisesRegex(ValueError, 'verified'):
+                infinity.patch_guest(unit, Path(tmp), unit)
+            with patch.object(infinity, 'ROOM_SHA256', hashlib.sha256(unit.read_bytes()).hexdigest()):
+                text = infinity.patch_guest(unit, Path(tmp), unit).read_text(encoding='utf-8')
+                for create, call in zip((1, 0), calls.splitlines()):
+                    self.assertIn(f'if (mk8_ctgp_room_password(c->x[1], {create})) {call} else ST8(c->x[0] + 8, 1);', text)
+                other = Path(tmp)/'edited.c'
+                other.write_text(calls + calls, encoding='utf-8')
+                with self.assertRaisesRegex(ValueError, 'writer changed'):
+                    infinity.patch_guest(other, Path(tmp), unit)
+
     def run_harness(self, source, *units, entry=False):
         from host import DEPS
         from infinity import prepare as prepare_infinity

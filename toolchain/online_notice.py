@@ -10,7 +10,11 @@ MESSAGES = '''extern "C" const char *mk8_online_error(void) {
 }
 extern "C" void mk8_online_message(int status) {
     auto lang = mk8_menu_language();
-    if (status == -5)
+    if (status == -6)
+        menu_notice(mk8_menu_text(lang, "2618-0545. To join a CTGP room, use the same CTGP pack and DLC setting as the host.",
+            "2618-0545. Para entrar na sala do CTGP, use o mesmo pacote e a mesma opção de DLC do anfitrião.",
+            "2618-0545. Para entrar en una sala de CTGP, usa el mismo paquete y la misma opción de DLC que el anfitrión."), 12);
+    else if (status == -5)
         menu_notice(mk8_menu_text(lang, "Online ghosts are unavailable with CTGP. Your records stay on this device.",
             "Fantasmas online indisponíveis com o CTGP. Seus recordes ficam neste dispositivo.",
             "Los fantasmas en línea no están disponibles con CTGP. Tus récords se guardan en este dispositivo."), 5);
