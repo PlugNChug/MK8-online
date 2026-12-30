@@ -89,7 +89,14 @@ El launcher comprueba el paquete completo al conectar y de nuevo antes de inicia
 
 Los otros mods de RomFS se desactivan durante la sesión y el progreso se guarda en la partida de CTGP. Las opciones que sustituyen las copas del DLC siguen sin conexión.
 
-**Amigos por Infinity o Rustendo (experimental).** Actualiza el launcher y vuelve a preparar el juego. Usa **En 16 copas nuevas** con los mismos archivos y la misma configuración del DLC en todos los equipos. Elige **Iniciar juego → Juego en línea**, conéctate al mismo servicio y crea una sala privada en **Amigos** o únete a ella. Con dos o más pilotos, pasa de la página del DLC para votar por una pista de CTGP. Las carreras públicas mantienen las pistas originales. Si el juego no puede confirmar los votos de todos, carga la pista original de ese número. Los demás mods de RomFS se desactivan durante la sesión. Aún falta verificar la votación en los servicios reales. Para una carrera programada, usa la opción ya probada por LAN o Steam.
+**Amigos por Infinity o Rustendo (experimental).** Actualiza el launcher, vuelve a preparar el juego y usa **En 16 copas nuevas** con los mismos archivos de CTGP y la misma configuración del DLC en todos los equipos. Elige **Iniciar juego → Juego en línea**, conéctate al mismo servicio y abre **Amigos**.
+
+1. El anfitrión crea la sala, pulsa **−** o **+** para ver el ID de cinco dígitos y lo comparte en privado.
+2. Ten el ID a mano. Los demás jugadores eligen la búsqueda por ID de sala e introducen los cinco dígitos, aunque el teclado pida un nombre. En el servidor local de Rustendo, la búsqueda funcionó incluso con el botón para unirse desactivado en la ficha del amigo.
+3. Espera a que entren todos antes de empezar. Quien se una durante una carrera de CTGP puede ver la pista original como espectador hasta la siguiente votación.
+4. Con dos o más pilotos, pasa de la página del DLC para votar por una pista de CTGP. Los jugadores con paquetes distintos pueden entrar en la sala. Si el grupo o los paquetes no coinciden al votar, el juego carga la pista original. Comprueba la pista en la pantalla de carga antes de contar el resultado.
+
+Las carreras públicas mantienen las pistas originales. Los demás mods de RomFS se desactivan durante la sesión. Quedan pendientes las pruebas en los dos servicios públicos. Para una carrera programada, usa la LAN o Steam.
 
 ## Booster Course Pass
 

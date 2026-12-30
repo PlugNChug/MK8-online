@@ -50,7 +50,7 @@ If you see several folders under `game-data`, let the launcher check for duplica
 - Use the [launcher with a controller](docs/en/GUIDE.md#the-launcher-with-a-controller).
 - Assign controllers in the game. Use a keyboard and mouse, paired or split Joy-Cons, Switch Pro, DualSense, Xbox, Steam Controller or other compatible USB controllers. Windows also supports pairing a Wii U Pro Controller or Wii Remote Plus.
 - Switch between first-person and third-person views for each player.
-- In the development build, [private CTGP rooms](docs/en/GUIDE.md#private-ctgp-rooms) let you vote for all 64 CTGP Deluxe courses alongside the 48 originals and optional Booster Course Pass courses. Windows and Ubuntu players finished races together over LAN and by Steam invitation. The experimental Friends option still needs live testing on Infinity and Rustendo. Public matchmaking keeps the original course list.
+- In the development build, [private CTGP rooms](docs/en/GUIDE.md#private-ctgp-rooms) let you vote for all 64 CTGP Deluxe courses alongside the 48 originals and optional Booster Course Pass courses. Windows and Ubuntu players finished races together over LAN and by Steam invitation. Two clients on one Windows PC finished a race using **Friends** and a room ID on a local Rustendo server. Testing on the public Infinity and Rustendo services is still pending. Public matchmaking keeps the original course list.
 - Browse GameBanana and install RomFS mods. With **Use as → Variant**, you can choose between a compatible mod and the original driver or kart part, much like picking a Yoshi color.
 
 ## Quick start

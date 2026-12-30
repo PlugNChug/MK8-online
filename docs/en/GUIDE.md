@@ -283,7 +283,14 @@ The launcher checks the entire pack when connecting and again before launch. On 
 
 Other RomFS mods stay off for the session. Progress goes to the CTGP save. Layouts that replace DLC cups remain offline.
 
-**Friends via Infinity or Rustendo (experimental).** Update the launcher and prepare the game again. Use **In 16 new cups** with the same pack and DLC setting on every PC. Choose **Start game → Online Play**, connect to the same service, and create or join a private **Friends** room. With at least two racers, turn past the DLC page to vote for a CTGP course. Public races keep the original courses. If the game cannot confirm everyone's votes, it loads the original course for that number. Other RomFS mods are off for this launch. Live service voting still needs verification. For a scheduled race, use the tested LAN or Steam option above.
+**Friends via Infinity or Rustendo (experimental).** Update the launcher, prepare the game again and use **In 16 new cups** with the same CTGP files and DLC setting on every PC. Choose **Start game → Online Play**, connect to the same service and open **Friends**.
+
+1. The host chooses **Create Room**, displays the five-digit room ID with **−** or **+** and shares it privately.
+2. Have the ID ready. Other players choose **Search by Room ID** and enter those digits, even if the keyboard asks for a name. This worked on our local Rustendo server when **Join** on the friend's card was unavailable.
+3. Wait for everyone before starting. A player who joins during a CTGP race can see the original track while spectating until the next vote.
+4. With at least two racers, turn past the DLC page to vote for a CTGP course. Players with different packs can enter the room. If the group or packs do not match at voting time, the game falls back to the original course. Check the course on the loading screen before counting the result.
+
+Public races keep the original courses. Other RomFS mods are off for this launch. Both public services still need testing. For a scheduled race, use LAN or Steam.
 
 <details>
 <summary><strong>Updating a pack imported before 0.7.1</strong></summary>

@@ -283,7 +283,14 @@ O launcher confere o pacote inteiro ao conectar e novamente antes de abrir o jog
 
 Os demais mods de RomFS ficam desativados durante a sessão. O progresso fica no save do CTGP. As disposições que substituem as copas do DLC continuam offline.
 
-**Amigos pelo Infinity ou Rustendo (experimental).** Atualize o launcher e prepare o jogo de novo. Use **Em 16 copas novas** com os mesmos arquivos e a mesma configuração de DLC em todos os PCs. Escolha **Iniciar jogo → Jogar on-line**, conecte-se ao mesmo serviço e crie uma sala privada em **Amigos** ou entre nela. Com dois ou mais pilotos, avance além da página do DLC para votar em uma pista do CTGP. Nas corridas públicas, o jogo mantém as pistas originais. Se o jogo não conseguir confirmar os votos de todos, carrega a pista original daquele número. Os demais mods de RomFS ficam desativados nessa sessão. A votação nos serviços reais ainda precisa de testes. Para uma corrida marcada, use a opção já testada pela LAN ou pela Steam.
+**Amigos pelo Infinity ou Rustendo (experimental).** Atualize o launcher, prepare o jogo de novo e use **Em 16 copas novas** com os mesmos arquivos do CTGP e a mesma configuração de DLC em todos os PCs. Escolha **Iniciar jogo → Jogar on-line**, conecte-se ao mesmo serviço e abra **Amigos**.
+
+1. O anfitrião cria a sala, aperta **−** ou **+** para ver o ID de cinco dígitos e o compartilha em particular.
+2. Tenha o ID em mãos. Os demais jogadores escolhem a busca pelo ID da sala e digitam os cinco números, mesmo se o teclado pedir um nome. No servidor local do Rustendo, a busca funcionou com o botão de entrada desativado no cartão do amigo.
+3. Espere todos entrarem antes de iniciar. Quem entra durante uma corrida do CTGP pode ver a pista original como espectador até a próxima votação.
+4. Com dois ou mais pilotos, avance além da página do DLC para votar em uma pista do CTGP. Jogadores com pacotes diferentes conseguem entrar na sala. Se o grupo ou os pacotes não coincidirem na votação, o jogo carrega a pista original. Confira a pista na tela de carregamento antes de contar o resultado.
+
+Nas corridas públicas, o jogo mantém as pistas originais. Os demais mods de RomFS ficam desativados nessa sessão. Os dois serviços públicos ainda precisam de testes. Para uma corrida marcada, use a LAN ou a Steam.
 
 <details>
 <summary><strong>Atualizar um pacote importado antes da 0.7.1</strong></summary>
