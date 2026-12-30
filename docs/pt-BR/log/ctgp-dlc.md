@@ -66,6 +66,18 @@ Os testes do launcher simulam os serviços localmente. O jogo no Windows (`548a8
 
 ### Amigos em um servidor local do Rustendo
 
+**Senha automática nas salas do CTGP (`1117069e`).** No MK8 4.0.1 com Rustendo, o anfitrião com CTGP define `user_password_enabled` e `user_password` ao criar a sala (109/38). Ao entrar (109/39), cada convidado envia o valor calculado no próprio PC. Ambos usam os 15 primeiros dígitos hexadecimais da identidade do pacote calculada pelo launcher. Ela inclui o mapeamento verificado do CTGP Deluxe 1.1.1 (revisão 5, 16 copas novas), os caminhos e o conteúdo dos arquivos e a opção de DLC. A senha verifica a compatibilidade. Qualquer pessoa com o mesmo pacote pode calcular o valor. O ID de cinco dígitos e a verificação na votação continuam iguais.
+
+A unidade verificada `main_238.c` chama os serializadores originais do NEX em `0x7000b05458` e `0x7000b05644` com o gravador em x0 e o pedido em x1. Na criação, a sessão começa em +0x10, com a senha em +0xf8 e o indicador em +0x124 a partir da sessão. Na entrada, a senha fica em +0x38 a partir do pedido. O hook aceita apenas o buffer interno esperado de 16 bytes, vazio ou já preenchido com o mesmo valor. Uma estrutura inesperada interrompe a escrita. Bibliotecas antigas do jogo exigem nova preparação para usar o CTGP em Amigos.
+
+No [servidor local](../THIRD_PARTY.md#servidor-local-do-rustendo) em `03a72bc9`, usamos o launcher `480e57497d2c`, a build `4527d2acb648`, o host de teste `059ad0ffc4cd` e o guest `ebcbc30fb79d`. Três clientes sem áudio em um PC com Windows usaram endereços locais distintos e a busca por ID em **Amigos**. Dois jogadores entraram pelo ID sem digitar outra senha, carregaram GPDX Omatsuri Circuit (`CTGP01`) e terminaram três voltas com o mesmo placar de 3 a 1. O mesmo anfitrião já havia recusado um convidado com o DLC desativado. Com CTGP desligado nos dois clientes, ambos terminaram Mario Kart Stadium com o mesmo placar de 3 a 1.
+
+Um convidado com um arquivo de 45 bytes alterado em `CTGP64` e outro sem CTGP encontraram a sala pelo ID. O Rustendo recusou os dois em 109/39 com `PASSWORD_MISMATCH` (`0x800300D5`), antes da entrada. O jogo agora mostra o erro original `2618-0545` com um lembrete para conferir o CTGP e o DLC. O host compilado sem os adaptadores de teste (`3979ee295dd9`) carregou os três módulos do jogo.
+
+A verificação vale quando o anfitrião usa esta versão com CTGP ativo. Um espectador com o mesmo pacote ainda pode entrar após a votação e ver a pista original. Não testamos os serviços públicos.
+
+#### Antes das senhas automáticas
+
 O teste do MK8 4.0.1 usou o [servidor local](../THIRD_PARTY.md#servidor-local-do-rustendo) em `03a72bc9`, o launcher `480e57497d2c`, o candidato `75e8333aa838` e o guest `acd07413f3fc`. Três clientes no mesmo PC com Windows usaram contas de teste e áudio desativado. O host de teste (`1ca5f22affae`) forneceu comandos de controle e teclado e endereços locais distintos. Os jogos usaram o próprio menu **Jogar on-line → Amigos**, o serviço de salas e os votos reais. O anfitrião exibiu o ID de cinco dígitos. A busca pelo ID funcionou mesmo com o botão de entrada desativado no cartão do amigo.
 
 Com um só endereço, a entrada falhou com `2618-0583` tanto com o CTGP ativado quanto desativado. O servidor guarda uma única porta UDP observada recentemente por IP. Os clientes conseguiram se conectar ao usar endereços locais distintos. O teste não determina o comportamento de dois PCs atrás do mesmo roteador. Com o CTGP desativado, ambos completaram três voltas em Mario Kart Stadium com o mesmo placar de 3 a 1.

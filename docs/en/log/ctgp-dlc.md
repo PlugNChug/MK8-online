@@ -66,6 +66,18 @@ The launcher tests use local service doubles. The Windows game (`548a82525adb`, 
 
 ### Friends on a local Rustendo server
 
+**Automatic password for CTGP rooms (`1117069e`).** On MK8 4.0.1 with Rustendo selected, a CTGP host sets `user_password_enabled` and `user_password` on creation (109/38). Guests supply their own value on entry (109/39). Both use the first 15 hex digits of the launcher's pack identity. It covers the verified CTGP Deluxe 1.1.1 mapping (revision 5, 16 added cups), file paths and contents, and the DLC setting. This checks compatibility. Anyone with the same pack can derive the value. The five-digit ID and the check at voting time are unchanged.
+
+The verified `main_238.c` calls the original NEX writers at `0x7000b05458` and `0x7000b05644` with the writer in x0 and request in x1. Creation embeds the session at +0x10, with the password at session +0xf8 and its flag at +0x124. Joining uses request +0x38. The hook accepts only the expected inline 16-byte buffer, empty or already set to the same value. An unexpected layout fails the write. Older guest libraries need a rebuild for CTGP Friends.
+
+On the [local server](../THIRD_PARTY.md#local-rustendo-server) at `03a72bc9`, we used launcher `480e57497d2c`, candidate `4527d2acb648`, test host `059ad0ffc4cd` and guest `ebcbc30fb79d`. Three muted clients on one Windows PC used separate loopback addresses and **Friends → Search by Room ID**. Both players entered by room ID without another prompt, loaded GPDX Omatsuri Circuit (`CTGP01`) and finished three laps with the same 3–1 score. The same host had already refused a guest with DLC disabled. With CTGP off, both clients finished Mario Kart Stadium with the same 3–1 score.
+
+A guest with one changed 45-byte file in `CTGP64` and a guest without CTGP could each find the room by ID. Rustendo refused both at 109/39 with `PASSWORD_MISMATCH` (`0x800300D5`), before entry. The game now shows the original error `2618-0545` with a reminder to check CTGP and DLC. The host built without the test adapters (`3979ee295dd9`) loaded all three guest modules.
+
+The check applies when the host uses this build with CTGP enabled. A matching spectator can still join after the vote and see the original track. We did not test the public services.
+
+#### Before automatic passwords
+
 The MK8 4.0.1 test used the [self-hosted server](../THIRD_PARTY.md#local-rustendo-server) at `03a72bc9`, launcher `480e57497d2c`, candidate `75e8333aa838` and guest `acd07413f3fc`. Three muted clients on one Windows PC used disposable accounts. The test host (`1ca5f22affae`) supplied controller and keyboard input and separate loopback addresses. The games used the actual **Online Play → Friends** menu, room service and ballots. The host displayed a five-digit room ID. **Search by Room ID** worked even though **Join** on the friend's card was greyed out.
 
 With a single shared address, joining failed with `2618-0583` with CTGP both on and off. The server keeps one recently observed UDP port per IP. Giving each client a distinct local address allowed them to connect. With CTGP disabled, both finished all three laps of Mario Kart Stadium with the same 3–1 score. This does not establish how two PCs behind the same router will behave.
