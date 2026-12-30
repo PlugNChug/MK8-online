@@ -32,6 +32,8 @@ fn main() {
         "MK8_ONLINE_PROMPT", "MK8_ONLINE_REQUEST", "MK8_ONLINE_REPLY"];
     let told: Vec<_> = keys.iter().map(|k| env::var(k).unwrap_or_default()).collect();
     let content = ["MK8_ROMFS_OVERLAY", "RECOMP_MOD_DIR", "LARECOMP_SAVE_DIR", "MK8_AUTO_LAN", "MK8_CUPS_EXTRA", "MK8_CTGP_VOTE", "MK8_CTGP_FRIENDS"];
+    let overrides = ["MK8_CUPS_RELOCATE", "MK8_CUPS_PREVIEW"];
+    fs::write("cup-overrides.txt", overrides.map(|k| u8::from(env::var_os(k).is_some()))).unwrap();
     fs::write("content.txt", content.map(|k| env::var(k).unwrap_or_default()).join("\n")).unwrap();
     fs::write("told.tmp", told.join("\n")).unwrap();
     fs::rename("told.tmp", "told.txt").unwrap();
@@ -956,7 +958,8 @@ class InfinityTests(unittest.TestCase):
         return candidate, build, manifest, data, path
 
     def private_ctgp(self, layout):
-        page = self.launcher(online=False)
+        with mock.patch.dict(os.environ, MK8_CUPS_RELOCATE="0", MK8_CUPS_PREVIEW="3"):
+            page = self.launcher(online=False)
         folder = self.folder / "a"
         self.build(folder, infinity=True)
         self.assertTrue(self.post(page, "/api/mii/create", {"name": "Pilot", "color": 0, "gender": 0})["ok"])
@@ -1004,12 +1007,13 @@ class InfinityTests(unittest.TestCase):
         self.assertFalse(list(Path(mods).iterdir()))
         self.assertEqual(Path(save), saves / "save-ctgp")
         self.assertEqual((role, cups, votes), ("host", spec, "1" if added else "0"))
+        self.assertEqual((saves / "cup-overrides.txt").read_bytes(), bytes(2))
         (saves / "finish").touch()
         self.wait(lambda: not page.evaluate("api('status')")["game_pid"])
 
     @unittest.skipUnless(os.name == "nt", "the stand-in game is prepared for Windows")
     def test_ctgp_offline_keeps_ghosts_and_votes_local(self):
-        with mock.patch.dict(os.environ, MK8_CTGP_FRIENDS="abcd" * 16):
+        with mock.patch.dict(os.environ, MK8_CTGP_FRIENDS="abcd" * 16, MK8_CUPS_RELOCATE="0", MK8_CUPS_PREVIEW="3"):
             page = self.ready()
         folder = self.folder / "a"
         candidate, build, *_ = self.ctgp_pack(folder, "added")
@@ -1022,6 +1026,7 @@ class InfinityTests(unittest.TestCase):
             self.wait((saves / "told.txt").exists)
             self.assertEqual((saves / "told.txt").read_text().split("\n")[-3:], ["", "", ""])
             self.assertEqual((saves / "content.txt").read_text().split("\n")[-2:], ["0", ""])
+            self.assertEqual((saves / "cup-overrides.txt").read_bytes(), bytes([1, 1]))
             self.assertEqual(self.fake.seats, 0)
         finally:
             (saves / "finish").touch()
@@ -1029,7 +1034,8 @@ class InfinityTests(unittest.TestCase):
 
     @unittest.skipUnless(os.name == "nt", "the stand-in game is prepared for Windows")
     def test_ctgp_friends_requires_added_cups_and_keeps_infinity_out_of_the_game(self):
-        page = self.ready()
+        with mock.patch.dict(os.environ, MK8_CUPS_RELOCATE="0", MK8_CUPS_PREVIEW="3"):
+            page = self.ready()
         folder = self.folder / "a"
         page.locator("#online-default").click()
         self.wait(lambda: page.evaluate("api('status')")["online_provider"] == "infinity")
@@ -1065,6 +1071,7 @@ class InfinityTests(unittest.TestCase):
         self.assertEqual(Path(save), saves / "save-ctgp")
         self.assertEqual(Path(mods), folder / ".offline-no-romfs")
         self.assertEqual((role, cups, votes), ("", data["cups_extra"], "0"))
+        self.assertEqual((saves / "cup-overrides.txt").read_bytes(), bytes(2))
         self.assertRegex(friends, r"^[0-9a-f]{64}$")
         request.write_bytes(b"31\n")
         expect(page.locator("#online-rustendo-panel")).to_be_visible()

@@ -191,6 +191,9 @@ pub fn run() -> Result<i32> {
             {
                 return Err(mk8_installer::ctgp::PRIVATE_ROOM_REQUIRED.into());
             }
+            // Cup diagnostics can change the course mapping after the pack check.
+            std::env::remove_var("MK8_CUPS_RELOCATE");
+            std::env::remove_var("MK8_CUPS_PREVIEW");
         }
     }
     if request.candidate {
