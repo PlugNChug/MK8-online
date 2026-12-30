@@ -287,7 +287,7 @@ Os demais mods de RomFS ficam desativados durante a sessão. O progresso fica no
 
 1. O anfitrião cria a sala, aperta **−** ou **+** para ver o ID de cinco dígitos e o compartilha em particular.
 2. Tenha o ID em mãos. Os demais jogadores escolhem a busca pelo ID da sala e digitam os cinco números, mesmo se o teclado pedir um nome. No servidor local do Rustendo, a busca funcionou com o botão de entrada desativado no cartão do amigo.
-3. Espere todos entrarem antes de iniciar. Quem entra durante uma corrida do CTGP pode ver a pista original como espectador até a próxima votação.
+3. Entre antes do fim da votação. No Rustendo, o anfitrião fecha a sala assim que a pista é definida. Se a sala estiver fechada, tente entrar de novo com o mesmo ID quando o grupo voltar à seleção de pistas ou à sala de espera. No Infinity ou com um anfitrião em uma versão anterior, quem entrar como espectador durante a corrida pode ver a pista original.
 4. Com dois ou mais pilotos, avance além da página do DLC para votar em uma pista do CTGP. Se o grupo ou os pacotes não coincidirem na votação, o jogo carrega a pista original. Confira a pista na tela de carregamento antes de contar o resultado.
 
 **Verificação da sala no Rustendo.** O jogo define a senha automaticamente quando você cria uma sala com CTGP ativo. Os convidados só precisam digitar o ID de cinco dígitos. Se aparecer `2618-0545`, confira se todos prepararam o jogo de novo, ativaram o mesmo pacote do CTGP em 16 copas novas e escolheram a mesma opção de DLC. A senha verifica a compatibilidade. Compartilhe o ID da sala só com os convidados.

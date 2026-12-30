@@ -287,7 +287,7 @@ Other RomFS mods stay off for the session. Progress goes to the CTGP save. Layou
 
 1. The host chooses **Create Room**, displays the five-digit room ID with **−** or **+** and shares it privately.
 2. Have the ID ready. Other players choose **Search by Room ID** and enter those digits, even if the keyboard asks for a name. This worked on our local Rustendo server when **Join** on the friend's card was unavailable.
-3. Wait for everyone before starting. A player who joins during a CTGP race can see the original track while spectating until the next vote.
+3. Join before the vote ends. On Rustendo, the host closes the room when the winning course is decided. If the room is closed, try **Search by Room ID** again with the same ID when the group returns to course selection or the lobby. On Infinity or with an older host, late spectators may see the original track.
 4. With at least two racers, turn past the DLC page to vote for a CTGP course. If the group or packs do not match at voting time, the game falls back to the original course. Check the course on the loading screen before counting the result.
 
 **Rustendo room check.** The game sets a password automatically when you host with CTGP enabled. Guests only need the five-digit room ID. If you see `2618-0545`, check that everyone has rebuilt the game, selected the same CTGP pack with 16 added cups and matched the host’s DLC setting. The password checks compatibility. Keep the room ID private.
