@@ -2,9 +2,9 @@
 
 [Home](../../README.md) · **English** · [Português (Brasil)](../pt-BR/GUIDE.md) · [Español](../es/GUIDE.md)
 
-**Development build · Mario Kart 8 Deluxe 4.0.1** · [Download](../../README.md#download) · [Linux and Steam Deck](LINUX.md)
+**0.10.0 · Mario Kart 8 Deluxe 4.0.1** · [Download](../../README.md#download) · [Linux and Steam Deck](LINUX.md)
 
-> **Using the [0.9.3 download](../releases/0.9.3.md)?** For local play, open the arrow next to **Start game** and choose **Start offline**. For online play, select Infinity or Rustendo on **Play**, then **Start game**. Connecting from inside the game requires the development launcher and an updated game build.
+> **Upgrading from 0.9.3?** Keep your data folder and choose **Install → Update build** before playing. The extra pages for courses and Battle arenas require a full rebuild.
 
 - **First race** — [Requirements](#requirements) · [Install and play](#install-and-play) · [Mii](#mii) · [Controls](#controllers)
 - **Play together** — [One screen](#split-screen) · [Connect in the game](#connecting-during-play) · [Online services](#which-server-to-use) · [Steam and LAN](#steam-rooms-with-friends)
@@ -24,7 +24,7 @@
 
 ## Install and play
 
-1. On Windows, run the installer. For the portable ZIP, extract it to a writable folder, keep `portable.txt` beside `Launcher.exe` and open the executable. On Linux, [open the package for your system](LINUX.md#install).
+1. On Windows, run the installer and choose **Get started**. Check the **Application** and **Game and data** folders, then choose **Install**. For the portable ZIP, extract it to a writable folder, keep `portable.txt` beside `Launcher.exe` and open the executable. On Linux, [open the package for your system](LINUX.md#install).
 2. Open **Install → Game files** and choose the option that matches your files.
    - **Game packages** — Select the base game and 4.0.1 update as NSP or NSZ files. If the launcher can’t find `prod.keys` beside them, select your own file. You can also select your Booster Course Pass package.
    - **Already extracted folder** — Choose the folder containing `exefs`, `romfs` and `control.nacp` (or `control/control.nacp`). Check that the launcher detects **4.0.1**. The update must already be applied.
@@ -240,7 +240,7 @@ If automatic entry stops, keep the Steam room connected. At the main menu hold *
 
 **Known limits.** If your friend's launcher is closed, Steam may try to open Spacewar. Open the launcher and use **Join** instead. A full Steam race on two PCs still needs testing. Two-player LAN tests use a separate connection.
 
-**Steam DLL:** the launcher tries the configured DLL, the data folder and the executable folder, then searches installed Steam libraries, moving to the next candidate if one cannot initialize the required interfaces. If it still reports a missing `SteamAPI_SteamFriends_v017`, set `MK8_STEAM_DLL` to the full path of a compatible `steam_api64.dll` (`libsteam_api.so` on Linux) and restart the launcher.
+**Steam library.** The Steam client alone may lack the library the launcher needs. The launcher checks the configured path, the data folder, the executable folder and installed Steam games until it finds a compatible library. If none works or you see a missing `SteamAPI_SteamFriends_v017` error, set `MK8_STEAM_DLL` to the full path of a compatible 64-bit `steam_api64.dll` (Windows) or `libsteam_api.so` (Linux) from a trusted installed game. Restart the launcher.
 
 You can play without opening Spacewar. Turn off **Settings → Launcher settings → Steam integration**. If Steam is already connected, restart the launcher. Turn integration back on to use Steam rooms.
 
@@ -254,16 +254,18 @@ To add it later, select your Booster Course Pass v65536 NSP or NSZ and your keys
 
 ## CTGP Deluxe course pack
 
-CTGP Deluxe 1.1.1 targets MK8 3.0.3. MK8-online adapts its course resources to 4.0.1 without running the original plugin. Compatibility is incomplete: track-specific bugs, graphical defects and performance drops remain.
+**Offline only.** CTGP Deluxe 1.1.1 targets MK8 3.0.3. MK8-online adapts its course files to 4.0.1 without running the CTGP plugin. Some courses have graphical glitches, slowdowns or other bugs.
 
 1. Download CTGP Deluxe from [ctgpdx.com](https://www.ctgpdx.com/download) (personal use) and extract it.
-2. **Play → Additional content → CTGP Deluxe**: choose the extracted folder (the one with `atmosphere/`) and click **Import CTGP…**. On the same disk as the data folder it takes seconds and no extra space (hard links). Choose where the courses go:
-   - **16 new cups (default)** — all 64 courses on two more cup pages (L/R), with their own names, images, music and icons.
-   - **Replace the base game's cups** — 48 courses, +16 with the DLC.
-   - **Replace the DLC's cups** — 48 courses next to the 48 originals; needs the Booster Course Pass.
-3. In **Play → Additional content → CTGP Deluxe**, turn on the switch after the launcher verifies the import. A new import starts disabled. Turn it off to play the original game. With CTGP on, the game uses its own saves, created once as a copy of yours.
+2. Open **Play → Additional content → CTGP Deluxe** and select the extracted folder containing `atmosphere/`. Choose a layout before importing. Allow space for the generated files and keep another 4 GiB free. If the launcher can't link the files, it needs room for a copy too.
+   - **In 16 new cups** (default) — all 64 courses on two more cup pages (L/R), with their own names, images, music and icons.
+   - **In place of the base game's cups** — 48 courses, plus 16 with DLC.
+   - **In place of the DLC's cups** — 48 courses alongside the 48 originals. Choose CTGP cups 1–12 or 5–16. Both options require the Booster Course Pass to be enabled.
+3. Choose **Import CTGP…**. A new import starts disabled. After verification, turn on the switch. To change layouts later, select the folder again, pick a layout and choose **Import again…**.
 
-When CTGP Deluxe is enabled, **Start game** opens offline and keeps your DLC setting. CTGP's own menus and random button are unavailable. Time Trial staff ghosts are the original course's. MK8-online does not distribute CTGP.
+**Start game** keeps your DLC setting. CTGP uses a separate save, initially copied from your regular save. The CTGP menus and random button are unavailable. Time Trial staff ghosts belong to the original courses. MK8-online does not distribute CTGP.
+
+To play online, use online ghosts or join a LAN or Steam room, close the game, turn off CTGP and any [extra course packs](#extra-courses-and-arenas), then start the game again.
 
 <details>
 <summary><strong>Updating a pack imported before 0.7.1</strong></summary>
@@ -281,7 +283,7 @@ Close the game and open **Play → Additional content → RomFS mods**. Use trus
 3. **Choose how to use it.** For a character skin that keeps the original, choose [Use as → Variant](#native-cosmetic-variants). For courses, choose [Extra courses](#extra-courses-and-arenas) to keep the originals. **Replacement** changes the asset everywhere on your PC.
 4. **Enable and play.** Turn on the mod and start the game. For a variant, select the original driver or press **X** on the original kart, tire or glider. Use **L/R** to change driver pages.
 
-**Missing a choice?** Check that the original is unlocked and the mod is enabled. Variants support up to four local players. Turn off 5–8 player mode and conflicting menu replacements. CTGP on its own disables variants. The [extra courses preview](#extra-courses-and-arenas) can combine them with CTGP. Mii outfits are unsupported.
+**Missing a choice?** Check that the original is unlocked and the mod is enabled. Variants support up to four local players. Turn off 5–8 player mode and conflicting menu replacements. CTGP on its own disables variants. You can combine variants with CTGP when using [extra courses](#extra-courses-and-arenas). Mii outfits are unsupported.
 
 <details>
 <summary><strong>GameBanana categories, downloads and manual installation</strong></summary>
@@ -317,11 +319,11 @@ A replacement that changes `UI/cmn/common.sarc` or `menu.sarc` can disable the n
 
 ### Extra courses and arenas
 
-**Development builds only.** Prepare or update the game with this launcher to add compatible RomFS courses alongside the originals. Version 0.9.3 supports ordinary replacements and the separate CTGP importer.
+Prepare or update the game with this launcher to add compatible RomFS courses and Battle arenas alongside the originals for offline play. For CTGP Deluxe, use the [CTGP importer](#ctgp-deluxe-course-pack).
 
-1. In **RomFS mods**, click **Replacement** next to the installed pack. Choose **Use as → Extra courses**.
-2. Select the courses to keep. Search by cup, course or **Battle arena**. Edit names if needed, save and enable the pack.
-3. Start the game offline. Press **L/R** on the cup screen in Grand Prix or VS Race, or on the arena screen in Battle. In VS and Battle, set **Courses** to **Choose** to pick a specific course.
+1. In **RomFS mods**, use **Install from file** if you haven’t installed the pack yet. Click **Replacement** in the pack’s **Use as** column and select **Extra courses**.
+2. Search by cup or course name, or type **Battle arena** to find arenas. Select the courses and arenas you want, edit their names if needed, click **Save** and enable the pack.
+3. Start the game offline. In VS Race and Battle, choose courses or arenas manually. Press **L/R** to switch pages on the cup screen (Grand Prix and VS Race) or the arena screen (Battle).
 
 The game fills empty slots with originals. Courses based on DLC slots need the Booster Course Pass enabled. Time Trials keep the original courses and ghosts. Disable extra course packs before joining a room or going online.
 
@@ -493,7 +495,7 @@ Use **Play → Saves → Open active saves** to locate progress or **Open import
 - **Windows portable** — Keep `portable.txt` and `portable/` beside `Launcher.exe`. For 0.8.1 or earlier, download the portable ZIP, close both windows and replace only `Launcher.exe`. From 0.9.0, use **Update now**.
 - **RecompLauncher** — Update MK8-online in RecompLauncher. The built-in updater is disabled for managed installations.
 
-If the launcher prompts you, use **Install → Prepare game → Update build**. You can play when it finishes. A compatible build can reuse previous work. Allow time for a full build when upgrading from 0.8.1.
+If prompted, choose **Install → Update build**. Upgrading from 0.9.3 requires a full rebuild. You can play when it finishes.
 
 <details>
 <summary><strong>Move a Windows portable installation or change drives</strong></summary>
@@ -589,7 +591,7 @@ Open **Install → Prepare game → Tools** and read the first error. Use **Try 
 
 **The update or DLC seems to be missing**
 
-Finish **Install → Prepare game → Update build** if prompted. For missing courses, check the [Booster Course Pass switch and log](#booster-course-pass-dlc).
+Complete **Install → Update build** if prompted. For missing courses, check the [Booster Course Pass switch and log](#booster-course-pass-dlc).
 
 **The game stutters or runs slowly**
 
