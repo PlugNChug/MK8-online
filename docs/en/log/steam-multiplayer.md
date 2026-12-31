@@ -2,6 +2,10 @@
 
 [Index](README.md) · [Português](../../pt-BR/log/steam-multiplayer.md)
 
+## Automatic room entry with a saved Mii
+
+On MK8 4.0.1 a saved profile can skip the Mii picker. The second automatic A press then selected Single Player. After the title, the host now confirms only an active, registered Mii picker (page 59) and waits for the main menu (page 33) before sending the LAN shortcut. If neither page gains focus in time, automatic input stops. The compiled checks cover both paths and the timeout.
+
 ## Connecting from the game
 
 **Development build after 0.9.0, MK8 4.0.1.** Start game uses an existing room or launches locally. Visiting Online in the launcher can still refresh accounts, list servers and check latency. Opening Play does none of those things. A single signed-in account is used automatically unless the player has set another default. With no matching account or two accounts and no preference, the launcher brings up the choice.

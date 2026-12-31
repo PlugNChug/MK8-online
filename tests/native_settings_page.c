@@ -1,4 +1,5 @@
 #include "rt.h"
+#include "../net/auto_lan_menu.h"
 #include "settings_values.h"
 #include "../ui/settings_children.h"
 #include "controller_edit.h"
@@ -77,6 +78,8 @@ static Mk8Setting catalogue[SETTINGS_CATEGORIES][13];
 static int counts[]={13,4,2,5,2,2,2,2};
 static bool in_main=true;
 static bool native_style=true, auto_lan;
+static enum Mk8LanFocus lan_focus;
+void mk8_auto_lan_focus(enum Mk8LanFocus focus) { lan_focus=focus; }
 static enum Mk8TitlePhase title_active;
 bool mk8_auto_lan_requested(void) { return auto_lan; }
 static unsigned lan_room_players;
@@ -1521,6 +1524,8 @@ int main(void) {
     check_presence_pages();
     uint64_t title_manager=HEAP_BASE+20000,title_page=HEAP_BASE+25000;
     ST64(title_manager+0xc68,title_page);
+    ST64(title_manager+0x30,HEAP_BASE+22000); ST64(title_page+0x20,title_manager);
+    ST64(HEAP_BASE+22000+32*8,title_page); ST32(title_page+0xe8,32);
     ST64(title_page,MAIN_BASE+0x127cb38);
     native_style=false;
     // The stock title can buffer an advance in its entrance animation. Returning
@@ -1537,6 +1542,17 @@ int main(void) {
     ST32(title_page+0x120,4); ST32(title_page+0x124,0);
     mk8_settings_page_frame(title_manager); assert(title_active==MK8_TITLE_PROMPT);
     auto_lan=true; mk8_settings_page_frame(title_manager); assert(!title_active);
+    assert(lan_focus==MK8_LAN_FOCUS_NONE);
+    ST64(title_page,MAIN_BASE+0x1277a68); ST32(title_page+0xe8,59);
+    mk8_settings_page_frame(title_manager); assert(lan_focus==MK8_LAN_FOCUS_NONE);
+    ST64(HEAP_BASE+22000+59*8,title_page);
+    mk8_settings_page_frame(title_manager); assert(lan_focus==MK8_LAN_MII);
+    ST32(title_page+0x120,6);
+    mk8_settings_page_frame(title_manager); assert(lan_focus==MK8_LAN_FOCUS_NONE);
+    ST32(title_page+0x120,4); ST64(title_page,MAIN_BASE+0x127c840);
+    ST32(title_page+0xe8,33); ST64(HEAP_BASE+22000+33*8,title_page);
+    mk8_settings_page_frame(title_manager); assert(lan_focus==MK8_LAN_TOP);
+    ST64(title_page,MAIN_BASE+0x127cb38); ST32(title_page+0xe8,32);
     auto_lan=false; ST32(title_page+0x124,1);
     mk8_settings_page_frame(title_manager); assert(!title_active);
     ST32(title_page+0x124,0); ST32(title_page+0x120,3);

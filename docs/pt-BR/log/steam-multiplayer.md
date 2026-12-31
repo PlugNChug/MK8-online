@@ -2,6 +2,10 @@
 
 [Índice](README.md) · [English](../../en/log/steam-multiplayer.md)
 
+## Entrada automática na sala com Mii salvo
+
+No MK8 4.0.1, um perfil salvo pode pular a seleção de Mii. O segundo toque automático em A acabava escolhendo o modo de um jogador. Depois da tela de título, o anfitrião agora só confirma o seletor de Mii registrado e ativo (página 59) e aguarda o menu principal (página 33) antes de enviar o atalho da LAN. Se nenhuma dessas páginas receber o foco a tempo, o envio automático de comandos para. Os testes compilados cobrem os dois caminhos e o limite de espera.
+
 ## Conexão a partir do jogo
 
 **Versão em desenvolvimento após a 0.9.0, MK8 4.0.1.** Iniciar jogo usa a sala já conectada ou abre uma partida local. Ao abrir a aba Online, o launcher pode consultar contas, listar servidores e medir a latência. Abrir a aba Jogar não dispara essas consultas. Se houver apenas uma conta conectada, o launcher a usa automaticamente, salvo se o jogador definiu outro serviço padrão. Se faltar a conta necessária ou houver duas contas sem preferência, o launcher mostra as opções.
