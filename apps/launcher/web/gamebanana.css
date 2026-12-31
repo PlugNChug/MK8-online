@@ -99,7 +99,7 @@
 #gb-server { color: var(--muted); }
 #gb-speed { color: var(--accent); font-weight: 600; white-space: nowrap; }
 #gb-bar { display: block; width: 100%; accent-color: var(--accent); }
-#gb-path { user-select: text; -webkit-user-select: text; font: .85rem/1.5 var(--mono); margin-bottom: 1rem; }
+#gb-path { font: .85rem/1.5 var(--mono); margin-bottom: 1rem; }
 #gb-error { padding: .75rem 1.25rem; background: var(--surface); margin: 0; }
 @media (max-width: 950px) {
   #gb-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }

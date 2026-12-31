@@ -1,5 +1,11 @@
 # Registro técnico — Launcher, instalação e ferramentas
 
+## Seleção de texto e sugestões salvas — 31/12/2026
+
+Na 0.10.0, abrir uma janela modal no WebView2 voltava a permitir a seleção de texto. O GameBanana também permitia selecionar o caminho do download. A folha de estilo compartilhada agora limita a seleção aos campos editáveis. No Windows, o launcher desativa o preenchimento automático geral no próprio perfil do WebView2. Os formulários do launcher e do instalador também usam `autocomplete="off"`, inclusive nos campos que herdam a opção do formulário. As configurações salvas pelo próprio launcher continuam disponíveis.
+
+Antes da correção, arrastar o mouse sobre o título do GameBanana selecionava o texto. O teste no Edge em `tests/launcher-gamepad.cjs` verifica o título, o caminho do download, a seleção na busca e os atributos dos formulários. No WebView2 do Windows, a seleção nos campos de texto funcionou com mouse e teclado. A opção do navegador ficou desligada tanto em um perfil de teste novo quanto em um usado pela 0.10.0.
+
 ## Atualização da 0.9.3 para a 0.10.0
 
 As páginas de pistas extras mudam o jogo traduzido. A atualização exige uma compilação completa a partir dos arquivos já extraídos. Atualizar apenas o runtime não acrescenta os pontos de integração que faltam à biblioteca guest da 0.9.3.
