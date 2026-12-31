@@ -1,6 +1,7 @@
 """Identify course replacements using the 4.0.1 cup table. Never mount their whole RomFS."""
 import hashlib
 import json
+import mmap
 import os
 from pathlib import Path
 import re
@@ -115,7 +116,8 @@ def discover(source, rom, language):
                     names_used, ids_used = course_objects.Byaml(path).references()
                     refs.update(names_used)
                     ids.update(ids_used)
-        shared = sorted(n for n in refs if catalog.safe(source, 'MapObj/' + n, folder=True))
+        roots = course_objects.scenery_roots(source, folders)
+        shared = sorted(n for n in refs if any(catalog.safe(root, n, folder=True) for root in roots))
         preview = f'UI/cmn/menu/ym_CoursePict_{slot.picture}_00^u.bntx'
         rows.append(dict(id=key, base=display(slot.label), name=titles.get(slot.label),
                          cup=None if slot.battle else titles.get(CUPS[slot.cup][0]),
@@ -198,6 +200,32 @@ def assemble(packs, rom, language, dlc):
     return cups, arenas
 
 
+def companion_streams(files, rom, source, alias, path):
+    """Only a course-local bank can opt in to additional streams such as the starting grid."""
+    with path.open('rb') as f, mmap.mmap(f.fileno(), 0, access=mmap.ACCESS_READ) as bank:
+        entries = ct.music_directory(bank, compact=True)
+        if len(entries) > 4096:
+            raise ValueError('Too many course music entries')
+        names = set()
+        for entry in entries:
+            meta, audio = struct.unpack_from('<II', bank, entry)
+            if bank[audio:audio + 4] == b'FWAV':
+                continue  # embedded sound
+            name = ct.music_name(bank, entries.stop, meta)
+            if name.startswith(b'BGM_'):
+                if not re.fullmatch(rb'BGM_[A-Za-z0-9_-]{1,96}', name):
+                    raise ValueError('Invalid course stream name')
+                names.add(name.decode('ascii'))
+    for name in sorted(names):
+        rel = f'Audio/Resource/Stream/{name}.bfstm'
+        if catalog.safe(rom, rel):
+            continue  # leave stock events, including menu music, untouched
+        stream = catalog.safe(source, rel)
+        if not stream:
+            raise ValueError(f'Missing course stream {name}.bfstm')
+        files[f'CourseAssets/{alias}/{rel}'] = stream
+
+
 def course_files(files, rom, item, folder, alias):
     """An isolated copy of a donor's file set with this mod's course changes applied."""
     base = rom / 'Course' / folder
@@ -209,8 +237,12 @@ def course_files(files, rom, item, folder, alias):
         if directory is None:
             continue
         for path in sorted(directory.iterdir()):
+            if directory == source and path.name == 'MapObj' and catalog.normal(path, True):
+                continue  # resources() serves these on demand outside the eagerly loaded course folder.
             if not catalog.normal(path):
                 raise ValueError(f'Invalid file in course {folder}')
+            if directory == source and path.name == 'BGM.bars':
+                companion_streams(files, rom, item.source, alias, path)
             if path.suffix.lower() in ('.szs', '.byaml', '.bgenv', '.ptcl', '.bin', '.bntx', '.barslist', '.bars'):
                 files[prefix + path.name] = path
     modes = BATTLE_MODES if item.slot.battle else ()
@@ -230,21 +262,25 @@ def resources(files, item, alias, streams, new_groups, season=0):
     """Keep redirected files outside Course/<alias>, which the game preloads recursively."""
     if not item.source:
         return
+    roots = course_objects.scenery_roots(item.source, [item.slot.folders[season]])
     for name in item.shared:
         if not re.fullmatch(r'[a-zA-Z0-9_-]{1,96}', name):
             raise ValueError('Invalid scenery name')
-        root = catalog.safe(item.source, f'MapObj/{name}', folder=True)
-        if root:
-            for path in sorted(root.iterdir()):
-                if path.suffix.lower() in ('.bfres', '.kcl', '.bars', '.barslist', '.ptcl', '.byaml', '.bntx'):
-                    if not catalog.normal(path):
-                        raise ValueError('Invalid scenery file')
-                    rel = f'MapObj/{name}/{path.name}'
-                    if name not in new_groups:
-                        rel = f'CourseAssets/{alias}/{rel}'
-                    old = files.setdefault(rel, path)
-                    if old != path and catalog.sha(old) != catalog.sha(path):
-                        raise ValueError(f'Conflicting course resource {rel}')
+        assets = {}
+        for root in roots:
+            directory = catalog.safe(root, name, folder=True)
+            if directory:
+                assets.update((path.name, path) for path in sorted(directory.iterdir()))
+        for path in assets.values():
+            if path.suffix.lower() in ('.bfres', '.kcl', '.bars', '.barslist', '.ptcl', '.byaml', '.bntx'):
+                if not catalog.normal(path):
+                    raise ValueError('Invalid scenery file')
+                rel = f'MapObj/{name}/{path.name}'
+                if name not in new_groups:
+                    rel = f'CourseAssets/{alias}/{rel}'
+                old = files.setdefault(rel, path)
+                if old != path and catalog.sha(old) != catalog.sha(path):
+                    raise ValueError(f'Conflicting course resource {rel}')
     for name in ('DL_ItemBell', 'DL_ItemRupee', 'ItemCoinB', 'TS_ItemGesoCoin'):
         rel = f'RaceCommon/Item/{name}/{name}.bfres'
         path = catalog.safe(item.source, rel)

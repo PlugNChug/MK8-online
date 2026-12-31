@@ -42,6 +42,18 @@ def map_data(*objects):
             + types + b''.join(struct.pack('<I', i) for i in range(len(objects))))
 
 
+def course_bank(*names):
+    # Stream-only BARS files keep the original bank size and prefetch offsets.
+    end = 16 + len(names) * 12
+    directory = bytearray(b'BARS' + struct.pack('<IHHI', 4096, 0xfeff, 0x0101, len(names)) + bytes(4 * len(names)))
+    metadata = bytearray()
+    for name in names:
+        directory.extend(struct.pack('<II', end + len(metadata), 2048))
+        strings = b'STRG' + struct.pack('<I', len(name) + 1) + name + b'\0'
+        metadata.extend(b'AMTA\xff\xfe\x00\x04' + struct.pack('<IIIII', 28 + len(strings), 0, 0, 0, 28) + strings)
+    return directory + metadata
+
+
 def object_map(name, obj_id, summary=None):
     keys = table(['MapObjIdList', 'MapObjResList', 'Obj', 'ObjId'])
     values = table([name])
@@ -125,6 +137,44 @@ class TrackTests(unittest.TestCase):
         self.assertEqual([r['objects'] for r in rows], [['Ocean'], ['Cloud']])
         self.assertEqual([r['name'] for r in rows], ['New', self.labels['1402']])
         self.assertEqual([r['cup'] for r in rows], ['Cup A', 'Cup A'])
+
+    def test_course_specific_objects_use_the_shared_asset_route_with_local_precedence(self):
+        self.cup()
+        course = self.source / 'Course/Gu_FirstCircuit'
+        write(course / 'course_muunt.byaml', map_data('Cloud'))
+        write(self.source / 'Course/Gu_WaterPark/course_muunt.byaml', map_data('Cloud'))
+        common = write(self.source / 'MapObj/Cloud/Sky.bfres', b'shared')
+        collision = write(self.source / 'MapObj/Cloud/Sky.kcl', b'collision')
+        local = write(course / 'MapObj/Cloud/Sky.bfres', b'local')
+        sound = write(course / 'MapObj/Cloud/Sky.bars', b'sound')
+        write(course / 'MapObj/Other/Z.bfres', b'unused')
+        write(course / 'MapObj/Cloud/other.txt', b'unrelated')
+        packs = [(self.source, 'One', {})]
+        cups, _ = tracks.assemble(packs, self.rom, 'en', False)
+        files, _ = self.plan(cups)
+        self.assertEqual({k: v for k, v in files.items() if 'MapObj/' in k}, {
+            'CourseAssets/TK000/MapObj/Cloud/Sky.bfres': local,
+            'CourseAssets/TK000/MapObj/Cloud/Sky.kcl': collision,
+            'CourseAssets/TK000/MapObj/Cloud/Sky.bars': sound,
+            'CourseAssets/TK001/MapObj/Cloud/Sky.bfres': common,
+            'CourseAssets/TK001/MapObj/Cloud/Sky.kcl': collision,
+        })
+        write(course / 'Other/Unexpected.bfres', b'invalid')
+        with self.assertRaisesRegex(ValueError, 'Invalid file in course'):
+            self.plan(cups)
+
+    def test_course_specific_objects_can_supply_a_new_model(self):
+        self.cup()
+        write(self.rom / 'Data/objflow.byaml', flow_data((1003, 'Base')))
+        write(self.source / 'Data/objflow.byaml', flow_data((140, 'Ramp')))
+        course = self.source / 'Course/Gu_FirstCircuit'
+        write(course / 'course_muunt.byaml', object_map('Ramp', 140))
+        model = write(course / 'MapObj/Ramp/Ramp.bfres', b'local')
+        self.assertEqual(self.discover()[0]['objects'], ['Ramp'])
+        cups, _ = tracks.assemble([(self.source, 'One', {})], self.rom, 'en', False)
+        files, _ = self.plan(cups)
+        self.assertEqual(files['MapObj/Ramp/Ramp.bfres'], model)
+        self.assertFalse(any(k.startswith('Course/') and '/MapObj/' in k for k in files))
 
     def test_malformed_optional_names_and_invalid_maps(self):
         path = write(self.source / 'Course/Gu_FirstCircuit/course_muunt.byaml', map_data('Object'))
@@ -243,6 +293,30 @@ class TrackTests(unittest.TestCase):
         files, extra, icons = tracks.plan(self.rom, cups)
         self.assertEqual(len(icons), len(cups))
         return files, extra
+
+    def test_course_bank_resolves_only_its_own_extra_streams(self):
+        cup = self.cup()
+        stream = Path('Audio/Resource/Stream')
+        write(self.rom / stream / 'BGM_MENU.bfstm', b'stock')
+        write(self.source / stream / 'BGM_MENU.bfstm', b'global replacement')
+        write(self.source / stream / 'BGM_OTHER.bfstm', b'unrelated')
+        intro = write(self.source / stream / 'BGM_INTRO.bfstm', b'intro')
+        primary = write(self.source / stream / 'pBGM_WU_FIRST_CIRCUIT_N.bfstm', b'normal')
+        data = course_bank(b'BGM_INTRO', b'BGM_MENU', b'BGM_INTRO', b'pBGM_WU_FIRST_CIRCUIT_N')
+        bank = write(self.source / 'Course/Gu_FirstCircuit/BGM.bars', data)
+        files, _ = self.plan([cup])
+        self.assertEqual({k: v for k, v in files.items() if k.endswith('.bfstm')}, {
+            'CourseAssets/TK000/Audio/Resource/Stream/BGM_INTRO.bfstm': intro,
+            'Audio/Resource/Stream/TK000_N.bfstm': primary,
+        })
+        self.assertEqual(files['Course/TK000/BGM.bars'].read_bytes(), data)
+        intro.unlink()
+        with self.assertRaisesRegex(ValueError, 'BGM_INTRO'):
+            self.plan([cup])
+        for bad in (data[:-10], b'BARS', course_bank(b'BGM_bad/../BGM_MENU')):
+            bank.write_bytes(bad)
+            with self.assertRaises(ValueError):
+                self.plan([cup])
 
     def test_original_and_extra_coexist_and_unrelated_assets_stay_out(self):
         cup = self.cup(4)
