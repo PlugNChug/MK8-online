@@ -2,6 +2,10 @@
 
 [Índice](README.md) · [English](../../en/log/steam-multiplayer.md)
 
+## Entrada automática na sala com Mii salvo
+
+No MK8 4.0.1, um perfil salvo pode pular a seleção de Mii. O segundo toque automático em A acabava escolhendo o modo de um jogador. Depois da tela de título, o anfitrião agora só confirma o seletor de Mii registrado e ativo (página 59) e aguarda o menu principal (página 33) antes de enviar o atalho da LAN. Se nenhuma dessas páginas receber o foco a tempo, o envio automático de comandos para. Os testes compilados cobrem os dois caminhos e o limite de espera.
+
 ## Conexão a partir do jogo
 
 **Versão em desenvolvimento após a 0.9.0, MK8 4.0.1.** Iniciar jogo usa a sala já conectada ou abre uma partida local. Ao abrir a aba Online, o launcher pode consultar contas, listar servidores e medir a latência. Abrir a aba Jogar não dispara essas consultas. Se houver apenas uma conta conectada, o launcher a usa automaticamente, salvo se o jogador definiu outro serviço padrão. Se faltar a conta necessária ou houver duas contas sem preferência, o launcher mostra as opções.
@@ -23,7 +27,8 @@ O launcher e o runtime trocam um pedido e uma resposta numerados em uma pasta pr
 - Com atraso de 3,8 segundos no servidor local, quem já tinha conta conectada viu a tela de conexão do jogo. Quando era preciso escolher uma conta, apareceu **Continue no launcher**. Somente o número do pedido atual pode acionar esse aviso. Após dez segundos de espera automática, o jogo mostra como cancelar com **B**. O aviso e a resposta final ficam em arquivos separados para que a leitura do aviso no Windows não bloqueie a resposta.
 - No Windows, manter o tíquete antigo do Infinity aberto por 25 ms na volta à fila reproduziu uma desconexão. Em caso de conflito de compartilhamento ou bloqueio do arquivo, o launcher faz até dez novas tentativas com intervalo de 10 ms. Outros erros continuam interrompendo a renovação.
 - Na prévia atualizada para Windows em `ecd6227d`, o jogador relatou que se reconectou ao modo Mundial do Infinity após uma desconexão por inatividade, viu os Miis no globo de votação e voltou a correr.
-- Ainda faltam uma corrida no Rustendo público e uma corrida Steam completa entre dois PCs. Os testes automáticos não incluíram comparação com o console nem qualificação de áudio.
+- Na versão de teste portátil 0.10.0 para Windows (runtime `0642bef3dba8`, MK8 4.0.1), o jogador concluiu duas corridas no modo Mundial em sessões separadas. Correu em SNES Donut Plains 3 pelo Rustendo e em Big Blue pelo Infinity. Os dois logs registraram a volta ao modo offline. Na segunda sessão, o jogador iniciou GCN Dry Dry Desert no modo local, voltou ao menu principal e chegou ao menu online do Rustendo no mesmo processo. O teste de troca de serviço terminou nesse menu.
+- Ainda falta uma corrida Steam completa entre dois PCs. Os testes automáticos não incluíram comparação com o console nem qualificação de áudio.
 
 O launcher e o jogo precisam ser compatíveis com a conexão durante a partida. Se você preparou o jogo com uma versão antiga, refaça a preparação antes de usar o novo fluxo. O início direto com `--play`, o CTGP e as salas conectadas mantêm seus fluxos próprios. As verificações da CI no Windows usam serviços locais e perfis isolados.
 

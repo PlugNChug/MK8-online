@@ -4297,6 +4297,21 @@ mod tests {
     }
 
     #[test]
+    fn ctgp_rejects_room_and_in_game_connections_before_startup() {
+        let root = std::env::temp_dir().join(format!("mk8-offline-ctgp-{}", std::process::id()));
+        fs::create_dir_all(&root).unwrap();
+        fs::write(root.join("ctgp.json"), r#"{"enabled":true}"#).unwrap();
+        let mut app = App::new(root.clone(), root.clone(), Config::default(), None);
+        let reason = "O CTGP Deluxe funciona offline. Desative-o antes de entrar em uma sala.";
+        assert_eq!(app.check_room_preparation().unwrap_err(), reason);
+        assert_eq!(app.start_game(true, None, false, None).unwrap_err(), reason);
+        assert_eq!(app.start_game(false, None, true, None).unwrap_err(), reason);
+        assert!(app.entry.is_none() && app.game.is_none() && !app.session_busy());
+        drop(app);
+        fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
     fn extra_courses_require_offline_play_before_creating_a_room_or_process() {
         let root = std::env::temp_dir().join(format!("mk8-offline-tracks-{}", std::process::id()));
         let mods = crate::romfs_mods::folder(&root);

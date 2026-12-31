@@ -1799,7 +1799,7 @@ function renderCtgp(status, busyNow, running) {
       : "Jogo original. Ative para jogar as {0} pistas do CTGP.").replace("{0}", String(ctgp.courses))
     : ctgp.installed ? (ctgp.enabled ? "{0} pistas do CTGP no lugar das originais. Vale ao iniciar o jogo."
       : "Jogo original. Ative para jogar as {0} pistas do CTGP.").replace("{0}", String(ctgp.courses))
-    : "Importe a pasta extraída do ZIP oficial do CTGP Deluxe.");
+    : "Adaptação não oficial para jogar offline. Extraia o ZIP oficial do CTGP Deluxe 1.1.1 e selecione a pasta.");
   const failed = status.ctgp_import?.state === "failed";
   i18n.text($("ctgp-detail"), failed ? status.ctgp_import.detail
     : ctgp.installed && !ctgp.names_verified ? "Versão do CTGP diferente da 1.1.1: os nomes das pistas podem não corresponder." : "", { translateFields: true });

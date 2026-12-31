@@ -1,5 +1,9 @@
 # Technical log — Launcher, installation and tools
 
+## Upgrading from 0.9.3 to 0.10.0
+
+The extra course pages change the translated game. An upgrade needs a full build from the existing extracted files. A runtime-only update cannot add the missing hooks to a 0.9.3 guest library.
+
 ## Windows runtime preparation in a deep data folder (#512) — 2026-12-28
 
 The 0.9.3 report stopped while copying `PressStart2P-Regular.ttf`. With the legacy Windows path limit, Python 3.12 failed to open the 263-character destination in `runtime-pending-*`. The source font was intact. Runtime preparation now uses extended paths for file access, including cleanup and hash checks. The compiler and build receipt keep the original path.

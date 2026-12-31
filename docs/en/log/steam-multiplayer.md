@@ -2,6 +2,10 @@
 
 [Index](README.md) · [Português](../../pt-BR/log/steam-multiplayer.md)
 
+## Automatic room entry with a saved Mii
+
+On MK8 4.0.1 a saved profile can skip the Mii picker. The second automatic A press then selected Single Player. After the title, the host now confirms only an active, registered Mii picker (page 59) and waits for the main menu (page 33) before sending the LAN shortcut. If neither page gains focus in time, automatic input stops. The compiled checks cover both paths and the timeout.
+
 ## Connecting from the game
 
 **Development build after 0.9.0, MK8 4.0.1.** Start game uses an existing room or launches locally. Visiting Online in the launcher can still refresh accounts, list servers and check latency. Opening Play does none of those things. A single signed-in account is used automatically unless the player has set another default. With no matching account or two accounts and no preference, the launcher brings up the choice.
@@ -23,7 +27,8 @@ The launcher and runtime exchange a numbered request and reply in a private dire
 - With a 3.8-second delay on the local server, a signed-in player saw the game's connecting screen. An account choice showed **Continue in the launcher**. Only the current request number can trigger that hint. After ten seconds of automatic waiting, the game shows how to cancel with **B**. The prompt and the final reply use separate files so a reader on Windows can’t block the reply by reading the prompt.
 - Holding the old Infinity ticket open for 25 ms during requeue reproduced a disconnect on Windows. For a sharing or lock violation, the launcher now retries up to ten times with a 10 ms pause between attempts. Other errors still stop the renewal.
 - On the updated Windows preview at `ecd6227d`, the player reported reconnecting to Infinity Worldwide after an idle timeout, seeing the Miis on the voting globe and racing again.
-- A live Rustendo race and a full Steam race between two PCs remain unverified. The automated tests did not compare with a console or qualify audio.
+- On the portable Windows 0.10.0 test build (runtime `0642bef3dba8`, MK8 4.0.1), the player completed Worldwide races on SNES Donut Plains 3 with Rustendo and Big Blue with Infinity in separate launches. Both logs recorded a return to offline play. In the second launch, the player then started GCN Dry Dry Desert locally, returned to the main menu and reached Rustendo’s online menu in the same process. The switch test ended at that menu.
+- A full Steam race between two PCs remains unverified. The automated tests did not compare with a console or qualify audio.
 
 The launcher and game must both support in-game connections. If you used an older version, select **Prepare game** again to update it. Direct `--play`, CTGP and connected room launches keep their own paths. The Windows CI checks use local test services and isolated profiles.
 

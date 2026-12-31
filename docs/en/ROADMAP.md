@@ -4,14 +4,14 @@
 
 For what works and what to do when something goes wrong, see [known issues](STATUS.md#open-items). This roadmap lists outstanding tests and investigations. [How to help](#how-to-help)
 
-## 0.9.3 release
+## 0.10.0 release
 
 - **Release follow-up.** Run the game on a PC with an Intel driver older than 31.0.101.2145 (#340, #426, #503) and prepare it on one where the translation closed with 0xC0000409 (#424, #509). Import a real cartridge copy converted to NSP (#279, #506).
 - **Earlier fixes.** Check the graphics artifacts reported on Intel N97 (#491) and confirm the space recovered after a runtime update (#484). Retest the non-Steam shortcut in SteamOS Game Mode (#469) and compare two-player race speed at 1× and 3× after the [race-start checks](log/graphics.md#two-player-internal-resolution-441).
-- **Network variants.** A live Infinity Worldwide race with variants passed on Windows. Check a live Rustendo race and extend Windows–Linux coverage. Up to four local players can use the [selector](GUIDE.md#native-cosmetic-variants).
+- **Network variants.** A live Infinity Worldwide race with variants passed on Windows. Test a live Rustendo race with variants and extend Windows–Linux coverage. Up to four local players can use the [selector](GUIDE.md#native-cosmetic-variants).
 - **Controllers and split-screen.** With a physical controller, use the [launcher](GUIDE.md#the-launcher-with-a-controller) and take Player 1 back from the keyboard after the title (#422, #480). Then open the assignment menu with **+** after switching from five to three and seven to four players. Check the row count, then repeat the [two-course pause and quit test](log/controllers.md) with five to eight players.
 - **Performance.** Compare **Dynamic** resolution on AMD, NVIDIA and the Steam Deck. Compare per-player refresh and race speed on more GPUs. [Parallel command recording](log/performance.md#local-split-screen) depends on player count and camera target.
-- **Online flow.** Check sign-in, room discovery and returning to offline play on both services. In 0.9.3, **Start offline** remains under the arrow next to **Start game**.
+- **Online flow.** Repeat the [Windows check](log/steam-multiplayer.md#verification) on Linux. Race on both services, return to local play and switch services without restarting. Verify that the launcher blocks connections with CTGP Deluxe or extra courses enabled.
 
 ## Multiplayer
 

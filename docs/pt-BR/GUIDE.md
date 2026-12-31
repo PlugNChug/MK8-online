@@ -2,9 +2,9 @@
 
 [Início](../../README.pt-BR.md) · [English](../en/GUIDE.md) · **Português (Brasil)** · [Español](../es/GUIDE.md)
 
-**Versão em desenvolvimento · Mario Kart 8 Deluxe 4.0.1** · [Download](../../README.pt-BR.md#download) · [Linux e Steam Deck](LINUX.md)
+**0.10.0 · Mario Kart 8 Deluxe 4.0.1** · [Download](../../README.pt-BR.md#download) · [Linux e Steam Deck](LINUX.md)
 
-> **Baixou a [versão 0.9.3](../releases/0.9.3.md)?** Para jogar localmente, use a seta ao lado de **Iniciar jogo** e escolha **Iniciar offline**. Para jogar online, escolha Infinity ou Rustendo em **Jogar** e selecione **Iniciar jogo**. A conexão durante o jogo requer a versão em desenvolvimento e a atualização da build.
+> **Vai atualizar da versão 0.9.3?** Mantenha a pasta de dados e escolha **Instalar → Atualizar a build** antes de jogar. As novas páginas de pistas e arenas de Batalha exigem uma compilação completa.
 
 - **Primeira corrida** — [Requisitos](#requisitos) · [Instalar e jogar](#instalar-e-jogar) · [Mii](#mii) · [Controles](#controles)
 - **Jogar com amigos** — [Tela dividida](#tela-dividida) · [Conectar no jogo](#conexão-durante-o-jogo) · [Serviços online](#qual-servidor-usar) · [Steam e LAN](#salas-steam-com-amigos)
@@ -24,7 +24,7 @@
 
 ## Instalar e jogar
 
-1. No Windows, execute o instalador. Para usar o ZIP portátil, extraia o conteúdo em uma pasta gravável e abra o `Launcher.exe` com o `portable.txt` ao lado. No Linux, [abra o pacote do seu sistema](LINUX.md#instalação).
+1. No Windows, execute o instalador e clique em **Começar**. Confira as pastas **Programa** e **Jogo e dados** e escolha **Instalar**. Para usar o ZIP portátil, extraia o conteúdo em uma pasta gravável e abra o `Launcher.exe` com o `portable.txt` ao lado. No Linux, [abra o pacote do seu sistema](LINUX.md#instalação).
 2. Abra **Instalar → Arquivos do jogo** e escolha a opção que corresponde aos seus arquivos.
    - **Pacotes do jogo** — Selecione o jogo base e a atualização 4.0.1 em NSP ou NSZ. Se o launcher não encontrar o `prod.keys` na mesma pasta, selecione o arquivo do seu console. Você também pode selecionar o pacote do Booster Course Pass.
    - **Pasta já extraída** — Escolha a pasta que contém `exefs`, `romfs` e `control.nacp` (ou `control/control.nacp`). Confira se o launcher detectou a versão **4.0.1**. A atualização precisa estar aplicada.
@@ -240,7 +240,7 @@ Se a entrada automática parar, mantenha a sala da Steam conectada. No menu prin
 
 **Limites conhecidos.** Se o launcher do seu amigo estiver fechado, a Steam pode tentar abrir o Spacewar. Abra o launcher e escolha **Entrar**. Ainda falta testar uma corrida completa pela Steam entre dois PCs. Os testes de LAN com dois jogadores usam outra conexão.
 
-**DLL Steam:** o launcher tenta a DLL configurada, a pasta de dados e a pasta do executável e depois procura nas bibliotecas Steam instaladas, passando à próxima candidata se uma não inicializar as interfaces necessárias. Se ainda faltar `SteamAPI_SteamFriends_v017`, aponte `MK8_STEAM_DLL` para o caminho completo de uma `steam_api64.dll` compatível (`libsteam_api.so` no Linux) e reabra o launcher.
+**Biblioteca da Steam.** O cliente da Steam por si só pode não incluir a biblioteca necessária. O launcher procura no caminho configurado, na pasta de dados, na pasta do executável e nos jogos instalados pela Steam até encontrar uma biblioteca compatível. Se nenhuma funcionar ou aparecer um erro de ausência de `SteamAPI_SteamFriends_v017`, defina `MK8_STEAM_DLL` com o caminho completo de uma biblioteca compatível de 64 bits de um jogo instalado de confiança. Use `steam_api64.dll` no Windows ou `libsteam_api.so` no Linux. Reabra o launcher.
 
 Você pode jogar sem abrir o Spacewar. Desative **Configurações → Configurações do launcher → Integração com a Steam**. Se a Steam já estiver conectada, reinicie o launcher. Para usar as salas Steam, ative a integração de novo.
 
@@ -254,16 +254,20 @@ Para adicionar o pacote depois, selecione o NSP ou NSZ do Booster Course Pass v6
 
 ## Pacote de pistas CTGP Deluxe
 
-O CTGP Deluxe 1.1.1 foi feito para o MK8 3.0.3. O MK8-online adapta seus recursos de pistas ao 4.0.1 sem executar o plugin original. A compatibilidade é incompleta: persistem bugs por pista, defeitos gráficos e quedas de desempenho.
+**Somente offline.** O CTGP Deluxe 1.1.1 foi feito para o MK8 3.0.3. O MK8-online adapta os arquivos das pistas para a versão 4.0.1 sem executar o plugin do CTGP. Algumas pistas ainda apresentam falhas gráficas, lentidão ou outros problemas.
 
-1. Baixe o CTGP Deluxe em [ctgpdx.com](https://www.ctgpdx.com/download) (uso pessoal) e extraia.
-2. **Jogar → Conteúdo adicional → CTGP Deluxe**: escolha a pasta extraída (a que tem `atmosphere/`) e clique em **Importar CTGP…**. No mesmo disco da pasta de dados leva segundos e não ocupa espaço extra (hardlinks). Escolha onde ficam as pistas:
+1. Extraia o [ZIP completo do CTGP Deluxe 1.1.1](https://www.ctgpdx.com/download) em uma pasta separada para uso pessoal. Mantenha os arquivos originais intactos. O launcher pode compartilhar arquivos com essa pasta por meio de links físicos.
+2. Abra **Jogar → Conteúdo adicional → CTGP Deluxe** e selecione a pasta extraída que contém `atmosphere/`. Escolha onde colocar as pistas antes de importar. Reserve espaço para os arquivos gerados e mais 4 GiB livres. Se o launcher não conseguir criar links diretos para os arquivos, será preciso espaço também para uma cópia.
    - **Em 16 copas novas (padrão)** — as 64 pistas em mais duas páginas de copas (L/R), com nomes, imagens, músicas e ícones próprios.
-   - **No lugar das copas do jogo base** — 48 pistas, +16 com o DLC.
-   - **No lugar das copas do DLC** — 48 pistas ao lado das 48 originais; requer o Booster Course Pass.
-3. Em **Jogar → Conteúdo adicional → CTGP Deluxe**, ligue o interruptor depois que o launcher verificar a importação. Uma nova importação começa desativada. Desligue o interruptor para jogar o jogo original. Com o CTGP ligado, o jogo usa saves próprios, criados uma vez como cópia dos seus.
+   - **No lugar das copas do jogo base** — 48 pistas, mais 16 com o DLC ativo.
+   - **No lugar das copas do DLC** — 48 pistas ao lado das 48 originais. Escolha as copas 1 a 12 ou 5 a 16 do CTGP. As duas opções exigem o Booster Course Pass ativo.
+3. Clique em **Importar CTGP…**. Uma nova importação começa desativada. Após a verificação, ligue o interruptor. Para mudar a disposição depois, selecione a pasta de novo, escolha a nova disposição e clique em **Importar novamente…**.
 
-Com o CTGP Deluxe ativado, **Iniciar jogo** abre offline e mantém a configuração da DLC. Os menus próprios e o botão aleatório do CTGP não estão disponíveis. Os fantasmas de staff são os da pista original. O MK8-online não distribui o CTGP.
+O importador identifica a versão pelo arquivo `CTGPDX.nro`. Se o arquivo estiver ausente ou não corresponder à versão 1.1.1, a importação para e preserva o pacote instalado, as configurações e os saves.
+
+**Iniciar jogo** mantém a configuração do DLC. O CTGP usa um save separado, criado a partir de uma cópia do seu save normal. Os menus próprios e o botão aleatório do CTGP ficam indisponíveis. Os fantasmas da equipe no Contra-relógio são os das pistas originais. O MK8-online não distribui o CTGP.
+
+Para jogar online, usar fantasmas online ou entrar em uma sala LAN ou Steam, feche o jogo, desative o CTGP e os pacotes de [pistas extras](#pistas-e-arenas-extras) e abra o jogo de novo.
 
 <details>
 <summary><strong>Atualizar um pacote importado antes da 0.7.1</strong></summary>
@@ -281,7 +285,7 @@ Feche o jogo e abra **Jogar → Conteúdo adicional → Mods RomFS**. Use mods d
 3. **Escolha como usar.** Para manter o piloto original, escolha [Usar como → Variante](#variantes-cosméticas-nativas). Para manter as pistas originais, escolha [Pistas extras](#pistas-e-arenas-extras). **Substituição** altera o recurso em todo o jogo nesse PC.
 4. **Ative e jogue.** Ligue o mod e inicie o jogo. Para uma variante, selecione o piloto original ou pressione **X** no kart, pneu ou planador original. Use **L/R** para trocar a página de pilotos.
 
-**A opção não apareceu?** Confira se o original está desbloqueado e se o mod está ativo. As variantes aceitam até quatro jogadores locais. Desative o modo de 5 a 8 jogadores e as substituições de menu incompatíveis. O CTGP sozinho desativa as variantes. A [prévia de pistas extras](#pistas-e-arenas-extras) permite combiná-las com o CTGP. Trajes Mii não são compatíveis.
+**A opção não apareceu?** Confira se o original está desbloqueado e se o mod está ativo. As variantes aceitam até quatro jogadores locais. Desative o modo de 5 a 8 jogadores e as substituições de menu incompatíveis. O CTGP sozinho desativa as variantes. Você pode combiná-las com o CTGP ao usar [pistas extras](#pistas-e-arenas-extras). Trajes Mii não são compatíveis.
 
 <details>
 <summary><strong>Categorias do GameBanana, downloads e instalação manual</strong></summary>
@@ -317,11 +321,11 @@ Uma substituição que altera `UI/cmn/common.sarc` ou `menu.sarc` pode desativar
 
 ### Pistas e arenas extras
 
-**Apenas em versões de desenvolvimento.** Prepare ou atualize o jogo com este launcher para adicionar pistas compatíveis de mods de RomFS ao lado das originais. A versão 0.9.3 aceita substituições comuns e tem um importador próprio para o CTGP.
+Prepare ou atualize o jogo com este launcher. Com mods de RomFS compatíveis, você pode adicionar pistas e arenas de Batalha às originais para jogar offline. Para o CTGP Deluxe, use o [importador próprio](#pacote-de-pistas-ctgp-deluxe).
 
-1. Em **Mods RomFS**, clique em **Substituição** ao lado do pacote instalado. Escolha **Usar como → Pistas extras**.
-2. Marque as pistas desejadas. Pesquise pelo nome da copa ou da pista ou por **Arena de batalha**. Se quiser, edite os nomes. Salve e ative o pacote.
-3. Inicie o jogo offline. Pressione **L/R** na tela de copas do Grand Prix ou do VS ou na tela de arenas da Batalha. No VS e na Batalha, escolha as pistas manualmente para selecionar uma específica.
+1. Em **Mods RomFS**, use **Instalar de um arquivo** se ainda não instalou o pacote. Na coluna **Usar como**, clique em **Substituição** ao lado do pacote e selecione **Pistas extras**.
+2. Pesquise pelo nome da copa ou da pista. Para encontrar as arenas, digite **Arena de batalha**. Marque as pistas e arenas desejadas, edite os nomes se quiser, clique em **Salvar** e ative o pacote.
+3. Inicie o jogo offline. No VS e na Batalha, escolha as pistas ou arenas manualmente. Use **L/R** para mudar de página na seleção de copas (Grand Prix e VS) ou de arenas (Batalha).
 
 O jogo completa as vagas com as pistas e arenas originais. As pistas que usam vagas da DLC exigem o Booster Course Pass ativo. O Contra o relógio mantém as pistas e os fantasmas originais. Desative os pacotes de pistas extras antes de entrar em uma sala ou jogar online.
 
@@ -493,7 +497,7 @@ Em **Jogar → Saves**, use **Abrir saves ativos** para localizar o progresso ou
 - **Portátil do Windows** — Mantenha `portable.txt` e `portable/` ao lado do `Launcher.exe`. Até a 0.8.1, baixe o ZIP portátil, feche as duas janelas e substitua apenas o `Launcher.exe`. A partir da 0.9.0, use **Atualizar agora**.
 - **RecompLauncher** — Atualize o MK8-online pelo RecompLauncher. O atualizador interno fica desativado nessas instalações.
 
-Se o launcher pedir, use **Instalar → Preparar jogo → Atualizar a build**. Aguarde o término para jogar. O launcher reaproveita arquivos compatíveis. Ao atualizar da versão 0.8.1, reserve tempo para uma compilação completa.
+Se o launcher pedir, escolha **Instalar → Atualizar a build**. A atualização a partir da versão 0.9.3 exige recompilar o jogo inteiro. Aguarde o término para jogar.
 
 <details>
 <summary><strong>Mover uma instalação portátil do Windows ou trocar de unidade</strong></summary>
@@ -589,7 +593,7 @@ Abra **Instalar → Preparar jogo → Ferramentas** e leia o primeiro erro. Apó
 
 **A atualização ou o DLC não aparece**
 
-Conclua **Instalar → Preparar jogo → Atualizar a build** se o launcher pedir. Para pistas ausentes, confira o [interruptor e o log do Booster Course Pass](#dlc-booster-course-pass).
+Conclua **Instalar → Atualizar a build** se o launcher pedir. Para pistas ausentes, confira o [interruptor e o log do Booster Course Pass](#dlc-booster-course-pass).
 
 **O jogo engasga ou fica lento**
 

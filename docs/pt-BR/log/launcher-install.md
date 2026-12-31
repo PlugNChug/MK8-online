@@ -1,5 +1,9 @@
 # Registro técnico — Launcher, instalação e ferramentas
 
+## Atualização da 0.9.3 para a 0.10.0
+
+As páginas de pistas extras mudam o jogo traduzido. A atualização exige uma compilação completa a partir dos arquivos já extraídos. Atualizar apenas o runtime não acrescenta os pontos de integração que faltam à biblioteca guest da 0.9.3.
+
 ## Preparação do runtime em pasta de dados profunda no Windows (#512) — 28/12/2026
 
 O relato da 0.9.3 parou na cópia de `PressStart2P-Regular.ttf`. Com o limite antigo de caminhos do Windows, o Python 3.12 falhou ao abrir o destino de 263 caracteres em `runtime-pending-*`. A fonte de origem estava íntegra. A preparação do runtime agora usa caminhos estendidos para acessar os arquivos, inclusive na limpeza e na verificação dos hashes. O compilador e o recibo da build mantêm o caminho original.

@@ -995,6 +995,16 @@ def sha256(path):
         return hashlib.file_digest(stream, 'sha256').hexdigest()
 
 
+def verified_plugin(title):
+    plugin = title / 'romfs/skyline/plugins/CTGPDX.nro'
+    if not plugin.is_file():
+        raise PackError('Falta CTGPDX.nro. Selecione a pasta completa do CTGP Deluxe 1.1.1.')
+    digest = sha256(plugin)
+    if digest != PLUGIN_111:
+        raise PackError('Somente o CTGP Deluxe 1.1.1 é compatível. Nenhum pacote foi substituído.')
+    return digest
+
+
 def slots(layout='base'):
     """[(ct index, cup index, folders, name label, music bases, picture)], cup by cup."""
     if layout not in LAYOUTS:
@@ -1149,19 +1159,19 @@ def omit_music_prefetch(romfs, files, streams):
         files[BGM_BANK] = bytes(bank)
 
 
-def course_music(ct_romfs, base_stream, index, kind, stock_music):
+def course_music(ct_romfs, base_stream, index, kind):
     custom = ct_romfs / f'Audio/Resource/Stream/pBGM_CT_{index:02X}_{kind}.bfstm'
     if custom.is_file():
         return custom
-    if index in stock_music:
-        stock = base_stream / f'pBGM_{stock_music[index]}_{kind}.bfstm'
+    if index in CT_STOCK_MUSIC:
+        stock = base_stream / f'pBGM_{CT_STOCK_MUSIC[index]}_{kind}.bfstm'
         if stock.is_file():
             return stock
         raise PackError(f'Música original ausente no RomFS: {stock.name}')
     return None
 
 
-def plan_added(title, romfs, stock_music, notes=None):
+def plan_added(title, romfs, notes=None):
     """The 'added' layout's overlay files (see LAYOUTS). Expects plan's validation done."""
     ct_romfs, files = title / 'romfs', {CONSOLE_FILE: console_data('added')}
     base_stream = romfs / 'Audio/Resource/Stream'
@@ -1174,7 +1184,7 @@ def plan_added(title, romfs, stock_music, notes=None):
                     files[f'Course/{name}/{path.relative_to(tree).as_posix()}'] = path
         plan_course_audio(files, src, borrowed, name, ct, 'added')
         for kind in ('N', 'F'):
-            music = course_music(ct_romfs, base_stream, ct, kind, stock_music)
+            music = course_music(ct_romfs, base_stream, ct, kind)
             if music is not None:
                 files[f'Audio/Resource/Stream/{name}_{kind}.bfstm'] = music
                 streams.update(f'pBGM_{base}_{kind}'.encode() for base in music_bases)
@@ -1197,6 +1207,7 @@ def plan_added(title, romfs, stock_music, notes=None):
 def plan(title, romfs, layout='base', notes=None):
     """Every overlay file: (overlay path, source path or bytes). Validates both trees first."""
     title, romfs = Path(title), Path(romfs)
+    verified_plugin(title)
     ct_romfs = title / 'romfs'
     for i in range(CT_COUNT):
         course = ct_romfs / f'Course/CT_{i:02X}'
@@ -1205,10 +1216,8 @@ def plan(title, romfs, layout='base', notes=None):
                 raise PackError(f'CTGP incompleto: Course/CT_{i:02X}/{name}')
     if not (romfs / 'Course/Gu_FirstCircuit/course_model.szs').is_file():
         raise PackError('RomFS do MK8 4.0.1 não encontrado.')
-    plugin = ct_romfs / 'skyline/plugins/CTGPDX.nro'
-    stock_music = CT_STOCK_MUSIC if plugin.is_file() and sha256(plugin) == PLUGIN_111 else {}
     if layout == 'added':
-        return plan_added(title, romfs, stock_music, notes)
+        return plan_added(title, romfs, notes)
     files = {CONSOLE_FILE: console_data(layout)}
     stream = romfs / 'Audio/Resource/Stream'
     streams = set()
@@ -1226,7 +1235,7 @@ def plan(title, romfs, layout='base', notes=None):
             # the slot's every music stream (N, F, LAP2, REPLAY...) plays CTGP's normal or final-lap theme
             for target in sorted(stream.glob(f'pBGM_{base}_*.bfstm')):
                 kind = 'F' if target.stem.endswith('_F') else 'N'
-                ct_music = course_music(ct_romfs, stream, ct, kind, stock_music)
+                ct_music = course_music(ct_romfs, stream, ct, kind)
                 if ct_music is not None:
                     files[f'Audio/Resource/Stream/{target.name}'] = ct_music
                     streams.add(target.stem.encode())
@@ -1320,11 +1329,11 @@ def build(title, romfs, output, link=True, layout='base'):
                 if not linked:
                     shutil.copyfile(source, target)
             record[rel] = {'bytes': target.stat().st_size}
-        plugin = title / 'romfs/skyline/plugins/CTGPDX.nro'
+        # The source can change while copying a large pack to another drive.
+        plugin_sha256 = verified_plugin(title)
         manifest = {
             'schema': 1, 'revision': PACK_REVISION, 'kind': 'ctgp-deluxe', 'title': TITLE, 'source': str(title),
-            'plugin_sha256': sha256(plugin) if plugin.is_file() else None,
-            'names_verified': sha256(plugin) == PLUGIN_111 if plugin.is_file() else False,
+            'plugin_sha256': plugin_sha256, 'names_verified': True,
             'layout': layout, 'courses': len(slots(layout)),
             'base_courses': sum(1 for s in slots(layout) if not s[2][0].startswith('Cnsw_')),
             'files': record, 'gameplay_verified': False,
