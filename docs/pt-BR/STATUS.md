@@ -40,6 +40,8 @@ Os indicadores `gameplay_verified` e `multiplayer_verified` continuam em `false`
 
 ## Última validação local
 
+O [importador do CTGP Deluxe](log/ctgp-dlc.md#inicialização-offline-na-0100) aceita apenas a versão 1.1.1 em novas importações e substituições. No Windows, as 64 pistas conferiram com o pacote já instalado. As importações recusadas preservaram o pacote, a opção de ativação e o save de teste.
+
 O modo [Pistas extras](GUIDE.md#pistas-e-arenas-extras) acrescenta pistas e arenas ao lado das originais em partidas offline. Juntos, os testes no Windows e no Ubuntu chegaram ao início da partida nas 96 pistas e oito arenas do pacote de SitBar. No Windows, o teste também concluiu a 1-Up Cup. Water Park T agora carrega com as rampas do mod nos dois sistemas. O Contra o relógio mantém as pistas originais. [Testes e limitações](log/ctgp-dlc.md#pistas-e-arenas-extras)
 
 Em um notebook com Intel UHD, a resolução **Dinâmica** ficou em 59–60 FPS em Mario Kart Stadium e Wario’s Gold Mine. Em 1920×1080, desenhou de 1152×648 a 1536×864, onde a 0.9.2 ficava quase sempre em 768×432. Com 1344×756 fixo, Gold Mine foi de cerca de 45 para 55–60 FPS. O registro explica a [regra da resolução](log/graphics.md#resolução-dinâmica-pelo-tempo-de-gpu--27122026), o [tamanho da cena 3D](log/graphics.md#a-cena-3d-muda-de-tamanho-em-passos--27122026) e o [FSR 1 mais leve](log/graphics.md#fsr-1-em-uma-passada-nas-gpus-integradas--27122026).

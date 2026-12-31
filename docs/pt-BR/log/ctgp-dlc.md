@@ -4,6 +4,10 @@
 
 ## Inicialização offline na 0.10.0
 
+Antes, uma versão desconhecida podia substituir um pacote funcional antes de o aviso aparecer. Agora o importador compara o SHA-256 de `CTGPDX.nro` com o do plugin da versão 1.1.1 antes de planejar a sobreposição e de novo antes de gravar o manifesto. O importador não executa o plugin. Essa comparação identifica a versão sem autenticar cada arquivo de pista. Pacotes instalados dispensam nova importação.
+
+No Windows, o plano da versão 1.1.1 para 16 copas novas conferiu com os 1.219 caminhos e tamanhos de arquivos do pacote de 64 pistas já instalado. Os testes sintéticos cobriram a ausência do plugin, uma versão diferente em todas as disposições e uma alteração após o planejamento. O pacote anterior, a opção de ativação e o save foram preservados. As duas mensagens de erro foram conferidas em português brasileiro, inglês e espanhol.
+
 A ajuda do launcher agora descreve a restrição existente do CTGP Deluxe ao modo offline. Os testes de sessão exercitam a inicialização local e verificam se criar sala, entrar em sala ou solicitar conexão pelo jogo interrompe a inicialização antes de abrir o jogo. As verificações preservam o pacote instalado e a opção de ativação.
 
 ## Resultados do Grand Prix do CTGP (#511) — 28/12/2026

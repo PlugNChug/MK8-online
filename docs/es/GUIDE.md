@@ -81,10 +81,12 @@ Si aún no lo has importado, selecciona tu NSP o NSZ del DLC v65536 y las claves
 
 **Solo sin conexión.** CTGP Deluxe 1.1.1 se creó para MK8 3.0.3. MK8-online adapta los archivos de las pistas a la versión 4.0.1 sin ejecutar el plugin de CTGP. Algunas pistas presentan fallos gráficos o problemas de rendimiento.
 
-1. Descarga CTGP Deluxe de [ctgpdx.com](https://www.ctgpdx.com/download) para uso personal y extrae el ZIP. MK8-online no distribuye el paquete.
+1. Extrae el [ZIP completo de CTGP Deluxe 1.1.1](https://www.ctgpdx.com/download) en una carpeta aparte para uso personal. Conserva intactos los archivos originales. El launcher puede compartir archivos con esa carpeta mediante enlaces físicos. MK8-online no distribuye el paquete.
 2. En **Jugar → Contenido adicional → CTGP Deluxe**, selecciona la carpeta que contiene `atmosphere/`. Reserva espacio para los archivos generados y deja otros 4 GiB libres. Si el launcher no puede enlazar los archivos, también necesitará espacio para copiarlos.
 3. Elige **En 16 copas nuevas** para conservar las pistas originales y añadir las 64 de CTGP. Pulsa **L/R** para cambiar de página. También puedes [reemplazar las copas del juego base o del DLC](../en/GUIDE.md#ctgp-deluxe-course-pack).
 4. Pulsa **Importar CTGP…** y activa el interruptor después de la verificación. Para cambiar la distribución, vuelve a seleccionar la carpeta, elige la nueva distribución y pulsa **Importar de nuevo…**.
+
+El importador identifica la versión mediante `CTGPDX.nro`. Si falta el archivo o no corresponde a la versión 1.1.1, se detiene la importación y se conservan el paquete instalado, los ajustes y las partidas guardadas.
 
 El juego conserva la configuración del DLC. CTGP usa una partida independiente que empieza como copia de tu partida normal. Para jugar en línea, usar fantasmas en línea o entrar en una sala LAN o de Steam, cierra el juego, desactiva CTGP y los paquetes de [pistas adicionales](#pistas-y-arenas-adicionales) y vuelve a abrir el juego.
 

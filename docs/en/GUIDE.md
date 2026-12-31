@@ -256,12 +256,14 @@ To add it later, select your Booster Course Pass v65536 NSP or NSZ and your keys
 
 **Offline only.** CTGP Deluxe 1.1.1 targets MK8 3.0.3. MK8-online adapts its course files to 4.0.1 without running the CTGP plugin. Some courses have graphical glitches, slowdowns or other bugs.
 
-1. Download CTGP Deluxe from [ctgpdx.com](https://www.ctgpdx.com/download) (personal use) and extract it.
+1. Extract the full [CTGP Deluxe 1.1.1 ZIP](https://www.ctgpdx.com/download) into its own folder for personal use. Keep the original files intact. The launcher can share files with this folder through hard links.
 2. Open **Play → Additional content → CTGP Deluxe** and select the extracted folder containing `atmosphere/`. Choose a layout before importing. Allow space for the generated files and keep another 4 GiB free. If the launcher can't link the files, it needs room for a copy too.
    - **In 16 new cups** (default) — all 64 courses on two more cup pages (L/R), with their own names, images, music and icons.
    - **In place of the base game's cups** — 48 courses, plus 16 with DLC.
    - **In place of the DLC's cups** — 48 courses alongside the 48 originals. Choose CTGP cups 1–12 or 5–16. Both options require the Booster Course Pass to be enabled.
 3. Choose **Import CTGP…**. A new import starts disabled. After verification, turn on the switch. To change layouts later, select the folder again, pick a layout and choose **Import again…**.
+
+The importer checks the version using `CTGPDX.nro`. If the file is missing or does not match 1.1.1, the import stops and leaves your installed pack, settings and saves intact.
 
 **Start game** keeps your DLC setting. CTGP uses a separate save, initially copied from your regular save. The CTGP menus and random button are unavailable. Time Trial staff ghosts belong to the original courses. MK8-online does not distribute CTGP.
 

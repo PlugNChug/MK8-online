@@ -256,12 +256,14 @@ Para adicionar o pacote depois, selecione o NSP ou NSZ do Booster Course Pass v6
 
 **Somente offline.** O CTGP Deluxe 1.1.1 foi feito para o MK8 3.0.3. O MK8-online adapta os arquivos das pistas para a versão 4.0.1 sem executar o plugin do CTGP. Algumas pistas ainda apresentam falhas gráficas, lentidão ou outros problemas.
 
-1. Baixe o CTGP Deluxe em [ctgpdx.com](https://www.ctgpdx.com/download) (uso pessoal) e extraia.
+1. Extraia o [ZIP completo do CTGP Deluxe 1.1.1](https://www.ctgpdx.com/download) em uma pasta separada para uso pessoal. Mantenha os arquivos originais intactos. O launcher pode compartilhar arquivos com essa pasta por meio de links físicos.
 2. Abra **Jogar → Conteúdo adicional → CTGP Deluxe** e selecione a pasta extraída que contém `atmosphere/`. Escolha onde colocar as pistas antes de importar. Reserve espaço para os arquivos gerados e mais 4 GiB livres. Se o launcher não conseguir criar links diretos para os arquivos, será preciso espaço também para uma cópia.
    - **Em 16 copas novas (padrão)** — as 64 pistas em mais duas páginas de copas (L/R), com nomes, imagens, músicas e ícones próprios.
    - **No lugar das copas do jogo base** — 48 pistas, mais 16 com o DLC ativo.
    - **No lugar das copas do DLC** — 48 pistas ao lado das 48 originais. Escolha as copas 1 a 12 ou 5 a 16 do CTGP. As duas opções exigem o Booster Course Pass ativo.
 3. Clique em **Importar CTGP…**. Uma nova importação começa desativada. Após a verificação, ligue o interruptor. Para mudar a disposição depois, selecione a pasta de novo, escolha a nova disposição e clique em **Importar novamente…**.
+
+O importador identifica a versão pelo arquivo `CTGPDX.nro`. Se o arquivo estiver ausente ou não corresponder à versão 1.1.1, a importação para e preserva o pacote instalado, as configurações e os saves.
 
 **Iniciar jogo** mantém a configuração do DLC. O CTGP usa um save separado, criado a partir de uma cópia do seu save normal. Os menus próprios e o botão aleatório do CTGP ficam indisponíveis. Os fantasmas da equipe no Contra-relógio são os das pistas originais. O MK8-online não distribui o CTGP.
 
