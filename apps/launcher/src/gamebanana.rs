@@ -355,8 +355,7 @@ impl Transfer {
         if self.cancelled.load(Relaxed) {
             return Err(CANCELLED.into());
         }
-        // HTTP failures and timeouts can also leave a short body.
-        if !status.success() && (result.is_ok() || matches!(status.code(), Some(22 | 28))) {
+        if !status.success() && result.is_ok() {
             return Err(NETWORK.into());
         }
         result
@@ -462,7 +461,7 @@ fn allowed_cdn(url: &str, kind: Kind) -> bool {
         && !file.chars().any(char::is_control)
 }
 
-// The download endpoint redirects to files, which may select a numbered mirror.
+// Stop at the numbered cache. Its HEAD can time out before the archive is ready.
 fn mirror(kind: Kind, file: Id, transfer: &Transfer) -> Result<String> {
     let mut url = format!("https://gamebanana.com/dl/{file}");
     let null = if cfg!(windows) { "NUL" } else { "/dev/null" };
@@ -485,8 +484,50 @@ fn mirror(kind: Kind, file: Id, transfer: &Transfer) -> Result<String> {
         if !allowed_cdn(&url, kind) {
             break;
         }
+        if url.starts_with("https://filecache") {
+            return Ok(url);
+        }
     }
     Err(UNAVAILABLE.into())
+}
+
+fn mirrors(url: &str) -> Result<impl Iterator<Item = String> + '_> {
+    // GameBanana can keep routing the same file to a stalled cache. Preserve its validated path.
+    let (_, path) = url.split_once(".gamebanana.com/").ok_or(INVALID)?;
+    // shortcut: refresh these fallback hosts if GameBanana retires them or publishes a mirror list.
+    let backups = [47, 53].map(|n| format!("https://filecache{n}.gamebanana.com/{path}"));
+    Ok(std::iter::once(url.to_owned()).chain(backups.into_iter().filter(move |u| u != url)))
+}
+
+fn fetch_archive(
+    url: &str,
+    mut out: File,
+    size: u64,
+    digest: &str,
+    transfer: &Transfer,
+) -> Result<()> {
+    let mut hash = Md5::new();
+    for mirror in mirrors(url)? {
+        let offset = transfer.bytes.load(Relaxed);
+        let mut cmd = curl(&mirror, size, "1800");
+        cmd.args([
+            "--speed-time",
+            if mirror == url { "20" } else { "60" },
+            "--speed-limit",
+            "256",
+        ]);
+        if offset != 0 {
+            cmd.args(["--continue-at", &offset.to_string()]);
+        }
+        match transfer.run(&mut cmd, |src| {
+            append(src, &mut out, size, transfer, &mut hash)
+        }) {
+            Ok(()) => return verify(size, digest, transfer, hash),
+            Err(e) if e == NETWORK && transfer.bytes.load(Relaxed) < size => continue,
+            Err(e) => return Err(e),
+        }
+    }
+    Err(NETWORK.into())
 }
 
 fn download(local: &Path, kind: Kind, file: Id, row: &Value, transfer: &Transfer) -> Result<Value> {
@@ -497,7 +538,10 @@ fn download(local: &Path, kind: Kind, file: Id, row: &Value, transfer: &Transfer
     if let Ok(meta) = target.symlink_metadata() {
         if meta.is_file() && !crate::romfs_mods::is_link(&meta) && meta.len() == size {
             let existing = File::open(&target).map_err(|_| STORAGE)?;
-            match verify(existing, io::sink(), size, digest, transfer) {
+            let mut hash = Md5::new();
+            match append(existing, io::sink(), size, transfer, &mut hash)
+                .and_then(|()| verify(size, digest, transfer, hash))
+            {
                 Ok(()) => return Ok(json!({"path":target})),
                 Err(err) if err != MISMATCH => return Err(err),
                 _ => (),
@@ -515,11 +559,7 @@ fn download(local: &Path, kind: Kind, file: Id, row: &Value, transfer: &Transfer
     let url = mirror(kind, file, transfer)?;
     let temp = dir.join(format!(".{file}-{:016x}.part", rand::random::<u64>()));
     let out = File::create_new(&temp).map_err(|_| STORAGE)?;
-    let result = transfer
-        .run(
-            curl(&url, size, "1800").args(["--speed-time", "20", "--speed-limit", "256"]),
-            |src| verify(src, out, size, digest, transfer),
-        )
+    let result = fetch_archive(&url, out, size, digest, transfer)
         // Publish only verified bytes. A concurrent download must not replace an existing file.
         .and_then(|()| fs::hard_link(&temp, &target).map_err(|_| STORAGE.to_string()));
     let _ = fs::remove_file(temp);
@@ -527,16 +567,15 @@ fn download(local: &Path, kind: Kind, file: Id, row: &Value, transfer: &Transfer
     Ok(json!({"path":target}))
 }
 
-fn verify(
+fn append(
     mut src: impl Read,
     mut out: impl Write,
     size: u64,
-    digest: &str,
     transfer: &Transfer,
+    hash: &mut Md5,
 ) -> Result<()> {
     let mut buf = [0u8; 65536];
-    let mut hash = Md5::new();
-    let mut count = 0;
+    let mut count = transfer.bytes.load(Relaxed);
     loop {
         if transfer.cancelled.load(Relaxed) {
             return Err(CANCELLED.into());
@@ -553,10 +592,16 @@ fn verify(
         out.write_all(&buf[..n]).map_err(|_| STORAGE)?;
         transfer.bytes.store(count, Relaxed);
     }
-    if count != size || !format!("{:x}", hash.finalize()).eq_ignore_ascii_case(digest) {
+    out.flush().map_err(|_| STORAGE.into())
+}
+
+fn verify(size: u64, digest: &str, transfer: &Transfer, hash: Md5) -> Result<()> {
+    if transfer.bytes.load(Relaxed) != size
+        || !format!("{:x}", hash.finalize()).eq_ignore_ascii_case(digest)
+    {
         return Err(MISMATCH.into());
     }
-    out.flush().map_err(|_| STORAGE.into())
+    Ok(())
 }
 
 #[cfg(test)]
@@ -680,23 +725,76 @@ mod tests {
     }
 
     #[test]
+    fn fallbacks_preserve_the_path_and_skip_the_current_cache() {
+        for (url, kind, count) in [
+            (
+                "https://filecache46.gamebanana.com/mods/a.zip",
+                Kind::Mod,
+                3,
+            ),
+            (
+                "https://filecache47.gamebanana.com/sounds/b.7z",
+                Kind::Sound,
+                2,
+            ),
+        ] {
+            let hosts = mirrors(url).unwrap().collect::<Vec<_>>();
+            assert_eq!(hosts[0], url);
+            assert_eq!(hosts.len(), count);
+            assert_eq!(hosts.iter().filter(|u| *u == url).count(), 1);
+            for u in hosts {
+                assert!(allowed_cdn(&u, kind));
+                assert_eq!(
+                    u.split_once(".gamebanana.com/").unwrap().1,
+                    url.split_once(".gamebanana.com/").unwrap().1
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn replacement_mirror_continues_the_same_checked_archive() {
+        let data = file();
+        let checksum = data["_sMd5Checksum"].as_str().unwrap();
+        for tail in [&b"c"[..], b"d", b"abc"] {
+            let job = Transfer::default();
+            let mut bytes = vec![];
+            let mut hash = Md5::new();
+            append(&b"ab"[..], &mut bytes, 3, &job, &mut hash).unwrap();
+            assert_eq!(job.bytes.load(Relaxed), 2);
+            let result = append(tail, &mut bytes, 3, &job, &mut hash)
+                .and_then(|()| verify(3, checksum, &job, hash));
+            if tail == b"c" {
+                result.unwrap();
+                assert_eq!(bytes, b"abc");
+                assert_eq!(job.bytes.load(Relaxed), 3);
+            } else {
+                assert_eq!(result.unwrap_err(), MISMATCH);
+            }
+        }
+    }
+
+    #[test]
     fn transfer_verifies_size_checksum_and_cancellation() {
         let data = file();
         let checksum = data["_sMd5Checksum"].as_str().unwrap();
         let job = Transfer::default();
         let mut bytes = vec![];
-        verify(&b"abc"[..], &mut bytes, 3, checksum, &job).unwrap();
+        let mut hash = Md5::new();
+        append(&b"abc"[..], &mut bytes, 3, &job, &mut hash).unwrap();
+        verify(3, checksum, &job, hash).unwrap();
         assert_eq!(bytes, b"abc");
         assert_eq!(job.bytes.load(Relaxed), 3);
         for bad in [&b"ab"[..], b"abd", b"abcd"] {
-            assert_eq!(
-                verify(bad, io::sink(), 3, checksum, &job).unwrap_err(),
-                MISMATCH
-            );
+            let bad_job = Transfer::default();
+            let mut hash = Md5::new();
+            let result = append(bad, io::sink(), 3, &bad_job, &mut hash)
+                .and_then(|()| verify(3, checksum, &bad_job, hash));
+            assert_eq!(result.unwrap_err(), MISMATCH);
         }
         job.cancel();
         assert_eq!(
-            verify(&b"abc"[..], io::sink(), 3, checksum, &job).unwrap_err(),
+            append(&b"abc"[..], io::sink(), 3, &job, &mut Md5::new()).unwrap_err(),
             CANCELLED
         );
     }
