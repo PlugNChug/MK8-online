@@ -296,6 +296,8 @@ Feche o jogo e abra **Jogar → Conteúdo adicional → Mods RomFS**. Use mods d
 2. Pesquise na categoria atual, ordene os resultados ou mude de página. **Pesquisar por nome da pista** preenche a busca por título. Mods que omitem o nome ou usam outra grafia podem ficar de fora.
 3. Abra a página do mod e confira os requisitos e as instruções do autor em **Ver no GameBanana**. Escolha **Baixar** ao lado do arquivo desejado. **Abrir downloads** mostra a pasta `gamebanana/` dentro da pasta de dados do launcher.
 
+Para arquivos maiores que 10 MB, o launcher compara os servidores do GameBanana por até três segundos e escolhe o mais rápido entre os que conseguiu avaliar. A barra de progresso mostra o servidor atual e a velocidade do download. Se a transferência travar, o launcher tenta retomá-la em outro servidor. **Cancelar** descarta o arquivo parcial.
+
 O launcher baixa arquivos ZIP, RAR e 7Z de até 4 GiB com as verificações do GameBanana concluídas e aprovadas. Confere o tamanho e a soma de verificação e mantém pelo menos 4 GiB livres. Essas verificações não garantem segurança nem compatibilidade. Prefira autores de confiança e confira se o mod funciona com RomFS na versão 4.0.1. O launcher reaproveita um arquivo idêntico. Se houver um arquivo diferente com o mesmo nome, mova-o antes de tentar novamente.
 
 Use um único arquivo ZIP, RAR ou 7Z sem senha. Ele pode conter `romfs/` ou pastas como `Driver/`, `Audio/` ou `Model/` dentro de outra pasta. RAR e 7Z exigem o leitor de arquivos do sistema. Se ele faltar, use ZIP ou **Abrir pasta de mods** e ponha os arquivos em `<nome do mod>/romfs/`.

@@ -185,6 +185,10 @@ On CachyOS with GCC 16, the build stopped at the last step: `ld.lld` reported `l
 
 ## GameBanana browsing and downloads — 2026-12-20
 
+2026-12-31 — For new downloads over 10 MB, the launcher requests the first 256 KiB from each distinct candidate in parallel. It ranks valid range responses by transfer rate after at most three seconds. Unmeasured servers remain available as fallbacks. If a faster alternative is available, a sustained slowdown can also trigger a resume. The progress bar excludes sample traffic and measures speed separately for each server. Cached archives still go straight to verification.
+
+2026-12-31 — On Windows 0.10.0 the Bob-omb Battlefield listing opened, but the selected file server took 36 seconds to answer a `HEAD` request and later returned HTTP 504 on `GET`. The launcher now starts the transfer as soon as it validates the numbered cache URL. On a network failure it can resume on up to two other GameBanana caches. The final size and checksum cover the entire archive. Tests simulated a partial response, a second server failure, cancellation, bad data and exhaustion of all three servers.
+
 The RomFS mod panel opens the public MK8 Deluxe mod and sound catalogs on demand. API v11 supplies the category tree, including individual drivers. Courses has groups but no individual track IDs, so the track picker searches submission titles using the course names shared with Discord and Infinity.
 
 The launcher resolves file IDs again before downloading, checks the game and scan results, restricts redirects to GameBanana file servers and verifies the length and published checksum before saving under `gamebanana/`. It never replaces different files. Installation requires separate confirmation.
