@@ -128,12 +128,14 @@ L_7000bbbb40:;
             if unit.startswith('sdk'):
                 continue
             out = C.patch((folder/unit).read_bytes().decode('utf-8').replace('\r\n', '\n'), unit)
-            for call in ('mk8_cup_page_id(c->x', 'mk8_cup_page_turn(c->x', 'mk8_cup_owned(LD32', 'mk8_cup_label(LD32',
+            for call in ('mk8_cup_missing(c->x', 'mk8_cup_missing(LD32', 'mk8_locked_record(c->x',
+                         'mk8_cup_page_id(c->x', 'mk8_cup_page_turn(c->x', 'mk8_cup_owned(LD32', 'mk8_cup_label(LD32',
                          'mk8_arena_pages()', 'mk8_arena_turn(LD32', 'mk8_course_menu_heap()',
                          'mk8_cup_menu_mode(c->x', 'mk8_course_picture(c->x', 'mk8_course_pictures()', 'mk8_panel_record(c->x',
                          'mk8_panel_picture(c->x', 'mk8_course_picture_id(c->x', 'mk8_course_picture_places()', 'mk8_course_picture_heap()'):
                 hooks[call] += out.count(call)
-        self.assertEqual(hooks, Counter({'mk8_cup_page_id(c->x': 2, 'mk8_cup_page_turn(c->x': 2, 'mk8_cup_owned(LD32': 1,
+        self.assertEqual(hooks, Counter({'mk8_cup_missing(c->x': 3, 'mk8_cup_missing(LD32': 1, 'mk8_locked_record(c->x': 1,
+                                         'mk8_cup_page_id(c->x': 2, 'mk8_cup_page_turn(c->x': 2, 'mk8_cup_owned(LD32': 1,
                                          'mk8_cup_label(LD32': 1, 'mk8_course_picture(c->x': 1, 'mk8_cup_menu_mode(c->x': 1,
                                          'mk8_arena_pages()': 1, 'mk8_arena_turn(LD32': 1, 'mk8_course_menu_heap()': 3,
                                          'mk8_course_pictures()': 1, 'mk8_panel_record(c->x': 1,
@@ -258,6 +260,8 @@ static int platforms(unsigned first, int valid) {
 uint64_t mk8_cup_page_id(uint64_t id);
 void mk8_cup_page_turn(uint64_t input);
 void mk8_cup_menu_mode(uint64_t mode);
+uint64_t mk8_cup_missing(uint64_t id);
+uint64_t mk8_locked_record(uint64_t record);
 int64_t mk8_cup_owned(uint64_t id);
 static int page(int game, int expect) {  // (a button setup: the game's ids for its page; the cups it gets)
     for (int i = 0; i < 12; i++)
@@ -508,6 +512,22 @@ static int podium(void) {
     mk8_cups_built(base);
     uint64_t cup = mk8_cup_entry(base, 25);
     if (rd(cup + 4) != UINT32_MAX || rd(cup + 16 + 4) != 1464) return 126;
+    mk8_cup_menu_mode(2);
+    if (mk8_cup_missing(25) != 2 || mk8_cup_missing(26) != 15 || mk8_cup_missing(12)) return 130;
+    if (mk8_cup_label(25) != 30000 || mk8_cup_label(26) != 30500 || mk8_cup_label(72) != 30500 ||
+        mk8_cup_label(73) != -1 || mk8_cup_label(12) != -1) return 136;
+    if (mk8_locked_record(cup) || mk8_locked_record(cup + 32) || mk8_locked_record(mk8_cup_entry(base, 3))) return 131;
+    if (mk8_locked_record(cup + 16) != cup + 80 || rd(cup + 80) != UINT32_MAX) return 132;
+    mk8_cup_menu_mode(0);
+    if (mk8_cup_missing(25) != 15) return 133;
+    mk8_cup_menu_mode(1);
+    if (mk8_cup_missing(25) || mk8_cup_missing(26)) return 134;
+    // Rebuilding the menu with a fourth replacement must clear the old gap.
+    retro[1] = 1443;
+    memcpy(object + 3 * 0x80 + 4, retro, sizeof retro);
+    mk8_cups_built(base);
+    mk8_cup_menu_mode(0);
+    if (mk8_cup_missing(25) || mk8_locked_record(cup + 16)) return 135;
     mk8_cup_select_gp(base, 25);
     if (mk8_cup_label(2) != -1 || mk8_stream_path(icon) != icon) return 96;
     uint32_t courses[] = {27, 28, 19, 17, 19};

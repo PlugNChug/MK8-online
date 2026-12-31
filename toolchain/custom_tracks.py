@@ -295,6 +295,23 @@ def resources(files, item, alias, streams, new_groups, season=0):
                 streams.add(stem.encode())
 
 
+# Common.msbt labels 30500 and 30501 are reserved for the custom cup dialog (cup_relocation.py).
+UNAVAILABLE = {
+    'en': ('This cup is unavailable', 'This track is unavailable'),
+    'de': ('Dieser Cup ist nicht verfügbar', 'Diese Strecke ist nicht verfügbar'),
+    'es': ('Esta copa no está disponible', 'Este circuito no está disponible'),
+    'fr': ('Cette coupe est indisponible', 'Ce circuit est indisponible'),
+    'it': ('Questo trofeo non è disponibile', 'Questa pista non è disponibile'),
+    'nl': ('Deze beker is niet beschikbaar', 'Dit circuit is niet beschikbaar'),
+    'pt': ('Esta copa está indisponível', 'Esta pista está indisponível'),
+    'ru': ('Этот кубок недоступен', 'Эта трасса недоступна'),
+    'ja': ('このカップは選べません', 'このコースは選べません'),
+    'ko': ('이 컵은 선택할 수 없습니다', '이 코스는 선택할 수 없습니다'),
+    'CNzh': ('此奖杯赛不可用', '此赛道不可用'),
+    'TWzh': ('此盃賽無法使用', '此賽道無法使用'),
+}
+
+
 def add_names(archive, values, intros):
     parsed = ct.sarc_read(archive)
     common = next(blob for key, _, _, blob, _ in parsed['files'] if key == 'Common.msbt')
@@ -462,7 +479,9 @@ def plan(rom, cups, ctgp=None, arenas=()):
     for lang in ct.LANGUAGES:
         rel = f'UI/{lang}/message.sarc'
         if (rom / rel).is_file():
-            files[rel] = add_names(files.get(rel, rom / rel).read_bytes(), values, intros)
+            cup, track = UNAVAILABLE[lang if lang.endswith('zh') else lang[2:]]
+            names = {**values, '30500': cup, '30501': track} if extra else values
+            files[rel] = add_names(files.get(rel, rom / rel).read_bytes(), names, intros)
     return files, ';'.join(extra), icons
 
 

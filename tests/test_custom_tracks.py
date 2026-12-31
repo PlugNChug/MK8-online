@@ -481,6 +481,11 @@ class TrackTests(unittest.TestCase):
                                 for lang in ('en', 'es')]
         self.assertEqual(english['identity'], spanish['identity'])
         self.assertEqual(english['cups_extra'], spanish['cups_extra'])
+        ui = self.local / 'derived/tracks/current/romfs/UI'
+        en = tracks.embedded.messages(ui / 'USen/message.sarc')
+        es = tracks.embedded.messages(ui / 'USes/message.sarc')
+        self.assertEqual((en(30500), en(30501)), ('This cup is unavailable', 'This track is unavailable'))
+        self.assertEqual((es(30500), es(30501)), ('Esta copa no está disponible', 'Este circuito no está disponible'))
 
     def test_oversized_manifest_never_replaces_working_cache(self):
         self.cup()

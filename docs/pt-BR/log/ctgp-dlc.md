@@ -26,6 +26,10 @@ Um mod de RomFS ativo no modo **Pistas extras** acrescenta pistas ao Grand Prix,
 
 O save acompanha a ordem das pistas. Uma copa parcial com nome em qualquer idioma do launcher mantém as vagas originais em todos os idiomas. Se o novo manifesto do cache passar de 4 MiB, a preparação para antes de substituir o último cache válido.
 
+**Copas personalizadas incompletas · 4.0.1 · 31/12/2026.** O menu compara o ID do nome de cada pista extra com o da vaga original para identificar lacunas sem alterar o ID do save. O jogo usa o registro de pista bloqueada para exibir as interrogações azuis. O rodapé de uma copa vazia também mostra o aviso de copa indisponível. Antes, a busca do nome passava do fim da tabela de 24 copas e mostrava textos de outros menus. O VS verifica a pista escolhida. Como o Grand Prix agenda quatro corridas, ele exige uma copa completa. É preciso atualizar a compilação do jogo para incluir os novos hooks.
+
+No Windows, uma copa com duas pistas mostrou as duas ao lado de duas vagas bloqueadas. A escolha de uma copa vazia e depois de uma vaga vazia mostrou avisos distintos. Uma copa de Grand Prix com apenas uma pista mostrou o aviso de copa indisponível. A Pauline Cup completa iniciou a primeira pista, New York Minute T. Ao selecionar em seguida uma copa de DLC sem a licença, a mensagem e a arte originais voltaram a aparecer. Os dois novos textos foram conferidos nos 15 arquivos de idioma.
+
 **Bob-omb Battlefield · 4.0.1 · 31/12/2026.** No Windows, o launcher recusava a versão com patch porque os objetos ficavam em `Course/Gu_City/MapObj`. A outra versão usava a pasta compartilhada `MapObj` e parava em `svcBreak` ao carregar a pista. Ao restaurar apenas os 20 arquivos de áudio ausentes, o jogo conseguiu abrir os sons da apresentação e do grid de largada e iniciar a corrida.
 
 As duas versões agora preparam os mesmos 13 arquivos de cenário em oito grupos. Quando o mapa usa um grupo, o arquivo da pasta da pista tem prioridade sobre o de mesmo nome no grupo compartilhado. O jogo carrega os objetos existentes sob demanda em `CourseAssets/<vaga>`. O launcher continua recusando subpastas inesperadas na pasta da pista.
@@ -33,6 +37,8 @@ As duas versões agora preparam os mesmos 13 arquivos de cenário em oito grupos
 O `BGM.bars` compacto mantém as posições dos trechos de áudio que o mod omitiu. O launcher lê os nomes dos eventos e prepara na pasta da pista apenas os arquivos `BGM_*.bfstm` necessários que não existem no jogo original. Se algum deles faltar, o launcher interrompe a preparação e informa o nome do arquivo. As músicas do menu e as rotas separadas para as voltas normais e a última volta permanecem intactas.
 
 Preparar cada ZIP duas vezes produziu o mesmo ID de save. Com Kickflip-Park na primeira vaga, os arquivos de áudio extras acompanharam Bob-omb Battlefield na segunda. O teste compilado do caminho da apresentação falhou em `3d5d4453` e passou com a correção. Com as pistas extras desativadas, as duas versões mantiveram o caminho original.
+
+Cada ZIP concluiu uma corrida de três voltas no VS offline na segunda vaga no Windows. A versão com patch iniciou pelo launcher com `--play`. O runtime abriu os arquivos da apresentação, largada, voltas normais, última volta, chegada e resultados. Como o áudio estava desativado, o teste verificou apenas o carregamento dos arquivos. Nenhum dos testes executou o patch de código do mod.
 
 **Water Park T · Pauline Cup · 24/12/2026.** Ao buscar o objeto 140 (`TTP_DashKanaami`), o jogo tentou ler o endereço `0x4` em `f_70007fa034`. Começar diretamente em Water Park T reproduziu a mesma falha no Windows que a troca de Roulette Road para essa pista. Incluir a definição ausente evitou a falha, mas a rampa continuou invisível até o jogo conseguir listar seus arquivos em `MapObj`.
 

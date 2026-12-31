@@ -329,7 +329,7 @@ Prepare ou atualize o jogo com este launcher. Com mods de RomFS compatíveis, vo
 2. Pesquise pelo nome da copa ou da pista. Para encontrar as arenas, digite **Arena de batalha**. Marque as pistas e arenas desejadas, edite os nomes se quiser, clique em **Salvar** e ative o pacote.
 3. Inicie o jogo offline. No VS e na Batalha, escolha as pistas ou arenas manualmente. Use **L/R** para mudar de página na seleção de copas (Grand Prix e VS) ou de arenas (Batalha).
 
-O jogo completa as vagas com as pistas e arenas originais. As pistas que usam vagas da DLC exigem o Booster Course Pass ativo. O Contra o relógio mantém as pistas e os fantasmas originais. Desative os pacotes de pistas extras antes de entrar em uma sala ou jogar online.
+No VS, você pode jogar qualquer pista instalada de uma copa incompleta. As interrogações azuis indicam pistas indisponíveis. O Grand Prix exige quatro pistas por copa. Na Batalha, as vagas restantes ainda usam as arenas originais. As pistas que usam vagas da DLC exigem o Booster Course Pass ativo. O Contra o relógio mantém as pistas e os fantasmas originais. Desative os pacotes de pistas extras antes de entrar em uma sala ou jogar online.
 
 Cada conjunto de pistas começa com uma cópia do save normal. Mudar a seleção ou a ordem dos pacotes pode trocar o save ativo. Para retomar o progresso normal, desative os pacotes e o CTGP. Se pretende usar o mesmo conjunto de novo, mantenha as pastas `save-tracks-…` em **Abrir saves ativos**.
 
@@ -339,7 +339,7 @@ Cada conjunto de pistas começa com uma cópia do save normal. Mudar a seleção
 - Cabem até 48 copas extras em quatro páginas. O CTGP Deluxe ocupa 16 delas. Para combinar os pacotes, importe o CTGP com a opção padrão de 16 copas novas. A Batalha aceita até oito páginas extras.
 - Mods para a mesma vaga original podem ficar em copas ou páginas de arenas diferentes. Se faltar uma miniatura, o jogo mostra a imagem original.
 - Se outro mod substituir o menu de pistas ou a tabela de objetos, o launcher indica o mod e o arquivo. Desative a substituição e tente de novo.
-- Se o launcher indicar que falta um objeto da pista, reinstale o pacote completo, incluindo as pastas `Data` e `MapObj`. Se dois pacotes definirem o mesmo objeto novo de formas diferentes, ative um de cada vez.
+- Se o launcher indicar que falta um objeto ou arquivo de áudio, reinstale o pacote completo. Mantenha as pastas `Data` e `Audio` intactas. Os objetos podem ficar em `MapObj` ou `Course/<vaga>/MapObj`. Se dois pacotes definirem o mesmo objeto novo de formas diferentes, ative um de cada vez.
 - Esse modo ignora mudanças globais, como a substituição dos menus e troféus. Pacotes que dependem de alterações no código ou de outra versão do jogo podem apresentar falhas visuais ou travar ao carregar. Desmarque a pista afetada e reinicie o jogo.
 
 </details>

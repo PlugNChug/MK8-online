@@ -26,6 +26,10 @@ An enabled RomFS pack in **Extra courses** mode contributes courses to offline G
 
 The save follows the course order. A partial cup with a title in any supported launcher language keeps its original slots in every language. If the new cache manifest exceeds 4 MiB, preparation stops before replacing the last usable cache.
 
+**Incomplete custom cups · 4.0.1 · 2026-12-31.** The menu compares each added track's name ID with its original slot to find gaps without changing the save ID. The stock locked record supplies the blue question marks. Empty buttons use the unavailable cup message for their caption as well. Looking up these buttons in the game's 24-entry cup name table used to show unrelated text. VS Race checks the selected track. Grand Prix schedules four races, so it requires a complete cup. Older game builds need a rebuild for the new hooks.
+
+On Windows, a two-track cup let both tracks appear alongside two locked slots. Selecting an empty cup and then an empty track showed the two distinct notices. A one-track Grand Prix cup showed the cup notice. The complete Pauline Cup started New York Minute T. Selecting an unowned DLC cup afterward restored the game's original prompt and artwork. Both new labels were checked in all 15 language archives.
+
 **Bob-omb Battlefield · 4.0.1 · 2026-12-31.** On Windows, the launcher rejected the patch variant because it stored scenery in `Course/Gu_City/MapObj`. The other variant used the shared `MapObj` folder and reached course loading, then stopped at `svcBreak`. Restoring just the 20 missing streams let the game open the intro and starting grid and enter the race.
 
 Both variants now prepare the same 13 scenery files in eight groups. When the map references a group, a course-local file takes precedence over the same filename in the shared group. The game loads existing objects on demand from `CourseAssets/<slot>`. The launcher still rejects unexpected course subfolders.
@@ -33,6 +37,8 @@ Both variants now prepare the same 13 scenery files in eight groups. When the ma
 The compact `BGM.bars` retains offsets for omitted prefetch data. The launcher reads its event names and stages only the required non-stock `BGM_*.bfstm` files under the active course. A missing companion stops preparation with its filename. The original menu streams and the separate normal and final lap routes stay intact.
 
 Preparing each ZIP twice produced the same save ID. With Kickflip-Park first, the extra streams followed Bob-omb Battlefield to the second slot. A compiled test of the intro path failed on `3d5d4453` and passed with the fix. With extra courses disabled, both builds kept the original path.
+
+Each ZIP finished a three-lap offline VS race in the second slot on Windows. The patched ZIP started through the launcher's `--play` path. The runtime opened the intro, grid, normal lap, final lap, finish and results files. Audio was muted, so the checks cover file loading only. Neither run executed the mod's code patch.
 
 **Water Park T · Pauline Cup · 2026-12-24.** The game tried to read address `0x4` in `f_70007fa034` while looking up object 140 (`TTP_DashKanaami`). Starting directly on Water Park T reproduced the same Windows crash as switching from Roulette Road. Supplying the missing definition stopped the crash, but the ramp stayed invisible until the game could list its files under `MapObj`.
 

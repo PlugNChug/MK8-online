@@ -38,6 +38,7 @@ static _Alignas(64) uint8_t g_cups[MK8_CUPS_CAPACITY * MK8_CUP_BYTES];
 static uint64_t g_cups_object;
 static int g_cups_on = -1, g_cups_added, g_cups_preview = -1, g_cups_selected = -1;
 static int16_t g_ids[MK8_CUPS_ADDED][4];
+static uint8_t g_missing[MK8_CUPS_ADDED];
 static int32_t g_cup_labels[MK8_CUPS_ADDED];  // (-1: none given)
 static char g_folders[MK8_CUPS_ADDED][4][MK8_FOLDER_MAX];
 static char g_seasons[MK8_CUPS_ADDED][3][MK8_FOLDER_MAX];
@@ -228,16 +229,20 @@ void mk8_cups_built(uint64_t object) {
     arena_pages();
     for (int i = 0; i < added; ++i) {
         g_seasons[i][0][0] = 0;
+        g_missing[i] = 0;
         for (int s = 0; s < 4; ++s) {
             const char *folder = g_folders[i][s];
             if (strncmp(folder, "TK", 2) || strlen(folder) != 5) continue;
-            // A filler keeps the original name and console badge. A replacement borrows only the ID.
+            // Fillers keep the donor's name label. Real tracks always get their own label.
             uint32_t where[2];
             memcpy(where, (const void *)(uintptr_t)(object + MK8_CUPS_REVERSE + g_ids[i][s] * 8), sizeof where);
             if (where[0] < MK8_RACE_CUPS && where[1] < 4) {
                 const uint8_t *stock = g_cups + where[0] * MK8_CUP_BYTES + where[1] * 16;
                 uint8_t *entry = g_cups + (MK8_CUPS_ORIGINAL + i) * MK8_CUP_BYTES + s * 16;
-                if (!memcmp(entry + 8, stock + 8, 4)) memcpy(entry + 4, stock + 4, 4);
+                if (!memcmp(entry + 8, stock + 8, 4)) {
+                    memcpy(entry + 4, stock + 4, 4);
+                    g_missing[i] |= 1u << s;
+                }
             }
             if (g_ids[i][s] != 52) continue;
             for (int j = 0; j < 3; ++j)
@@ -312,11 +317,12 @@ uint64_t mk8_cup_select_gp(uint64_t base, uint64_t index) {
 // With added cups the runtime keeps more: the page shown is base (0), DLC (1) or added (pages 2 to 5),
 // turning moves through all of them, and the button setups ask mk8_cup_page_id for each button's cup. Without added
 // cups nothing changes.
-static int g_cup_page = -1, g_cup_turn, g_stock_cups_only;
+static int g_cup_page = -1, g_cup_turn, g_stock_cups_only, g_grand_prix;
 
 // Time Trials key records and staff ghosts by the donor ID. Keep both original pages intact.
 void mk8_cup_menu_mode(uint64_t mode) {
     if (g_cups_added <= 0 || !getenv("MK8_CUSTOM_TRACKS")) return;
+    g_grand_prix = mode == 0;
     int stock = mode != 0 && mode != 2;  // added races in local Grand Prix and VS
     if (stock != g_stock_cups_only) {
         g_stock_cups_only = stock;
@@ -358,8 +364,27 @@ int64_t mk8_cup_owned(uint64_t id) {
     return !g_stock_cups_only && (int64_t)id - MK8_CUPS_ORIGINAL < g_cups_added ? 0 : 1;
 }
 
+// Only the local custom menu has gaps. Grand Prix always schedules four races (f_70004fb290).
+uint64_t mk8_cup_missing(uint64_t id) {
+    if (id < MK8_CUPS_ORIGINAL || id >= MK8_CUPS_CAPACITY || g_stock_cups_only ||
+        g_cups_added <= 0 || !getenv("MK8_CUSTOM_TRACKS")) return 0;
+    int cup = (int)id - MK8_CUPS_ORIGINAL;
+    if (cup >= g_cups_added || (g_grand_prix && g_missing[cup])) return 15;
+    return g_missing[cup];
+}
+
+// The second half of each added cup contains the game's unused records {-1, -1, -1, 0}.
+uint64_t mk8_locked_record(uint64_t record) {
+    uint64_t at = record - (uintptr_t)(g_cups + MK8_CUPS_ORIGINAL * MK8_CUP_BYTES);
+    if (g_cups_added <= 0 || at >= (uint64_t)g_cups_added * MK8_CUP_BYTES || at % 16 || at % MK8_CUP_BYTES >= 64)
+        return 0;
+    unsigned slot = (at % MK8_CUP_BYTES) / 16;
+    return (g_missing[at / MK8_CUP_BYTES] & (1u << slot)) ? record + 64 : 0;
+}
+
 // The builder records 64 (spring), 65 (autumn) and 66 (winter) at the same slot as 52 (summer).
 static bool same_course(int cup, int slot, uint32_t id) {
+    if (g_missing[cup] & (1u << slot)) return false;
     return g_ids[cup][slot] == (int32_t)id ||
            (g_ids[cup][slot] == 52 && g_seasons[cup][0][0] && id >= 64 && id <= 66);
 }
@@ -388,7 +413,9 @@ int64_t mk8_cup_label(uint64_t id) {
     const char *folder = g_race_folder;
     if (id < MK8_RACE_CUPS && g_armed_gp && g_armed_cup >= 0 && folder && !strncmp(folder, "TK", 2))
         id = MK8_CUPS_ORIGINAL + g_armed_cup;
-    if (g_cups_added <= 0 || id < MK8_CUPS_ORIGINAL || id >= (uint64_t)(MK8_CUPS_ORIGINAL + g_cups_added)) return -1;
+    if (g_cups_added <= 0 || id < MK8_CUPS_ORIGINAL || id >= MK8_CUPS_CAPACITY) return -1;
+    // An empty custom button would read past the stock name table and display unrelated messages.
+    if ((int)id >= MK8_CUPS_ORIGINAL + g_cups_added) return mk8_cup_missing(id) ? 30500 : -1;
     return g_cup_labels[id - MK8_CUPS_ORIGINAL];
 }
 

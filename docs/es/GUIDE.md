@@ -107,11 +107,13 @@ Prepara o actualiza el juego con este launcher. Con los mods de RomFS compatible
 2. Busca por nombre de copa o pista. Para encontrar las arenas, escribe **Arena de batalla**. Selecciona las pistas y arenas que quieras, edita los nombres si lo deseas, pulsa **Guardar** y activa el paquete.
 3. Inicia el juego sin conexión. En VS y Batalla, elige las pistas o arenas manualmente. Pulsa **L/R** para cambiar de página en la selección de copas (Grand Prix y carreras VS) o de arenas (Batalla).
 
-Las pistas y arenas originales completan los huecos. Activa el Pase de pistas extras para las pistas basadas en contenido descargable. Contrarreloj conserva las pistas y los fantasmas originales. Desactiva los paquetes antes de entrar en una sala o jugar en línea.
+En VS, puedes jugar cualquier pista instalada de una copa incompleta. Las interrogaciones azules indican pistas no disponibles. Grand Prix requiere cuatro pistas por copa. En Batalla, los huecos siguen usando las arenas originales. Activa el Pase de pistas extras para las pistas basadas en contenido descargable. Contrarreloj conserva las pistas y los fantasmas originales. Desactiva los paquetes antes de entrar en una sala o jugar en línea.
 
 Cada conjunto de pistas empieza con una copia de la partida normal. Cambiar la selección o el orden de los paquetes puede cambiar la partida activa. Para recuperar tu progreso habitual, desactiva los paquetes y CTGP. Conserva las carpetas `save-tracks-…` en **Abrir partidas activas** si piensas volver al mismo conjunto.
 
-Caben 48 copas adicionales y ocho páginas de arenas. Si combinas paquetes con CTGP, impórtalo en copas nuevas. CTGP ocupa 16 copas. Este modo omite cambios globales en los menús y trofeos. Si una pista depende de parches de código o de otra versión del juego y falla al cargar, desmárcala y reinicia el juego.
+Caben 48 copas adicionales y ocho páginas de arenas. Si combinas paquetes con CTGP, impórtalo en copas nuevas. CTGP ocupa 16 copas. Si falta un objeto o archivo de audio, reinstala el paquete completo. Conserva las carpetas `Data` y `Audio`. Los objetos pueden estar en `MapObj` o `Course/<espacio>/MapObj`.
+
+Este modo omite cambios globales en los menús y trofeos. Si una pista depende de parches de código o de otra versión del juego y falla al cargar, desmárcala y reinicia el juego.
 
 Si otro mod reemplaza el menú de pistas o la tabla de objetos, el launcher indica el mod y el archivo. Desactiva ese reemplazo y vuelve a intentarlo. Con pistas adicionales activas, los cambios en **F1 → Mods** requieren cerrar el juego y volver a abrirlo desde el launcher.
 

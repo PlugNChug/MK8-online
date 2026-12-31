@@ -90,6 +90,8 @@ Se houver várias pastas em `game-data`, deixe o launcher verificar as duplicata
 | Adicionar [pistas e arenas extras](docs/pt-BR/GUIDE.md#pistas-e-arenas-extras) para jogar offline | Jogar → Conteúdo adicional → Mods RomFS → Usar como → Pistas extras |
 | Alterar o [Discord Rich Presence](docs/pt-BR/GUIDE.md#discord-rich-presence) (ativo por padrão) | Configurações → Configurações do launcher |
 
+**Versão em desenvolvimento.** Após atualizar a compilação do jogo, o VS permite jogar qualquer pista disponível de uma copa personalizada incompleta. As interrogações azuis indicam pistas indisponíveis. O Grand Prix exige as quatro pistas.
+
 <details>
 <summary><strong>O que mudou na 0.10.0?</strong></summary>
 
