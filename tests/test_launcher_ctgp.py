@@ -101,6 +101,8 @@ class LauncherCtgpTests(unittest.TestCase):
         preference = page.locator("#ctgp-enabled")
         expect(preference).not_to_be_checked()
         expect(page.locator("#ctgp-layout")).to_have_value("added")
+        expect(page.locator("#tile-ctgp-source small")).to_contain_text("1.1.1")
+        expect(page.locator("#ctgp-hint")).to_contain_text("Adaptação não oficial para jogar offline.")
         details = page.locator("#ctgp-card details")
         expect(details).to_contain_text("O CTGP Deluxe funciona offline.")
         expect(page.locator("#ctgp-enabled")).to_be_disabled()
