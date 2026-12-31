@@ -129,14 +129,23 @@ UI['7000491bd8'] = [('L_7000491c80:;', 'after',
             memcpy((void *)(uintptr_t)c->sp, pos, sizeof pos);
             c->x[1] = c->sp;
             f_70008ade34(c);  // T_Text_00
-            const char names[][16] = {"P_Catalog_00", "P_CourseSet_00"};
+            const char names[][16] = {"P_Catalog_00", "P_CourseSet_00", "T_Mods_00"};
             ST64(c->sp, LD64(saved.sp));
             ST64(c->sp + 8, c->sp + 16);
-            for (int i = 0; i < 2; ++i) {
+            for (int i = 0; i < 3; ++i) {
                 memcpy((void *)(uintptr_t)(c->sp + 16), names[i], 16);
                 c->x[0] = LD64(saved.x[19] + 0x348);
                 c->x[1] = c->sp;
                 f_70008ad8e8(c);
+                if (i == 2) {
+                    // CJK notices can use the game's menu font without changing the stock DLC text.
+                    if (!c->x[0]) break;
+                    uint64_t notice = c->x[0];
+                    c->x[1] = custom;
+                    f_70008ade74(c);
+                    c->x[0] = saved.x[0];
+                    if (custom) saved.x[0] = notice;
+                }
                 c->x[1] = !custom;
                 f_70008ade74(c);
             }

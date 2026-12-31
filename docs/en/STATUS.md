@@ -40,7 +40,7 @@ These results include earlier builds. The full course sweep was not repeated for
 
 ## Latest local validation
 
-**0.10.1 in development.** On Windows, the [launcher](log/launcher-install.md) kept text selection in editable fields and disabled WebView2 form history suggestions. In [Extra courses](log/ctgp-dlc.md#extra-courses-and-arenas), VS Race now locks unused track slots. Grand Prix requires a full cup. Both Bob-omb Battlefield ZIPs finished a three-lap VS race. These checks used isolated profiles and the rebuilt game.
+**0.10.1 in development.** On Windows, the [launcher](log/launcher-install.md) kept text selection in editable fields and disabled WebView2 form history suggestions. In [Extra courses](log/ctgp-dlc.md#extra-courses-and-arenas), VS Race now locks unused track slots. RomFS cups show the localized **Modded Cup** title when populated and no title when empty. Grand Prix requires a full cup. Both Bob-omb Battlefield ZIPs finished a three-lap VS race. These checks used isolated profiles and the rebuilt game.
 
 The [CTGP Deluxe importer](log/ctgp-dlc.md#offline-launch-in-0100) accepts only 1.1.1 for new imports and replacements. A Windows check matched all 64 courses against an existing pack. Rejected imports kept the installed pack, the enabled setting and the test save intact.
 

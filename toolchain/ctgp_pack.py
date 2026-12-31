@@ -726,7 +726,7 @@ def cup_select_add_icons(menu_sarc, icons, first_cup=25, places=24, skipped=None
     size, at = slot[4], slot[6]
     added, frames = [], []
     for k, path in enumerate(icons):
-        if path in textures:
+        if path in textures or path in frames:
             frames.append(path)
             continue
         frames.append(f'ym_CupIconCT{k:02d}^h')

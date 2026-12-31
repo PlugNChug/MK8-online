@@ -329,6 +329,8 @@ Prepare ou atualize o jogo com este launcher. Com mods de RomFS compatíveis, vo
 2. Pesquise pelo nome da copa ou da pista. Para encontrar as arenas, digite **Arena de batalha**. Marque as pistas e arenas desejadas, edite os nomes se quiser, clique em **Salvar** e ative o pacote.
 3. Inicie o jogo offline. No VS e na Batalha, escolha as pistas ou arenas manualmente. Use **L/R** para mudar de página na seleção de copas (Grand Prix e VS) ou de arenas (Batalha).
 
+Cada copa de RomFS com pelo menos uma pista recebe o título **Taça modificada**. Se o pacote não tiver um emblema próprio, o jogo usa o troféu do Grand Prix. Copas vazias ficam sem título.
+
 No VS, você pode jogar qualquer pista instalada de uma copa incompleta. As interrogações azuis indicam pistas indisponíveis. O Grand Prix exige quatro pistas por copa. Na Batalha, as vagas restantes ainda usam as arenas originais. As pistas que usam vagas da DLC exigem o Booster Course Pass ativo. O Contra o relógio mantém as pistas e os fantasmas originais. Desative os pacotes de pistas extras antes de entrar em uma sala ou jogar online.
 
 Cada conjunto de pistas começa com uma cópia do save normal. Mudar a seleção ou a ordem dos pacotes pode trocar o save ativo. Para retomar o progresso normal, desative os pacotes e o CTGP. Se pretende usar o mesmo conjunto de novo, mantenha as pastas `save-tracks-…` em **Abrir saves ativos**.

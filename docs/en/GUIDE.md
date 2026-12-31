@@ -329,6 +329,8 @@ Prepare or update the game with this launcher to add compatible RomFS courses an
 2. Search by cup or course name, or type **Battle arena** to find arenas. Select the courses and arenas you want, edit their names if needed, click **Save** and enable the pack.
 3. Start the game offline. In VS Race and Battle, choose courses or arenas manually. Press **L/R** to switch pages on the cup screen (Grand Prix and VS Race) or the arena screen (Battle).
 
+Each RomFS cup with at least one track is labeled **Modded Cup**. It uses the pack’s artwork or the Grand Prix trophy if the pack has no custom emblem. Empty cups have no title.
+
 In VS Race, you can play any installed track in a partial cup. Blue question marks indicate unavailable tracks. Grand Prix requires all four tracks in a cup. Empty Battle slots still use original arenas. Courses based on DLC slots need the Booster Course Pass enabled. Time Trials keep the original courses and ghosts. Disable extra course packs before joining a room or going online.
 
 Each course lineup starts with a copy of your regular save. Changing the selection or pack order can switch saves. Disable the packs and CTGP to return to your usual progress. Keep the `save-tracks-…` folders under **Open active saves** to reuse a lineup.

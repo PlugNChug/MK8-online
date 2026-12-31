@@ -415,7 +415,7 @@ int64_t mk8_cup_label(uint64_t id) {
         id = MK8_CUPS_ORIGINAL + g_armed_cup;
     if (g_cups_added <= 0 || id < MK8_CUPS_ORIGINAL || id >= MK8_CUPS_CAPACITY) return -1;
     // An empty custom button would read past the stock name table and display unrelated messages.
-    if ((int)id >= MK8_CUPS_ORIGINAL + g_cups_added) return mk8_cup_missing(id) ? 30500 : -1;
+    if ((int)id >= MK8_CUPS_ORIGINAL + g_cups_added) return mk8_cup_missing(id) ? 30502 : -1;
     return g_cup_labels[id - MK8_CUPS_ORIGINAL];
 }
 

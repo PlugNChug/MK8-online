@@ -90,7 +90,7 @@ Si ves varias carpetas en `game-data`, deja que el launcher compruebe si hay dup
 | Añadir [pistas y arenas adicionales](docs/es/GUIDE.md#pistas-y-arenas-adicionales) para jugar sin conexión | Jugar → Contenido adicional → Mods RomFS → Usar como → Pistas adicionales |
 | Cambiar [Discord Rich Presence](docs/es/GUIDE.md#discord-rich-presence) (activo por defecto) | Configuración → Configuración del launcher |
 
-**Versión en desarrollo.** Tras actualizar la compilación del juego, en VS puedes jugar cualquier pista disponible de una copa personalizada incompleta. Las interrogaciones azules indican pistas no disponibles. Grand Prix exige las cuatro pistas.
+**Versión en desarrollo.** Tras actualizar la compilación del juego, busca **Copa modificada** en la página de pistas extras. En VS puedes jugar cualquier pista disponible de una copa incompleta. Las interrogaciones azules indican pistas no disponibles. Grand Prix exige las cuatro pistas.
 
 <details>
 <summary><strong>¿Qué cambia en la versión 0.10.0?</strong></summary>

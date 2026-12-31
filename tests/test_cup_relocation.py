@@ -514,7 +514,7 @@ static int podium(void) {
     if (rd(cup + 4) != UINT32_MAX || rd(cup + 16 + 4) != 1464) return 126;
     mk8_cup_menu_mode(2);
     if (mk8_cup_missing(25) != 2 || mk8_cup_missing(26) != 15 || mk8_cup_missing(12)) return 130;
-    if (mk8_cup_label(25) != 30000 || mk8_cup_label(26) != 30500 || mk8_cup_label(72) != 30500 ||
+    if (mk8_cup_label(25) != 30000 || mk8_cup_label(26) != 30502 || mk8_cup_label(72) != 30502 ||
         mk8_cup_label(73) != -1 || mk8_cup_label(12) != -1) return 136;
     if (mk8_locked_record(cup) || mk8_locked_record(cup + 32) || mk8_locked_record(mk8_cup_entry(base, 3))) return 131;
     if (mk8_locked_record(cup + 16) != cup + 80 || rd(cup + 80) != UINT32_MAX) return 132;
