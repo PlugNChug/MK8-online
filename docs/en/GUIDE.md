@@ -296,7 +296,7 @@ Close the game and open **Play → Additional content → RomFS mods**. Use trus
 2. Search within the current category, sort the results or change pages. **Search by track name** fills the title search. It can miss uploads that omit the name or use a different spelling.
 3. Open a listing and check **View on GameBanana** for requirements and author instructions. Choose **Download** next to the file you want. **Open downloads** shows the `gamebanana/` directory inside the launcher data folder.
 
-If a file server stops responding, the launcher tries to resume the download on another GameBanana server. **Cancel** discards the partial file.
+For files over 10 MB, the launcher compares GameBanana servers for up to three seconds and picks the fastest one it can measure. The progress bar shows the current server and download speed. If the transfer stalls, the launcher tries to resume on another server. **Cancel** discards the partial file.
 
 The launcher downloads ZIP, RAR and 7Z files up to 4 GiB with completed, clean GameBanana checks. It verifies size and checksum and keeps at least 4 GiB free. These checks cannot guarantee safety or compatibility. Use trusted authors and check that the mod supports RomFS on 4.0.1. An identical download is reused. If a different file has the same name, move it aside before retrying.
 

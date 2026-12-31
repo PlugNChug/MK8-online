@@ -185,6 +185,8 @@ No CachyOS com GCC 16, a build parava na última etapa: o `ld.lld` acusava "unkn
 
 ## Navegação e downloads do GameBanana — 2026-12-20
 
+2026-12-31 — Em novos downloads acima de 10 MB, o launcher solicita em paralelo os primeiros 256 KiB de cada servidor distinto. Em até três segundos, ordena as respostas parciais válidas pela velocidade de transferência. Os servidores sem medição ficam como alternativas. Se houver outra opção mais rápida, uma lentidão prolongada também pode acionar a retomada. A barra de progresso exclui as amostras e mede a velocidade de cada servidor separadamente. Arquivos já baixados seguem direto para a verificação.
+
 2026-12-31 — No Windows com a versão 0.10.0, a página de Bob-omb Battlefield abriu, mas o servidor de arquivos escolhido levou 36 segundos para responder a uma requisição `HEAD` e depois retornou HTTP 504 no `GET`. O launcher agora inicia a transferência assim que valida o endereço do servidor numerado. Em caso de falha de rede, pode retomar o download em até dois outros servidores do GameBanana. A verificação de tamanho e soma abrange o arquivo inteiro. Os testes simularam uma resposta parcial, falha no segundo servidor, cancelamento, dados incorretos e falha nos três servidores.
 
 O painel de mods RomFS abre sob demanda os catálogos públicos de mods e sons do MK8 Deluxe. A API v11 fornece as categorias, inclusive por piloto. A categoria Courses tem grupos, mas não há IDs por pista. O seletor de pistas pesquisa nos títulos das publicações com os nomes compartilhados com o Discord e o Infinity.

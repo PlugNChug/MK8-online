@@ -5,6 +5,7 @@ use mk8_manifest::Result;
 use serde::Deserialize;
 use serde_json::{json, Value};
 use std::{
+    cmp::Reverse,
     fs::{self, File},
     io::{self, Read, Write},
     num::NonZeroU32 as Id,
@@ -15,11 +16,15 @@ use std::{
         Arc, Mutex, Weak,
     },
     thread,
+    time::{Duration, Instant},
 };
 
 const GAME: u64 = 6507;
 const API: &str = "https://gamebanana.com/apiv11";
 const MAX_RESPONSE: u64 = 4 << 20;
+const COMPARE_ABOVE: u64 = 10_000_000;
+const SAMPLE_BYTES: u64 = 256 * 1024;
+const NULL_DEVICE: &str = if cfg!(windows) { "NUL" } else { "/dev/null" };
 const INVALID: &str = "Resposta inválida do GameBanana.";
 const NETWORK: &str = "Não foi possível acessar o GameBanana. Tente novamente.";
 const UNAVAILABLE: &str = "Este arquivo não está disponível para download.";
@@ -77,7 +82,10 @@ enum Request {
         kind: Kind,
         id: Id,
     },
-    Progress,
+    Progress {
+        #[serde(default)]
+        details: bool,
+    },
     Cancel,
 }
 
@@ -92,6 +100,20 @@ struct Transfer {
     bytes: AtomicU64,
     cancelled: AtomicBool,
     active: Mutex<Option<Child>>,
+    phase: Mutex<Phase>,
+}
+
+#[derive(Default)]
+enum Phase {
+    #[default]
+    Preparing,
+    Comparing,
+    Downloading {
+        server: String,
+        since: Instant,
+        offset: u64,
+        speed: Option<u64>,
+    },
 }
 
 impl Browser {
@@ -99,14 +121,17 @@ impl Browser {
         let Ok(action) = serde_json::from_str::<Request>(body) else {
             return api_response(req, Err("Pedido inválido para o GameBanana.".into()));
         };
-        if matches!(action, Request::Progress | Request::Cancel) {
-            let bytes = self.download.upgrade().map(|d| {
+        if matches!(action, Request::Progress { .. } | Request::Cancel) {
+            let status = self.download.upgrade().map(|d| {
+                if matches!(action, Request::Progress { details: true }) {
+                    return d.progress();
+                }
                 if matches!(action, Request::Cancel) {
                     d.cancel();
                 }
-                d.bytes.load(Relaxed)
+                json!(d.bytes.load(Relaxed))
             });
-            return api_response(req, Ok(json!(bytes)));
+            return api_response(req, Ok(json!(status)));
         }
         // Never hold up the launcher's game supervision or status polling on HTTP.
         self.workers.retain(|job| !job.is_finished());
@@ -201,7 +226,7 @@ impl Request {
                 ))?;
                 Ok(Value::Null)
             }
-            Self::Progress | Self::Cancel => unreachable!(),
+            Self::Progress { .. } | Self::Cancel => unreachable!(),
         }
     }
 }
@@ -319,6 +344,33 @@ fn curl(url: &str, max: u64, timeout: &str) -> Command {
 }
 
 impl Transfer {
+    fn progress(&self) -> Value {
+        let mut phase = self.phase.lock().unwrap();
+        let bytes = self.bytes.load(Relaxed);
+        match &mut *phase {
+            Phase::Preparing => json!({"bytes":bytes}),
+            Phase::Comparing => json!({"bytes":bytes, "comparing":true}),
+            Phase::Downloading {
+                server,
+                since,
+                offset,
+                speed,
+            } => {
+                // Measure bytes saved since the last reading on this server, including stalls.
+                let now = Instant::now();
+                let elapsed = now.duration_since(*since);
+                if elapsed >= Duration::from_millis(900)
+                    || (speed.is_none() && elapsed >= Duration::from_millis(250))
+                {
+                    *speed = Some(((bytes - *offset) as f64 / elapsed.as_secs_f64()) as u64);
+                    *since = now;
+                    *offset = bytes;
+                }
+                json!({"bytes":bytes, "server":server, "speed":speed})
+            }
+        }
+    }
+
     fn cancel(&self) {
         self.cancelled.store(true, Relaxed);
         // Interrupt a blocked read even if the mirror hasn't sent the first byte.
@@ -464,12 +516,11 @@ fn allowed_cdn(url: &str, kind: Kind) -> bool {
 // Stop at the numbered cache. Its HEAD can time out before the archive is ready.
 fn mirror(kind: Kind, file: Id, transfer: &Transfer) -> Result<String> {
     let mut url = format!("https://gamebanana.com/dl/{file}");
-    let null = if cfg!(windows) { "NUL" } else { "/dev/null" };
     for _ in 0..3 {
         let redirect = transfer.response(curl(&url, 4 << 30, "20").args([
             "--head",
             "--output",
-            null,
+            NULL_DEVICE,
             "--write-out",
             "%{redirect_url}",
         ]))?;
@@ -491,12 +542,77 @@ fn mirror(kind: Kind, file: Id, transfer: &Transfer) -> Result<String> {
     Err(UNAVAILABLE.into())
 }
 
-fn mirrors(url: &str) -> Result<impl Iterator<Item = String> + '_> {
+struct Mirror {
+    url: String,
+    speed: u64,
+}
+
+fn mirrors(url: &str) -> Result<Vec<Mirror>> {
     // GameBanana can keep routing the same file to a stalled cache. Preserve its validated path.
     let (_, path) = url.split_once(".gamebanana.com/").ok_or(INVALID)?;
-    // shortcut: refresh these fallback hosts if GameBanana retires them or publishes a mirror list.
-    let backups = [47, 53].map(|n| format!("https://filecache{n}.gamebanana.com/{path}"));
-    Ok(std::iter::once(url.to_owned()).chain(backups.into_iter().filter(move |u| u != url)))
+    // shortcut: refresh these hosts if GameBanana retires them or publishes a mirror list.
+    let [primary, backup] = [47, 53].map(|n| format!("https://filecache{n}.gamebanana.com/{path}"));
+    let assigned = (url != primary && url != backup).then(|| url.to_owned());
+    Ok(std::iter::once(primary)
+        .chain(assigned)
+        .chain([backup])
+        .map(|url| Mirror { url, speed: 0 })
+        .collect())
+}
+
+fn rank_mirrors(hosts: &mut [Mirror], report: &str) {
+    for line in report.lines() {
+        let fields: Vec<_> = line.split_ascii_whitespace().collect();
+        let [index, "206", bytes, speed, exit] = fields.as_slice() else {
+            continue;
+        };
+        let (Ok(index), Ok(bytes), Ok(speed)) = (
+            index.parse::<usize>(),
+            bytes.parse::<u64>(),
+            speed.parse::<u64>(),
+        ) else {
+            continue;
+        };
+        // A slow link can hit the three-second deadline while still transferring data.
+        if (*exit == "0" && bytes == SAMPLE_BYTES)
+            || (*exit == "28" && (1..SAMPLE_BYTES).contains(&bytes))
+        {
+            if let Some(host) = hosts.get_mut(index) {
+                host.speed = speed;
+            }
+        }
+    }
+    hosts.sort_by_key(|host| Reverse(host.speed));
+}
+
+fn compare_mirrors(hosts: &mut [Mirror], transfer: &Transfer) -> Result<()> {
+    *transfer.phase.lock().unwrap() = Phase::Comparing;
+    // One cancellable curl process. Only its measurements reach stdout, never the sample bodies.
+    let mut cmd = curl(&hosts[0].url, SAMPLE_BYTES, "3");
+    cmd.args([
+        "--parallel",
+        "--range",
+        &format!("0-{}", SAMPLE_BYTES - 1),
+        "--write-out",
+        "%{urlnum} %{http_code} %{size_download} %{speed_download} %{exitcode}\\n",
+        "--output",
+        NULL_DEVICE,
+    ]);
+    for host in &hosts[1..] {
+        cmd.args(["--url", &host.url, "--output", NULL_DEVICE]);
+    }
+    let mut report = String::new();
+    let result = transfer.run(&mut cmd, |src| {
+        src.take(1024)
+            .read_to_string(&mut report)
+            .map_err(|_| NETWORK.into())
+    });
+    // curl reports a failing exit code even when just one parallel request timed out.
+    match result {
+        Err(e) if e != NETWORK => return Err(e),
+        _ => rank_mirrors(hosts, &report),
+    }
+    Ok(())
 }
 
 fn fetch_archive(
@@ -506,15 +622,35 @@ fn fetch_archive(
     digest: &str,
     transfer: &Transfer,
 ) -> Result<()> {
+    let mut hosts = mirrors(url)?;
+    if size > COMPARE_ABOVE {
+        compare_mirrors(&mut hosts, transfer)?;
+    }
     let mut hash = Md5::new();
-    for mirror in mirrors(url)? {
+    for (attempt, mirror) in hosts.iter().enumerate() {
         let offset = transfer.bytes.load(Relaxed);
-        let mut cmd = curl(&mirror, size, "1800");
+        let (server, _) = mirror.url.split_once(".gamebanana.com/").ok_or(INVALID)?;
+        *transfer.phase.lock().unwrap() = Phase::Downloading {
+            server: server.strip_prefix("https://").ok_or(INVALID)?.to_owned(),
+            since: Instant::now(),
+            offset,
+            speed: None,
+        };
+        let mut cmd = curl(&mirror.url, size, "1800");
+        // Switch on sustained slowdowns only when a measured alternative is available.
+        let next = hosts.get(attempt + 1).map_or(0, |host| host.speed);
+        let limit = (next / 4).clamp(256, 256 * 1024);
         cmd.args([
             "--speed-time",
-            if mirror == url { "20" } else { "60" },
+            if next > 0 {
+                "15"
+            } else if attempt == 0 {
+                "20"
+            } else {
+                "60"
+            },
             "--speed-limit",
-            "256",
+            &limit.to_string(),
         ]);
         if offset != 0 {
             cmd.args(["--continue-at", &offset.to_string()]);
@@ -725,7 +861,7 @@ mod tests {
     }
 
     #[test]
-    fn fallbacks_preserve_the_path_and_skip_the_current_cache() {
+    fn prefer_cache_47_and_try_each_mirror_once_with_the_same_path() {
         for (url, kind, count) in [
             (
                 "https://filecache46.gamebanana.com/mods/a.zip",
@@ -737,9 +873,15 @@ mod tests {
                 Kind::Sound,
                 2,
             ),
+            (
+                "https://filecache53.gamebanana.com/mods/c.zip",
+                Kind::Mod,
+                2,
+            ),
         ] {
-            let hosts = mirrors(url).unwrap().collect::<Vec<_>>();
-            assert_eq!(hosts[0], url);
+            let hosts: Vec<_> = mirrors(url).unwrap().into_iter().map(|m| m.url).collect();
+            assert!(hosts[0].starts_with("https://filecache47.gamebanana.com/"));
+            assert!(hosts[count - 1].starts_with("https://filecache53.gamebanana.com/"));
             assert_eq!(hosts.len(), count);
             assert_eq!(hosts.iter().filter(|u| *u == url).count(), 1);
             for u in hosts {
@@ -750,6 +892,48 @@ mod tests {
                 );
             }
         }
+    }
+
+    #[test]
+    fn parallel_samples_use_the_original_index_and_keep_unmeasured_fallbacks() {
+        let assigned = "https://filecache46.gamebanana.com/mods/a.zip";
+        let mut hosts = mirrors(assigned).unwrap();
+        rank_mirrors(
+            &mut hosts,
+            "2 206 262144 501000 0\n0 504 0 0 22\n1 206 262144 943000 0\n",
+        );
+        assert_eq!(hosts[0].url, assigned);
+        assert!(hosts[1].url.starts_with("https://filecache53."));
+        assert_eq!(hosts[2].speed, 0);
+
+        let mut hosts = mirrors(assigned).unwrap();
+        rank_mirrors(
+            &mut hosts,
+            "1 200 262144 900000 0\n2 206 81 900000 0\n3 206 262144 900000 0\ninvalid\n",
+        );
+        assert!(hosts.iter().all(|m| m.speed == 0));
+        assert_eq!(hosts[1].url, assigned);
+        rank_mirrors(&mut hosts, "1 206 65536 21845 28\n0 206 65536 21845 18\n");
+        assert_eq!(hosts[0].url, assigned);
+        assert_eq!(hosts[0].speed, 21845);
+    }
+
+    #[test]
+    fn progress_excludes_samples_and_bytes_from_previous_servers() {
+        let job = Transfer::default();
+        *job.phase.lock().unwrap() = Phase::Comparing;
+        assert_eq!(job.progress(), json!({"bytes":0, "comparing":true}));
+        *job.phase.lock().unwrap() = Phase::Downloading {
+            server: "filecache53".into(),
+            since: Instant::now() - Duration::from_secs(1),
+            offset: 8 << 20,
+            speed: None,
+        };
+        job.bytes.store(9 << 20, Relaxed);
+        let p = job.progress();
+        assert_eq!(p["server"], "filecache53");
+        assert_eq!(p["bytes"], 9 << 20);
+        assert!((1..=1 << 20).contains(&p["speed"].as_u64().unwrap()));
     }
 
     #[test]
