@@ -2,6 +2,10 @@
 
 [Index](README.md) · [Português](../../pt-BR/log/ctgp-dlc.md)
 
+## Offline launch in 0.10.0
+
+The launcher help now describes the existing offline restriction for CTGP Deluxe. The session tests exercise a local launch and check that hosting, joining and connecting from the game all stop before the game starts. These checks leave the installed pack and its enabled setting intact.
+
 ## CTGP Grand Prix results (#511) — 2026-12-28
 
 View Results reloads an earlier race before returning to `Gu_Menu`. In the 0.9.2 Linux report, course 54 loaded Wild Woods instead of CTGP43 immediately before the crash. After 0.9.3, #490 added podium replays for courses with a `TK` folder prefix. The lookup now keeps any selected Grand Prix cup active for that replay after race four. Returning to the menu clears the selection so random VS races can use the original folders.
