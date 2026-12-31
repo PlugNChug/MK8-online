@@ -325,7 +325,7 @@ static int pages48(void) {
     return page(0, 61) ? 110 : 0;
 }
 uint64_t mk8_stream_path(uint64_t path);
-static int music(void) {  // (MK8_ROMFS_OVERLAY with only Audio/Resource/Stream/CTGP01_N.bfstm)
+static int music(void) {
     game_cups();
     uint64_t base = (uint64_t)(uintptr_t)object;
     mk8_cups_built(base);
@@ -336,14 +336,16 @@ static int music(void) {  // (MK8_ROMFS_OVERLAY with only Audio/Resource/Stream/
     const char *n = "content://Audio/Resource/Stream/pBGM_WU_FIRST_CIRCUIT_N.bfstm";
     const char *f = "content://Audio/Resource/Stream/pBGM_WU_FIRST_CIRCUIT_F.bfstm";
     const char *menu = "content://Audio/Resource/Stream/BGM_MENU_SINGLE_MULTI.bfstm";
+    uint64_t intro = (uint64_t)(uintptr_t)"content://Audio/Resource/Stream/BGM_INTRO.bfstm";
+    uint64_t bad = (uint64_t)(uintptr_t)"content://Audio/Resource/Stream/BGM_INTRO.tmp";
     uint64_t pn = (uint64_t)(uintptr_t)n, pf = (uint64_t)(uintptr_t)f, pm = (uint64_t)(uintptr_t)menu;
-    if (mk8_stream_path(pn) != pn) return 60;  // (no race of an added cup's course)
+    if (mk8_stream_path(pn) != pn || mk8_stream_path(intro) != intro) return 60;
     mk8_cup_select(base, 25);
     mk8_course_folder(at, name);
     const char *got = (const char *)(uintptr_t)mk8_stream_path(pn);
     if (strcmp(got, "content://Audio/Resource/Stream/CTGP01_N.bfstm")) return 61;
     if (mk8_stream_path(pf) != pf) return 62;  // (no _F for it in the overlay: the course's own)
-    if (mk8_stream_path(pm) != pm) return 63;  // (not a course's music)
+    if (mk8_stream_path(pm) != pm || mk8_stream_path(bad) != bad) return 63;
     uint64_t sky = (uint64_t)(uintptr_t)"content:/MapObj/Sky/Sky.bfres";
     uint64_t coin = (uint64_t)(uintptr_t)"content://RaceCommon/Item/ItemCoinB/ItemCoinB.bfres";
     uint64_t other = (uint64_t)(uintptr_t)"content://MapObj/Sky/Sky.kcl";
@@ -353,12 +355,16 @@ static int music(void) {  // (MK8_ROMFS_OVERLAY with only Audio/Resource/Stream/
         if (strcmp(got, "content:/CourseAssets/CTGP01/MapObj/Sky/Sky.bfres")) return 65;
         got = (const char *)(uintptr_t)mk8_stream_path(coin);
         if (strcmp(got, "content:/CourseAssets/CTGP01/RaceCommon/Item/ItemCoinB/ItemCoinB.bfres")) return 68;
-    } else if (got != (const char *)(uintptr_t)sky || mk8_stream_path(coin) != coin) return 66;
+        got = (const char *)(uintptr_t)mk8_stream_path(intro);
+        if (strcmp(got, "content:/CourseAssets/CTGP01/Audio/Resource/Stream/BGM_INTRO.bfstm")) return 69;
+    } else if (got != (const char *)(uintptr_t)sky || mk8_stream_path(coin) != coin ||
+               mk8_stream_path(intro) != intro) return 66;
     if (mk8_stream_path(other) != other || mk8_stream_path(escape) != escape) return 67;
     id = 40;  // (the next race is a course the added cup does not have)
     memcpy(settings + 0x1a0, &id, 4);
     mk8_course_folder(at, name);
-    if (mk8_stream_path(pn) != pn || mk8_stream_path(sky) != sky || mk8_stream_path(coin) != coin) return 64;
+    if (mk8_stream_path(pn) != pn || mk8_stream_path(sky) != sky || mk8_stream_path(coin) != coin ||
+        mk8_stream_path(intro) != intro) return 64;
     return 0;
 }
 int64_t mk8_course_pictures(void);
@@ -618,6 +624,10 @@ class CupRuntimeTests(unittest.TestCase):
             overlay = out/'overlay'
             (overlay/'Audio/Resource/Stream').mkdir(parents=True)
             (overlay/'Audio/Resource/Stream/CTGP01_N.bfstm').write_bytes(b'FSTM')
+            stream = overlay/'CourseAssets/CTGP01/Audio/Resource/Stream'
+            stream.mkdir(parents=True)
+            (stream/'BGM_INTRO.bfstm').write_bytes(b'FSTM')
+            (stream/'BGM_INTRO.tmp').write_bytes(b'')
             (overlay/'CourseAssets/CTGP01/MapObj/Sky').mkdir(parents=True)
             (overlay/'CourseAssets/CTGP01/MapObj/Sky/Sky.bfres').write_bytes(b'FRES')
             coin = overlay/'CourseAssets/CTGP01/RaceCommon/Item/ItemCoinB/ItemCoinB.bfres'

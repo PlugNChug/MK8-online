@@ -469,9 +469,10 @@ uint64_t mk8_course_folder(uint64_t settings, uint64_t name) {
 // From nn::fs::OpenFile (sdk f_7004050080), with the path the game opens: during a race of an added cup's course, its
 // course music (the sound system's "content://Audio/Resource/Stream/pBGM_<course>_N.bfstm", and _F for the last lap)
 // is the course folder's own, <folder>_N.bfstm / _F.bfstm in the overlay's Audio/Resource/Stream, when it is there;
-// any other path, or no such file, unchanged. (The overlay is in the RomFS index from the start; the guest's RomFS
+// auxiliary streams use their original filenames in CourseAssets. (The overlay is indexed at startup; guest RomFS
 // reads the file with its own size.)
-#define MK8_STREAM_DIR "content://Audio/Resource/Stream/"
+#define MK8_STREAM_ROOT "Audio/Resource/Stream/"
+#define MK8_STREAM_DIR "content://" MK8_STREAM_ROOT
 
 // nn::fs::OpenFile also opens shared objects. Never shadow the stock path in the RomFS index.
 static uint64_t course_resource(const char *folder, const char *p) {
@@ -479,7 +480,11 @@ static uint64_t course_resource(const char *folder, const char *p) {
     if (*rel == '/') ++rel;
     const char *icon = "UI/cmn/race/ym_CupIcon";
     if (!strncmp(rel, icon, strlen(icon)) && strstr(rel, "_130x130^h.bntx")) rel = "cup.bntx";
-    else if (strncmp(rel, "MapObj/", 7) && strncmp(rel, "RaceCommon/Item/", 16)) return (uint64_t)(uintptr_t)p;
+    else if (!strncmp(rel, MK8_STREAM_ROOT "BGM_", sizeof MK8_STREAM_ROOT "BGM_" - 1)) {
+        // An added course's BGM.bars may name its own intro, grid and result streams.
+        if (strchr(rel + sizeof MK8_STREAM_ROOT - 1, '/') || strcmp(rel + strlen(rel) - 6, ".bfstm"))
+            return (uint64_t)(uintptr_t)p;
+    } else if (strncmp(rel, "MapObj/", 7) && strncmp(rel, "RaceCommon/Item/", 16)) return (uint64_t)(uintptr_t)p;
     const char *overlay = getenv("MK8_ROMFS_OVERLAY");
     if (!overlay || !getenv("MK8_CUSTOM_TRACKS") || strstr(rel, "..") || strpbrk(rel, "\\:"))
         return (uint64_t)(uintptr_t)p;
@@ -500,9 +505,9 @@ uint64_t mk8_stream_path(uint64_t path) {
     if (!folder || !p) return path;
     size_t n = strnlen(p, 256), dir = sizeof MK8_STREAM_DIR - 1;
     if (n >= 256) return path;
-    if (strncmp(p, MK8_STREAM_DIR, dir))
+    if (strncmp(p, MK8_STREAM_DIR "pBGM_", dir + 5))
         return !strncmp(p, "content:/", 9) ? course_resource(folder, p) : path;
-    if (n < dir + 5 + 8 || strncmp(p + dir, "pBGM_", 5)) return path;
+    if (n < dir + 5 + 8) return path;
     const char *tail = p + n - 8;  // "_N.bfstm" or "_F.bfstm"
     if (strcmp(tail, "_N.bfstm") && strcmp(tail, "_F.bfstm")) return path;
     static _Thread_local char out[2][128];
