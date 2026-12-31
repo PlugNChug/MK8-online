@@ -75,7 +75,7 @@ Se houver várias pastas em `game-data`, deixe o launcher verificar as duplicata
 ## Jogar com amigos
 
 - **Tela dividida** — Escolha **Multijogador** no jogo e [atribua os controles](docs/pt-BR/GUIDE.md#controles) quando solicitado. Para 5 a 8 jogadores, primeiro ative [Tela dividida local para 5–8 jogadores](docs/pt-BR/GUIDE.md#tela-dividida) em **Configurações → Configurações do jogo → Experimental**, salve e reinicie o jogo.
-- **Online** — Entre na sua conta quando solicitado. Para definir o serviço padrão, abra **Online** no launcher, escolha [Infinity](docs/pt-BR/GUIDE.md#conta-infinity) ou [Rustendo](docs/pt-BR/GUIDE.md#conta-rustendo) (experimental) e selecione **Usar por padrão**.
+- **Online** — Entre na sua conta quando solicitado. Para trocar de serviço sem reiniciar, volte ao menu principal do jogo. No launcher, abra **Online**, escolha [Infinity](docs/pt-BR/GUIDE.md#conta-infinity) ou [Rustendo](docs/pt-BR/GUIDE.md#conta-rustendo) (experimental) e selecione **Usar por padrão**. No jogo, abra **Jogar on-line** de novo.
 - **Steam ou LAN** — Abra **Online → Steam** para convidar amigos. O [guia de salas](docs/pt-BR/GUIDE.md#salas-steam-com-amigos) explica como acessar o modo LAN no jogo.
 
 ## Personalize o jogo

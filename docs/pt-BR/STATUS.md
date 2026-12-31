@@ -15,7 +15,7 @@ Se o problema persistir, [gere e revise um relatório](GUIDE.md#relatar-um-probl
 
 **Iniciar jogo** abre uma partida local, a menos que você já tenha entrado em uma sala. Escolha **Jogar on-line** ou os fantasmas online do Contra-relógio para se conectar sem reiniciar. Na aba **Online**, gerencie as contas e escolha o serviço padrão. [Como se conectar](GUIDE.md#conexão-durante-o-jogo) · [Detalhes dos testes](log/steam-multiplayer.md#conexão-a-partir-do-jogo)
 
-Windows e Ubuntu concluíram juntos as três voltas de uma corrida em LAN. No Windows, um jogador se reconectou ao modo Mundial do Infinity após uma desconexão por inatividade, viu os Miis na sala e voltou a correr. [Resultados dos testes](log/steam-multiplayer.md#verificação)
+Windows e Ubuntu concluíram juntos as três voltas de uma corrida em LAN. No Windows, um jogador concluiu uma corrida no modo Mundial em cada serviço público e voltou ao modo local após as duas. Depois de correr no Infinity, iniciou uma corrida local e chegou ao menu online do Rustendo sem reiniciar o jogo. [Resultados dos testes](log/steam-multiplayer.md#verificação)
 
 ## Atualização da versão 0.9.3
 

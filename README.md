@@ -75,7 +75,7 @@ If you see several folders under `game-data`, let the launcher check for duplica
 ## Play with friends
 
 - **Split-screen** — Choose **Multiplayer** in the game and [assign controllers](docs/en/GUIDE.md#controllers) when prompted. For 5–8 players, first enable [5–8 player local split-screen](docs/en/GUIDE.md#split-screen) under **Settings → In-game settings → Experimental**, save and restart the game.
-- **Online** — Sign in when prompted. To set a default, open **Online** in the launcher, choose [Infinity](docs/en/GUIDE.md#infinity-account) or [Rustendo](docs/en/GUIDE.md#rustendo-account) (experimental) and select **Set as default**.
+- **Online** — Sign in when prompted. To switch services without restarting, return to the game’s main menu. In the launcher, open **Online**, choose [Infinity](docs/en/GUIDE.md#infinity-account) or [Rustendo](docs/en/GUIDE.md#rustendo-account) (experimental) and select **Set as default**. Open **Online Play** again in the game.
 - **Steam or LAN** — Open **Online → Steam** to invite friends. The [room guide](docs/en/GUIDE.md#steam-rooms-with-friends) explains how to open LAN Play in the game.
 
 ## Make it yours

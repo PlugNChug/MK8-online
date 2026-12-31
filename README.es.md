@@ -75,7 +75,7 @@ Si ves varias carpetas en `game-data`, deja que el launcher compruebe si hay dup
 ## Juega con amigos
 
 - **Pantalla dividida** — Elige **Multijugador** en el juego y [asigna los mandos](docs/es/GUIDE.md#pantalla-dividida) cuando se te indique. Para jugar con 5 a 8 personas, activa primero [Pantalla dividida local para 5–8 jugadores](docs/es/GUIDE.md#pantalla-dividida) en **Configuración → Configuración del juego → Experimental**, guarda los cambios y reinicia el juego.
-- **En línea** — Inicia sesión cuando se te solicite. Para elegir tu servicio predeterminado, abre **En línea** en el launcher, elige [Infinity](docs/es/GUIDE.md#infinity) o [Rustendo](docs/es/GUIDE.md#rustendo) (experimental) y pulsa **Usar por defecto**.
+- **En línea** — Inicia sesión cuando se te solicite. Para cambiar de servicio sin reiniciar, vuelve al menú principal del juego. En el launcher, abre **En línea**, elige [Infinity](docs/es/GUIDE.md#infinity) o [Rustendo](docs/es/GUIDE.md#rustendo) (experimental) y pulsa **Usar por defecto**. Vuelve a abrir **Juego en línea** en el juego.
 - **Steam o LAN** — Abre **En línea → Steam** para invitar a tus amigos. La [guía de salas](docs/es/GUIDE.md#steam-o-lan) explica cómo acceder al modo LAN en el juego.
 
 ## Personaliza el juego
