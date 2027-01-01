@@ -8,6 +8,20 @@ In a second player's 0.8.1 logs, Mario Kart Stadium averaged 24.5 and 39.3 FPS (
 
 The default uses the existing no-import path only on Linux when the selected device reports both `1002:731f` and `RADV NAVI10`. Setting `MK8_GMEM_MB=1024` restores the old default for comparison when import is supported. Explicit memory settings still take precedence. Compiled tests simulate the device properties. The new build needs a hardware retest. The original report concerns a different card, the RX 9060 XT.
 
+## Interpreting menu hitches (#513) — 2026-12-28
+
+The 0.9.3 Windows host on Intel graphics logged 91.7 ms of GPU waits inside 0.9 ms of renderer work. Game threads can also wait for the GPU. The hitch log now reports those waits separately, using the same cumulative atomic counter as dynamic resolution. The renderer still waits for the same submissions. On a repeat run, an 83 ms menu frame logged 1.4 ms of renderer work and 81.0 ms of potentially overlapping waits.
+
+In MK8 4.0.1 offline, the Light preset ran at 576×324 with FSR 1 output at 1280×720, frame skipping on and frame generation off. With 20 direction changes in character selection, presentation intervals over frames 260–3799 had a 17.11 ms 99th percentile on both runs. The longest interval was 93.08 ms with a fresh game cache and 26.49 ms with that cache reused. Both runs reached 118 ms on entry to Mario Kart Stadium. These two samples do not establish a cause for persistent stutter or online disconnects.
+
+In two-player VS on Squeaky Clean Sprint, the Windows 0.9.3 build used the same warm cache and two scripted controllers, with captures only after the sample. In frames 4950–8410, the default and `MK8_PARALLEL_RECORD=0` both presented at 59.9–60.0 FPS. At 720p the views refreshed at 59.3 and 59.2 Hz respectively. At 1080p (960×540 internal) they refreshed at 58.2 and 59.0 Hz. Serial recording let the GPU handle visibility checks, eliminating the measured conditional waits. Neither path reproduced the sustained slowdown reported on a GTX 1650. The defaults remain unchanged.
+
+On Ubuntu with a GTX 1650 SUPER, the same menu sequence took up to 347 ms per frame with an empty game cache. That frame spent 346.5 ms in renderer work, with two compiles pending. With the game cache reused, the longest frame took 75 ms, including 59 ms in presentation. The 99th percentiles were 16.92 and 16.93 ms. A pending compile alone does not identify what blocked the thread.
+
+In two-player Mario Kart Stadium on that machine at 720p, the same two recording modes averaged 59.67 and 59.84 FPS. The view scheduler requested fresh images at 51.5 and 42.1 Hz per player, respectively. A frame counter alone can miss this difference when frame skipping is on.
+
+On `ca7c7341`, a compiled 60 ms frame fixture reported 59 ms of GPU waits inside 1 ms of renderer work. The corrected log shows those waits separately and reports zero waits on the next frame. This check used synthetic timings.
+
 ## Grouping the submissions of compute dispatches: no gain — 2026-12-27
 
 Deferred compute sends the GPU its work after every dispatch, about 14 submissions per frame. Grouping them (`MK8_CW_SUBMIT_EVERY=100000`, 2 per frame) looked like free processor time. It was not. Wario's Gold Mine on an i3-10110U with Intel UHD, one run each:

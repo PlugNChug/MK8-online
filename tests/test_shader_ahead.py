@@ -26,13 +26,15 @@ class ShaderAheadTests(unittest.TestCase):
             source = out/'hitch.c'
             source.write_text(r'''
 #include <stdint.h>
+#include <stdatomic.h>
 #include <stdio.h>
 #include <string.h>
 #include <stdlib.h>
 static char message[1024];
 #define LOG(...) snprintf(message, sizeof message, __VA_ARGS__)
 static int prof = 1;
-static uint64_t cum_exec, cum_wait, cum_draws, cum_submits, cum_prefetch, now;
+static uint64_t cum_exec, cum_draws, cum_submits, cum_prefetch, now;
+static _Atomic uint64_t mk8_gpu_wait_ns;
 static uint64_t SDL_GetTicksNS(void) { return now; }
 static int build_inflight(void) { return 3; }
 static void mk8_dp_frame(uint64_t frame) { (void)frame; }  /* (draw_profile.inc: MK8_DRAW_PROFILE off) */
@@ -40,10 +42,12 @@ static void mk8_dp_frame(uint64_t frame) { (void)frame; }  /* (draw_profile.inc:
 int main(void) {
     now = 1000000000; vk_prof_frame(1, 0);
     now += 60000000; cum_exec = 10000000; cum_prefetch = 20000000;
+    mk8_gpu_wait_ns = 48000000;  // SyncWait can run outside the backend's 10 ms of work.
     vk_prof_frame(2, 5000000);
     if (!strstr(message, "compiles 3 pending") || !strstr(message, "prefetch 20.0 + present 5.0 + other 25.0")) return 1;
+    if (!strstr(message, "backend exec 10.0 + prefetch") || !strstr(message, "GPU waits 48.0 ms")) return 2;
     now += 60000000; vk_prof_frame(3, 0);
-    return strstr(message, "prefetch 0.0 + present 0.0 + other 60.0") == NULL;
+    return strstr(message, "prefetch 0.0 + present 0.0 + other 60.0") == NULL || !strstr(message, "GPU waits 0.0 ms");
 }
 ''', encoding='utf-8')
             exe = out/'hitch.exe'
