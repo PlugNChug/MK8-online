@@ -2,6 +2,12 @@
 
 [Índice](README.md) · [English](../../en/log/steam-multiplayer.md)
 
+## Leitura TLS em memória e sockets prontos (#513) — 01/01/2027
+
+No Windows, em `ca7c7341`, o runtime só indicou o socket com dados TLS em memória, mesmo depois de o Winsock confirmar que havia um datagrama em outro socket na interface local. O mesmo retorno antecipado ocultava a disponibilidade para escrita no socket com bytes já decifrados. Tanto `poll` quanto `select` usam `poll_fds`.
+
+O teste compilado agora recebe os dois sockets na mesma chamada. Quando há outros eventos a verificar, o runtime consulta o sistema sem esperar, combina os eventos e conta cada descritor uma única vez. Para ler apenas os bytes em memória, ainda dispensa essa consulta. O teste cobre a leitura do datagrama, uma resposta HTTP simulada e esperas de duração zero, finita e infinita com relógio virtual. Nenhum serviço público foi contatado. O relatório da versão 0.9.3 não comprova que esse defeito causou as desconexões.
+
 ## Entrada automática na sala com Mii salvo
 
 No MK8 4.0.1, um perfil salvo pode pular a seleção de Mii. O segundo toque automático em A acabava escolhendo o modo de um jogador. Depois da tela de título, o anfitrião agora só confirma o seletor de Mii registrado e ativo (página 59) e aguarda o menu principal (página 33) antes de enviar o atalho da LAN. Se nenhuma dessas páginas receber o foco a tempo, o envio automático de comandos para. Os testes compilados cobrem os dois caminhos e o limite de espera.

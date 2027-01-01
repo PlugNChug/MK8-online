@@ -300,7 +300,7 @@ class InfinityRuntimeTests(unittest.TestCase):
     def test_rustendo_backend(self):
         self.run_harness(RUSTENDO, 'net/netcfg.c')
 
-    def test_tls_poll_follows_the_connection(self):
+    def tls_sources(self):
         from tls_poll import prepare
         source = ROOT/'upstream/smm2recomp/recomp/runtime'
         if not source.is_dir():
@@ -315,12 +315,88 @@ class InfinityRuntimeTests(unittest.TestCase):
             bsd = (runtime/'services/bsd_host.c').read_text(encoding='utf-8')
             with self.assertRaisesRegex(ValueError, 'TLS poll boundary changed'):
                 prepare(runtime)  # applied once
+        return ssl, bsd
+
+    def test_tls_poll_follows_the_connection(self):
+        ssl, _ = self.tls_sources()
         # Set after the handshake and every read; back to 0 when the connection is freed or given another socket.
         self.assertEqual(ssl.count('bsd_sock_set_tls_buffered(c->sock, mbedtls_ssl_get_bytes_avail(&c->ssl))'), 1)
         self.assertEqual(ssl.count('bsd_sock_set_tls_buffered(c->sock, c->npeek + mbedtls_ssl_get_bytes_avail'), 1)
         self.assertEqual(ssl.count('bsd_sock_set_tls_buffered(c->sock, 0), bsd_sock_unref(c->sock);'), 2)
         self.assertNotIn('if (c->sock) bsd_sock_unref(c->sock);', ssl)
-        self.assertIn('ss[i]->tls_buffered && (p[i].events & POLLIN)', bsd)
+
+    def test_tls_poll_with_other_ready_events(self):
+        _, bsd = self.tls_sources()
+        start = bsd.index('struct BsdSock {')
+        sock = bsd[start:bsd.index('\n};', start) + 3]
+        setter = bsd[bsd.index('void bsd_sock_set_tls_buffered('):bsd.index('void bsd_sock_unref(')]
+        poll = bsd[bsd.index('static short ev_to_host('):bsd.index('static void do_poll(')]
+        self.run_harness(r'''
+#include <assert.h>
+#include <stdlib.h>
+#include "runtime/net/hostsock.h"
+typedef struct BsdSock BsdSock;
+''' + sock + '\n' + setter + r'''
+static BsdSock sockets[2];
+static BsdSock *bsd_sock_ref(int fd) { return fd < 2 ? &sockets[fd] : NULL; }
+static void bsd_sock_unref(BsdSock *s) {}
+static int calls, waits, wait_depth, g_rt_unwind;
+static uint64_t elapsed_ns;
+#define WAIT_SLICE_MS 50
+#define plat_now_ns() elapsed_ns
+#define kernel_host_wait_begin() (wait_depth++, waits++)
+#define kernel_host_wait_end() (wait_depth--)
+// Use the OS for readiness and a virtual clock for timeout checks.
+static int probe(hpollfd *p, unsigned n, int ms) {
+    assert(ms >= 0 && ms <= WAIT_SLICE_MS && (!ms || wait_depth));
+    calls++;
+    elapsed_ns += (uint64_t)ms * 1000000;
+    return hsock_poll(p, n, 0);
+}
+#define hsock_poll probe
+''' + poll + r'''
+#undef hsock_poll
+int main(void) {
+    hsock_startup();
+    struct sockaddr_in addr = {.sin_family = AF_INET, .sin_addr.s_addr = htonl(INADDR_LOOPBACK)};
+    for (int i = 0; i < 2; i++) {
+        sockets[i].h = socket(AF_INET, SOCK_DGRAM, IPPROTO_UDP);
+        assert(sockets[i].h != HSOCK_BAD);
+        assert(bind(sockets[i].h, (struct sockaddr *)&addr, sizeof addr) == 0);
+    }
+    hsocklen_t size = sizeof addr;
+    assert(getsockname(sockets[1].h, (struct sockaddr *)&addr, &size) == 0);
+    assert(sendto(sockets[0].h, "x", 1, 0, (struct sockaddr *)&addr, size) == 1);
+    hpollfd receiver = {.fd = sockets[1].h, .events = POLLIN};
+    assert(hsock_poll(&receiver, 1, 1000) == 1 && (receiver.revents & POLLIN));
+    int32_t fds[] = {0, 1};
+    int16_t events[] = {1, 1}, rev[2];
+    bsd_sock_set_tls_buffered(&sockets[0], 1);
+    assert(poll_fds(fds, events, rev, 1, 100) == 1 && rev[0] == 1 && !calls);
+    assert(poll_fds(fds, events, rev, 2, -1) == 2 && rev[0] == 1 && rev[1] == 1);
+    events[0] |= 4; // Both read and write on one descriptor count once.
+    assert(poll_fds(fds, events, rev, 1, 100) == 1 && rev[0] == 5);
+    assert(poll_fds(fds, events, rev, 2, 0) == 2 && rev[0] == 5 && rev[1] == 1);
+    char c;
+    assert(recvfrom(sockets[1].h, &c, 1, 0, NULL, NULL) == 1);
+    events[0] = 1;
+    assert(poll_fds(fds, events, rev, 2, 100) == 1 && rev[0] == 1 && rev[1] == 0);
+    assert(poll_fds(fds, events, rev, 2, -1) == 1 && rev[0] == 1 && rev[1] == 0);
+    events[0] = 4;
+    assert(poll_fds(fds, events, rev, 1, 0) == 1 && rev[0] == 4);
+    events[0] = 1;
+    sockets[1].canned = (uint8_t *)"reply";
+    assert(poll_fds(fds, events, rev, 2, 100) == 2 && rev[0] == 1 && rev[1] == 1);
+    sockets[1].canned = NULL;
+    assert(!waits && !elapsed_ns);
+    bsd_sock_set_tls_buffered(&sockets[0], 0);
+    assert(poll_fds(fds, events, rev, 2, 0) == 0 && !waits);
+    assert(poll_fds(fds, events, rev, 2, 100) == 0 && elapsed_ns == 100000000 && waits == 1 && !wait_depth);
+    hsock_close(sockets[0].h);
+    hsock_close(sockets[1].h);
+    return 0;
+}
+''')
 
     def test_friend_list_patch_is_bounded(self):
         import infinity
