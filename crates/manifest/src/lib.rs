@@ -144,14 +144,19 @@ pub fn load<T: for<'a> Deserialize<'a>>(path: &Path) -> Result<T> {
 }
 
 pub fn save<T: Serialize>(path: &Path, value: &T) -> Result<()> {
+    save_io(path, value).map_err(|e| e.to_string())
+}
+
+/// Preserve the failing operation's error kind for callers that offer recovery instructions.
+pub fn save_io<T: Serialize>(path: &Path, value: &T) -> std::io::Result<()> {
     if let Some(parent) = path.parent() {
-        fs::create_dir_all(parent).map_err(|e| e.to_string())?;
+        fs::create_dir_all(parent)?;
     }
-    let bytes = serde_json::to_vec_pretty(value).map_err(|e| e.to_string())?;
+    let bytes = serde_json::to_vec_pretty(value)?;
     // Preserve the previous bytes if replacement fails on Windows.
     let temp = path.with_extension("json.new");
-    fs::write(&temp, bytes).map_err(|e| e.to_string())?;
-    fs::rename(&temp, path).map_err(|e| e.to_string())
+    fs::write(&temp, bytes)?;
+    fs::rename(&temp, path)
 }
 
 #[cfg(test)]
