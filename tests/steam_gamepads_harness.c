@@ -107,6 +107,14 @@ int steam_gamepads_title_test(void) {
 int main(void) {
 #endif
 #ifndef MK8_TEST_TITLE_INPUT
+    Mk8WiiWake wake={.nunchuk=true,.lost_at=1000,.last_sdl=950};
+    assert(!wii_stalled(&wake,6000)); // A quiet stick alone cannot trigger a refresh.
+    wake.sensor_seen=true;
+    assert(!wii_stalled(&wake,4999) && wii_stalled(&wake,5000));
+    wake.last_sdl=4900;
+    assert(!wii_stalled(&wake,5000));
+    wake.refresh_attempted=true;
+    assert(!wii_stalled(&wake,10000));
     check_joystick_backends();  // (the title run starts after SDL already ran in this process)
 #endif
     // Any one of these starts the GameInput reader; the last is all an online game gets.

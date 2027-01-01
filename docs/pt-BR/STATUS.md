@@ -40,6 +40,8 @@ Os indicadores `gameplay_verified` e `multiplayer_verified` continuam em `false`
 
 ## Última validação local
 
+**Wii Remote Plus no Windows.** A versão em desenvolvimento oferece [controles na horizontal e com o Nunchuk](GUIDE.md). Um jogador verificou a direção no modo solo, os ícones de cada jogador após inverter P1 e P2, a reconexão com **2** e **Power** e a troca do Nunchuk nas duas telas de registro. [Detalhes e limites dos testes](log/controllers.md#wii-remote-plus)
+
 **Launcher no Linux.** Os pacotes locais com a correção do iterador de `glib` passaram nos [testes de instalação, atualização e reversão](log/launcher-install.md#iterador-de-strings-no-linux--01012027) no Ubuntu 24.04. Os pacotes publicados da 0.10.1 são anteriores a essa correção.
 
 **0.10.1.** Na prévia do Windows, um jogador concluiu um Grand Prix de quatro pistas personalizadas e confirmou a exibição do servidor e da velocidade no GameBanana. No Windows, o [launcher](log/launcher-install.md) limitou a seleção de texto aos campos editáveis e desativou as sugestões do histórico de formulários do WebView2. Em [Pistas extras](log/ctgp-dlc.md#pistas-e-arenas-extras), o VS agora bloqueia as vagas sem pista. As copas de RomFS com pistas mostram o título localizado **Taça modificada**. As vazias ficam sem título. O Grand Prix exige copas completas. No Windows, concluímos corridas de três voltas no VS com arquivos de áudio adicionais e objetos de cenário tanto na pasta compartilhada quanto na pasta da pista. No Ubuntu, um Grand Prix de 200 cc com pistas originais em quatro vagas extras voltou ao menu após a classificação.

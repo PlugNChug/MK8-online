@@ -53,7 +53,8 @@ enum Mk8EditState mk8_edit_view(uint16_t names[][80],unsigned capacity,int *row)
     return editor_state;
 }
 bool mk8_edit_has_combined(void) { return false; }
-static bool assigned_pair;
+static bool assigned_pair, remote_available;
+bool mk8_edit_has_remote(void) { return remote_available; }
 bool mk8_edit_has_pair(void) { return assigned_pair; }
 static uint16_t last_name[80],last_footer_unit[80];
 static char last_hint[41];
@@ -66,6 +67,8 @@ static char key_strings[4][41],action_strings[4][41];
 #define TEST_KEYCAP(i) (HEAP_BASE+16400+(i)*400)
 static struct Mk8ControlTips fixed_tips={MK8_TIP_KEYBOARD,{"Enter","Esc","","","","Up","Down","Left","Right"}},
     popup_tips={MK8_TIP_NINTENDO,{"A","B","X","Y","Minus"}};
+static struct Mk8AssistTips seat_tips[8];
+void mk8_assist_tips(unsigned seat,struct Mk8AssistTips *out) { assert(seat<8); *out=seat_tips[seat]; }
 void mk8_control_tips(bool settings,struct Mk8ControlTips *out) { *out=settings ? fixed_tips : popup_tips; }
 static unsigned extra_holds;
 void mk8_controller_hold_extra_inputs(void) { ++extra_holds; }
@@ -336,6 +339,11 @@ static unsigned camera_mode[4], camera_clicks[4];
 unsigned mk8_camera_menu_choice(unsigned seat) { return camera_mode[seat]; }
 void mk8_camera_menu_click(unsigned seat) { camera_clicks[seat]++; camera_mode[seat]=(camera_mode[seat]+1)%3; }
 static bool camera_sideways;
+static enum Mk8RemoteGrip grip;
+bool mk8_remote_tilt_held(unsigned seat) { return false; }
+enum Mk8RemoteGrip mk8_remote_grip(unsigned seat) { return seat==0 ? grip : MK8_NO_REMOTE; }
+static bool remote_pad;
+bool mk8_remote_active(unsigned seat) { return remote_pad && seat==0; }
 bool mk8_camera_sideways(unsigned seat) { return camera_sideways; }
 #include "settings_page.c"
 static float pane_float(uint64_t pane,unsigned offset) {
@@ -346,6 +354,55 @@ static void link_camera_child(uint64_t parent,uint64_t child,uint64_t previous,u
     ST64(child+0x10,next);
     ST64(child+0x18,parent);
     memcpy((void *)(uintptr_t)(child+0xb8),name,strlen(name)+1);
+}
+
+static void check_eight_player_prompts(void) {
+    // P8's assist buttons are in a separate group with no camera rows.
+    static const char *const path[]={"N_All_00","N_Multi8pl_00","L_SwitchBtns8pl_07","N_SwitchBtnC_00",
+                                    "L_SwitchBtn_01","N_Btn_00","N_IconText_00"};
+    uint64_t root=HEAP_BASE+26000, face=root, end=HEAP_BASE+HEAP_MAX;
+    memset((void *)(uintptr_t)root,0,11*216);
+    for(unsigned i=0;i<7;i++) {
+        ST64(face+0x28,face+216+8);
+        link_camera_child(face,face+216,face+32,face+32,path[i]);
+        face+=216;
+    }
+    uint64_t action=face+216, stock=action+216, label=stock+216;
+    ST64(face+0x28,action+8);
+    link_camera_child(face,action,face+32,label+8,"N_HandleAssist_00");
+    link_camera_child(face,label,action+8,face+32,"T_AssistKey7");
+    ST64(action+0x28,stock+8);
+    link_camera_child(action,stock,action+32,action+32,"N_BtnIconL_00");
+    ST8(stock+0x58,1);
+    strcpy(seat_tips[7].label[1],"Q");
+    assert(!camera_pause_rows(root,8,end,NULL));
+    assert(!LD8(stock+0x58) && (LD8(label+0x58)&1));
+    seat_tips[7].label[1][0]=0;
+    assert(!camera_pause_rows(root,8,end,NULL));
+    assert(!(LD8(label+0x58)&1));
+    memset((void *)(uintptr_t)root,0,11*216);
+}
+
+static void check_remote_pause_guide(void) {
+    const uint64_t root=HEAP_BASE+26000, all=root+256, solo=all+256, bg=solo+256;
+    const uint64_t stock=bg+256, guide=stock+256, pad=guide+256, left=pad+256, right=left+256;
+    memset((void *)(uintptr_t)root,0,9*256);
+    ST64(root+0x28,all+8); link_camera_child(root,all,root+32,root+32,"N_All_00");
+    ST64(all+0x28,solo+8); link_camera_child(all,solo,all+32,all+32,"N_Single_00");
+    ST64(solo+0x28,bg+8); link_camera_child(solo,bg,solo+32,solo+32,"N_WindowBG_00");
+    ST64(bg+0x28,stock+8); link_camera_child(bg,stock,bg+32,guide+8,"N_Controller_00");
+    link_camera_child(bg,guide,stock+8,bg+32,"N_WiiHelp");
+    ST64(guide+0x28,pad+8); link_camera_child(guide,pad,guide+32,left+8,"T_WiiIcon2");
+    link_camera_child(guide,left,pad+8,right+8,"P_WiiTiltL");
+    link_camera_child(guide,right,left+8,guide+32,"P_WiiTiltR");
+    ST8(stock+0x58,1); ST8(left+0x58,1); ST8(right+0x58,1);
+    popup_tips.remote=true;
+    remote_pause_guide(root,HEAP_BASE+HEAP_MAX);
+    assert(!LD8(stock+0x58) && LD8(guide+0x58) && LD8(pad+0x58));
+    assert(!LD8(left+0x58) && !LD8(right+0x58));
+    popup_tips.remote=false;
+    remote_pause_guide(root,HEAP_BASE+HEAP_MAX);
+    assert(LD8(stock+0x58) && !LD8(guide+0x58));
 }
 
 static void check_camera_feedback(void) {
@@ -378,6 +435,13 @@ static void check_camera_feedback(void) {
     assert(pane_float(blur,0x50)==640 && pane_float(blur,0x54)==96);
     assert((LD8(label+0x58)&1) && !(LD8(click+0x58)&1));
     assert((LD8(left+0x58)&1) && (LD8(right+0x58)&1));
+    remote_pad=true;
+    assert(camera_native_rows(root,rows,1,HEAP_BASE+HEAP_MAX)==1);
+    assert(pane_float(label,0x48)>2 && (LD8(label+0x58)&1));
+    remote_pad=false;
+    popup_tips.remote=true;
+    assert(camera_native_rows(root,rows,1,HEAP_BASE+HEAP_MAX)==1 && pane_float(label,0x48)>2);
+    popup_tips.remote=false;
     camera_sideways=true;
     assert(camera_native_rows(root,rows,1,HEAP_BASE+HEAP_MAX)==1);
     assert(!(LD8(label+0x58)&1) && (LD8(click+0x58)&1));
@@ -825,7 +889,12 @@ static void check_shared_race(uint64_t manager) {
     camera_menu_enabled=true;
     // A registered pause page without its native assist layout must not capture input.
     mk8_settings_page_frame(manager); assert(camera_rows==0 && mk8_settings_split_pause());
+    assert(mk8_remote_mode()==MK8_REMOTE_PAUSE);
+    ST32(rules+0x188,1); mk8_settings_page_frame(manager);
+    assert(mk8_remote_mode()==MK8_REMOTE_PAUSE && !mk8_settings_split_pause());
+    ST32(rules+0x188,2);
     ST32(hud+0x124,1); mk8_settings_page_frame(manager); assert(camera_rows==0 && !mk8_settings_split_pause());
+    assert(mk8_remote_mode()==MK8_REMOTE_RACE);
     ST32(hud+0x124,0); ST32(rules+8,3);
     mk8_settings_page_frame(manager); assert(camera_rows==0);
     ST32(scene+0x234,0); ST32(scene+0x238,0); ST32(scene+0x240,0);
@@ -895,6 +964,7 @@ static void register_page(uint64_t manager,uint64_t page,uint64_t vtable,unsigne
     ST64(page,MAIN_BASE+vtable); ST64(page+0x20,manager); ST32(page+0xe8,id);
 }
 static void check_compact_pause(uint64_t manager) {
+    camera_menu_enabled=true;
     const uint64_t end=HEAP_BASE+HEAP_MAX, page=HEAP_BASE+28672, layout=page+0x200;
     const uint64_t root=layout+0x100, content=HEAP_BASE+26000, card=content+0x100;
     const uint64_t all=root+0x100, assists=all+0x100, pages=assists+0x100;
@@ -916,15 +986,16 @@ static void check_compact_pause(uint64_t manager) {
     ST8(all+0x58,1); ST8(all+0x59,255);
     ST8(assists+0x58,1); ST8(assists+0x59,230);
 
-    assert(!update_camera_menu(manager,2,end));
-    assert(update_camera_menu(manager,1,end));
+    assert(!update_camera_menu(manager,2,true,end));
+    assert(update_camera_menu(manager,1,true,end));
     now+=130000000;
-    assert(update_camera_menu(manager,1,end) && camera_rows==1);
+    assert(update_camera_menu(manager,1,true,end) && camera_rows==1);
     assert(camera_presentations[0].row.left==510 && camera_presentations[0].row.top==134);
     assert(camera_presentations[0].row.width==260 && LD8(card+0x59)==230);
     ST8(assists+0x58,0);
-    assert(update_camera_menu(manager,1,end) && camera_rows==0);
+    assert(update_camera_menu(manager,1,true,end) && camera_rows==0);
     assert(!atomic_load(&camera_hit_boxes[0]));
+    camera_menu_enabled=false;
 }
 static void check_controller_footer(uint64_t manager) {
     int opens=open_sounds, moves=select_sounds, confirms=decide_sounds, cancels=cancel_sounds;
@@ -939,13 +1010,15 @@ static void check_controller_footer(uint64_t manager) {
     panes->dialog_labels[1]=HEAP_BASE+3700; panes->dialog_labels[2]=HEAP_BASE+3800;
     const uint64_t list=LD64(manager+0xb58), layout=HEAP_BASE+20200, drivers=HEAP_BASE+21200;
     ST32(manager+0xb50,3); ST64(list+8,layout); ST64(list+16,drivers);
-    ST64(layout,0x7001279040ull); ST32(layout+0xe8,0x14); ST32(layout+0x120,4);
+    register_page(manager,layout,0x1279040,0x14); ST32(layout+0x120,4);
     ST64(drivers,0x7001278940ull); ST32(drivers+0xe8,0x2e); ST32(drivers+0x120,4);
     mk8_controller_applet_result(4,4,4);
     int32_t st[4]={0}; const uint64_t plus=1u<<10;
     // Held Plus crossing from solo into multiplayer cannot open until released and pressed again.
     mk8_settings_page_frame(manager); assert(mk8_settings_page_input(plus,st,0)==plus);
+    assert(mk8_remote_mode()==MK8_REMOTE_PARTS);
     ST32(layout+0xe8,0x16); mk8_settings_page_frame(manager);
+    assert(mk8_remote_mode()==MK8_REMOTE_MENU);
     assert(!controller_visible && mk8_settings_page_input(plus,st,0)==plus);
     mk8_settings_page_input(0,st,0);
     ST32(manager+0xb50,2); mk8_settings_page_frame(manager);
@@ -1015,7 +1088,7 @@ static void check_controller_footer(uint64_t manager) {
     popup_tips=(struct Mk8ControlTips){MK8_TIP_NINTENDO,{"A","B","X","Y",""}};
     mk8_settings_page_frame(manager);
     assert(!memcmp(shown_tips[1],u"Click a player for assignment options.",sizeof u"Click a player for assignment options."));
-    assert(last_edit==MK8_EDIT_BEGIN && edit_row==4);
+    assert(last_edit==MK8_EDIT_BEGIN && edit_row==4 && edit_other==1);
     assert(!cursor_mask);
     assert(mk8_settings_page_toggle() && !requested && !active);
     assert(!memcmp(last_name,popup_names[1],sizeof last_name));
@@ -1093,6 +1166,15 @@ static void check_controller_footer(uint64_t manager) {
     }
     mk8_controller_applet_result(4,4,4); mk8_settings_page_frame(manager);
     popup_open(manager);
+    remote_pad=true;
+    struct Mk8ControlTips original=popup_tips;
+    popup_tips=(struct Mk8ControlTips){MK8_TIP_NINTENDO,{"2","1","","Minus"},true};
+    mk8_settings_page_frame(manager);
+    assert(!text16cmp(shown_tips[0],u"\ue048 Options  \ue046 Clear  \ue047 Back"));
+    popup_key(manager,1); assert(controller_panel==ROW_ACTIONS && action_player==0);
+    popup_key(manager,2); assert(controller_panel==PLAYERS && controller_focus==0);
+    remote_pad=false;
+    popup_tips=original;
     popup_key(manager,1ull<<15); popup_key(manager,8);
     assert(last_edit==MK8_EDIT_CLEAR && edit_row==1 && controller_visible);
     popup_key(manager,4); popup_key(manager,1ull<<15); popup_key(manager,1);
@@ -1117,6 +1199,13 @@ static void check_controller_footer(uint64_t manager) {
     assert(mk8_controller_pointer(640,285,1) && mk8_controller_pointer(640,285,2));
     mk8_settings_page_frame(manager); assert(controller_panel==ROW_ACTIONS && action_player==1);
     for(unsigned i=1;i<=4;i++) assert(pane_float(panes->labels[i],0x30)==0);
+    // A disconnect while the actions are open should return to the vacated player.
+    editor_state=MK8_EDIT_LISTEN; edit_row=1;
+    mk8_settings_page_frame(manager);
+    assert(controller_visible && controller_panel==PLAYERS && controller_focus==1);
+    popup_key(manager,2);
+    assert(mk8_controller_pointer(640,285,1) && mk8_controller_pointer(640,285,2));
+    mk8_settings_page_frame(manager); assert(controller_panel==ROW_ACTIONS && action_player==1);
     assert(mk8_controller_pointer(640,285,1) && mk8_controller_pointer(640,285,2));
     mk8_settings_page_frame(manager); assert(last_edit==MK8_EDIT_KEYBOARD && edit_row==1);
     for(unsigned i=1;i<=4;i++) assert(pane_float(panes->labels[i],0x30)==-245);
@@ -1213,6 +1302,17 @@ static void check_controller_footer(uint64_t manager) {
     mk8_settings_page_frame(manager);
     assert(controller_visible && controller_rows==4 && controller_focus==1);
     assert(!text16cmp(shown_title,u"Player 2: \ue0a4 + \ue0a5 to join"));
+    assert(!text16cmp(shown_tips[0],u"To pair two Joy-Cons, hold L and R."));
+    remote_available=true;
+    mk8_settings_page_frame(manager);
+    assert(!text16cmp(shown_tips[0],u"Wii Remote \ue042 + \ue043    Nunchuk \ue04a + \ue04b"));
+    // Text-only archives must keep the keyboard join instruction as well.
+    panes->keycaps[0]=0; edit_row=2;
+    mk8_settings_page_frame(manager);
+    assert(!text16cmp(shown_tips[0],u"Wii Remote \ue042 + \ue043    Nunchuk \ue04a + \ue04b"));
+    assert(!text16cmp(shown_tips[1],u"Enter joins with the keyboard."));
+    panes->keycaps[0]=prepared_keycap; edit_row=1;
+    mk8_settings_page_frame(manager);
     assert(!text16cmp(shown_cancel,u"\ue001 Cancel"));
     check_keycap(0,"SL","+"); check_keycap(1,"SR","Join sideways");
     check_keycap(2,"Enter","Join keyboard");
@@ -1244,7 +1344,9 @@ static void check_controller_footer(uint64_t manager) {
     assert(controller_focus==3 && open_sounds==opens+1);
     assert(!(LD8(HEAP_BASE+14600+0x58)&1));
     assert(!text16cmp(shown_title,u"Player 4: choose how to join"));
-    assert(!shown_tips[0][0]);
+    assert(!text16cmp(shown_tips[0],u"\ue042 + \ue043  Wii Remote"));
+    assert(!text16cmp(shown_tips[1],u"\ue04a + \ue04b  Nunchuk"));
+    assert(LD8(panes->hint_second+0x58)&1);
     assert(!strcmp(action_strings[0],"Controller or paired Joy-Cons") && !strcmp(action_strings[1],"Sideways Joy-Con"));
     assert(pane_float(panes->action_labels[0],0x34)>pane_float(panes->action_labels[1],0x34));
     assert(pane_float(panes->join_plus[0],0x30)==pane_float(panes->join_plus[1],0x30));
@@ -1260,6 +1362,22 @@ static void check_controller_footer(uint64_t manager) {
     popup_tips=(struct Mk8ControlTips){MK8_TIP_KEYBOARD,{"Return","J"}};
     mk8_settings_page_frame(manager);
     check_keycap(2,"J","Cancel");
+    assert(!text16cmp(shown_tips[0],u"\ue042 + \ue043  Wii Remote"));
+    assert(!text16cmp(shown_tips[1],u"\ue04a + \ue04b  Nunchuk"));
+    assert(pane_float(panes->action_labels[0],0x30)+pane_float(panes->action_labels[0],0x50)/2 <
+           pane_float(panes->hint,0x30)-pane_float(panes->hint,0x50)/2);
+    assert(pane_float(panes->hint,0x30)+pane_float(panes->hint,0x50)/2 <
+           pane_float(panes->keycaps[2],0x30)-pane_float(panes->keycaps[2],0x50)/2);
+    // No new row or input source is needed to redraw on hotplug.
+    float expanded=pane_float(panes->hint_plate,0x50);
+    remote_available=false;
+    mk8_settings_page_frame(manager);
+    assert(!shown_tips[0][0] && !(LD8(panes->hint_second+0x58)&1));
+    assert(pane_float(panes->hint_plate,0x50)<expanded);
+    check_keycap(2,"J","Cancel");
+    remote_available=true;
+    mk8_settings_page_frame(manager);
+    assert(!text16cmp(shown_tips[1],u"\ue04a + \ue04b  Nunchuk"));
     assigned_pair=true; mk8_settings_page_frame(manager);
     assert(!strcmp(action_strings[1],"Join sideways or split pair"));
     assert(pane_float(panes->action_labels[1],0x30)+pane_float(panes->action_labels[1],0x50)/2 <
@@ -1365,6 +1483,17 @@ static void check_controller_footer(uint64_t manager) {
     mk8_settings_page_frame(manager);
     assert(controller_visible && controller_rows==8 && controller_focus==4 && cursor_y==-5);
     assert(!text16cmp(shown_title,u"Player 5: choose how to join"));
+    popup_tips.remote=true;
+    for(int attached=0;attached<2;attached++) {
+        popup_tips.nunchuk=attached;
+        mk8_settings_page_frame(manager);
+        assert(!text16cmp(shown_tips[0],u"\ue042 + \ue043  Wii Remote"));
+        assert(!text16cmp(shown_tips[1],u"\ue04a + \ue04b  Nunchuk"));
+        assert((LD8(panes->join_buttons[0]+0x58)&1) && (LD8(panes->join_buttons[2]+0x58)&1));
+        check_keycap(2,"Enter","Join keyboard");
+    }
+    popup_tips.remote=popup_tips.nunchuk=false;
+    mk8_settings_page_frame(manager);
     for(int row=0;row<8;row++) {
         assert(LD8(HEAP_BASE+12400+(row+1)*128+0x58)&1);
         assert(pane_float(HEAP_BASE+12400+(row+1)*128,0x34)==195-row*50);
@@ -1519,7 +1648,55 @@ static void check_presence_pages(void) {
     memset(memory,0,sizeof memory);
 }
 
+static void check_remote_assists(void) {
+    uint64_t game=HEAP_BASE+1024,input=HEAP_BASE+4096,pads=input+1024;
+    uint64_t pad=pads+256,device=pad+1024;
+    game_root=MAIN_BASE+0x133ebd0;
+    root_context=HEAP_BASE+8;
+    ST64(root_context+0x190,game); ST64(game+0x800,input);
+    ST32(input+0x50,16); ST64(input+0x58,pads); ST64(pads,pad);
+    ST64(pad,MAIN_BASE+0x12cf828); ST64(pad+0x38,input); ST64(pad+0x200,device);
+    ST64(device,MAIN_BASE+0x11b8c50);
+    grip=MK8_WHEEL;
+    remote_controls(MK8_REMOTE_PARTS,1,GUEST_HI);
+    assert(mk8_remote_assists(0)==MK8_TILT && LD8(device+0x394));
+    grip=MK8_NUNCHUK;
+    remote_controls(MK8_REMOTE_PARTS,1,GUEST_HI);
+    ST8(device+0x394,1); ST8(pad+0x208,1); // Profile reload on character confirmation.
+    remote_controls(MK8_REMOTE_PARTS,1,GUEST_HI);
+    assert(!LD8(pad+0x208) && !LD8(device+0x394));
+    ST8(device+0x394,1); ST8(pad+0x208,1);
+    remote_controls(MK8_REMOTE_RACE,1,GUEST_HI);
+    assert(!LD8(pad+0x208) && !LD8(device+0x394));
+    raw_buttons=8;
+    ST8(device+0x394,1); ST8(pad+0x208,1);
+    remote_controls(MK8_REMOTE_PARTS,1,GUEST_HI);
+    raw_buttons=0;
+    remote_controls(MK8_REMOTE_RACE,1,GUEST_HI);
+    assert(LD8(device+0x394)); // A manual toggle from kart stats survives the race transition.
+    grip=MK8_WHEEL;
+    remote_controls(MK8_REMOTE_PAUSE,1,GUEST_HI);
+    assert(LD8(device+0x394));
+    ST8(device+0x394,0); ST8(pad+0x208,0); ST8(pad+0x209,1);
+    remote_controls(MK8_REMOTE_PAUSE,1,GUEST_HI);
+    remote_controls(MK8_REMOTE_RACE,1,GUEST_HI);
+    assert(mk8_remote_assists(0)==MK8_AUTO_ACCEL && !LD8(device+0x394));
+    grip=MK8_NUNCHUK;
+    remote_controls(MK8_REMOTE_PAUSE,1,GUEST_HI);
+    assert(LD8(device+0x394));
+    grip=MK8_WHEEL;
+    remote_controls(MK8_REMOTE_RACE,1,GUEST_HI);
+    assert(!LD8(device+0x394));
+    ST64(device,0);
+    assert(!remote_entry(0,GUEST_HI));
+    grip=MK8_NO_REMOTE;
+    remote_controls(MK8_REMOTE_MENU,0,GUEST_HI);
+    game_root=root_context=0;
+    memset(memory,0,sizeof memory);
+}
+
 int main(void) {
+    check_remote_assists();
     check_lobby_humans();
     check_presence_pages();
     uint64_t title_manager=HEAP_BASE+20000,title_page=HEAP_BASE+25000;
@@ -1714,8 +1891,14 @@ int main(void) {
     assert(!(LD8(panes->back_icon+0x58)&1));
     assert(!strcmp(last_hint,"Up/down: 1   Left/right: 10"));
     assert(!memcmp(shown_tips[1],u"\ue001 OK  \ue000 Cancel",sizeof u"\ue001 OK  \ue000 Cancel"));
+    fixed_tips=(struct Mk8ControlTips){MK8_TIP_NINTENDO,{"2","1"},true};
+    sample(0);
+    assert(LD8(panes->back_icon+0x58)&1);
+    assert(!text16cmp(shown_tips[1],u"\ue048 OK  \ue047 Cancel"));
+    assert(button_glyph("A")==0xe042 && button_glyph("B")==0xe043);
     fixed_tips=(struct Mk8ControlTips){MK8_TIP_NINTENDO,{"A","B"}};
-    sample(0); assert(LD8(panes->back_icon+0x58)&1);
+    sample(0); assert(button_glyph("A")==0xe000 && button_glyph("B")==0xe001);
+    assert(LD8(panes->back_icon+0x58)&1);
     fixed_tips=keyboard; sample(0);
     assert(!(LD8(panes->back_icon+0x58)&1));
     check_keycap(0,"Enter","OK"); check_keycap(1,"Esc","Cancel");
@@ -1927,6 +2110,8 @@ int main(void) {
     assert(!requested && overlay_opens==overlays+1);
     check_camera_feedback();
     check_compact_pause(manager);
+    check_eight_player_prompts();
+    check_remote_pause_guide();
 }
 
 bool mk8_reduce_menu_motion(void) { return false; }

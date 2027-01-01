@@ -13,6 +13,7 @@ STICK_SLOT = 'HandleAssistPic_00^s'
 ARROW_SLOT = 'HandleAssistPic_01^s'
 PRIVATE_ARROW = 'CamArrow_00^s'
 PLAYER_COLORS = ((255, 205, 0), (73, 204, 255), (255, 134, 139), (139, 237, 85))
+ASSIST_COLORS = PLAYER_COLORS + ((255, 40, 30), (100, 120, 255), (180, 80, 255), (255, 100, 20))
 # Each icon reuses a texture slot belonging to an omitted assist pictogram.
 MODE_ART = (
     ('P_CameraKart', 'P_ChangeKartIcon_00', 'ChangeKartIcon_00^t', 'AutoAccelerator_01^s', 'CamKart_00^t', 1, (64, 64)),
@@ -206,12 +207,64 @@ def _camera_button(archive, control, back, donors, name, color):
     return _pack_yaz0(files)
 
 
+def _assist_button(archive, source):
+    """Give each local assist panel its own prompt without changing the shared button textures."""
+    from settings_layout import entries, name_hash, sections, yaz0
+    src = {key: value for key, _, value in entries(yaz0(archive))}
+    key = name_hash('blyt/cm_L_SwitchBtn_00.bflyt')
+    parts = [s for _, s in sections(src[key])]
+    donor, _ = _art_resources(source)
+    template = donor[_pane_index(donor, b'txt1', 'T_BtnText_00')]
+    font, = [s for s in donor if s[:4] == b'fnl1']
+    materials = _materials(next(s for s in donor if s[:4] == b'mat1'))
+    index, = struct.unpack_from('<H', template, 88)
+    mi = next(i for i, s in enumerate(parts) if s[:4] == b'mat1')
+    mats = _materials(parts[mi])
+    parts[mi:mi+1] = [font, _material_table(parts[mi], mats + [materials[index]])]
+    at = _children_end(parts, _pane_index(parts, b'pan1', 'N_IconText_00'))
+    for seat, color in enumerate(ASSIST_COLORS):
+        label = _text(template, f'T_AssistKey{seat}', '', -40, 27, 44, 28)
+        label[8] &= ~1
+        struct.pack_into('<H', label, 88, len(mats))
+        label[104:112] = bytes((*color, 255))*2
+        parts.insert(at+seat, label)
+    src[key] = _layout(src[key], parts)
+    return _pack_yaz0(src.items())
+
+
+def _remote_guide(parts):
+    from settings_layout import pane
+    parent = _pane_index(parts, b'pan1', 'N_WindowBG_00')
+    at = _children_end(parts, parent)
+    # The centered message-font label reserves more room than its initial string occupies.
+    template = parts[_pane_index(parts, b'txt1', 'T_LABOGuide_00')]
+    if len(template) != 220 or struct.unpack_from('<H', template, 84)[0] != 162:
+        raise ValueError('Unexpected Wii Remote help template')
+    template = template.ljust(168+162, b'\0')
+    guide = [pane(b'pan1', 'N_WiiHelp', visible=False), BEGIN]
+    for i, glyph in enumerate('\ue048\ue047\ue041\ue042\ue043\ue046'):
+        x, y = (i % 3 - 1)*290, 88 - (i//3)*110
+        icon = _text(template, f'T_WiiIcon{i}', glyph, x, y, 240 if i == 4 else 96, 60)
+        struct.pack_into('<f', icon, 80, 72)
+        icon[104:112] = bytes((255, 218, 0, 255))*2
+        guide += [icon, _text(template, f'T_WiiText{i}', '', x, y-43, 285, 33)]
+    for side, x in [('L', 259), ('R', 321)]:
+        arrow = bytearray(parts[_pane_index(parts, b'pic1', f'P_HandleArrow{side}_00')])
+        arrow[12:36] = f'P_WiiTilt{side}'.encode().ljust(24, b'\0')
+        struct.pack_into('<2f', arrow, 44, x, 88)
+        struct.pack_into('<2f', arrow, 68, .4, .4)
+        guide.append(arrow)
+    parts[at:at] = guide + [END]
+
+
 def _add_slots(archive, layout_name, button_name, count):
     from settings_layout import entries, name_hash, pane, sections, yaz0
     src = {key: value for key, _, value in entries(yaz0(archive))}
     key = name_hash('blyt/'+layout_name+'.bflyt')
     original = src[key]
     parts = [s for _, s in sections(original)]
+    if layout_name == 'rc_Pause_Sg_00' and any(p[12:36].startswith(b'N_WindowBG_00\0') for p in parts):
+        _remote_guide(parts)
     root = _pane_index(parts, b'pan1', 'RootPane')
     at = _children_end(parts, root)
     for seat in range(count):
@@ -248,4 +301,5 @@ def prepare(menu, common, imported_race):
     back = common_parts['cm_L_BackBtn_00.szs']
     donors = (common_parts['cm_UnderBase_00.szs'], menu_parts['mn_CompeInfo_00.szs'])
     return (_patch(menu, KART_LAYOUTS, 'mn_L_CameraMode_00', button, control, back, donors),
-            _patch(race, PAUSE_LAYOUTS, 'rc_L_CameraMode_00', button, control, back, donors))
+            _patch(race, PAUSE_LAYOUTS, 'rc_L_CameraMode_00', button, control, back, donors),
+            _assist_button(common_parts['cm_L_SwitchBtn_00.szs'], button))

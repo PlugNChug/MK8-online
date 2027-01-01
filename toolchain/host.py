@@ -245,15 +245,21 @@ static void camera_input(unsigned seat, uint64_t *buttons, int32_t *rx, int32_t 
     bool sideways = mk8_camera_sideways(seat);
     int direction = abs(*rx) > 16000 && abs(*rx) > abs(*ry) ? (*rx > 0 ? 1 : -1) : 0;
     if (sideways) direction = (*buttons & click) != 0;
-    if (mk8_camera_menu_move(seat, direction, captured)) {
-        if (sideways) *buttons &= ~click;
+    const uint64_t horizontal = (1ull << BTN_LEFT) | (1ull << BTN_RIGHT);
+    bool remote = !direction && mk8_remote_active(seat);
+    if (remote) direction = (int)((*buttons >> BTN_RIGHT) & 1) - (int)((*buttons >> BTN_LEFT) & 1);
+    // The per-seat camera panel is visible in kart stats and pause. Track held steering even when hidden.
+    if (mk8_camera_menu_move(seat, direction, captured || (remote && mk8_remote_mode() == MK8_REMOTE_RACE))) {
+        if (remote) *buttons &= ~horizontal;
+        else if (sideways) *buttons &= ~click;
         else *rx = 0;
     }
     mk8_driver_eye_input(seat, rx, ry, captured);
 }
 ''' + fill)
-    for indent in ('        ', '    '):
-        boundary = '\n' + indent + 'if (lx < -16000) b |= 1ull << 16;'
+    # Consume P1's camera press before optional D-pad-to-stick conversion can also move the part selector.
+    for indent, marker in (('        ', 'if (lx < -16000) b |= 1ull << 16;'), ('    ', 'extern bool mirror_input(void);')):
+        boundary = '\n' + indent + marker
         if text.count(boundary) != 1:
             raise ValueError('Camera input axes boundary changed upstream')
         text = text.replace(boundary, '\n' + indent +

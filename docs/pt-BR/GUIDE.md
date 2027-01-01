@@ -118,7 +118,29 @@ Pressione **SL** ou **SR** para usar um Joy-Con na horizontal. Com um esquerdo e
 <details>
 <summary><strong>Controles do Wii, Steam Input e reconexão</strong></summary>
 
-**Controles do Wii no Windows.** Pressione o botão vermelho **SYNC** do controle e escolha **Configurações → Configurações do launcher → Parear controle**. A vibração fica desativada no Wii Remote e no Wii U Pro Controller. Solte os botões que estavam pressionados durante a reconexão antes de usá-los de novo. Segure o [Wii Remote Plus](log/controllers.md#wii-remote-plus) na horizontal, com o direcional à esquerda. Pressione **2** para confirmar e **1** para voltar.
+**Controles do Wii no Windows.** Pressione o botão vermelho **SYNC** do controle e escolha **Configurações → Configurações do launcher → Parear controle**. A vibração fica desativada no Wii Remote e no Wii U Pro Controller. Solte os botões que estavam pressionados durante a reconexão antes de usá-los de novo. **Sem o Nunchuk**, segure o [Wii Remote Plus](log/controllers.md#wii-remote-plus) na horizontal, com o direcional à esquerda. Pressione **2** para confirmar e **1** para voltar.
+
+**Com o Nunchuk**, deixe o analógico centralizado ao conectar e segure o Wii Remote na vertical. Confirme com **A** e volte com **B**. Para abrir as variantes de kart, use **1** com o Nunchuk ou **−** sem ele. Com o Nunchuk, **1** também alterna o mapa na pausa. Na horizontal, pressione **2** sobre um jogador no menu de controles para ver as ações disponíveis.
+
+Para entrar, pressione **C + Z** com o Nunchuk ou **A + B** sem ele. Se conectar ou desconectar o Nunchuk no menu de controles **−/+**, use a nova combinação para voltar a entrar e escolha **Aplicar**. Se os LEDs continuarem piscando após apertar Power, tente ligar o controle com **2**.
+
+Na versão em desenvolvimento, estes são os comandos de corrida com o mapeamento padrão.
+
+| Ação | Wii Remote na horizontal | Wii Remote com Nunchuk |
+| --- | --- | --- |
+| Dirigir e planar | Inclinação | Analógico |
+| Acelerar | 2 | A |
+| Frear ou dar ré | 1 ou B | B |
+| Pular ou derrapar | Segure 2 e pressione B ou 1 | Segure A e pressione B |
+| Frear na derrapagem | 2 + B + 1 | A + B + direcional para baixo |
+| Segurar ou usar item | Direcional para cima lança para frente, para baixo lança para trás e para os lados usa a direção padrão | Z e mire com o analógico |
+| Olhar para trás | A | C |
+
+Com a **aceleração automática** ligada, pressione **B** para derrapar sem segurar o acelerador. Freie com **1** na horizontal ou com o **direcional para baixo** com o Nunchuk. Para fazer uma manobra na rampa, sacuda o controle ou use os comandos de pulo.
+
+Pressione **+** para pausar e **−** para alternar a direção por movimento. Na horizontal, com a inclinação desligada, vire com o direcional, use itens com **A** e olhe para trás com **−**. O jogo lembra a escolha de direção para cada modo de uso durante a sessão. O mapeamento personalizado tem prioridade.
+
+Em **Controles**, deixe os ícones dos botões no modo automático e use o Wii Remote como jogador 1 para ver os símbolos do controle. Em uma corrida solo, pressione **+** para ver os comandos. O guia mostra as setas de inclinação, o direcional ou o analógico do Nunchuk conforme o modo de direção.
 
 Controles compatíveis com a SDL, teclado e controles do Switch são suportados. A Entrada Steam pode ficar ativada para o Spacewar no solo ou numa sala Steam; um controle virtual inativo da Steam deixa a vaga livre para o controle físico detectado pelo GameInput do Windows.
 
@@ -449,7 +471,7 @@ Antes da corrida, ative **F1 → Ajustes → Interface → Mostrar FPS**. **Por 
 - **No launcher** — Feche o jogo e aguarde o fim da preparação. Abra **Configurações → Configurações do jogo** e escolha **Salvar configurações**. **Recarregar do jogo** lê as alterações feitas no F1.
 - **Para reiniciar** — **Sair → Reiniciar jogo** reinicia no mesmo processo. Se a opção exigir uma nova abertura, escolha **Voltar ao launcher** e abra o jogo de novo. **Sair para a área de trabalho** fecha as duas janelas quando o launcher está aberto.
 
-Para mudar a câmera de um jogador, abra as estatísticas do kart ou pause o jogo e incline o analógico direito para um dos lados. Escolha terceira pessoa (padrão) ou primeira pessoa pelo veículo ou pelo personagem. Clique no painel de câmera do jogador ou pressione o analógico de um Joy-Con na horizontal para alternar as vistas.
+Para mudar a câmera de um jogador, abra as estatísticas do kart ou pause o jogo e incline o analógico direito para um dos lados. No Wii Remote com ou sem Nunchuk, pressione **esquerda/direita** no direcional quando o painel de câmera estiver visível. Feche as estatísticas para voltar a trocar de coluna de peças pelo direcional. Escolha terceira pessoa (padrão) ou primeira pessoa pelo veículo ou pelo personagem. Clique no painel de câmera do jogador ou pressione o analógico de um Joy-Con na horizontal para alternar as vistas.
 
 <details>
 <summary><strong>Áudio, tela e tempo dos quadros</strong></summary>

@@ -111,6 +111,39 @@ class SettingsLayoutTests(unittest.TestCase):
                     self.assertTrue(panel[12:36].startswith(f'L_CameraMode_0{seat}'.encode()+b'\0'))
                     self.assertIn(f'cm_TestCamera0{seat}'.encode()+b'\0', panel)
 
+    def test_assist_keys_start_hidden_and_keep_native_materials(self):
+        table = camera_layout._material_table(b'mat1'+bytes(8), [b'base'])
+        face = layout.pane(b'pan1', 'N_IconText_00')
+        raw = camera_layout._layout(page_layout(), [table, face, camera_layout.BEGIN,
+                                    layout.pane(b'pan1', 'N_Map_00'), camera_layout.END])
+        key = layout.name_hash('blyt/cm_L_SwitchBtn_00.bflyt')
+        template = bytearray(layout.pane(b'txt1', 'T_BtnText_00')).ljust(216, b'\0')
+        struct.pack_into('<H', template, 84, 48)
+        struct.pack_into('<I', template, 100, 168)
+        with patch.object(camera_layout, '_art_resources', return_value=([b'fnl1\x08\0\0\0', table, template], None)):
+            result = camera_layout._assist_button(archive([(key, raw)]), b'')
+        parts = [p for _, p in layout.sections(layout.entries(layout.yaz0(result))[0][2])]
+        self.assertEqual(camera_layout._materials(parts[1]), [b'base', b'base'])
+        for seat, color in enumerate(camera_layout.ASSIST_COLORS):
+            label = parts[5+seat]
+            self.assertEqual(camera_layout._name(label), f'T_AssistKey{seat}')
+            self.assertFalse(label[8] & 1)
+            self.assertEqual(label[104:107], bytes(color))
+            self.assertEqual(struct.unpack_from('<H', label, 88)[0], 1)
+
+    def test_remote_guide_uses_native_glyphs_and_starts_hidden(self):
+        template = bytearray(layout.pane(b'txt1', 'T_LABOGuide_00')).ljust(220, b'\0')
+        struct.pack_into('<H', template, 84, 162)
+        struct.pack_into('<I', template, 100, 168)
+        parts = [layout.pane(b'pan1', 'N_WindowBG_00'), camera_layout.BEGIN, template,
+                 layout.pane(b'pic1', 'P_HandleArrowL_00'), layout.pane(b'pic1', 'P_HandleArrowR_00'),
+                 camera_layout.END]
+        camera_layout._remote_guide(parts)
+        self.assertEqual(parts[5][8] & 1, 0)
+        icons = [part for part in parts if part[12:21] == b'T_WiiIcon']
+        self.assertEqual([struct.unpack_from('<H', icon, 168)[0] for icon in icons],
+                         [0xe048, 0xe047, 0xe041, 0xe042, 0xe043, 0xe046])
+
     def test_adds_native_pane_only_to_private_copy_and_preserves_other_entries(self):
         original = button_layout()
         nested = archive([(layout.LAYOUT_HASH, original), (5, b'animation')])

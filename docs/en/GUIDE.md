@@ -118,7 +118,29 @@ Press **SL** or **SR** to play with a single horizontal Joy-Con. With one left a
 <details>
 <summary><strong>Wii controllers, Steam Input and reconnecting</strong></summary>
 
-**Wii controllers on Windows.** Press the controller’s red **SYNC** button, then choose **Settings → Launcher settings → Pair controller**. Rumble is disabled on Wii Remote and Wii U Pro Controller. Release any buttons held during reconnection before pressing them again. Hold the [Wii Remote Plus](log/controllers.md#wii-remote-plus) sideways with the D-pad on the left. Press **2** to confirm and **1** to go back.
+**Wii controllers on Windows.** Press the controller’s red **SYNC** button, then choose **Settings → Launcher settings → Pair controller**. Rumble is disabled on Wii Remote and Wii U Pro Controller. Release any buttons held during reconnection before pressing them again. **Without a Nunchuk**, hold the [Wii Remote Plus](log/controllers.md#wii-remote-plus) sideways with the D-pad on the left. Press **2** to confirm and **1** to go back.
+
+**With a Nunchuk**, center the stick when connecting and hold the remote upright. Confirm with **A** and go back with **B**. Open kart variants with **1** on the Nunchuk layout or **−** sideways. With the Nunchuk attached, **1** also toggles the map during pause. On the sideways remote, press **2** on a player in the controller menu to see the available actions.
+
+To join, press **C + Z** with the Nunchuk or **A + B** without it. If you plug in or unplug the Nunchuk in the **−/+** controller menu, use the new combination to rejoin, then choose **Apply**. If the remote keeps blinking after you press Power, try waking it with **2**.
+
+With default bindings, the development build uses these race controls.
+
+| Action | Sideways remote | Remote + Nunchuk |
+| --- | --- | --- |
+| Steer and glide | Tilt | Stick |
+| Accelerate | 2 | A |
+| Brake or reverse | 1 or B | B |
+| Hop or drift | Hold 2, then press B or 1 | Hold A, then press B |
+| Brake while drifting | 2 + B + 1 | A + B + D-pad down |
+| Hold or use an item | D-pad up for forward, down for back, left or right for neutral | Z and aim with the stick |
+| Look back | A | C |
+
+With **auto-accelerate** on, press **B** to drift without holding the accelerator. Brake with **1** sideways or **D-pad down** with a Nunchuk. For a jump trick, shake the remote or use the hop controls at the ramp.
+
+Press **+** to pause and **−** to change steering. With tilt off on a sideways remote, steer with the D-pad, use items with **A** and look back with **−**. The game remembers steering separately for each grip during the session. With custom controller bindings, the normal remapping takes priority.
+
+Set **Controls → Button icons** to **Auto** and use the remote as Player 1 to see Wii Remote symbols. In a solo race, press **+** to see the driving controls. The guide shows tilt arrows, the D-pad or the Nunchuk stick to match your controls.
 
 SDL-compatible controllers, the keyboard and Switch controllers are supported. Steam Input can stay enabled for Spacewar when playing solo or in a Steam room; an idle virtual Steam controller leaves the player slot free for a physical controller detected through Windows GameInput.
 
@@ -449,7 +471,7 @@ Before racing, turn on **F1 → Settings → Interface → Show FPS**. **Per pla
 - **In the launcher** — Close the game and wait for preparation to finish. Use **Settings → In-game settings** and select **Save settings**. **Reload from game** reads changes you made in F1.
 - **To restart** — **Quit → Restart Game** restarts in place. If an option needs a new launch, choose **Return to Launcher** and start again. **Quit to Desktop** closes both windows when the launcher is running.
 
-To change the camera for one player, open kart stats or pause, then tilt that player’s right stick left or right. Choose third person (default) or first person from the vehicle or character. Click the player’s camera panel or press the stick on a sideways Joy-Con to cycle through views.
+To change the camera for one player, open kart stats or pause, then tilt that player’s right stick left or right. On a Wii Remote with or without a Nunchuk, use **left/right** on the D-pad when the camera panel is visible. Close kart stats to switch part columns with the D-pad again. Choose third person (default) or first person from the vehicle or character. Click the player’s camera panel or press the stick on a sideways Joy-Con to cycle through views.
 
 <details>
 <summary><strong>Audio, display and frame timing</strong></summary>

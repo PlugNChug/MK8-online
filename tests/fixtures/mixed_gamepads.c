@@ -94,10 +94,33 @@ static const char *fixture_serial(SDL_Gamepad *gamepad) {
     if (id == ids[SOLO_R]) return spare_serial_ready ? "other-right" : NULL;
     return NULL;
 }
-// SDL virtual joysticks have no serial field. Only these Bluetooth metadata reads are simulated.
+// Supply a second, independently failing reader for the virtual Nunchuk.
+static int raw_read;
+static Uint8 raw_stick[11]={0x32,0,0,128,128,0,0,0,3};
+static SDL_hid_device *const raw_handle=(SDL_hid_device *)raw_stick;
+static int test_hid_read(SDL_hid_device *handle, unsigned char *data, size_t size, int timeout) {
+    assert(handle==raw_handle && size>=sizeof raw_stick && !timeout);
+    int count=raw_read;
+    if (count>0) memcpy(data,raw_stick,sizeof raw_stick);
+    raw_read=0;
+    return count;
+}
+#define SDL_hid_read_timeout test_hid_read
+#define SDL_hid_close(h) ((h)==raw_handle ? 0 : SDL_hid_close(h))
+#define SDL_hid_open_path(p) (raw_read ? raw_handle : SDL_hid_open_path(p))
+#define SDL_GetJoystickPathForID(id) (raw_read ? "fixture" : SDL_GetJoystickPathForID(id))
+// SDL virtual joysticks have no serial field.
 #define SDL_GetGamepadSerial fixture_serial
 #define SDL_OpenGamepad count_gamepad_open
 #include "mixed.inc"
+static enum Mk8RemoteMode test_remote_mode;
+static unsigned test_assists=MK8_TILT;
+unsigned mk8_remote_assists(unsigned seat) { return test_assists; }
+enum Mk8RemoteMode mk8_remote_mode(void) { return test_remote_mode; }
+#undef SDL_hid_read_timeout
+#undef SDL_hid_close
+#undef SDL_hid_open_path
+#undef SDL_GetJoystickPathForID
 #undef SDL_OpenGamepad
 #undef SDL_GetGamepadSerial
 #include "keyboard_routing.inc"
@@ -547,9 +570,9 @@ static void check_tips(SDL_Joystick *generic, SDL_JoystickID spare) {
         button(generic,SDL_GAMEPAD_BUTTON_EAST,true); button(generic,SDL_GAMEPAD_BUTTON_EAST,false);
         mk8_control_tips(false,&tips);
         assert(tips.source==(i ? MK8_TIP_PLAYSTATION : MK8_TIP_XBOX) && !strcmp(tips.label[MK8_TIP_CONFIRM],names[i]));
-        assert(!strcmp(mk8_prompt_label(0),names[i]));
+        assert(!strcmp(mk8_prompt_label(0,NULL),names[i]));
         g_bind_pad[BIND_A]=SDL_GAMEPAD_BUTTON_SOUTH; mk8_tip_sync();
-        assert(!strcmp(mk8_prompt_label(0),i ? "Cross" : "A"));
+        assert(!strcmp(mk8_prompt_label(0,NULL),i ? "Cross" : "A"));
         g_bind_pad[BIND_A]=SDL_GAMEPAD_BUTTON_EAST; mk8_tip_sync();
     }
     assert(SDL_SetGamepadMapping(spare,original)); SDL_free(original); pump();
@@ -563,15 +586,15 @@ static void check_tips(SDL_Joystick *generic, SDL_JoystickID spare) {
     mk8_control_tips(false,&tips); assert(tips.source==MK8_TIP_KEYBOARD);
     mk8_tip_icon_choice(PROMPTS_XBOX);
     mk8_tip_sync(); mk8_control_tips(true,&tips); assert(tips.source==MK8_TIP_KEYBOARD && !strcmp(tips.label[MK8_TIP_CONFIRM],"Enter"));
-    assert(!strcmp(mk8_prompt_label(0),bind_pad_label(g_bind_pad[BIND_A],1)));
+    assert(!strcmp(mk8_prompt_label(0,NULL),bind_pad_label(g_bind_pad[BIND_A],1)));
     uint32_t revision=texpatch_generation();
     mk8_tip_sync(); assert(revision==texpatch_generation());
     mk8_tip_icon_choice(PROMPTS_PLAYSTATION); mk8_tip_sync();
-    assert(revision!=texpatch_generation() && !strcmp(mk8_prompt_label(6),"L2"));
+    assert(revision!=texpatch_generation() && !strcmp(mk8_prompt_label(6,NULL),"L2"));
     mk8_tip_icon_choice(PROMPTS_XBOX);
     layout[0][0]=ids[SOLO_R];
     assert(mk8_assign_layout(layout,1,false)); mk8_tip_sync();
-    assert(!mk8_prompt_label(0));
+    assert(!mk8_prompt_label(0,NULL));
     mk8_control_tips(false,&tips); assert(tips.source==MK8_TIP_NINTENDO && !strcmp(tips.label[MK8_TIP_CONFIRM],"X"));
     assert(!*tips.label[MK8_TIP_CLEAR_ALL] && !strcmp(tips.label[MK8_TIP_PLUS],"Plus"));
     mk8_control_tips(true,&tips); assert(!strcmp(tips.label[MK8_TIP_DOWN],"Stick down"));
@@ -1011,6 +1034,258 @@ static void check_wii_wake_button(SDL_Joystick *j, int button) {
     pump();
 }
 
+static void remote_motion(SDL_Joystick *j,float x,float y) {
+    float a[]={x,y,0}, gyro[]={0,0,0};
+    uint64_t stamp=SDL_GetTicksNS();
+    assert(SDL_SendJoystickVirtualSensorData(j,SDL_SENSOR_ACCEL,stamp,a,3));
+    assert(SDL_SendJoystickVirtualSensorData(j,SDL_SENSOR_GYRO,stamp,gyro,3));
+    pump();
+    mk8_title_pump();
+}
+
+static void check_remote_drive(SDL_Joystick *j, bool upright) {
+    const uint64_t gas=1ull<<BIND_A, brake=1ull<<BIND_B, drift=1ull<<BIND_R;
+    int accel=upright ? 15 : 18;
+    test_remote_mode=MK8_REMOTE_RACE;
+    for (int trigger=16; trigger<=(upright ? 16 : 17); trigger++) {
+        int other=upright ? 23 : 33-trigger;
+        button(j,trigger,true);
+        assert(guest_buttons(0)==brake);
+        button(j,trigger,false);
+        button(j,accel,true);
+        button(j,trigger,true);
+        assert(guest_buttons(0)==(gas|drift));
+        button(j,other,true);
+        assert(guest_buttons(0)==(gas|drift|brake));
+        button(j,other,false);
+        button(j,accel,false);
+        assert(guest_buttons(0)==drift);
+        button(j,trigger,false);
+        assert(!guest_buttons(0));
+    }
+    struct Mk8ControlTips guide;
+    mk8_control_tips(false,&guide);
+    assert(guide.drift_chord && guide.guide[4]==0xe043);
+    test_assists=MK8_AUTO_ACCEL;
+    mk8_control_tips(false,&guide);
+    assert(!guide.drift_chord && guide.guide[1]==(upright ? 0xe041 : 0xe047));
+    assert(guide.guide[3]==(upright ? 0xe04b : 0xe042) && guide.guide[5]==(upright ? 0xe04a : 0xe046));
+    button(j,16,true);
+    assert(guest_buttons(0)==drift);
+    button(j,upright ? 23 : 17,true);
+    assert(guest_buttons(0)==(drift|brake));
+    button(j,16,false);
+    assert(guest_buttons(0)==brake);
+    button(j,upright ? 23 : 17,false);
+    if (!upright) {
+        button(j,22,true);
+        expect_sticks(0,-32767,0,0,0);
+        assert(!(guest_buttons(0)&(1ull<<BIND_L)));
+        button(j,22,false);
+        button(j,15,true);
+        assert(guest_buttons(0)==(1ull<<BIND_L));
+        button(j,15,false);
+    }
+    test_assists=MK8_TILT;
+    button(j,upright ? 9 : 15,true);
+    assert(guest_buttons(0)==(1ull<<BIND_X));
+    button(j,upright ? 9 : 15,false);
+    if (upright) {
+        assert(SDL_SetJoystickVirtualAxis(j,4,32767) && SDL_SetJoystickVirtualAxis(j,1,-25000));
+        pump();
+        assert(guest_buttons(0)&(1ull<<BIND_L));
+        expect_sticks(0,0,25000,0,0);
+        assert(SDL_SetJoystickVirtualAxis(j,4,-32768) && SDL_SetJoystickVirtualAxis(j,1,0));
+        pump();
+    } else {
+        for (int dir=22; dir<=25; dir++) {
+            button(j,dir,true);
+            assert((guest_buttons(0)&0xffff)==(1ull<<BIND_L));
+            expect_sticks(0,0,dir==25 ? 32767 : dir==24 ? -32767 : 0,0,0);
+            button(j,dir,false);
+            assert(!(guest_buttons(0)&0xffff));
+            if (dir>=24) {
+                expect_sticks(0,0,dir==25 ? 32767 : -32767,0,0);
+                SDL_Delay(60);
+                pump();
+                expect_sticks(0,0,0,0,0);
+            }
+        }
+    }
+    remote_motion(j,0,9.81f);
+    remote_motion(j,9.81f,0);
+    assert(!guest_buttons(0));
+    remote_motion(j,0,23);
+    assert(guest_buttons(0)==drift);
+    SDL_Delay(80);
+    remote_motion(j,0,25);
+    assert(!guest_buttons(0));
+    button(j,16,true);
+    test_remote_mode=MK8_REMOTE_PAUSE;
+    pump();
+    assert(!guest_buttons(0));
+    button(j,16,false);
+    remote_motion(j,0,9.81f);
+    remote_motion(j,0,23);
+    assert(!guest_buttons(0));
+    test_remote_mode=MK8_REMOTE_RACE;
+    g_bind_pad[BIND_A]=SDL_GAMEPAD_BUTTON_BACK;
+    button(j,16,true);
+    assert(guest_buttons(0)==(upright ? brake : drift));
+    button(j,16,false);
+    g_bind_pad[BIND_A]=SDL_GAMEPAD_BUTTON_EAST;
+    test_remote_mode=MK8_REMOTE_MENU;
+}
+
+static void check_nunchuk_center(void) {
+    Mk8WiiWake wake={.nunchuk=true,.motion=true};
+    Uint8 report[22]={0x35,0,0,0,0,0,215,128,0,0,1,0};
+    assert(!mk8_nunchuk_report(&wake,report,11));
+    report[11]=2; // Interleaved MotionPlus gyro.
+    assert(!mk8_nunchuk_report(&wake,report,sizeof report));
+    report[11]=0;
+    report[10]=0; // Extension disconnected.
+    assert(!mk8_nunchuk_report(&wake,report,sizeof report));
+    report[10]=1;
+    for (int i=0;i<30;i++) assert(mk8_nunchuk_report(&wake,report,sizeof report));
+    assert(wake.corrected && !wake.center[0] && wake.axis[0]==32767 && !wake.axis[1]);
+    report[6]=125; report[7]=131;
+    for (int i=0;i<6;i++) assert(mk8_nunchuk_report(&wake,report,sizeof report));
+    assert(wake.center[0]==125 && wake.center[1]==131 && !wake.axis[0] && !wake.axis[1]);
+    Uint8 plain[11]={0x32,0,0,40,215,0,0,0,3};
+    assert(mk8_nunchuk_report(&wake,plain,sizeof plain));
+    assert(wake.axis[0]==-32767 && wake.axis[1]==-32767);
+    wake=(Mk8WiiWake){.nunchuk=true};
+    plain[3]=128; plain[4]=128;
+    for (int i=0;i<8;i++) assert(mk8_nunchuk_report(&wake,plain,sizeof plain));
+    assert(!wake.corrected && wake.center[0]==128 && !wake.axis[0] && !wake.axis[1]);
+    wake=(Mk8WiiWake){.nunchuk=true};
+    report[6]=128; report[7]=40; report[11]=3; // C and Z released without MotionPlus.
+    assert(mk8_nunchuk_report(&wake,report,sizeof report));
+    assert(!wake.axis[0] && wake.axis[1]==32767 && !wake.center[1]);
+    assert(!mk8_nunchuk_report(&wake,report,12));
+    assert(mk8_nunchuk_report(&wake,plain,sizeof plain));
+    assert(!wake.axis[0] && !wake.axis[1]);
+}
+
+static const char nunchuk_mapping[]="*,*,a:b0,b:b1,back:b4,dpdown:b12,dpleft:b13,dpright:b14,"
+        "dpup:b11,guide:b5,leftshoulder:b9,lefttrigger:a4,leftx:a0,lefty:a1,start:b6,x:b2,y:b3,";
+
+static void check_nunchuk(SDL_VirtualJoystickDesc d) {
+    check_nunchuk_center();
+    d.name = "Nintendo Wii Remote with Nunchuk";
+    d.naxes = SDL_GAMEPAD_AXIS_COUNT;
+    ids[PRO] = SDL_AttachVirtualJoystick(&d);
+    SDL_Joystick *j = sticks[PRO] = SDL_OpenJoystick(ids[PRO]);
+    assert(j && SDL_SetGamepadMapping(ids[PRO], nunchuk_mapping));
+    assert(SDL_SetJoystickVirtualAxis(j,4,-32768));
+    pump();
+    assert(pad && SDL_GetGamepadID(pad)==ids[PRO] && !mk8_wii_u_pro(pad));
+    check_wii_wake_button(j,15);
+    mk8_fix_wii_mapping(pad);
+    check_remote_drive(j,true);
+    const int buttons[]={15,16,9,17,20,19,18,22,23,24,25};
+    const int actions[]={BIND_A,BIND_B,BIND_R,BIND_X,BIND_Y,BIND_PLUS,BIND_MINUS,
+                        BIND_UP,BIND_DOWN,BIND_LEFT,BIND_RIGHT};
+    for (unsigned i=0;i<SDL_arraysize(buttons);i++) {
+        button(j,buttons[i],true);
+        assert(guest_buttons(0)==(1ull<<actions[i]));
+        button(j,buttons[i],false);
+        assert(!guest_buttons(0));
+    }
+    assert(SDL_SetJoystickVirtualAxis(j,4,32767));
+    button(j,9,true);
+    assert(guest_buttons(0)==((1ull<<BIND_L)|(1ull<<BIND_R)));
+    assert(SDL_SetJoystickVirtualAxis(j,4,-32768));
+    button(j,9,false);
+    assert(!guest_buttons(0));
+    assert(SDL_SetJoystickVirtualAxis(j,0,24000) && SDL_SetJoystickVirtualAxis(j,1,-16000));
+    pump();
+    expect_sticks(0,24000,16000,0,0);
+    Mk8WiiWake *wake=mk8_wii_wake(pad);
+    assert(wake && wake->nunchuk);
+    wake->hid=raw_handle;
+    wake->corrected=true;
+    wake->axis[0]=32767;
+    raw_read=-1;
+    assert(mk8_wii_poll(pad) && wake->lost_at && !wake->hid);
+    assert(SDL_GetGamepadAxis(pad,SDL_GAMEPAD_AXIS_LEFTX)==24000);
+    assert(!mk8_stick_axis(pad,SDL_GAMEPAD_AXIS_LEFTX) && !mk8_stick_axis(pad,SDL_GAMEPAD_AXIS_LEFTY));
+    assert(!mk8_wii_poll(pad)); // No busy-loop while waiting for a new handle.
+    mk8_wii_activity(wake,ids[PRO],SDL_MS_TO_NS(wake->lost_at+1),false);
+    assert(wake->last_sdl>wake->lost_at);
+    wake->retry_at=0;
+    raw_read=sizeof raw_stick;
+    assert(mk8_wii_poll(pad) && wake->hid && !wake->lost_at && !mk8_stick_axis(pad,SDL_GAMEPAD_AXIS_LEFTX));
+    wake->last=SDL_GetTicks()-300;
+    assert(mk8_wii_poll(pad) && wake->lost_at && !wake->hid);
+    wake->retry_at=0;
+    raw_stick[3]=215;
+    raw_read=sizeof raw_stick;
+    assert(mk8_wii_poll(pad) && !wake->lost_at && mk8_stick_axis(pad,SDL_GAMEPAD_AXIS_LEFTX)==32767);
+    raw_stick[3]=128;
+    raw_read=sizeof raw_stick;
+    pump();
+    expect_sticks(0,0,0,0,0);
+    assert(SDL_SetJoystickVirtualAxis(j,0,0) && SDL_SetJoystickVirtualAxis(j,1,0));
+    pump();
+    expect_sticks(0,0,0,0,0);
+    // A verified neutral SDL center can still steer when only the second reader fails.
+    wake->corrected=false;
+    wake->opened=SDL_GetTicks()-100;
+    for (int i=0;i<6;++i) {
+        raw_read=sizeof raw_stick;
+        assert(mk8_wii_poll(pad));
+    }
+    assert(wake->sdl_centered && wake->hid);
+    assert(SDL_SetJoystickVirtualAxis(j,0,18000));
+    pump();
+    assert(!wake->corrected && mk8_stick_axis(pad,SDL_GAMEPAD_AXIS_LEFTX)==18000);
+    raw_read=-1;
+    assert(mk8_wii_poll(pad) && wake->lost_at && mk8_stick_axis(pad,SDL_GAMEPAD_AXIS_LEFTX)==18000);
+    assert(SDL_SetJoystickVirtualAxis(j,0,0));
+    pump();
+    check_motion(0,PRO,false);
+    struct Mk8ControlTips tips;
+    test_remote_mode=MK8_REMOTE_PARTS;
+    mk8_tip_sync();
+    mk8_control_tips(false,&tips);
+    assert(tips.remote && tips.nunchuk && mk8_remote_active(0));
+    struct Mk8AssistTips assists;
+    mk8_assist_tips(0,&assists);
+    assert(assists.remote && !strcmp(assists.label[1],"Z") && !strcmp(assists.label[2],"C") && !strcmp(assists.label[3],"1"));
+    assert(!memcmp(tips.guide,u"\ue042\ue043\ue049\ue04b\ue043\ue04a",sizeof tips.guide));
+    assert(!strcmp(mk8_prompt_label(2,NULL),"1") && !strcmp(mk8_prompt_label(4,NULL),"Z"));
+    mk8_control_tips(true,&tips);
+    assert(!strcmp(tips.label[MK8_TIP_CONFIRM],"A") && !strcmp(tips.label[MK8_TIP_BACK],"B"));
+    check_camera_inputs=true;
+    g_settings.dpad_move=true;
+    button(j,25,true);
+    assert(!guest_buttons(0) && camera_direction==1);
+    expect_sticks(0,0,0,0,0);
+    button(j,25,false);
+    check_camera_inputs=false;
+    button(j,24,true);
+    assert(guest_buttons(0) & (1ull<<BIND_LEFT));
+    expect_sticks(0,-32767,0,0,0);
+    button(j,24,false);
+    g_settings.dpad_move=false;
+    test_remote_mode=MK8_REMOTE_MENU;
+    assert(edit(MK8_EDIT_BEGIN,2,0)==MK8_EDIT_READY && mk8_edit_has_remote());
+    assert(edit(MK8_EDIT_CANCEL,0,0)==MK8_EDIT_CLOSED && !mk8_edit_has_remote());
+    uint32_t revision=texpatch_generation();
+    detach_title_pad(PRO);
+    assert(!mk8_remote_active(0));
+    mk8_control_tips(false,&tips);
+    assert(tips.nunchuk && revision==texpatch_generation());
+    SDL_Event key={.type=SDL_EVENT_KEY_DOWN};
+    key.key.scancode=SDL_SCANCODE_F1;
+    mk8_tip_event(&key,true);
+    mk8_tip_sync();
+    mk8_control_tips(true,&tips);
+    assert(!tips.remote && tips.source==MK8_TIP_KEYBOARD);
+}
+
 static void check_wii_remote(void) {
     SDL_VirtualJoystickDesc d;
     SDL_INIT_INTERFACE(&d);
@@ -1038,6 +1313,7 @@ static void check_wii_remote(void) {
         pump();
         assert(pad && SDL_GetGamepadID(pad) == ids[PRO] && !mk8_wii_u_pro(pad));
         check_wii_wake_button(j, 18);
+        check_remote_drive(j,false);
         for (unsigned i = 0; i < SDL_arraysize(buttons); ++i) {
             assert(SDL_SetJoystickVirtualButton(j, buttons[i], true));
             pump();
@@ -1049,13 +1325,171 @@ static void check_wii_remote(void) {
         struct Mk8ControlTips tips;
         mk8_control_tips(false, &tips);
         assert(!strcmp(tips.label[MK8_TIP_CONFIRM], "2") && !strcmp(tips.label[MK8_TIP_BACK], "1"));
-        assert(!strcmp(mk8_prompt_label(0), "2") && !strcmp(mk8_prompt_label(1), "1"));
-        assert(!strcmp(mk8_prompt_label(3), "Minus") && !strcmp(mk8_prompt_label(5), "B"));
+        bool remote=false;
+        assert(tips.remote && !strcmp(mk8_prompt_label(0,&remote), "2") && remote);
+        assert(!memcmp(tips.guide,u"\ue048\ue047\ue041\ue041\ue043\ue042",sizeof tips.guide));
+        assert(!strcmp(mk8_prompt_label(1,NULL), "1"));
+        assert(!strcmp(mk8_prompt_label(3,NULL), "Minus") && !strcmp(mk8_prompt_label(5,NULL), "B"));
+        assert(mk8_remote_active(0) && !mk8_remote_active(1));
+        uint32_t revision=texpatch_generation();
+        test_remote_mode=MK8_REMOTE_PARTS;
+        mk8_tip_sync();
+        assert(texpatch_generation()!=revision && !strcmp(mk8_prompt_label(2,NULL),"Minus"));
+        test_remote_mode=MK8_REMOTE_PAUSE;
+        mk8_tip_sync();
+        assert(!mk8_prompt_label(2,NULL));
+        struct Mk8AssistTips assists;
+        mk8_assist_tips(0,&assists);
+        assert(assists.remote && !strcmp(assists.label[0],"Minus") && !strcmp(assists.label[1],"A") &&
+               !strcmp(assists.label[2],"B") && !assists.label[3][0]);
+        int keyboard=mk8_assigned_keyboard();
+        mk8_set_assigned_keyboard(1);
+        mk8_tip_sync();
+        mk8_assist_tips(1,&assists);
+        assert(assists.source==MK8_TIP_KEYBOARD && !assists.remote && !strcmp(assists.label[1],bind_key_label(g_bind_key[BIND_L])));
+        mk8_set_assigned_keyboard(keyboard);
+        mk8_tip_sync();
+        for (int mode = MK8_REMOTE_PARTS; mode <= MK8_REMOTE_RACE; ++mode) {
+            test_remote_mode = mode;
+            button(j, 20, true);
+            assert(guest_buttons(0) == (1ull << BIND_X));
+            test_remote_mode = MK8_REMOTE_PAUSE;
+            button(j, 19, true);
+            assert(!(guest_buttons(0) & (1ull << BIND_Y)));
+            button(j, 19, false);
+            button(j, 20, false);
+            button(j, 20, true);
+            assert(guest_buttons(0) == (1ull << BIND_Y));
+            button(j, 20, false);
+        }
+        check_camera_inputs=true;
+        button(j, 22, true);
+        assert(!guest_buttons(0) && camera_direction == -1);
+        check_camera_inputs=false;
+        assert(guest_buttons(0) == (1ull << BIND_LEFT));
+        button(j, 22, false);
+        test_remote_mode=MK8_REMOTE_RACE;
+        g_bind_pad[BIND_X]=SDL_GAMEPAD_BUTTON_BACK;
+        button(j, 20, true);
+        assert(guest_buttons(0) == (1ull << BIND_Y));
+        button(j, 20, false);
+        g_bind_pad[BIND_X]=SDL_GAMEPAD_BUTTON_NORTH;
+        check_camera_inputs=true;
+        button(j, 23, true);
+        assert(guest_buttons(0) == (1ull << BIND_L));
+        button(j, 23, false);
+        check_camera_inputs=false;
+        test_remote_mode=MK8_REMOTE_MENU;
         check_motion(0, PRO, true);
         check_pulse(0, 0, DEVICE_COUNT);
         check_pulse(0, 1, DEVICE_COUNT);
-        detach_title_pad(PRO);
+        if (pass) {
+            attach_as(PAIR_L, PRO);
+            pump();
+            assert(edit(MK8_EDIT_BEGIN, 2, 0) == MK8_EDIT_READY);
+            assert(edit(MK8_EDIT_CLEAR_ALL, 0, 0) == MK8_EDIT_LISTEN);
+            shoulders(sticks[PAIR_L]);
+            assert(mk8_edit_has_remote() && mk8_edit_owner(ids[PRO])<0);
+            button(j, 15, true);  // A + B joins the remote as Player 2.
+            button(j, 16, true);
+            button(j, 15, false);
+            button(j, 16, false);
+            assert(edit(MK8_EDIT_APPLY, 0, 0) == MK8_EDIT_APPLIED);
+            assert(!mk8_remote_active(0) && mk8_remote_active(1));
+            mk8_control_tips(false, &tips);
+            mk8_prompt_label(0,&remote);
+            assert(!remote && !tips.remote);
+            mk8_tip_sync();
+            mk8_assist_tips(1,&assists);
+            assert(assists.remote && !strcmp(assists.label[1],"A"));
+            mk8_assist_tips(0,&assists);
+            assert(!assists.remote && !strcmp(assists.label[1],"L"));
+            test_remote_mode=MK8_REMOTE_RACE;
+            button(j, 20, true);
+            assert(!guest_buttons(0) && guest_buttons(1) == (1ull << BIND_X));
+            button(j, 20, false);
+
+            // The +/- editor owns P2 until Apply. An extension swap must not
+            // start a second assignment applet or rejoin without C + Z.
+            test_remote_mode=MK8_REMOTE_MENU;
+            assert(edit(MK8_EDIT_BEGIN,2,1)==MK8_EDIT_READY);
+            detach_title_pad(PRO);
+            int row=-1;
+            assert(mk8_edit_view(NULL,0,&row)==MK8_EDIT_LISTEN && row==1);
+            assert(!(mk8_live_seats()&2) && guest_connected(1) && !guest_buttons(1));
+            assert(!guest_connected(2) && input_players()==2);
+            SDL_VirtualJoystickDesc extension=d;
+            extension.name="Nintendo Wii Remote with Nunchuk";
+            extension.naxes=SDL_GAMEPAD_AXIS_COUNT;
+            ids[PRO]=SDL_AttachVirtualJoystick(&extension);
+            j=sticks[PRO]=SDL_OpenJoystick(ids[PRO]);
+            assert(j && SDL_SetGamepadMapping(ids[PRO],nunchuk_mapping));
+            assert(SDL_SetJoystickVirtualAxis(j,4,-32768));
+            pump();
+            assert(!mk8_editor.slots[1][0] && !extra_pad[0] && guest_connected(1));
+            Mk8WiiWake *wake=mk8_wii_wake(SDL_GetGamepadFromID(ids[PRO]));
+            assert(wake && wake->nunchuk);
+            wake->opened-=100; // Press C + Z after the wake button guard expires.
+            button(j,9,true);
+            assert(!mk8_editor.slots[1][0]);
+            assert(SDL_SetJoystickVirtualAxis(j,4,32767));
+            pump();
+            assert(mk8_editor.slots[1][0]==ids[PRO] && !extra_pad[0]);
+            uint16_t names[2][80];
+            assert(mk8_edit_view(names,2,NULL)==MK8_EDIT_READY);
+            assert(!memcmp(names[1],u"Wii Remote + Nunchuk",sizeof u"Wii Remote + Nunchuk"));
+            button(j,9,false);
+            assert(SDL_SetJoystickVirtualAxis(j,4,-32768));
+            pump();
+            assert(edit(MK8_EDIT_APPLY,0,0)==MK8_EDIT_APPLIED);
+            assert(!mk8_edit_seats && extra_pad[0] && SDL_GetGamepadID(extra_pad[0])==ids[PRO]);
+
+            assert(edit(MK8_EDIT_BEGIN,2,1)==MK8_EDIT_READY);
+            detach_title_pad(PRO);
+            assert(guest_connected(1) && !guest_buttons(1));
+            assert(edit(MK8_EDIT_CANCEL,0,0)==MK8_EDIT_CLOSED);
+            assert(!guest_connected(1) && !mk8_edit_seats);
+        } else detach_title_pad(PRO);
+        assert(!mk8_remote_active(0) && !mk8_remote_active(1));
+        if (pass) detach_title_pad(PAIR_L);
+        else {
+            mk8_control_tips(false,&tips);
+            assert(tips.remote && !tips.nunchuk);
+            mk8_remote_tip_until=SDL_GetTicks();
+            mk8_tip_sync();
+            mk8_control_tips(false,&tips);
+            assert(!tips.remote);
+            check_nunchuk(d);
+        }
     }
+    // Hotplug after opening registration, including a second unassigned remote.
+    assert(edit(MK8_EDIT_BEGIN,2,0)==MK8_EDIT_READY && !mk8_edit_has_remote());
+    assert(edit(MK8_EDIT_ASSIGN,1,0)==MK8_EDIT_LISTEN);
+    SDL_JoystickID remotes[2];
+    for(int i=0;i<2;i++) {
+        remotes[i]=SDL_AttachVirtualJoystick(&d);
+        assert(remotes[i] && SDL_SetGamepadMapping(remotes[i],stock));
+        pump();
+        assert(mk8_edit_has_remote() && mk8_edit_owner(remotes[i])<0);
+    }
+    assert(SDL_DetachVirtualJoystick(remotes[0]));
+    pump();
+    assert(mk8_edit_remote_until==UINT64_MAX);
+    assert(SDL_DetachVirtualJoystick(remotes[1]));
+    pump();
+    assert(mk8_edit_has_remote() && mk8_edit_remote_until<=SDL_GetTicks()+2000);
+    d.name="Nintendo Wii Remote with Nunchuk";
+    d.naxes=SDL_GAMEPAD_AXIS_COUNT;
+    SDL_JoystickID attached=SDL_AttachVirtualJoystick(&d);
+    assert(attached && SDL_SetGamepadMapping(attached,nunchuk_mapping));
+    pump();
+    assert(mk8_edit_remote_until==UINT64_MAX);
+    assert(SDL_DetachVirtualJoystick(attached));
+    pump();
+    assert(mk8_edit_has_remote() && mk8_edit_remote_until<=SDL_GetTicks()+2000);
+    mk8_edit_remote_until=SDL_GetTicks();
+    assert(!mk8_edit_has_remote());
+    assert(edit(MK8_EDIT_CANCEL,0,0)==MK8_EDIT_CLOSED);
 }
 
 static void check_wii_u_pro(void) {
@@ -1104,6 +1538,7 @@ static void check_wii_u_pro(void) {
     pump();
     assert(edit(MK8_EDIT_BEGIN, 2, 0) == MK8_EDIT_READY);
     assert(edit(MK8_EDIT_CLEAR_ALL, 0, 0) == MK8_EDIT_LISTEN);
+    assert(!mk8_edit_has_remote()); // Wii U Pro uses the usual shoulders.
     shoulders(j);
     shoulders(sticks[PAIR_L]);
     assert(edit(MK8_EDIT_APPLY, 0, 0) == MK8_EDIT_APPLIED);

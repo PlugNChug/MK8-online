@@ -52,6 +52,7 @@ static unsigned mk8_pause_bindings(uint32_t host) {
 }
 
 #include "paired_input.h"
+#include "controller_edit.h"
 #include "ui/menu_language.h"
 
 static void SDLCALL mk8_wii_close(void *unused, void *value) {
@@ -60,14 +61,19 @@ static void SDLCALL mk8_wii_close(void *unused, void *value) {
     SDL_free(wake);
 }
 
-static void mk8_wii_begin(SDL_Gamepad *device, bool pro) {
+static SDL_hid_device *mk8_wii_open_sticks(SDL_Gamepad *device) {
+    const char *path = SDL_GetJoystickPathForID(SDL_GetGamepadID(device));
+    return path ? SDL_hid_open_path(path) : NULL;
+}
+
+static void mk8_wii_begin(SDL_Gamepad *device, bool sticks) {
     if (mk8_wii_wake(device)) return;
     Mk8WiiWake *wake = SDL_calloc(1, sizeof *wake);
     if (!wake) return;
-    // SDL's Wii U driver uses the first sample as center even at full lock.
-    if (pro && !SDL_IsJoystickVirtual(SDL_GetGamepadID(device))) {
-        const char *path = SDL_GetJoystickPathForID(SDL_GetGamepadID(device));
-        if (path) wake->hid = SDL_hid_open_path(path);
+    // SDL's Wii driver uses the first sample as center even at full lock.
+    if (sticks && !SDL_IsJoystickVirtual(SDL_GetGamepadID(device))) {
+        wake->hid = mk8_wii_open_sticks(device);
+        if (!wake->hid) LOG("[input] Wii id=%u raw stick unavailable, using SDL\n", SDL_GetGamepadID(device));
     }
     wake->opened = SDL_GetTicks();
     SDL_SetPointerPropertyWithCleanup(SDL_GetGamepadProperties(device), "mk8.wii.wake", wake, mk8_wii_close, NULL);
@@ -106,49 +112,219 @@ static bool mk8_wii_report(Mk8WiiWake *wake, const Uint8 *report, int size) {
     return true;
 }
 
+// SDL 3.4.18 requests 0x32 without sensors and 0x35 with sensors. MotionPlus
+// interleaves gyro packets in the extension bytes of 0x35.
+static bool mk8_nunchuk_report(Mk8WiiWake *wake, const Uint8 *report, int size) {
+    if (size != 11 && size != 22) return false;
+    const Uint8 *xy;
+    if (report[0] == 0x32) xy = report + 3;
+    else if (report[0] == 0x35 && size == 22) {
+        xy = report + 6;
+        if (wake->motion && (!(xy[4] & 1) || (xy[5] & 3))) return false;
+    } else return false;
+    if ((!xy[0] && !xy[1]) || (xy[0] == 255 && xy[1] == 255)) return false;
+    if (!wake->last)
+        LOG("[input] Nunchuk initial raw=(%u,%u) report=0x%02x\n", xy[0], xy[1], report[0]);
+    if (!wake->center[0]) {
+        if (abs(xy[0]-128)>10 || abs(xy[1]-128)>10) {
+            wake->stable[0]=0;
+            wake->corrected=true;
+        } else {
+            if (abs(xy[0]-wake->candidate[0])>2 || abs(xy[1]-wake->candidate[1])>2) {
+                wake->candidate[0]=xy[0];
+                wake->candidate[1]=xy[1];
+                wake->stable[0]=0;
+            }
+            if (++wake->stable[0]==6) {
+                wake->center[0]=xy[0];
+                wake->center[1]=xy[1];
+                LOG("[input] Nunchuk settled center=(%u,%u)\n", xy[0], xy[1]);
+            }
+        }
+    }
+    // Honor a held turn immediately. Only a stable, released stick can refine the midpoint.
+    for (int i=0;i<2;i++) {
+        int center=wake->center[i] ? wake->center[i] : 128;
+        int delta=xy[i]-center;
+        int travel=(delta<0 ? center-40 : 215-center)-10;
+        int value=SDL_clamp(abs(delta)-10,0,travel)*32767/travel;
+        wake->axis[i]=((delta<0) != (i==1)) ? -value : value;
+    }
+    return true;
+}
+
 static bool mk8_wii_poll(SDL_Gamepad *device) {
     Mk8WiiWake *wake = mk8_wii_wake(device);
-    if (!wake || !wake->hid) return false;
+    if (!wake || (!wake->hid && !wake->lost_at)) return false;
     Uint64 now = SDL_GetTicks();
+    if (!wake->hid && (now < wake->retry_at || !SDL_GamepadConnected(device))) return false;
     bool was_corrected = wake->corrected;
     Uint8 report[64];
     int count = 0;
     // The F1 drift meter reads these axes under the same lock on the render thread.
     SDL_LockJoysticks();
+    if (!wake->hid) {
+        wake->hid = mk8_wii_open_sticks(device);
+        if (!wake->hid) {
+            wake->retry_at = now + 1000;
+            SDL_UnlockJoysticks();
+            return false;
+        }
+        wake->retry_at = now;
+    }
     for (int n = 0; n < 64; ++n) {
         count = SDL_hid_read_timeout(wake->hid, report, sizeof report, 0);
         if (count <= 0) break;
-        if (mk8_wii_report(wake, report, count)) wake->last = now;
+        if (wake->nunchuk ? mk8_nunchuk_report(wake, report, count) : mk8_wii_report(wake, report, count)) {
+            if (wake->lost_at) {
+                LOG("[input] Nunchuk t=%llu ms id=%u raw reports resumed after %llu ms\n",
+                    (unsigned long long)now, SDL_GetGamepadID(device), (unsigned long long)(now-wake->lost_at));
+                wake->lost_at = wake->retry_at = 0;
+                wake->refresh_attempted = false;
+            }
+            wake->last = now;
+        }
     }
-    bool lost = count < 0 || now - (wake->last ? wake->last : wake->opened) > 250;
-    bool settled = wake->last && now - wake->opened >= 80;
+    Uint64 since = wake->lost_at ? wake->retry_at : wake->last ? wake->last : wake->opened;
+    bool lost = count < 0 || now - since > 250;
+    if (lost && wake->nunchuk) {
+        if (!wake->lost_at) {
+            wake->lost_at = now;
+            LOG("[input] Nunchuk t=%llu ms id=%u raw %s after %llu ms, SDL last=%llu ms, %s; retrying\n",
+                (unsigned long long)now, SDL_GetGamepadID(device), count<0 ? "read error" : "timeout",
+                (unsigned long long)(now-since), (unsigned long long)wake->last_sdl,
+                wake->corrected ? "stick neutral" : "using SDL");
+        }
+        SDL_hid_close(wake->hid);
+        wake->hid = NULL;
+        wake->retry_at = now + 1000;
+        memset(wake->axis,0,sizeof wake->axis);
+        wake->stable[0] = 0;
+        SDL_UnlockJoysticks();
+        return true;
+    }
+    bool settled = wake->last && !wake->lost_at && !wake->sdl_centered &&
+                   now - wake->opened >= 80 && (!wake->nunchuk || wake->center[0]);
     if (!lost && !wake->corrected && settled) {
-        for (int i = 0; i < 4; ++i)
+        for (int i = 0; i < (wake->nunchuk ? 2 : 4); ++i)
             if (abs(SDL_GetGamepadAxis(device, (SDL_GamepadAxis)i)) > 4000)
                 wake->corrected = true;
     }
     if (lost || (!wake->corrected && settled)) {
-        LOG("[input] Wii U Pro sticks: %s\n", lost ? "no raw reports" : "centered");
-        SDL_hid_close(wake->hid);
-        wake->hid = NULL;
+        LOG("[input] %s id=%u sticks: %s, using SDL\n", wake->nunchuk ? "Nunchuk" : "Wii U Pro",
+            SDL_GetGamepadID(device), lost ? "raw reports lost" : "centered");
+        // Keep monitoring both feeds on a centered Nunchuk, even while SDL steers.
+        if (wake->nunchuk) wake->sdl_centered = true;
+        else {
+            SDL_hid_close(wake->hid);
+            wake->hid = NULL;
+        }
     } else if (!was_corrected && wake->corrected)
-        LOG("[input] Wii U Pro sticks: using physical center after displaced start\n");
+        LOG("[input] %s id=%u sticks: using physical center after displaced start\n",
+            wake->nunchuk ? "Nunchuk" : "Wii U Pro", SDL_GetGamepadID(device));
     SDL_UnlockJoysticks();
     return true;
 }
 
-static Uint32 mk8_wii_buttons(SDL_Gamepad *device, Uint32 host) {
+static _Atomic enum Mk8RemoteGrip remote_grips[1 + EXTRA_PADS];
+enum Mk8RemoteGrip mk8_remote_grip(unsigned seat) {
+    return seat < SDL_arraysize(remote_grips) ? remote_grips[seat] : MK8_NO_REMOTE;
+}
+
+bool mk8_remote_active(unsigned seat) {
+    return mk8_remote_grip(seat) != MK8_NO_REMOTE;
+}
+
+static bool mk8_remote_default_minus(const int16_t *buttons) {
+    return buttons[BIND_Y] == SDL_GAMEPAD_BUTTON_WEST && buttons[BIND_X] == SDL_GAMEPAD_BUTTON_NORTH;
+}
+
+// Synthetic axes belong to game input only. F1 reads the physical axes on another thread.
+static int mk8_drive_axis(SDL_Gamepad *left, SDL_Gamepad *right, SDL_GamepadAxis axis) {
+    Mk8WiiWake *wake = mk8_wii_wake(left);
+    if (wake && axis == SDL_GAMEPAD_AXIS_LEFTX && wake->steer) return wake->steer;
+    if (wake && axis == SDL_GAMEPAD_AXIS_LEFTY && wake->pitch) return wake->pitch;
+    return mk8_gamepad_axis(left, right, axis);
+}
+
+// Keep the role chosen at press time when the driver lifts off the accelerator.
+static Uint32 mk8_wii_drive(Mk8WiiWake *wake, Uint32 host, bool automatic, bool wheel) {
+    const Uint32 gas = 1u << SDL_GAMEPAD_BUTTON_EAST, brake = 1u << SDL_GAMEPAD_BUTTON_SOUTH;
+    const Uint32 drift = 1u << SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER, down = 1u << SDL_GAMEPAD_BUTTON_DPAD_DOWN;
+    const Uint32 item = 1u << SDL_GAMEPAD_BUTTON_LEFT_SHOULDER, rear = 1u << SDL_GAMEPAD_BUTTON_NORTH;
+    const Uint32 up = 1u << SDL_GAMEPAD_BUTTON_DPAD_UP, left = 1u << SDL_GAMEPAD_BUTTON_DPAD_LEFT;
+    const Uint32 right = 1u << SDL_GAMEPAD_BUTTON_DPAD_RIGHT;
+    Uint32 pressed = host & (wake->nunchuk ? brake : brake | drift);
+    Uint32 fresh = pressed & ~(wake->drift | wake->brake);
+    Uint32 hop = host & gas ? fresh : automatic ? fresh & (wake->nunchuk ? brake : drift) : 0;
+    wake->drift = (wake->drift & pressed) | hop;
+    wake->brake = (wake->brake & pressed) | (fresh & ~hop);
+    bool slowing = wake->brake || pressed == (brake | drift) || (wake->nunchuk && (host & down));
+    if (wake->nunchuk) {
+        if (host & drift) host |= rear; // C
+        host &= ~down;
+    } else {
+        // Keep aim through the release of a dragged item. A new neutral press cancels it.
+        int aim = !!(host & down) - !!(host & up);
+        Uint64 now = SDL_GetTicks();
+        if (wheel && aim) wake->aim_until = now + 50;
+        if (!wheel || (host & (up | down | left | right)) || now >= wake->aim_until)
+            wake->pitch = aim * 32767;
+        if (wheel) {
+            if (host & item) host |= rear; // A
+            host &= ~item;
+            if (host & (up | down | left | right)) host |= item;
+        } else {
+            wake->steer = (!!(host & right) - !!(host & left)) * 32767;
+        }
+        host &= ~(up | down | left | right);
+    }
+    host &= ~(brake | drift);
+    if (slowing) host |= brake;
+    if (wake->drift || SDL_GetTicks() < wake->trick_until) host |= drift;
+    return host;
+}
+
+static Uint32 mk8_wii_buttons(unsigned player, SDL_Gamepad *device, Uint32 host) {
     Mk8WiiWake *wake = mk8_wii_wake(device);
+    bool remote = wake && SDL_GetBooleanProperty(SDL_GetGamepadProperties(device), "mk8.wii.remote", false);
+    enum Mk8RemoteGrip grip = !remote ? MK8_NO_REMOTE : !bind_is_default(BIND_DEV_PAD) ? MK8_REMAPPED :
+        wake->nunchuk ? MK8_NUNCHUK : wake->motion ? MK8_WHEEL : MK8_DIGITAL;
+    if (remote_grips[player] != grip) remote_grips[player] = grip;
     if (!wake) return host;
     // Ignore wake presses until released, without swallowing later presses on other buttons.
     if (SDL_GetTicks() - wake->opened < 80) wake->held |= host;
+    bool race = remote && grip != MK8_REMAPPED && mk8_remote_mode() == MK8_REMOTE_RACE;
+    // Do not let a held drift or item toggle a driving assist on the first paused frame.
+    if (!race) wake->held |= wake->race_held;
+    wake->race_held = race ? host & ~((1u << SDL_GAMEPAD_BUTTON_START) | (1u << SDL_GAMEPAD_BUTTON_WEST)) : 0;
     wake->held &= host;
-    return host & ~wake->held;
+    host &= ~wake->held;
+    wake->steer = 0;
+    if (race) {
+        unsigned assists = mk8_remote_assists(player);
+        host = mk8_wii_drive(wake, host, assists & MK8_AUTO_ACCEL, grip == MK8_WHEEL && (assists & MK8_TILT));
+    } else {
+        wake->brake = wake->drift = 0;
+        wake->pitch = 0;
+    }
+    const Uint32 minus = 1u << SDL_GAMEPAD_BUTTON_WEST;
+    if (!remote || wake->nunchuk || !(host & minus) || !mk8_remote_default_minus(g_bind_pad)) {
+        wake->minus = 0;
+        return host;
+    }
+    // Choose once per press. Holding rear view through pause must not toggle tilt.
+    if (!wake->minus) {
+        enum Mk8RemoteMode mode = mk8_remote_mode();
+        wake->minus = mode == MK8_REMOTE_RACE || mode == MK8_REMOTE_PARTS ?
+            1u << SDL_GAMEPAD_BUTTON_NORTH : minus;
+    }
+    return (host & ~minus) | wake->minus;
 }
 
 // SDL still reports held shortcut buttons on every axis event after the menu consumes their press.
 static uint32_t mk8_filter_shortcut(unsigned player, SDL_Gamepad *primary, uint32_t host) {
-    host = mk8_wii_buttons(primary, host);
+    host = mk8_wii_buttons(player, primary, host);
     uint32_t held = mk8_shortcut[player].buttons & host;
     if (held) {
         SDL_JoystickID id = mk8_shortcut[player].device;
@@ -177,18 +353,44 @@ static bool mk8_wii_u_pro(SDL_Gamepad *device) {
     return name && !strcmp(name, "Nintendo Wii U Pro Controller");
 }
 
-static bool mk8_wii_remote(SDL_Gamepad *device) {
+static bool mk8_wii_remote(SDL_Gamepad *device, bool nunchuk) {
     Uint16 pid = SDL_GetGamepadProduct(device);
     if (SDL_GetGamepadVendor(device) != 0x057e || (pid != 0x0306 && pid != 0x0330)) return false;
     SDL_Joystick *j = SDL_GetGamepadJoystick(device);
     const char *name = SDL_GetJoystickName(j);
-    return name && !strcmp(name, "Nintendo Wii Remote") && SDL_GetNumJoystickButtons(j) == 26 &&
-           SDL_GetNumJoystickHats(j) == 0;
+    return name && !strcmp(name, nunchuk ? "Nintendo Wii Remote with Nunchuk" : "Nintendo Wii Remote") &&
+           SDL_GetNumJoystickButtons(j) == 26 && SDL_GetNumJoystickHats(j) == 0;
 }
 
 static void mk8_fix_wii_mapping(SDL_Gamepad *device) {
-    if (mk8_wii_remote(device)) {
+    if (mk8_wii_remote(device, true)) {
+        SDL_JoystickID id = SDL_GetGamepadID(device);
+        char *mapping = SDL_GetGamepadMappingForID(id);
+        const char *stock = ",a:b0,b:b1,back:b4,dpdown:b12,dpleft:b13,dpright:b14,dpup:b11,guide:b5,"
+                            "leftshoulder:b9,lefttrigger:a4,leftx:a0,lefty:a1,start:b6,x:b2,y:b3,";
+        // SDL exposes Z as a digital trigger axis. Give Z and C the two shoulder actions.
+        const char *upright = "*,*,a:b16,b:b15,x:b20,y:b17,back:b18,guide:b5,start:b19,"
+                              "leftshoulder:+a4,rightshoulder:b9,leftx:a0,lefty:a1,"
+                              "dpup:b22,dpdown:b23,dpleft:b24,dpright:b25,";
+        bool nunchuk = mapping && strstr(mapping, upright+3);
+        if (mapping && strstr(mapping, stock)) {
+            nunchuk = SDL_SetGamepadMapping(id, upright);
+            if (!nunchuk) LOG("[input] Nunchuk mapping failed: %s\n", SDL_GetError());
+        }
+        SDL_free(mapping);
+        mk8_wii_begin(device, nunchuk);
+        Mk8WiiWake *wake = mk8_wii_wake(device);
+        if (!wake) return;
+        wake->nunchuk = nunchuk;
+        wake->motion = SDL_GamepadHasSensor(device, SDL_SENSOR_GYRO);
+        SDL_SetBooleanProperty(SDL_GetGamepadProperties(device), "mk8.wii.remote", nunchuk);
+        return;
+    }
+    if (mk8_wii_remote(device, false)) {
         mk8_wii_begin(device, false);
+        Mk8WiiWake *wake = mk8_wii_wake(device);
+        if (!wake) return;
+        wake->motion = SDL_GamepadHasSensor(device, SDL_SENSOR_ACCEL) && SDL_GamepadHasSensor(device, SDL_SENSOR_GYRO);
         // SDL's dedicated remote buttons 15–25 remain distinct from extension and hat bindings.
         SDL_JoystickID id = SDL_GetGamepadID(device);
         char *mapping = SDL_GetGamepadMappingForID(id);
@@ -225,6 +427,7 @@ static void mk8_fix_wii_mapping(SDL_Gamepad *device) {
 }
 
 static const char *mk8_attached_name(SDL_Gamepad *gamepad) {
+    if (mk8_wii_remote(gamepad, true)) return "Wii Remote + Nunchuk";
     // SDL can reuse a mapping name across different devices of the same model.
     const char *name = SDL_GetJoystickName(SDL_GetGamepadJoystick(gamepad));
     return name && *name ? name : SDL_GetGamepadName(gamepad);
@@ -312,6 +515,12 @@ static uint64_t mk8_navigation_axes(uint64_t b, int x, int y) {
     if (y > 16000) b |= 1ull << BTN_UP;
     if (y < -16000) b |= 1ull << BTN_DOWN;
     return b;
+}
+
+bool mk8_remote_tilt_held(unsigned seat) {
+    if (seat > EXTRA_PADS) return false;
+    uint64_t held = seat ? extra_buttons[seat-1] : pad_buttons;
+    return ((held | mk8_player_keys(seat).buttons) & (1ull << BIND_Y)) != 0;
 }
 
 // SDL publishes the draft owner's buttons only while the assignment popup owns navigation.

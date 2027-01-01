@@ -648,8 +648,9 @@ int main(int argc, char **argv) {
         }
         run();
         assert(!mk8_camera_menu_move(1,1,false));
-        assert(!mk8_camera_menu_move(1,0,false));
         mk8_camera_menu_publish(2);
+        assert(mk8_camera_menu_move(1,1,false)); // Steering held across pause.
+        assert(!mk8_camera_menu_move(1,0,false));
         assert(mk8_camera_menu_choice(1)==0);
         assert(!mk8_camera_menu_move(0,1,false)); // P1's assists are closed.
         assert(!mk8_camera_menu_move(2,1,false)); // AI

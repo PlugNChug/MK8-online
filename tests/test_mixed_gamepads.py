@@ -21,6 +21,7 @@ class MixedGamepadTests(unittest.TestCase):
             source = (runtime / 'hle/input.c').read_text(encoding='utf-8')
             bindings = (runtime / 'hle/bindings.c').read_text(encoding='utf-8')
             defaults = bindings[bindings.index('#define DEF_PAD'):bindings.index('static const char *const k_ini')]
+            defaults += bindings[bindings.index('bool bind_is_default('):bindings.index('bool bind_is_default_slot(')]
             defaults += bindings[bindings.index('const char *bind_pad_label('):bindings.index('int bind_label_family(')]
             # Keep real discovery, event dispatch, sensors and HID vibration. The fixture supplies the surrounding UI.
             selection = source[source.index('enum {'):source.index('static _Atomic uint64_t script_buttons;')]

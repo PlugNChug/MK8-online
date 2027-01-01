@@ -188,10 +188,54 @@ void mk8_title_after_events(void) {
     mk8_title_pending.visit = 0;
 }
 
+// Re-arm only after returning to rest. A slow tilt changes gravity's direction, not its magnitude.
+static void mk8_wii_trick(unsigned seat, Mk8WiiWake *wake) {
+    uint64_t generation, stamp;
+    float a[3], gyro[3];
+    if (mk8_remote_mode()!=MK8_REMOTE_RACE || !mk8_motion_read(seat,&generation,&stamp,a,gyro)) {
+        wake->trick_ready=false;
+        wake->trick_until=0;
+        return;
+    }
+    if (wake->motion_generation!=generation) {
+        wake->motion_generation=generation;
+        wake->trick_ready=false;
+        wake->trick_until=0;
+    }
+    float squared=a[0]*a[0]+a[1]*a[1]+a[2]*a[2];
+    Uint64 now=SDL_GetTicks();
+    if (squared>7*7 && squared<12*12 && (!wake->trick_until || now>=wake->trick_until+220))
+        wake->trick_ready=true;
+    if (wake->trick_ready && squared>19*19) {
+        wake->trick_ready=false;
+        wake->trick_until=now+65;
+    }
+}
+
+static void mk8_wii_activity(Mk8WiiWake *wake, SDL_JoystickID id, Uint64 stamp, bool sensor) {
+    if (!wake || !wake->nunchuk || !stamp) return;
+    Uint64 ms = SDL_NS_TO_MS(stamp);
+    if (sensor) wake->sensor_seen = true;
+    if (wake->lost_at && wake->last_sdl <= wake->lost_at && ms > wake->lost_at)
+        LOG("[input] Nunchuk t=%llu ms id=%u SDL %s still arriving without raw reports\n",
+            (unsigned long long)ms,id,sensor ? "sensors" : "controls");
+    if (ms > wake->last_sdl) wake->last_sdl = ms;
+}
+
 void mk8_title_pump(void) {
     // A miscentered SDL axis can stop producing events while the physical stick is moving.
     for (unsigned i = 0; i <= EXTRA_PADS; ++i) {
-        if (!mk8_wii_poll(*mk8_primary_slot(i))) continue;
+        SDL_Gamepad *device=*mk8_primary_slot(i);
+        bool polling=mk8_wii_poll(device);
+        if (mk8_remote_active(i)) {
+            Mk8WiiWake *wake=mk8_wii_wake(device);
+            if (wake) {
+                Mk8SensorPad *slot = &mk8_sensors[i];
+                if (slot->enabled && slot->id == SDL_GetGamepadID(device))
+                    mk8_wii_activity(wake,slot->id,slot->last_received,true);
+                mk8_wii_trick(i,wake);
+            }
+        } else if (!polling) continue;
         if (i) recompute_extra(i - 1); else recompute_pad();
     }
     int title_state = mk8_title_state;
@@ -214,9 +258,12 @@ void mk8_title_pump(void) {
 }
 
 bool mk8_title_event(const SDL_Event *e, bool captured) {
+    if (e->type == SDL_EVENT_GAMEPAD_AXIS_MOTION)
+        mk8_wii_activity(mk8_wii_wake(SDL_GetGamepadFromID(e->gaxis.which)),e->gaxis.which,e->gaxis.timestamp,false);
     if ((e->type == SDL_EVENT_GAMEPAD_BUTTON_DOWN || e->type == SDL_EVENT_GAMEPAD_BUTTON_UP) &&
         e->gbutton.button < 32) {
         Mk8WiiWake *wake = mk8_wii_wake(SDL_GetGamepadFromID(e->gbutton.which));
+        mk8_wii_activity(wake,e->gbutton.which,e->gbutton.timestamp,false);
         if (wake && e->type == SDL_EVENT_GAMEPAD_BUTTON_UP)
             wake->held &= ~(1u << e->gbutton.button);
         else if (wake && SDL_GetTicks() - wake->opened < 80) {

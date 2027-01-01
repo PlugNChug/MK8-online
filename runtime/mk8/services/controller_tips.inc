@@ -1,25 +1,38 @@
 #include "controller_tips.h"
 
 // Only the SDL thread touches device handles. The render thread publishes the selected icon family.
-typedef struct { enum Mk8TipSource source; int half; uint32_t buttons; bool raw_pair, remote; } Mk8TipDevice;
+typedef struct { enum Mk8TipSource source; int half; uint32_t buttons; bool raw_pair, remote, nunchuk; } Mk8TipDevice;
 typedef struct {
-    Mk8TipDevice p1, settings;
+    Mk8TipDevice p1, settings, others[EXTRA_PADS];
     int16_t keys[BIND_KEY_COUNT], buttons[BIND_PAD_COUNT];
 } Mk8TipSnapshot;
 static SDL_SpinLock mk8_tip_lock;
 static Mk8TipSnapshot mk8_tip_snapshot;
 static SDL_JoystickID mk8_tip_p1, mk8_tip_owner;
+static Uint64 mk8_remote_tip_until;
 static _Atomic int mk8_tip_icons;
 static _Atomic uint32_t mk8_prompt_revision;
 static int mk8_prompt_family;
 
 uint32_t texpatch_generation(void) { return mk8_prompt_revision; }
 
-static const char *mk8_remote_label(int button) {
+static const char *mk8_remote_label(int button, bool nunchuk) {
+    if (nunchuk) {
+        switch (button) {
+        case SDL_GAMEPAD_BUTTON_SOUTH: return "B";
+        case SDL_GAMEPAD_BUTTON_EAST: return "A";
+        case SDL_GAMEPAD_BUTTON_NORTH: return "1";
+        case SDL_GAMEPAD_BUTTON_BACK: return "2";
+        case SDL_GAMEPAD_BUTTON_LEFT_SHOULDER: return "Z";
+        case SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER: return "C";
+        }
+    }
     switch (button) {
     case SDL_GAMEPAD_BUTTON_SOUTH: return "1";
     case SDL_GAMEPAD_BUTTON_EAST: return "2";
     case SDL_GAMEPAD_BUTTON_WEST: return "Minus";
+    case SDL_GAMEPAD_BUTTON_START: return "Plus";
+    case SDL_GAMEPAD_BUTTON_GUIDE: return "Home";
     case SDL_GAMEPAD_BUTTON_LEFT_SHOULDER: return "A";
     case SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER: return "B";
     default: return NULL;
@@ -27,13 +40,14 @@ static const char *mk8_remote_label(int button) {
 }
 
 // Common menu textures are shared by all players, like the P1 navigation hints.
-const char *mk8_prompt_label(unsigned index) {
+const char *mk8_prompt_label(unsigned index, bool *remote) {
     static const int slots[]={BIND_A,BIND_B,BIND_X,BIND_Y,BIND_L,BIND_R,BIND_ZL,BIND_ZR};
     SDL_LockSpinlock(&mk8_tip_lock);
+    if (remote) *remote=mk8_tip_snapshot.p1.remote;
     const char *label=NULL;
     if (index<SDL_arraysize(slots)) {
         int button=mk8_tip_snapshot.buttons[slots[index]];
-        if (mk8_tip_snapshot.p1.remote) label=mk8_remote_label(button);
+        if (mk8_tip_snapshot.p1.remote) label=mk8_remote_label(button,mk8_tip_snapshot.p1.nunchuk);
         else if (mk8_prompt_family) label=bind_pad_label(button,mk8_prompt_family);
     }
     SDL_UnlockSpinlock(&mk8_tip_lock);
@@ -60,7 +74,7 @@ static Mk8TipDevice mk8_tip_device(SDL_Gamepad *device, bool keyboard, bool pair
     }
     if ((product==0x0306 || product==0x0330) &&
         SDL_GetBooleanProperty(SDL_GetGamepadProperties(device),"mk8.wii.remote",false))
-        return (Mk8TipDevice){MK8_TIP_NINTENDO, .remote=true};
+        return (Mk8TipDevice){MK8_TIP_NINTENDO, .remote=true, .nunchuk=mk8_wii_remote(device,true)};
     if (nintendo || (product == 0x0330 && mk8_wii_u_pro(device)))
         return (Mk8TipDevice){MK8_TIP_NINTENDO};
     switch (type) {
@@ -108,6 +122,8 @@ void mk8_tip_sync(void) {
     Mk8TipSnapshot snap = {0};
     snap.p1=mk8_tip_player(mk8_tip_p1 ? pad : NULL,has_keyboard,mk8_tip_p1 && mk8_partner[0]);
     snap.settings=snap.p1;
+    for (unsigned seat=1;seat<=EXTRA_PADS;seat++)
+        snap.others[seat-1]=mk8_tip_player(*mk8_primary_slot(seat),mk8_assigned_keyboard()==(int)seat,mk8_partner[seat]!=NULL);
     if(snap.settings.source==MK8_TIP_NONE) snap.settings.source=MK8_TIP_KEYBOARD;
     // Settings polls the individual SDL handles directly, even for a software-paired P1.
     if (mk8_tip_p1 && mk8_partner[0]) {
@@ -136,7 +152,15 @@ void mk8_tip_sync(void) {
         }
     }
     atomic_store(&mk8_draft_navigation,navigation);
+    // SDL removes the whole remote when an extension changes. Keep only the artwork
+    // through Windows' one-second rediscovery cycle, never the input or the handle.
+    if (!primary && (mk8_reserved_seats & 1) && mk8_tip_icons==PROMPTS_AUTO &&
+        navigation==UINT64_MAX && SDL_GetTicks()<mk8_remote_tip_until) return;
+    mk8_remote_tip_until=primary && snap.p1.remote && navigation==UINT64_MAX ? SDL_GetTicks()+2000 : 0;
     mk8_tip_bindings(snap.keys,snap.buttons);
+    // The kart variant picker uses the common X artwork. Leave X alone in other menus.
+    if (snap.p1.remote && !snap.p1.nunchuk && mk8_remote_mode()==MK8_REMOTE_PARTS && mk8_remote_default_minus(snap.buttons))
+        snap.buttons[BIND_X]=SDL_GAMEPAD_BUTTON_WEST;
     int family=snap.p1.source==MK8_TIP_XBOX ? 1 : snap.p1.source==MK8_TIP_PLAYSTATION ? 2 : 0;
     if (snap.p1.source==MK8_TIP_NONE || snap.p1.source==MK8_TIP_KEYBOARD) {
         int choice=mk8_tip_icons;
@@ -144,6 +168,7 @@ void mk8_tip_sync(void) {
     }
     SDL_LockSpinlock(&mk8_tip_lock);
     if (family!=mk8_prompt_family || snap.p1.remote!=mk8_tip_snapshot.p1.remote ||
+        snap.p1.nunchuk!=mk8_tip_snapshot.p1.nunchuk ||
         ((family || snap.p1.remote) && memcmp(snap.buttons,mk8_tip_snapshot.buttons,sizeof snap.buttons))) {
         mk8_prompt_family=family;
         ++mk8_prompt_revision;
@@ -198,6 +223,7 @@ void mk8_tip_event(const SDL_Event *e, bool settings) {
     }
     bool owner=id ? device==pad || device==mk8_partner[0] : mk8_assigned_keyboard()==0;
     if (owner) {
+        if (!id) mk8_remote_tip_until=0;
         mk8_tip_owner=pad ? SDL_GetGamepadID(pad) : 0;
         mk8_tip_p1=id;
     }
@@ -206,7 +232,7 @@ void mk8_tip_event(const SDL_Event *e, bool settings) {
 static const char *mk8_tip_button(Mk8TipDevice d, int button) {
     if (button<0 || button>=PADB_HOST_COUNT || !(d.buttons & (1u<<button))) return "";
     if (d.remote) {
-        const char *label=mk8_remote_label(button);
+        const char *label=mk8_remote_label(button,d.nunchuk);
         if (label) return label;
     }
     if (d.half && button>=SDL_GAMEPAD_BUTTON_SOUTH && button<=SDL_GAMEPAD_BUTTON_NORTH) {
@@ -238,6 +264,29 @@ static const char *mk8_tip_button(Mk8TipDevice d, int button) {
     return bind_pad_label(button,d.source==MK8_TIP_XBOX ? 1 : d.source==MK8_TIP_PLAYSTATION ? 2 : 0);
 }
 
+void mk8_assist_tips(unsigned seat, struct Mk8AssistTips *out) {
+    static const int slots[]={BIND_Y,BIND_L,BIND_R,BIND_X};
+    memset(out,0,sizeof *out);
+    SDL_LockSpinlock(&mk8_tip_lock);
+    Mk8TipSnapshot snap=mk8_tip_snapshot;
+    SDL_UnlockSpinlock(&mk8_tip_lock);
+    if (seat>SDL_arraysize(snap.others)) return;
+    Mk8TipDevice d=seat ? snap.others[seat-1] : snap.p1;
+    // Unidentified pads have no labeled face buttons. Use the game's positional defaults.
+    if (d.source==MK8_TIP_GENERIC || d.source==MK8_TIP_NONE) {
+        if (d.source==MK8_TIP_NONE) d.buttons=UINT32_MAX;
+        d.source=MK8_TIP_NINTENDO;
+    }
+    out->source=d.source;
+    out->remote=d.remote;
+    for (unsigned i=0;i<SDL_arraysize(slots);i++) {
+        int button=snap.buttons[slots[i]];
+        const char *label=d.source==MK8_TIP_KEYBOARD ? bind_key_label(snap.keys[slots[i]]) :
+            d.remote ? mk8_remote_label(button,d.nunchuk) : mk8_tip_button(d,button);
+        if (label && strcmp(label,"(none)")) snprintf(out->label[i],sizeof out->label[i],"%s",label);
+    }
+}
+
 void mk8_control_tips(bool settings, struct Mk8ControlTips *out) {
     SDL_LockSpinlock(&mk8_tip_lock);
     Mk8TipSnapshot snap=mk8_tip_snapshot;
@@ -245,6 +294,30 @@ void mk8_control_tips(bool settings, struct Mk8ControlTips *out) {
     Mk8TipDevice d=settings ? snap.settings : snap.p1;
     memset(out,0,sizeof *out);
     out->source=d.source;
+    out->remote=d.remote;
+    out->nunchuk=d.nunchuk;
+    if(d.remote && !settings) {
+        const int actions[]={BIND_A,BIND_B,BIND_UP,BIND_L,BIND_R,BIND_X};
+        for(unsigned i=0;i<6;i++) {
+            const char *name=mk8_remote_label(snap.buttons[actions[i]],d.nunchuk);
+            out->guide[i]=name ? mk8_remote_glyph(name) : 0;
+        }
+        out->guide[2]=d.nunchuk ? 0xe049 : 0xe041;
+        if(!d.nunchuk && mk8_remote_default_minus(snap.buttons)) out->guide[5]=0xe046;
+        enum Mk8RemoteGrip grip=mk8_remote_grip(0);
+        if(grip==MK8_WHEEL || grip==MK8_NUNCHUK || grip==MK8_DIGITAL) {
+            unsigned flags=mk8_remote_assists(0);
+            out->drift_chord=!(flags & MK8_AUTO_ACCEL);
+            out->guide[4]=mk8_remote_glyph("B");
+            if(d.nunchuk) {
+                out->guide[5]=mk8_remote_glyph("C");
+                if(!out->drift_chord) out->guide[1]=0xe041;
+            } else if(grip==MK8_WHEEL && (flags & MK8_TILT)) {
+                out->guide[3]=0xe041;
+                out->guide[5]=mk8_remote_glyph("A");
+            }
+        }
+    }
     if(d.source==MK8_TIP_NONE) return;
     static const int slots[MK8_TIP_COUNT]={BIND_A,BIND_B,BIND_X,BIND_Y,BIND_MINUS,BIND_UP,BIND_DOWN,BIND_LEFT,BIND_RIGHT,BIND_PLUS};
     static const char *const fixed_keys[MK8_TIP_COUNT]={"Enter","Esc",NULL,NULL,NULL,"Up","Down","Left","Right",NULL};

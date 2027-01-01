@@ -58,7 +58,7 @@ static Mk8KeyState mk8_player_keys(int player) {
     if (player != mk8_assigned_keyboard()) return (Mk8KeyState){0};
     return (Mk8KeyState){key_buttons, key_lx, key_ly, key_rx, key_ry};
 }
-static _Atomic unsigned mk8_race_seats;
+static _Atomic unsigned mk8_race_seats, mk8_edit_seats;
 static _Atomic unsigned mk8_live_seat_mask = 1;  // Keyboard starts at P1.
 static unsigned mk8_live_seats(void) { return atomic_load(&mk8_live_seat_mask); }
 static void mk8_publish_connections(void) {
@@ -70,7 +70,7 @@ static void mk8_publish_connections(void) {
     atomic_store(&mk8_live_seat_mask, mask);
 }
 static bool extra_connected(int i) {
-    return ((mk8_live_seats() | atomic_load(&mk8_race_seats)) & (1u << (i+1))) || (i == 0 && script2_on());
+    return ((mk8_live_seats() | atomic_load(&mk8_race_seats) | atomic_load(&mk8_edit_seats)) & (1u << (i+1))) || (i == 0 && script2_on());
 }''')
     text = replace(text, 'static void style_changed(void) {\n    mk8_sync_sensors();'
                    '  // (UI thread: a controller came or went) every bound style set event', '''static void mk8_signal_styles(void);
@@ -121,7 +121,7 @@ static void mk8_signal_styles(void) {''')
     for device, partner in [('pad', 'mk8_partner[0]'), ('g', 'mk8_partner[i+1]')]:
         for axis in ('LEFTX', 'LEFTY', 'RIGHTX', 'RIGHTY'):
             old = f'SDL_GetGamepadAxis({device}, SDL_GAMEPAD_AXIS_{axis})'
-            text = replace(text, old, f'mk8_gamepad_axis({device}, {partner}, SDL_GAMEPAD_AXIS_{axis})')
+            text = replace(text, old, f'mk8_drive_axis({device}, {partner}, SDL_GAMEPAD_AXIS_{axis})')
     start = 'static void scan_gamepads(void) {'
     text = replace(text, start, (SOURCE / 'assign_gamepads.inc').read_text(encoding='utf-8') + '\n' + start)
     text = replace(text, '        for (int i = 0; i < n; i++) mk8_open_gamepad(ids[i]);', '''        static bool tried_layout;
@@ -184,7 +184,7 @@ static void mk8_signal_styles(void) {''')
             text = replace(text, f'menu ? 0 : extra_{axis}[i]', f'menu ? 0 : clamp_axis(keys.{axis} + sticks[{index}])')
         text = replace(text, f'menu ? 0 : key_{axis} + pad_{axis}', f'menu ? 0 : keys.{axis} + sticks[{index}]')
     text = replace(text, 'key_buttons | pad_buttons | touch_b)', 'keys.buttons | pad_buttons | touch_b | mk8_read_pause(0))')
-    text = replace(text, 'key_buttons | pad_buttons | script_buttons;', 'keys.buttons | pad_buttons | script_buttons;')
+    text = replace(text, 'key_buttons | pad_buttons | script_buttons;', 'keys.buttons | pad_buttons | script_buttons;\n        if (mk8_remote_active(id)) d &= b;')
     for indent in ('        ', '    '):
         marker = '\n' + indent + '*(uint64_t *)(s + 8) = b;'
         text = replace(text, marker, '\n' + indent + 'if (!menu && !mk8_settings_page_active()) mk8_title_hid(id, &b, &lx, &ly, &rx, &ry);' + marker)
@@ -193,6 +193,7 @@ static void mk8_signal_styles(void) {''')
     if (atomic_load(&mk8_applet_request)) atomic_store(&mk8_applet_request,MK8_APPLET_ABANDONED);
     atomic_store(&mk8_applet_suppressed,0);
     atomic_store(&mk8_race_seats,0);
+    atomic_store(&mk8_edit_seats,0);
     mk8_lan_input_active(false);
     mk8_lan_chosen = false;
     mk8_title_input_phase(MK8_TITLE_INACTIVE);''')
