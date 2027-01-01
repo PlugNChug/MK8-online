@@ -24,6 +24,15 @@ def prepare(runtime):
          '    uint8_t *canned;                   // the answer that stands in for the stream (NULL: the real one)')
     edit('services/bsd_host.c', 'void bsd_sock_unref(BsdSock *s) {',
          'void bsd_sock_set_tls_buffered(BsdSock *s, size_t n) { s->tls_buffered = n; }\n\nvoid bsd_sock_unref(BsdSock *s) {')
+    # Both failures reach mbedTLS as the same internal error. Keep just the operation and OS code.
+    for op, marker in (('send', 'if (n >= 0 && !s->t_conn) s->t_conn = plat_now_ns();'),
+                       ('recv', 'if (n >= 0) s->bytes_in += (uint64_t)n;')):
+        ok = marker + '\n    if (n >= 0) return (int)n;\n'
+        edit('services/bsd_host.c', ok + '    return hsock_would_block(hsock_errno()) ? -1 : -2;',
+             ok + '    int error = hsock_errno();\n'
+             '    if (hsock_would_block(error)) return -1;\n'
+             f'    LOG("[ssl] socket {op} failed (host error %d)\\n", error);\n'
+             '    return -2;')
     edit('services/bsd_host.c', '''        if (ss[i]) ss[i]->polls++;
 ''', '''        if (ss[i]) ss[i]->polls++;
         if (ss[i] && !ss[i]->canned && ss[i]->tls_buffered && (p[i].events & POLLIN))

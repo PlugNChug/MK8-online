@@ -8,6 +8,8 @@ On Windows at `ca7c7341`, the runtime reported only the socket with buffered TLS
 
 The compiled regression now gets both sockets in one call. A mixed request checks host events with zero timeout, merges the flags and counts each descriptor once. A single buffered read still skips the host call. The test covers a drained socket, a simulated HTTP response, and zero, finite and infinite timeouts with a virtual clock. No live service was contacted. The 0.9.3 report does not establish that this defect caused the online disconnects.
 
+The TLS adapter maps failed sends and receives to the same internal error. The runtime now logs only the failed operation and the host error number for these socket failures. On Windows, a nonblocking read with no data stayed silent. An invalid socket produced Winsock error 10038 for both operations, with the same return values as before.
+
 ## Automatic room entry with a saved Mii
 
 On MK8 4.0.1 a saved profile can skip the Mii picker. The second automatic A press then selected Single Player. After the title, the host now confirms only an active, registered Mii picker (page 59) and waits for the main menu (page 33) before sending the LAN shortcut. If neither page gains focus in time, automatic input stops. The compiled checks cover both paths and the timeout.

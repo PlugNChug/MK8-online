@@ -8,6 +8,8 @@ No Windows, em `ca7c7341`, o runtime só indicou o socket com dados TLS em memó
 
 O teste compilado agora recebe os dois sockets na mesma chamada. Quando há outros eventos a verificar, o runtime consulta o sistema sem esperar, combina os eventos e conta cada descritor uma única vez. Para ler apenas os bytes em memória, ainda dispensa essa consulta. O teste cobre a leitura do datagrama, uma resposta HTTP simulada e esperas de duração zero, finita e infinita com relógio virtual. Nenhum serviço público foi contatado. O relatório da versão 0.9.3 não comprova que esse defeito causou as desconexões.
 
+O adaptador TLS converte falhas de envio e de recebimento no mesmo erro interno. Para essas falhas de socket, o runtime agora registra apenas a operação e o número do erro do sistema. No Windows, uma leitura não bloqueante sem dados não gerou mensagem. Com um socket inválido, as duas operações registraram o erro 10038 do Winsock e mantiveram os valores de retorno anteriores.
+
 ## Entrada automática na sala com Mii salvo
 
 No MK8 4.0.1, um perfil salvo pode pular a seleção de Mii. O segundo toque automático em A acabava escolhendo o modo de um jogador. Depois da tela de título, o anfitrião agora só confirma o seletor de Mii registrado e ativo (página 59) e aguarda o menu principal (página 33) antes de enviar o atalho da LAN. Se nenhuma dessas páginas receber o foco a tempo, o envio automático de comandos para. Os testes compilados cobrem os dois caminhos e o limite de espera.

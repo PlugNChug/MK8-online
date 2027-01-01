@@ -398,6 +398,40 @@ int main(void) {
 }
 ''')
 
+    def test_tls_socket_failure_reports_operation_and_os_error(self):
+        _, bsd = self.tls_sources()
+        io = bsd[bsd.index('int bsd_sock_send('):bsd.index('static void log_refused(')]
+        self.run_harness(r'''
+#include <assert.h>
+#include <stdio.h>
+#include <string.h>
+#include "runtime/net/hostsock.h"
+typedef struct { hsock_t h; uint64_t t_conn, t_first_in, bytes_in, bytes_out, recvs; } BsdSock;
+static char message[128];
+#define LOG(...) snprintf(message, sizeof message, __VA_ARGS__)
+#define plat_now_ns() 0ull
+''' + io + r'''
+int main(void) {
+    hsock_startup();
+    BsdSock s = {.h = socket(AF_INET, SOCK_DGRAM, IPPROTO_UDP)};
+    struct sockaddr_in addr = {.sin_family = AF_INET, .sin_addr.s_addr = htonl(INADDR_LOOPBACK)};
+    assert(bind(s.h, (struct sockaddr *)&addr, sizeof addr) == 0);
+    hsock_nonblock(s.h);
+    char byte = 0, code[16];
+    assert(bsd_sock_recv(&s, &byte, 1) == -1 && !message[0]);
+    hsock_close(s.h);
+    s.h = HSOCK_BAD;
+#ifdef _WIN32
+    snprintf(code, sizeof code, "%d", WSAENOTSOCK);
+#else
+    snprintf(code, sizeof code, "%d", EBADF);
+#endif
+    assert(bsd_sock_recv(&s, &byte, 1) == -2 && strstr(message, "recv") && strstr(message, code));
+    assert(bsd_sock_send(&s, &byte, 1) == -2 && strstr(message, "send") && strstr(message, code));
+    return 0;
+}
+''')
+
     def test_friend_list_patch_is_bounded(self):
         import infinity
         with tempfile.TemporaryDirectory() as tmp:
