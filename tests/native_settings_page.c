@@ -66,6 +66,8 @@ static char key_strings[4][41],action_strings[4][41];
 #define TEST_KEYCAP(i) (HEAP_BASE+16400+(i)*400)
 static struct Mk8ControlTips fixed_tips={MK8_TIP_KEYBOARD,{"Enter","Esc","","","","Up","Down","Left","Right"}},
     popup_tips={MK8_TIP_NINTENDO,{"A","B","X","Y","Minus"}};
+static struct Mk8AssistTips seat_tips[8];
+void mk8_assist_tips(unsigned seat,struct Mk8AssistTips *out) { assert(seat<8); *out=seat_tips[seat]; }
 void mk8_control_tips(bool settings,struct Mk8ControlTips *out) { *out=settings ? fixed_tips : popup_tips; }
 static unsigned extra_holds;
 void mk8_controller_hold_extra_inputs(void) { ++extra_holds; }
@@ -351,6 +353,33 @@ static void link_camera_child(uint64_t parent,uint64_t child,uint64_t previous,u
     ST64(child+0x10,next);
     ST64(child+0x18,parent);
     memcpy((void *)(uintptr_t)(child+0xb8),name,strlen(name)+1);
+}
+
+static void check_eight_player_prompts(void) {
+    // P8's assist buttons are in a separate group with no camera rows.
+    static const char *const path[]={"N_All_00","N_Multi8pl_00","L_SwitchBtns8pl_07","N_SwitchBtnC_00",
+                                    "L_SwitchBtn_01","N_Btn_00","N_IconText_00"};
+    uint64_t root=HEAP_BASE+26000, face=root, end=HEAP_BASE+HEAP_MAX;
+    memset((void *)(uintptr_t)root,0,11*216);
+    for(unsigned i=0;i<7;i++) {
+        ST64(face+0x28,face+216+8);
+        link_camera_child(face,face+216,face+32,face+32,path[i]);
+        face+=216;
+    }
+    uint64_t action=face+216, stock=action+216, label=stock+216;
+    ST64(face+0x28,action+8);
+    link_camera_child(face,action,face+32,label+8,"N_HandleAssist_00");
+    link_camera_child(face,label,action+8,face+32,"T_AssistKey7");
+    ST64(action+0x28,stock+8);
+    link_camera_child(action,stock,action+32,action+32,"N_BtnIconL_00");
+    ST8(stock+0x58,1);
+    strcpy(seat_tips[7].label[1],"Q");
+    assert(!camera_pause_rows(root,8,end,NULL));
+    assert(!LD8(stock+0x58) && (LD8(label+0x58)&1));
+    seat_tips[7].label[1][0]=0;
+    assert(!camera_pause_rows(root,8,end,NULL));
+    assert(!(LD8(label+0x58)&1));
+    memset((void *)(uintptr_t)root,0,11*216);
 }
 
 static void check_remote_pause_guide(void) {
@@ -956,14 +985,14 @@ static void check_compact_pause(uint64_t manager) {
     ST8(all+0x58,1); ST8(all+0x59,255);
     ST8(assists+0x58,1); ST8(assists+0x59,230);
 
-    assert(!update_camera_menu(manager,2,end));
-    assert(update_camera_menu(manager,1,end));
+    assert(!update_camera_menu(manager,2,true,end));
+    assert(update_camera_menu(manager,1,true,end));
     now+=130000000;
-    assert(update_camera_menu(manager,1,end) && camera_rows==1);
+    assert(update_camera_menu(manager,1,true,end) && camera_rows==1);
     assert(camera_presentations[0].row.left==510 && camera_presentations[0].row.top==134);
     assert(camera_presentations[0].row.width==260 && LD8(card+0x59)==230);
     ST8(assists+0x58,0);
-    assert(update_camera_menu(manager,1,end) && camera_rows==0);
+    assert(update_camera_menu(manager,1,true,end) && camera_rows==0);
     assert(!atomic_load(&camera_hit_boxes[0]));
     camera_menu_enabled=false;
 }
@@ -2033,6 +2062,7 @@ int main(void) {
     assert(!requested && overlay_opens==overlays+1);
     check_camera_feedback();
     check_compact_pause(manager);
+    check_eight_player_prompts();
     check_remote_pause_guide();
 }
 

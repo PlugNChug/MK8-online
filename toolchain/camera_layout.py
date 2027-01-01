@@ -13,6 +13,7 @@ STICK_SLOT = 'HandleAssistPic_00^s'
 ARROW_SLOT = 'HandleAssistPic_01^s'
 PRIVATE_ARROW = 'CamArrow_00^s'
 PLAYER_COLORS = ((255, 205, 0), (73, 204, 255), (255, 134, 139), (139, 237, 85))
+ASSIST_COLORS = PLAYER_COLORS + ((255, 40, 30), (100, 120, 255), (180, 80, 255), (255, 100, 20))
 # Each icon reuses a texture slot belonging to an omitted assist pictogram.
 MODE_ART = (
     ('P_CameraKart', 'P_ChangeKartIcon_00', 'ChangeKartIcon_00^t', 'AutoAccelerator_01^s', 'CamKart_00^t', 1, (64, 64)),
@@ -206,6 +207,31 @@ def _camera_button(archive, control, back, donors, name, color):
     return _pack_yaz0(files)
 
 
+def _assist_button(archive, source):
+    """Give each local assist panel its own prompt without changing the shared button textures."""
+    from settings_layout import entries, name_hash, sections, yaz0
+    src = {key: value for key, _, value in entries(yaz0(archive))}
+    key = name_hash('blyt/cm_L_SwitchBtn_00.bflyt')
+    parts = [s for _, s in sections(src[key])]
+    donor, _ = _art_resources(source)
+    template = donor[_pane_index(donor, b'txt1', 'T_BtnText_00')]
+    font, = [s for s in donor if s[:4] == b'fnl1']
+    materials = _materials(next(s for s in donor if s[:4] == b'mat1'))
+    index, = struct.unpack_from('<H', template, 88)
+    mi = next(i for i, s in enumerate(parts) if s[:4] == b'mat1')
+    mats = _materials(parts[mi])
+    parts[mi:mi+1] = [font, _material_table(parts[mi], mats + [materials[index]])]
+    at = _children_end(parts, _pane_index(parts, b'pan1', 'N_IconText_00'))
+    for seat, color in enumerate(ASSIST_COLORS):
+        label = _text(template, f'T_AssistKey{seat}', '', -40, 27, 44, 28)
+        label[8] &= ~1
+        struct.pack_into('<H', label, 88, len(mats))
+        label[104:112] = bytes((*color, 255))*2
+        parts.insert(at+seat, label)
+    src[key] = _layout(src[key], parts)
+    return _pack_yaz0(src.items())
+
+
 def _remote_guide(parts):
     from settings_layout import pane
     parent = _pane_index(parts, b'pan1', 'N_WindowBG_00')
@@ -275,4 +301,5 @@ def prepare(menu, common, imported_race):
     back = common_parts['cm_L_BackBtn_00.szs']
     donors = (common_parts['cm_UnderBase_00.szs'], menu_parts['mn_CompeInfo_00.szs'])
     return (_patch(menu, KART_LAYOUTS, 'mn_L_CameraMode_00', button, control, back, donors),
-            _patch(race, PAUSE_LAYOUTS, 'rc_L_CameraMode_00', button, control, back, donors))
+            _patch(race, PAUSE_LAYOUTS, 'rc_L_CameraMode_00', button, control, back, donors),
+            _assist_button(common_parts['cm_L_SwitchBtn_00.szs'], button))

@@ -1158,6 +1158,9 @@ static void check_nunchuk(SDL_VirtualJoystickDesc d) {
     mk8_tip_sync();
     mk8_control_tips(false,&tips);
     assert(tips.remote && tips.nunchuk && mk8_remote_active(0));
+    struct Mk8AssistTips assists;
+    mk8_assist_tips(0,&assists);
+    assert(assists.remote && !strcmp(assists.label[1],"Z") && !strcmp(assists.label[2],"C") && !strcmp(assists.label[3],"1"));
     assert(!memcmp(tips.guide,u"\ue042\ue043\ue049\ue04b\ue043\ue04a",sizeof tips.guide));
     assert(!strcmp(mk8_prompt_label(2,NULL),"1") && !strcmp(mk8_prompt_label(4,NULL),"Z"));
     mk8_control_tips(true,&tips);
@@ -1240,6 +1243,17 @@ static void check_wii_remote(void) {
         test_remote_mode=MK8_REMOTE_PAUSE;
         mk8_tip_sync();
         assert(!mk8_prompt_label(2,NULL));
+        struct Mk8AssistTips assists;
+        mk8_assist_tips(0,&assists);
+        assert(assists.remote && !strcmp(assists.label[0],"Minus") && !strcmp(assists.label[1],"A") &&
+               !strcmp(assists.label[2],"B") && !assists.label[3][0]);
+        int keyboard=mk8_assigned_keyboard();
+        mk8_set_assigned_keyboard(1);
+        mk8_tip_sync();
+        mk8_assist_tips(1,&assists);
+        assert(assists.source==MK8_TIP_KEYBOARD && !assists.remote && !strcmp(assists.label[1],bind_key_label(g_bind_key[BIND_L])));
+        mk8_set_assigned_keyboard(keyboard);
+        mk8_tip_sync();
         for (int mode = MK8_REMOTE_PARTS; mode <= MK8_REMOTE_RACE; ++mode) {
             test_remote_mode = mode;
             button(j, 20, true);
@@ -1289,6 +1303,11 @@ static void check_wii_remote(void) {
             mk8_control_tips(false, &tips);
             mk8_prompt_label(0,&remote);
             assert(!remote && !tips.remote);
+            mk8_tip_sync();
+            mk8_assist_tips(1,&assists);
+            assert(assists.remote && !strcmp(assists.label[1],"A"));
+            mk8_assist_tips(0,&assists);
+            assert(!assists.remote && !strcmp(assists.label[1],"L"));
             test_remote_mode=MK8_REMOTE_RACE;
             button(j, 20, true);
             assert(!guest_buttons(0) && guest_buttons(1) == (1ull << BIND_X));

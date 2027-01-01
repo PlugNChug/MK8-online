@@ -514,6 +514,8 @@ static bool camera_place_below(unsigned seat,uint64_t anchor,uint64_t content,ui
     return true;
 }
 
+static void assist_prompts(unsigned seat,uint64_t group,uint64_t end);
+
 static unsigned camera_parts_rows(uint64_t root,unsigned players,uint64_t end,CameraRect *rows) {
     unsigned visible=0;
     for (unsigned seat=0; seat<players; seat++) {
@@ -523,9 +525,10 @@ static unsigned camera_parts_rows(uint64_t root,unsigned players,uint64_t end,Ca
         uint64_t name=camera_pane(group,label,end);
         uint64_t all=camera_pane(name,"N_All_00",end);
         uint64_t stats=camera_pane(all,"N_Parameter_All_00",end);
-        uint64_t window=camera_pane(stats,"N_ParameterWin_00",end);
+        uint64_t window=camera_pane(stats,players>4 ? "N_ParameterWin_01" : "N_ParameterWin_00",end);
         uint64_t assists=window ? camera_pane(window,"W_ParaBase_01",end) : camera_pane(stats,"W_ParaBase_00",end);
-        if (camera_place_below(seat,assists,root,end,0,players>2,&rows[seat])) visible|=1u<<seat;
+        if (players>1) assist_prompts(seat,camera_pane(assists,"L_SwitchBtns_00",end),end);
+        if (rows && camera_place_below(seat,assists,root,end,0,players>2,&rows[seat])) visible|=1u<<seat;
     }
     return visible;
 }
@@ -544,13 +547,15 @@ static unsigned camera_pause_rows(uint64_t root,unsigned players,uint64_t end,Ca
         rows[0]=(CameraRect){left,top+(height-CAMERA_ROW_HEIGHT)*.5f,width,CAMERA_ROW_HEIGHT,opacity};
         return 1;
     }
-    uint64_t multi=camera_pane(all,"N_Multi_00",end);
+    uint64_t multi=camera_pane(all,players>4 ? "N_Multi8pl_00" : "N_Multi_00",end);
     unsigned visible=0;
     for (unsigned seat=0; seat<players; seat++) {
-        char label[]="L_SwitchBtns_00";
-        label[14]='0'+seat;
+        char label[20];
+        snprintf(label,sizeof label,players>4 ? "L_SwitchBtns8pl_0%u" : "L_SwitchBtns_0%u",seat);
         // Other seats omit the Map button, leaving padding inside their group.
-        if (camera_place_below(seat,camera_pane(multi,label,end),root,end,seat ? .1f : .012f,false,&rows[seat])) visible|=1u<<seat;
+        uint64_t assists=camera_pane(multi,label,end);
+        assist_prompts(seat,assists,end);
+        if (rows && camera_place_below(seat,assists,root,end,seat ? .1f : .012f,false,&rows[seat])) visible|=1u<<seat;
     }
     if (visible&2) {
         for (unsigned seat=0;seat<players;seat++)
@@ -560,7 +565,7 @@ static unsigned camera_pause_rows(uint64_t root,unsigned players,uint64_t end,Ca
     return visible;
 }
 
-static bool update_camera_menu(uint64_t manager,unsigned players,uint64_t end) {
+static bool update_camera_menu(uint64_t manager,unsigned players,bool camera_supported,uint64_t end) {
     if (!race_heap(manager,0xb60,end)) return false;
     unsigned count=LD32(manager+0xb50);
     uint64_t pages=LD64(manager+0xb58);
@@ -578,7 +583,7 @@ static bool update_camera_menu(uint64_t manager,unsigned players,uint64_t end) {
         uint64_t root=LD64(layout+0x18);
         unsigned seats=pause ? players : id==0x14 ? 1 :
                        id==0x16 ? local_menu_players(manager,end) : atomic_load(&controller_applet_players);
-        if (!seats || seats>4) continue;
+        if (!seats || seats>8) continue;
         const char *name=pause ? "rc_Pause_Sg_00" : id==0x14 ? "mn_CharaKartSlct_Single" :
                          id==0x15 ? "mn_CharaKartSlct_WiFi" : "mn_CharaKartSlct_Multi";
         uint64_t content=camera_pane(root,name,end);
@@ -590,7 +595,8 @@ static bool update_camera_menu(uint64_t manager,unsigned players,uint64_t end) {
         }
         if (!content) continue;
         if (pause && seats==1 && !compact_pause) remote_pause_guide(content,end);
-        if (!mk8_camera_menu_enabled()) return false;
+        bool camera=seats<=4 && (!pause || camera_supported) && mk8_camera_menu_enabled();
+        if (seats==1 && !camera) return false;
         CameraRect rows[4]={0};
         unsigned visible=0;
         if (!active && !controller_visible) {
@@ -599,9 +605,11 @@ static bool update_camera_menu(uint64_t manager,unsigned players,uint64_t end) {
                 uint64_t assists=camera_pane(all,"L_ChangeBtns_00",end);
                 visible=camera_place_below(0,assists,content,end,0,false,&rows[0]);
             } else {
-                visible=pause ? camera_pause_rows(content,seats,end,rows) : camera_parts_rows(content,seats,end,rows);
+                visible=pause ? camera_pause_rows(content,seats,end,camera ? rows : NULL)
+                              : camera_parts_rows(content,seats,end,camera ? rows : NULL);
             }
         }
+        if (!camera) return false;
         mk8_camera_menu_publish(camera_native_rows(content,rows,visible,end));
         return true;
     }
@@ -729,8 +737,8 @@ static bool read_tips(bool settings) {
 }
 
 // turbo_messageFontOutline_50 already supplies these symbols to both stock help text boxes.
-static uint16_t button_glyph(const char *label) {
-    if(tips.remote) {
+static uint16_t device_glyph(const char *label,enum Mk8TipSource source,bool remote) {
+    if(remote) {
         unsigned glyph=mk8_remote_glyph(label);
         if(glyph) return glyph;
     }
@@ -739,11 +747,57 @@ static uint16_t button_glyph(const char *label) {
         {"Plus",0xe045},{"Minus",0xe046},{"ZL",0xe054},{"ZR",0xe055},
         {"D-pad Up",0xe079},{"D-pad Down",0xe07a},{"D-pad Left",0xe07b},{"D-pad Right",0xe07c}
     }, ps[]={{"Cross",0x00d7},{"Circle",0x25cb},{"Square",0x25a1},{"Triangle",0x25b3}};
-    if(tips.source==MK8_TIP_PLAYSTATION)
+    if(source==MK8_TIP_PLAYSTATION)
         for(unsigned i=0;i<sizeof ps/sizeof *ps;i++) if(!strcmp(label,ps[i].name)) return ps[i].code;
-    unsigned count=tips.source==MK8_TIP_NINTENDO ? sizeof pad/sizeof *pad : tips.source==MK8_TIP_XBOX ? 4 : 0;
+    unsigned count=source==MK8_TIP_NINTENDO ? sizeof pad/sizeof *pad : source==MK8_TIP_XBOX ? 4 : 0;
     for(unsigned i=0;i<count;i++) if(!strcmp(label,pad[i].name)) return pad[i].code;
     return 0;
+}
+
+static uint16_t button_glyph(const char *label) {
+    return device_glyph(label,tips.source,tips.remote);
+}
+
+static void pane_scale_xy(uint64_t pane,float scale,float height_scale);
+
+// Common NXBtnIcon textures follow P1. Only replace the icon inside each player's own panel.
+static void assist_prompts(unsigned seat,uint64_t group,uint64_t end) {
+    static const char *const action[]={"N_ControllerIcon_00","N_HandleAssist_00","N_AutoAccelerator_00","N_Map_00"};
+    static struct Mk8AssistTips previous[8];
+    if(!group || seat>=8) return;
+    Cpu *c=kernel_current_cpu();
+    if(!c || c->sp<GUEST_LO+512 || c->sp>=GUEST_HI) return;
+    struct Mk8AssistTips current;
+    mk8_assist_tips(seat,&current);
+    bool changed=memcmp(&previous[seat],&current,sizeof current)!=0;
+    uint64_t center=camera_pane(group,"N_SwitchBtnC_00",end);
+    char key[]="T_AssistKey0";
+    key[11]+=seat;
+    Cpu saved=*c;
+    c->sp-=512;
+    for(unsigned i=0;i<(seat ? 3 : 4);i++) {
+        char name[]="L_SwitchBtn_00", icon[]="N_BtnIconY_00";
+        name[13]+=i;
+        icon[9]="YLRX"[i];
+        uint64_t part=camera_pane(i==3 ? group : center,name,end);
+        uint64_t face=camera_pane(camera_pane(part,"N_Btn_00",end),"N_IconText_00",end);
+        uint64_t label=camera_pane(face,key,end);
+        uint64_t stock=camera_pane(camera_pane(face,action[i],end),icon,end);
+        if(!label || !stock || (!changed && !(LD8(stock+0x58)&1))) continue;
+        call(c,0x70008ade74ull,stock,false,0,0,0);
+        const char *value=current.label[i];
+        uint16_t glyph=device_glyph(value,current.source,current.remote);
+        size_t length=glyph ? 1 : strlen(value);
+        pane_scale_xy(label,length<2 ? 1.f : 1.65f/length,1.f);
+        if(glyph) {
+            uint16_t *line=(uint16_t *)(uintptr_t)(c->sp+128);
+            line[0]=glyph; line[1]=0;
+            call(c,0x70008adc54ull,label,c->sp+128,0,0,0);
+        } else text(c,label,value);
+        call(c,0x70008ade74ull,label,*value!=0,0,0,0);
+    }
+    previous[seat]=current;
+    *c=saved;
 }
 
 struct TipAction { enum Mk8TipAction action; const char *verb; };
@@ -2834,7 +2888,7 @@ void mk8_settings_page_frame(uint64_t manager) {
     if(multi_pause!=split_pause) split_pause=multi_pause;
     enum Mk8RemoteMode mode=players ? (paused ? MK8_REMOTE_PAUSE : MK8_REMOTE_RACE) : MK8_REMOTE_MENU;
     infinity_race_report(players!=0);
-    if ((mk8_camera_menu_enabled() || (paused && players==1)) && !update_camera_menu(manager,camera_supported ? players : 0,end)) {
+    if ((mk8_camera_menu_enabled() || paused || !players) && !update_camera_menu(manager,players,camera_supported,end)) {
         mk8_camera_menu_publish(0);
         camera_hide_pointers();
         memset(camera_presentations,0,sizeof camera_presentations);

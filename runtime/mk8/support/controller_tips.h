@@ -14,6 +14,12 @@ struct Mk8ControlTips {
     bool remote, nunchuk, drift_chord;
     uint16_t guide[6];
 };
+struct Mk8AssistTips {
+    enum Mk8TipSource source;
+    bool remote;
+    char label[4][40]; // Tilt, smart steering, auto-accelerate, map in native pane order.
+};
+void mk8_assist_tips(unsigned seat, struct Mk8AssistTips *out);
 void mk8_control_tips(bool settings, struct Mk8ControlTips *out);
 const char *mk8_prompt_label(unsigned index, bool *remote);
 

@@ -3,7 +3,7 @@
 // Only the SDL thread touches device handles. The render thread publishes the selected icon family.
 typedef struct { enum Mk8TipSource source; int half; uint32_t buttons; bool raw_pair, remote, nunchuk; } Mk8TipDevice;
 typedef struct {
-    Mk8TipDevice p1, settings;
+    Mk8TipDevice p1, settings, others[EXTRA_PADS];
     int16_t keys[BIND_KEY_COUNT], buttons[BIND_PAD_COUNT];
 } Mk8TipSnapshot;
 static SDL_SpinLock mk8_tip_lock;
@@ -122,6 +122,8 @@ void mk8_tip_sync(void) {
     Mk8TipSnapshot snap = {0};
     snap.p1=mk8_tip_player(mk8_tip_p1 ? pad : NULL,has_keyboard,mk8_tip_p1 && mk8_partner[0]);
     snap.settings=snap.p1;
+    for (unsigned seat=1;seat<=EXTRA_PADS;seat++)
+        snap.others[seat-1]=mk8_tip_player(*mk8_primary_slot(seat),mk8_assigned_keyboard()==(int)seat,mk8_partner[seat]!=NULL);
     if(snap.settings.source==MK8_TIP_NONE) snap.settings.source=MK8_TIP_KEYBOARD;
     // Settings polls the individual SDL handles directly, even for a software-paired P1.
     if (mk8_tip_p1 && mk8_partner[0]) {
@@ -260,6 +262,29 @@ static const char *mk8_tip_button(Mk8TipDevice d, int button) {
         return s ? s : "(none)";
     }
     return bind_pad_label(button,d.source==MK8_TIP_XBOX ? 1 : d.source==MK8_TIP_PLAYSTATION ? 2 : 0);
+}
+
+void mk8_assist_tips(unsigned seat, struct Mk8AssistTips *out) {
+    static const int slots[]={BIND_Y,BIND_L,BIND_R,BIND_X};
+    memset(out,0,sizeof *out);
+    SDL_LockSpinlock(&mk8_tip_lock);
+    Mk8TipSnapshot snap=mk8_tip_snapshot;
+    SDL_UnlockSpinlock(&mk8_tip_lock);
+    if (seat>SDL_arraysize(snap.others)) return;
+    Mk8TipDevice d=seat ? snap.others[seat-1] : snap.p1;
+    // Unidentified pads have no labeled face buttons. Use the game's positional defaults.
+    if (d.source==MK8_TIP_GENERIC || d.source==MK8_TIP_NONE) {
+        if (d.source==MK8_TIP_NONE) d.buttons=UINT32_MAX;
+        d.source=MK8_TIP_NINTENDO;
+    }
+    out->source=d.source;
+    out->remote=d.remote;
+    for (unsigned i=0;i<SDL_arraysize(slots);i++) {
+        int button=snap.buttons[slots[i]];
+        const char *label=d.source==MK8_TIP_KEYBOARD ? bind_key_label(snap.keys[slots[i]]) :
+            d.remote ? mk8_remote_label(button,d.nunchuk) : mk8_tip_button(d,button);
+        if (label && strcmp(label,"(none)")) snprintf(out->label[i],sizeof out->label[i],"%s",label);
+    }
 }
 
 void mk8_control_tips(bool settings, struct Mk8ControlTips *out) {
