@@ -350,6 +350,28 @@ static void link_camera_child(uint64_t parent,uint64_t child,uint64_t previous,u
     memcpy((void *)(uintptr_t)(child+0xb8),name,strlen(name)+1);
 }
 
+static void check_remote_pause_guide(void) {
+    const uint64_t root=HEAP_BASE+26000, all=root+256, solo=all+256, bg=solo+256;
+    const uint64_t stock=bg+256, guide=stock+256, pad=guide+256, left=pad+256, right=left+256;
+    memset((void *)(uintptr_t)root,0,9*256);
+    ST64(root+0x28,all+8); link_camera_child(root,all,root+32,root+32,"N_All_00");
+    ST64(all+0x28,solo+8); link_camera_child(all,solo,all+32,all+32,"N_Single_00");
+    ST64(solo+0x28,bg+8); link_camera_child(solo,bg,solo+32,solo+32,"N_WindowBG_00");
+    ST64(bg+0x28,stock+8); link_camera_child(bg,stock,bg+32,guide+8,"N_Controller_00");
+    link_camera_child(bg,guide,stock+8,bg+32,"N_WiiHelp");
+    ST64(guide+0x28,pad+8); link_camera_child(guide,pad,guide+32,left+8,"T_WiiIcon2");
+    link_camera_child(guide,left,pad+8,right+8,"P_WiiTiltL");
+    link_camera_child(guide,right,left+8,guide+32,"P_WiiTiltR");
+    ST8(stock+0x58,1); ST8(left+0x58,1); ST8(right+0x58,1);
+    popup_tips.remote=true;
+    remote_pause_guide(root,HEAP_BASE+HEAP_MAX);
+    assert(!LD8(stock+0x58) && LD8(guide+0x58) && LD8(pad+0x58));
+    assert(!LD8(left+0x58) && !LD8(right+0x58));
+    popup_tips.remote=false;
+    remote_pause_guide(root,HEAP_BASE+HEAP_MAX);
+    assert(LD8(stock+0x58) && !LD8(guide+0x58));
+}
+
 static void check_camera_feedback(void) {
     const uint64_t root=HEAP_BASE+26000, card=HEAP_BASE+26256;
     const uint64_t mode=HEAP_BASE+26512, frame=HEAP_BASE+26768, label=HEAP_BASE+27024;
@@ -380,6 +402,10 @@ static void check_camera_feedback(void) {
     assert(pane_float(blur,0x50)==640 && pane_float(blur,0x54)==96);
     assert((LD8(label+0x58)&1) && !(LD8(click+0x58)&1));
     assert((LD8(left+0x58)&1) && (LD8(right+0x58)&1));
+    remote_pad=true;
+    assert(camera_native_rows(root,rows,1,HEAP_BASE+HEAP_MAX)==1);
+    assert(pane_float(label,0x48)>2 && (LD8(label+0x58)&1));
+    remote_pad=false;
     camera_sideways=true;
     assert(camera_native_rows(root,rows,1,HEAP_BASE+HEAP_MAX)==1);
     assert(!(LD8(label+0x58)&1) && (LD8(click+0x58)&1));
@@ -902,6 +928,7 @@ static void register_page(uint64_t manager,uint64_t page,uint64_t vtable,unsigne
     ST64(page,MAIN_BASE+vtable); ST64(page+0x20,manager); ST32(page+0xe8,id);
 }
 static void check_compact_pause(uint64_t manager) {
+    camera_menu_enabled=true;
     const uint64_t end=HEAP_BASE+HEAP_MAX, page=HEAP_BASE+28672, layout=page+0x200;
     const uint64_t root=layout+0x100, content=HEAP_BASE+26000, card=content+0x100;
     const uint64_t all=root+0x100, assists=all+0x100, pages=assists+0x100;
@@ -932,6 +959,7 @@ static void check_compact_pause(uint64_t manager) {
     ST8(assists+0x58,0);
     assert(update_camera_menu(manager,1,end) && camera_rows==0);
     assert(!atomic_load(&camera_hit_boxes[0]));
+    camera_menu_enabled=false;
 }
 static void check_controller_footer(uint64_t manager) {
     int opens=open_sounds, moves=select_sounds, confirms=decide_sounds, cancels=cancel_sounds;
@@ -1103,9 +1131,14 @@ static void check_controller_footer(uint64_t manager) {
     mk8_controller_applet_result(4,4,4); mk8_settings_page_frame(manager);
     popup_open(manager);
     remote_pad=true;
+    struct Mk8ControlTips original=popup_tips;
+    popup_tips=(struct Mk8ControlTips){MK8_TIP_NINTENDO,{"2","1","","Minus"},true};
+    mk8_settings_page_frame(manager);
+    assert(!text16cmp(shown_tips[0],u"\ue048 Options  \ue046 Clear  \ue047 Back"));
     popup_key(manager,1); assert(controller_panel==ROW_ACTIONS && action_player==0);
     popup_key(manager,2); assert(controller_panel==PLAYERS && controller_focus==0);
     remote_pad=false;
+    popup_tips=original;
     popup_key(manager,1ull<<15); popup_key(manager,8);
     assert(last_edit==MK8_EDIT_CLEAR && edit_row==1 && controller_visible);
     popup_key(manager,4); popup_key(manager,1ull<<15); popup_key(manager,1);
@@ -1727,8 +1760,14 @@ int main(void) {
     assert(!(LD8(panes->back_icon+0x58)&1));
     assert(!strcmp(last_hint,"Up/down: 1   Left/right: 10"));
     assert(!memcmp(shown_tips[1],u"\ue001 OK  \ue000 Cancel",sizeof u"\ue001 OK  \ue000 Cancel"));
+    fixed_tips=(struct Mk8ControlTips){MK8_TIP_NINTENDO,{"2","1"},true};
+    sample(0);
+    assert(LD8(panes->back_icon+0x58)&1);
+    assert(!text16cmp(shown_tips[1],u"\ue048 OK  \ue047 Cancel"));
+    assert(button_glyph("A")==0xe042 && button_glyph("B")==0xe043);
     fixed_tips=(struct Mk8ControlTips){MK8_TIP_NINTENDO,{"A","B"}};
-    sample(0); assert(LD8(panes->back_icon+0x58)&1);
+    sample(0); assert(button_glyph("A")==0xe000 && button_glyph("B")==0xe001);
+    assert(LD8(panes->back_icon+0x58)&1);
     fixed_tips=keyboard; sample(0);
     assert(!(LD8(panes->back_icon+0x58)&1));
     check_keycap(0,"Enter","OK"); check_keycap(1,"Esc","Cancel");
@@ -1940,6 +1979,7 @@ int main(void) {
     assert(!requested && overlay_opens==overlays+1);
     check_camera_feedback();
     check_compact_pause(manager);
+    check_remote_pause_guide();
 }
 
 bool mk8_reduce_menu_motion(void) { return false; }

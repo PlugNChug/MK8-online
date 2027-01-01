@@ -1,8 +1,63 @@
 #include "bcsoft.h"
+#include "controller_tips.h"
+#include "mk8_romfs_paths.h"
+#include <mbedtls/sha256.h>
+#include <pthread.h>
 #include <math.h>
 #include <string.h>
 
-extern const char *mk8_prompt_label(unsigned index);
+// MK8D 4.0.1, turbo_messageFontOutline_50 U+E042..E048. Only read the
+// bottom half of sheet 3, once, when P1 actually requests a remote prompt.
+static uint8_t remote_icons[7][10][160];
+static bool remote_icons_ready;
+
+static void load_remote_icons(void) {
+    static const uint8_t expected[32]={
+        0xbf,0xfe,0x72,0x49,0x71,0xba,0x18,0x7e,0xac,0x82,0x3c,0x32,0x02,0x5f,0x96,0x8b,
+        0x17,0xa5,0xd1,0xef,0x20,0x5a,0x51,0xf4,0x83,0x87,0x85,0xfe,0x47,0xfb,0x42,0xaa};
+    char path[4096];
+    if (!g_romfs_dir) return;
+    int n=snprintf(path,sizeof path,"%s/UI/USen/font.sarc",g_romfs_dir);
+    if (n<0 || n>=(int)sizeof path) return;
+    FILE *file=mk8_romfs_input(path);
+    if (!file) return;
+    enum { SIZE=256*128*8 };
+    uint8_t hash[32], *data=malloc(2*SIZE);
+    bool ok=data && !fseek(file,0x642000,SEEK_SET) && fread(data,1,SIZE,file)==SIZE;
+    fclose(file);
+    if (!ok || mbedtls_sha256(data,SIZE,hash,0) || memcmp(hash,expected,32)) {
+        free(data);
+        return;
+    }
+    tegra_deswizzle(data,data+SIZE,256,128,1,8,4,0);
+    for (unsigned icon=0;icon<7;icon++) {
+        // Font cells are 62x77, bottom-up. Decode the aligned 64x64 region around the button.
+        unsigned cell=47+icon, cx=62*(cell%16)+31, cy=512-77*(cell/16)-40;
+        unsigned x0=(cx-30)&~3u, y0=(cy-30)&~3u;
+        uint8_t tile[64*64*4], blocks[16*16*8];
+        for (unsigned r=0;r<16;r++)
+            memcpy(blocks+r*128,data+SIZE+((y0/4+r)*256+x0/4)*8,128);
+        bcsoft_decode(BCSOFT_BC4,blocks,64,64,1,tile);
+        for (unsigned by=0;by<40;by+=4) for (unsigned bx=0;bx<40;bx+=4) {
+            uint64_t bc[2]={255,255};
+            for (unsigned i=0;i<16;i++) {
+                float x=cx-x0-0.5f+(bx+i%4-19.5f)*1.4f, y=cy-y0-0.5f-(by+i/4-19.5f)*1.4f;
+                const uint8_t *p=tile+4*((int)y*64+(int)x);
+                float u=x-(int)x, v=y-(int)y;
+                float a=(1-v)*((1-u)*p[0]+u*p[4])+v*((1-u)*p[256]+u*p[260]);
+                // The font packs outline and fill together. BC5 uses separate ink and opacity.
+                for (int c=0;c<2;c++) {
+                    float level=(a-(c ? 0 : 128))/127;
+                    int q=(int)(7*fminf(1,fmaxf(0,level))+.5f);
+                    bc[c]|=(uint64_t)(q==7?0:q==0?1:8-q)<<(16+3*i);
+                }
+            }
+            memcpy(remote_icons[icon][by/4]+bx*4,bc,16);
+        }
+    }
+    free(data);
+    remote_icons_ready=true;
+}
 
 int texpatch_identify(const NvnTexture *t) {
     return t->format==0x4b && t->target==1 && t->depth==1 && t->samples<=1 &&
@@ -59,8 +114,21 @@ void texpatch_apply(int id, uint32_t lv, uint8_t *blocks, uint32_t w, uint32_t h
     unsigned index=0;
     while (index<8 && icons[index]!=hash) ++index;
     if (index==8) return;
-    const char *label=mk8_prompt_label(index);
+    bool remote;
+    const char *label=mk8_prompt_label(index,&remote);
     if (!label) return;
+    unsigned glyph=remote ? mk8_remote_glyph(label) : 0;
+    if (glyph) {
+        static pthread_once_t once=PTHREAD_ONCE_INIT;
+        pthread_once(&once,load_remote_icons);
+        if (remote_icons_ready) {
+            for (unsigned y=0;y<10;y++) {
+                memset(blocks+y*row,0,w*4);
+                memcpy(blocks+y*row+(w-40)*2,remote_icons[glyph-0xe042][y],160);
+            }
+            return;
+        }
+    }
     if (!strcmp(label,"Cross")) label="X";
     if (!strcmp(label,"Circle")) label="O";
     if (!strcmp(label,"Square")) label="S";

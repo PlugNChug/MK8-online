@@ -206,12 +206,39 @@ def _camera_button(archive, control, back, donors, name, color):
     return _pack_yaz0(files)
 
 
+def _remote_guide(parts):
+    from settings_layout import pane
+    parent = _pane_index(parts, b'pan1', 'N_WindowBG_00')
+    at = _children_end(parts, parent)
+    # The centered message-font label reserves more room than its initial string occupies.
+    template = parts[_pane_index(parts, b'txt1', 'T_LABOGuide_00')]
+    if len(template) != 220 or struct.unpack_from('<H', template, 84)[0] != 162:
+        raise ValueError('Unexpected Wii Remote help template')
+    template = template.ljust(168+162, b'\0')
+    guide = [pane(b'pan1', 'N_WiiHelp', visible=False), BEGIN]
+    for i, glyph in enumerate('\ue048\ue047\ue041\ue042\ue043\ue046'):
+        x, y = (i % 3 - 1)*290, 88 - (i//3)*110
+        icon = _text(template, f'T_WiiIcon{i}', glyph, x, y, 96, 60)
+        struct.pack_into('<f', icon, 80, 72)
+        icon[104:112] = bytes((255, 218, 0, 255))*2
+        guide += [icon, _text(template, f'T_WiiText{i}', '', x, y-43, 285, 33)]
+    for side, x in [('L', 259), ('R', 321)]:
+        arrow = bytearray(parts[_pane_index(parts, b'pic1', f'P_HandleArrow{side}_00')])
+        arrow[12:36] = f'P_WiiTilt{side}'.encode().ljust(24, b'\0')
+        struct.pack_into('<2f', arrow, 44, x, 88)
+        struct.pack_into('<2f', arrow, 68, .4, .4)
+        guide.append(arrow)
+    parts[at:at] = guide + [END]
+
+
 def _add_slots(archive, layout_name, button_name, count):
     from settings_layout import entries, name_hash, pane, sections, yaz0
     src = {key: value for key, _, value in entries(yaz0(archive))}
     key = name_hash('blyt/'+layout_name+'.bflyt')
     original = src[key]
     parts = [s for _, s in sections(original)]
+    if layout_name == 'rc_Pause_Sg_00' and any(p[12:36].startswith(b'N_WindowBG_00\0') for p in parts):
+        _remote_guide(parts)
     root = _pane_index(parts, b'pan1', 'RootPane')
     at = _children_end(parts, root)
     for seat in range(count):

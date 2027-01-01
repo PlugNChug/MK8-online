@@ -131,7 +131,7 @@ typedef struct {
     CameraRect row;
     float visibility;
     unsigned mode;
-    bool sideways;
+    bool sideways, remote;
 } CameraPresentation;
 
 static CameraPresentation camera_presentations[4];
@@ -149,6 +149,7 @@ static void camera_hide_pointers(void) {
     for (unsigned seat=0;seat<4;seat++) camera_hide_pointer(seat);
 }
 static unsigned camera_native_rows(uint64_t content, const CameraRect *rows, unsigned visible, uint64_t end);
+static void remote_pause_guide(uint64_t content,uint64_t end);
 bool mk8_camera_menu_enabled(void);
 
 extern void mk8_online_tick(bool entry, bool home, bool cancel);
@@ -530,6 +531,8 @@ static bool update_camera_menu(uint64_t manager,unsigned players,uint64_t end) {
             compact_pause=content!=0;
         }
         if (!content) continue;
+        if (pause && seats==1 && !compact_pause) remote_pause_guide(content,end);
+        if (!mk8_camera_menu_enabled()) return false;
         CameraRect rows[4]={0};
         unsigned visible=0;
         if (!active && !controller_visible) {
@@ -669,6 +672,10 @@ static bool read_tips(bool settings) {
 
 // turbo_messageFontOutline_50 already supplies these symbols to both stock help text boxes.
 static uint16_t button_glyph(const char *label) {
+    if(tips.remote) {
+        unsigned glyph=mk8_remote_glyph(label);
+        if(glyph) return glyph;
+    }
     static const struct { const char *name; uint16_t code; } pad[]={
         {"A",0xe000},{"B",0xe001},{"X",0xe002},{"Y",0xe003},{"L",0xe004},{"R",0xe005},
         {"Plus",0xe045},{"Minus",0xe046},{"ZL",0xe054},{"ZR",0xe055},
@@ -843,7 +850,7 @@ static void action_tips(Cpu *c,const char *description,const struct TipAction *a
     if(!panes->hint) return;
     const char *key[4],*verb[4];
     unsigned n=0;
-    if(tips.source==MK8_TIP_KEYBOARD || ((controller_required || controller_preview) && panes->symbol_help)) for(unsigned i=0;i<count;i++) {
+    if(tips.source==MK8_TIP_KEYBOARD || (!tips.remote && (controller_required || controller_preview) && panes->symbol_help)) for(unsigned i=0;i<count;i++) {
         const char *label=tips.label[actions[i].action];
         if(*label && strcmp(label,"(none)")) { key[n]=label; verb[n++]=actions[i].verb; }
     }
@@ -926,7 +933,7 @@ static bool friend_row_focused(void);
 static bool service_header;
 static void enter_settings_category(Cpu *c,unsigned group);
 static void settings_tips(Cpu *c) {
-    bool stock_back=tips.source==MK8_TIP_NINTENDO && !strcmp(tips.label[MK8_TIP_BACK],"B");
+    bool stock_back=tips.source==MK8_TIP_NINTENDO && !strcmp(tips.label[MK8_TIP_BACK],tips.remote ? "1" : "B");
     call(c,0x70008ade74ull,panes->back_icon,stock_back,0,0,0);
     Mk8MenuLanguage lang=mk8_menu_language();
     const struct TipAction category_tips[]={{MK8_TIP_CONFIRM,mk8_menu_text(lang,"Category","Categoria","Categoría")},{MK8_TIP_DOWN,mk8_menu_text(lang,"Options","Opções","Opciones")},{MK8_TIP_BACK,mk8_menu_text(lang,"Back","Voltar","Volver")}};
@@ -1466,6 +1473,64 @@ static void camera_frame_size(Cpu *c,uint64_t frame,const CameraRect *row,uint64
             call(c,0x70008ade58ull,windows[i],c->sp+320,0,0,0);
 }
 
+static void remote_pause_guide(uint64_t content,uint64_t end) {
+    uint64_t all=camera_pane(content,"N_All_00",end), solo=camera_pane(all,"N_Single_00",end);
+    uint64_t bg=camera_pane(solo,"N_WindowBG_00",end);
+    uint64_t guide=camera_pane(bg,"N_WiiHelp",end), stock=camera_pane(bg,"N_Controller_00",end);
+    if(!guide || !stock) return;
+    struct Mk8ControlTips p1;
+    mk8_control_tips(false,&p1);
+    bool shown=LD8(guide+0x58)&1;
+    if(!shown && !p1.remote) return;
+    Cpu *c=kernel_current_cpu();
+    if(!c || c->sp<GUEST_LO+512 || c->sp>=GUEST_HI) return;
+    Cpu saved=*c;
+    c->sp-=512;
+    if(shown!=p1.remote) {
+        call(c,0x70008ade74ull,stock,!p1.remote,0,0,0);
+        call(c,0x70008ade74ull,guide,p1.remote,0,0,0);
+        uint64_t map=camera_pane(solo,"L_SwitchBtnT_03",end);
+        uint64_t icon=camera_pane(camera_pane(map,"N_Btn_00",end),"N_BtnIcon_00",end);
+        if(icon) call(c,0x70008ade74ull,icon,!p1.remote,0,0,0);
+    }
+    if(p1.remote) {
+        uint64_t handle=camera_pane(stock,"N_HandleAssist_00",end);
+        uint64_t arrow=camera_pane(handle,"P_HandleArrowL_00",end);
+        bool tilt=arrow && (LD8(arrow+0x58)&1);
+        uint64_t pad=camera_pane(guide,"T_WiiIcon2",end);
+        bool dpad_visible=pad && (LD8(pad+0x58)&1);
+        if(pad && (!shown || dpad_visible==tilt)) {
+            call(c,0x70008ade74ull,pad,!tilt,0,0,0);
+            uint64_t left=camera_pane(guide,"P_WiiTiltL",end), right=camera_pane(guide,"P_WiiTiltR",end);
+            if(left) call(c,0x70008ade74ull,left,tilt,0,0,0);
+            if(right) call(c,0x70008ade74ull,right,tilt,0,0,0);
+            Mk8MenuLanguage lang=mk8_menu_language();
+            const char *labels[]={mk8_menu_text(lang,"Accelerate","Acelerar","Acelerar"),
+                mk8_menu_text(lang,"Brake","Frear","Frenar"),
+                tilt ? mk8_menu_text(lang,"Tilt to steer","Incline para virar","Inclina para girar") :
+                       mk8_menu_text(lang,"Steer","Virar","Girar"),
+                mk8_menu_text(lang,"Use item","Usar item","Usar objeto"),
+                mk8_menu_text(lang,"Drift","Derrapar","Derrapar"),
+                mk8_menu_text(lang,"Rear view","Olhar para trás","Mirar atrás")};
+            for(unsigned i=0;i<6;i++) {
+                char name[]="T_WiiText0";
+                name[9]+=(char)i;
+                uint64_t label=camera_pane(guide,name,end);
+                if(label) text(c,label,labels[i]);
+                char key[]="T_WiiIcon0";
+                key[9]+=(char)i;
+                uint64_t icon=camera_pane(guide,key,end);
+                if(icon && i!=2) {
+                    uint16_t *line=(uint16_t *)(uintptr_t)(c->sp+128);
+                    line[0]=p1.guide[i] ? p1.guide[i] : '-'; line[1]=0;
+                    call(c,0x70008adc54ull,icon,c->sp+128,0,0,0);
+                }
+            }
+        }
+    }
+    *c=saved;
+}
+
 // Draw through the guest layout engine. The new part lives in its original menu's pane tree.
 static unsigned camera_native_rows(uint64_t content, const CameraRect *rows, unsigned visible, uint64_t end) {
     Cpu *c=kernel_current_cpu();
@@ -1512,6 +1577,7 @@ static unsigned camera_native_rows(uint64_t content, const CameraRect *rows, uns
         }
         unsigned choice=shown ? mk8_camera_menu_choice(seat) : presentation->mode;
         bool sideways=shown ? mk8_camera_sideways(seat) : presentation->sideways;
+        bool remote=shown ? mk8_remote_sideways(seat) : presentation->remote;
         bool mode_icon=(choice==1 && kart) || (choice==2 && driver);
         if (initial || presentation->mode!=choice) {
             const char *label=choice==0 ? "3rd person" : mode_icon ? "1st person" :
@@ -1524,7 +1590,14 @@ static unsigned camera_native_rows(uint64_t content, const CameraRect *rows, uns
                 presentation->pulse=now;
             }
         }
-        if (initial || presentation->sideways!=sideways) {
+        if (initial || presentation->sideways!=sideways || presentation->remote!=remote) {
+            if (stick) call(c,0x70008ade74ull,stick,!remote,0,0,0);
+            if (stick_label && (remote || presentation->remote)) {
+                text(c,stick_label,remote ? "\ue041" : "R");
+                float size=remote ? 2.1f : 1;
+                memcpy((void *)(uintptr_t)(stick_label+0x48),&size,4);
+                memcpy((void *)(uintptr_t)(stick_label+0x4c),&size,4);
+            }
             if (stick_label) call(c,0x70008ade74ull,stick_label,!sideways,0,0,0);
             if (click) call(c,0x70008ade74ull,click,sideways,0,0,0);
             if (left) call(c,0x70008ade74ull,left,!sideways,0,0,0);
@@ -1537,6 +1610,7 @@ static unsigned camera_native_rows(uint64_t content, const CameraRect *rows, uns
         }
         presentation->mode=choice;
         presentation->sideways=sideways;
+        presentation->remote=remote;
         const CameraRect *row=&presentation->row;
         float pulse_elapsed=(now-presentation->pulse)/120000000.f;
         float pulse=presentation->pulse && pulse_elapsed<1 ? 1+.033f*(1-pulse_elapsed)*(1+2*pulse_elapsed) : 1;
@@ -1783,9 +1857,16 @@ static void controller_draw(Cpu *c,enum Mk8EditState state,int listening,const u
         const struct TipAction submenu[]={{MK8_TIP_CONFIRM,mk8_menu_text(lang,"Select","Escolher","Elegir")},{MK8_TIP_BACK,back_label}};
         static const struct TipAction ready={MK8_TIP_CONFIRM,"OK"};
         const struct TipAction back_tip={MK8_TIP_BACK,controller_required ? cancel_label : back_label};
-        if(!help) action_tips(c,NULL,roster,4,mk8_menu_text(lang,"Click a player for assignment options.","Clique no jogador para ver as opções.","Haz clic en un jugador para ver más."));
+        if(!help && tips.remote) {
+            const struct TipAction options[]={{MK8_TIP_CONFIRM,mk8_menu_text(lang,"Options","Opções","Opciones")},roster[2],back_tip};
+            action_tips(c,NULL,options,3,"");
+        }
+        else if(!help) action_tips(c,NULL,roster,4,mk8_menu_text(lang,"Click a player for assignment options.","Clique no jogador para ver as opções.","Haz clic en un jugador para ver más."));
         else if(controller_panel!=PLAYERS) action_tips(c,help,submenu,2,mk8_menu_text(lang,"Click an action or Back.","Clique em uma ação ou em Voltar.","Haz clic en una acción o en Volver."));
         else if(controller_required && state==MK8_EDIT_READY) action_tips(c,help,&ready,1,mk8_menu_text(lang,"Click OK.","Clique em OK.","Haz clic en OK."));
+        else if(state==MK8_EDIT_LISTEN && tips.remote) {
+            action_tips(c,"Wii Remote  \ue042 + \ue043",&back_tip,1,"");
+        }
         else if(state==MK8_EDIT_LISTEN && panes->keycaps[0]) {
             const char *key[]={"SL","SR",keyboard ? "Enter" : tips.label[MK8_TIP_BACK]};
             bool chords=panes->join_buttons[0]!=0;
@@ -1820,7 +1901,7 @@ static void controller_draw(Cpu *c,enum Mk8EditState state,int listening,const u
         const char *footer_key=tips.label[controller_required && state==MK8_EDIT_READY ? MK8_TIP_CONFIRM : MK8_TIP_BACK];
         bool footer_binding=enrolling || (controller_required && state==MK8_EDIT_READY);
         uint16_t footer_glyph=footer_binding ? button_glyph(footer_key) : 0;
-        int mapped_back=footer_binding && panes->symbol_dialog ? symbol_index(footer_key) : -1;
+        int mapped_back=footer_binding && panes->symbol_dialog && !tips.remote ? symbol_index(footer_key) : -1;
         if(panes->symbol_dialog) {
             hide_symbol(c,4);
             hint_box(c,panes->dialog_labels[1],mapped_back>=0 ? 20 : 0,-5,900,160);
@@ -1828,12 +1909,12 @@ static void controller_draw(Cpu *c,enum Mk8EditState state,int listening,const u
         if(mapped_back>=0) {
             show_symbol(c,4,mapped_back,-10-8*(float)strlen(left),0);
             text(c,panes->dialog_labels[1],left);
-        } else if(panes->symbol_dialog && footer_binding && tips.source!=MK8_TIP_KEYBOARD &&
+        } else if(panes->symbol_dialog && !tips.remote && footer_binding && tips.source!=MK8_TIP_KEYBOARD &&
                   *footer_key && strcmp(footer_key,"(none)")) {
             char button[64];
             snprintf(button,sizeof button,"%s %s",footer_key,left);
             text(c,panes->dialog_labels[1],button);
-        } else if(footer_glyph && !panes->symbol_dialog) {
+        } else if(footer_glyph && (!panes->symbol_dialog || tips.remote)) {
             uint16_t *line=(uint16_t *)(uintptr_t)(c->sp+128);
             line[0]=footer_glyph; line[1]=' '; instruction_line(line+2,38,left);
             call(c,0x70008adc54ull,panes->dialog_labels[1],c->sp+128,0,0,0);
@@ -2682,7 +2763,7 @@ void mk8_settings_page_frame(uint64_t manager) {
     if(multi_pause!=split_pause) split_pause=multi_pause;
     enum Mk8RemoteMode mode=players ? (paused ? MK8_REMOTE_PAUSE : MK8_REMOTE_RACE) : MK8_REMOTE_MENU;
     infinity_race_report(players!=0);
-    if (mk8_camera_menu_enabled() && !update_camera_menu(manager,camera_supported ? players : 0,end)) {
+    if ((mk8_camera_menu_enabled() || (paused && players==1)) && !update_camera_menu(manager,camera_supported ? players : 0,end)) {
         mk8_camera_menu_publish(0);
         camera_hide_pointers();
         memset(camera_presentations,0,sizeof camera_presentations);

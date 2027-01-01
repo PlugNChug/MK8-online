@@ -143,6 +143,10 @@ bool mk8_remote_sideways(unsigned seat) {
     return seat < SDL_arraysize(remote_sideways) && remote_sideways[seat];
 }
 
+static bool mk8_remote_default_minus(const int16_t *buttons) {
+    return buttons[BIND_Y] == SDL_GAMEPAD_BUTTON_WEST && buttons[BIND_X] == SDL_GAMEPAD_BUTTON_NORTH;
+}
+
 static Uint32 mk8_wii_buttons(unsigned player, SDL_Gamepad *device, Uint32 host) {
     Mk8WiiWake *wake = mk8_wii_wake(device);
     bool remote = wake && SDL_GetBooleanProperty(SDL_GetGamepadProperties(device), "mk8.wii.remote", false);
@@ -153,8 +157,7 @@ static Uint32 mk8_wii_buttons(unsigned player, SDL_Gamepad *device, Uint32 host)
     wake->held &= host;
     host &= ~wake->held;
     const Uint32 minus = 1u << SDL_GAMEPAD_BUTTON_WEST;
-    if (!remote || !(host & minus) || g_bind_pad[BIND_Y] != SDL_GAMEPAD_BUTTON_WEST ||
-        g_bind_pad[BIND_X] != SDL_GAMEPAD_BUTTON_NORTH) {
+    if (!remote || !(host & minus) || !mk8_remote_default_minus(g_bind_pad)) {
         wake->minus = 0;
         return host;
     }

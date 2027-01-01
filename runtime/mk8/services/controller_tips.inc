@@ -20,6 +20,8 @@ static const char *mk8_remote_label(int button) {
     case SDL_GAMEPAD_BUTTON_SOUTH: return "1";
     case SDL_GAMEPAD_BUTTON_EAST: return "2";
     case SDL_GAMEPAD_BUTTON_WEST: return "Minus";
+    case SDL_GAMEPAD_BUTTON_START: return "Plus";
+    case SDL_GAMEPAD_BUTTON_GUIDE: return "Home";
     case SDL_GAMEPAD_BUTTON_LEFT_SHOULDER: return "A";
     case SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER: return "B";
     default: return NULL;
@@ -27,9 +29,10 @@ static const char *mk8_remote_label(int button) {
 }
 
 // Common menu textures are shared by all players, like the P1 navigation hints.
-const char *mk8_prompt_label(unsigned index) {
+const char *mk8_prompt_label(unsigned index, bool *remote) {
     static const int slots[]={BIND_A,BIND_B,BIND_X,BIND_Y,BIND_L,BIND_R,BIND_ZL,BIND_ZR};
     SDL_LockSpinlock(&mk8_tip_lock);
+    if (remote) *remote=mk8_tip_snapshot.p1.remote;
     const char *label=NULL;
     if (index<SDL_arraysize(slots)) {
         int button=mk8_tip_snapshot.buttons[slots[index]];
@@ -137,6 +140,9 @@ void mk8_tip_sync(void) {
     }
     atomic_store(&mk8_draft_navigation,navigation);
     mk8_tip_bindings(snap.keys,snap.buttons);
+    // The kart variant picker uses the common X artwork. Leave X alone in other menus.
+    if (snap.p1.remote && mk8_remote_mode()==MK8_REMOTE_PARTS && mk8_remote_default_minus(snap.buttons))
+        snap.buttons[BIND_X]=SDL_GAMEPAD_BUTTON_WEST;
     int family=snap.p1.source==MK8_TIP_XBOX ? 1 : snap.p1.source==MK8_TIP_PLAYSTATION ? 2 : 0;
     if (snap.p1.source==MK8_TIP_NONE || snap.p1.source==MK8_TIP_KEYBOARD) {
         int choice=mk8_tip_icons;
@@ -245,6 +251,16 @@ void mk8_control_tips(bool settings, struct Mk8ControlTips *out) {
     Mk8TipDevice d=settings ? snap.settings : snap.p1;
     memset(out,0,sizeof *out);
     out->source=d.source;
+    out->remote=d.remote;
+    if(d.remote && !settings) {
+        const int actions[]={BIND_A,BIND_B,BIND_UP,BIND_L,BIND_R,BIND_X};
+        for(unsigned i=0;i<6;i++) {
+            const char *name=mk8_remote_label(snap.buttons[actions[i]]);
+            out->guide[i]=name ? mk8_remote_glyph(name) : 0;
+        }
+        out->guide[2]=0xe041;
+        if(mk8_remote_default_minus(snap.buttons)) out->guide[5]=0xe046;
+    }
     if(d.source==MK8_TIP_NONE) return;
     static const int slots[MK8_TIP_COUNT]={BIND_A,BIND_B,BIND_X,BIND_Y,BIND_MINUS,BIND_UP,BIND_DOWN,BIND_LEFT,BIND_RIGHT,BIND_PLUS};
     static const char *const fixed_keys[MK8_TIP_COUNT]={"Enter","Esc",NULL,NULL,NULL,"Up","Down","Left","Right",NULL};

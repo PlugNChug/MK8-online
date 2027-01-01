@@ -111,6 +111,19 @@ class SettingsLayoutTests(unittest.TestCase):
                     self.assertTrue(panel[12:36].startswith(f'L_CameraMode_0{seat}'.encode()+b'\0'))
                     self.assertIn(f'cm_TestCamera0{seat}'.encode()+b'\0', panel)
 
+    def test_remote_guide_uses_native_glyphs_and_starts_hidden(self):
+        template = bytearray(layout.pane(b'txt1', 'T_LABOGuide_00')).ljust(220, b'\0')
+        struct.pack_into('<H', template, 84, 162)
+        struct.pack_into('<I', template, 100, 168)
+        parts = [layout.pane(b'pan1', 'N_WindowBG_00'), camera_layout.BEGIN, template,
+                 layout.pane(b'pic1', 'P_HandleArrowL_00'), layout.pane(b'pic1', 'P_HandleArrowR_00'),
+                 camera_layout.END]
+        camera_layout._remote_guide(parts)
+        self.assertEqual(parts[5][8] & 1, 0)
+        icons = [part for part in parts if part[12:21] == b'T_WiiIcon']
+        self.assertEqual([struct.unpack_from('<H', icon, 168)[0] for icon in icons],
+                         [0xe048, 0xe047, 0xe041, 0xe042, 0xe043, 0xe046])
+
     def test_adds_native_pane_only_to_private_copy_and_preserves_other_entries(self):
         original = button_layout()
         nested = archive([(layout.LAYOUT_HASH, original), (5, b'animation')])

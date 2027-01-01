@@ -122,6 +122,8 @@ Pressione **SL** ou **SR** para usar um Joy-Con na horizontal. Com um esquerdo e
 
 Nesta versão em desenvolvimento, segure **−** para olhar para trás na corrida. Solte e pressione de novo durante a pausa para alternar o modo de direção. Use **esquerda/direita** para trocar a câmera quando os controles de câmera aparecerem na pausa. Em uma peça de kart com variantes, **−** abre o seletor. No menu de controles, pressione **2** sobre um jogador para ver as ações disponíveis. Use **A + B** para entrar.
 
+Em **Controles**, deixe os ícones dos botões no modo automático e use o Wii Remote como jogador 1 para ver os símbolos do controle. Em uma corrida solo, pressione **+** para ver os comandos. O guia mostra as setas de inclinação ou o direcional conforme o modo de direção.
+
 Controles compatíveis com a SDL, teclado e controles do Switch são suportados. A Entrada Steam pode ficar ativada para o Spacewar no solo ou numa sala Steam; um controle virtual inativo da Steam deixa a vaga livre para o controle físico detectado pelo GameInput do Windows.
 
 **Desconexões:** numa corrida local em tela dividida, quem desconecta fica sem comandos e os demais continuam. Um controle identificável volta à mesma vaga ao reconectar.

@@ -122,6 +122,8 @@ Press **SL** or **SR** to play with a single horizontal Joy-Con. With one left a
 
 In this development build, hold **−** to look back during a race. Release it and press it again while paused to switch steering modes. Press **left/right** to change cameras when the pause menu shows the camera controls. On a kart part with variants, **−** opens the picker. In the controller menu, press **2** on a player to see the available actions. Use **A + B** to join.
 
+Set **Controls → Button icons** to **Auto** and use the remote as Player 1 to see Wii Remote symbols. In a solo race, press **+** to see the driving controls. The guide shows tilt arrows or a D-pad according to the current steering mode.
+
 SDL-compatible controllers, the keyboard and Switch controllers are supported. Steam Input can stay enabled for Spacewar when playing solo or in a Steam room; an idle virtual Steam controller leaves the player slot free for a physical controller detected through Windows GameInput.
 
 **Disconnects:** in a local split-screen race, a disconnected player's controls go neutral and others keep racing. An identifiable controller returns to its slot on reconnect.

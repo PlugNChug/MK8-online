@@ -549,9 +549,9 @@ static void check_tips(SDL_Joystick *generic, SDL_JoystickID spare) {
         button(generic,SDL_GAMEPAD_BUTTON_EAST,true); button(generic,SDL_GAMEPAD_BUTTON_EAST,false);
         mk8_control_tips(false,&tips);
         assert(tips.source==(i ? MK8_TIP_PLAYSTATION : MK8_TIP_XBOX) && !strcmp(tips.label[MK8_TIP_CONFIRM],names[i]));
-        assert(!strcmp(mk8_prompt_label(0),names[i]));
+        assert(!strcmp(mk8_prompt_label(0,NULL),names[i]));
         g_bind_pad[BIND_A]=SDL_GAMEPAD_BUTTON_SOUTH; mk8_tip_sync();
-        assert(!strcmp(mk8_prompt_label(0),i ? "Cross" : "A"));
+        assert(!strcmp(mk8_prompt_label(0,NULL),i ? "Cross" : "A"));
         g_bind_pad[BIND_A]=SDL_GAMEPAD_BUTTON_EAST; mk8_tip_sync();
     }
     assert(SDL_SetGamepadMapping(spare,original)); SDL_free(original); pump();
@@ -565,15 +565,15 @@ static void check_tips(SDL_Joystick *generic, SDL_JoystickID spare) {
     mk8_control_tips(false,&tips); assert(tips.source==MK8_TIP_KEYBOARD);
     mk8_tip_icon_choice(PROMPTS_XBOX);
     mk8_tip_sync(); mk8_control_tips(true,&tips); assert(tips.source==MK8_TIP_KEYBOARD && !strcmp(tips.label[MK8_TIP_CONFIRM],"Enter"));
-    assert(!strcmp(mk8_prompt_label(0),bind_pad_label(g_bind_pad[BIND_A],1)));
+    assert(!strcmp(mk8_prompt_label(0,NULL),bind_pad_label(g_bind_pad[BIND_A],1)));
     uint32_t revision=texpatch_generation();
     mk8_tip_sync(); assert(revision==texpatch_generation());
     mk8_tip_icon_choice(PROMPTS_PLAYSTATION); mk8_tip_sync();
-    assert(revision!=texpatch_generation() && !strcmp(mk8_prompt_label(6),"L2"));
+    assert(revision!=texpatch_generation() && !strcmp(mk8_prompt_label(6,NULL),"L2"));
     mk8_tip_icon_choice(PROMPTS_XBOX);
     layout[0][0]=ids[SOLO_R];
     assert(mk8_assign_layout(layout,1,false)); mk8_tip_sync();
-    assert(!mk8_prompt_label(0));
+    assert(!mk8_prompt_label(0,NULL));
     mk8_control_tips(false,&tips); assert(tips.source==MK8_TIP_NINTENDO && !strcmp(tips.label[MK8_TIP_CONFIRM],"X"));
     assert(!*tips.label[MK8_TIP_CLEAR_ALL] && !strcmp(tips.label[MK8_TIP_PLUS],"Plus"));
     mk8_control_tips(true,&tips); assert(!strcmp(tips.label[MK8_TIP_DOWN],"Stick down"));
@@ -1051,9 +1051,19 @@ static void check_wii_remote(void) {
         struct Mk8ControlTips tips;
         mk8_control_tips(false, &tips);
         assert(!strcmp(tips.label[MK8_TIP_CONFIRM], "2") && !strcmp(tips.label[MK8_TIP_BACK], "1"));
-        assert(!strcmp(mk8_prompt_label(0), "2") && !strcmp(mk8_prompt_label(1), "1"));
-        assert(!strcmp(mk8_prompt_label(3), "Minus") && !strcmp(mk8_prompt_label(5), "B"));
+        bool remote=false;
+        assert(tips.remote && !strcmp(mk8_prompt_label(0,&remote), "2") && remote);
+        assert(!memcmp(tips.guide,u"\ue048\ue047\ue041\ue042\ue043\ue046",sizeof tips.guide));
+        assert(!strcmp(mk8_prompt_label(1,NULL), "1"));
+        assert(!strcmp(mk8_prompt_label(3,NULL), "Minus") && !strcmp(mk8_prompt_label(5,NULL), "B"));
         assert(mk8_remote_sideways(0) && !mk8_remote_sideways(1));
+        uint32_t revision=texpatch_generation();
+        test_remote_mode=MK8_REMOTE_PARTS;
+        mk8_tip_sync();
+        assert(texpatch_generation()!=revision && !strcmp(mk8_prompt_label(2,NULL),"Minus"));
+        test_remote_mode=MK8_REMOTE_PAUSE;
+        mk8_tip_sync();
+        assert(!mk8_prompt_label(2,NULL));
         for (int mode = MK8_REMOTE_PARTS; mode <= MK8_REMOTE_RACE; ++mode) {
             test_remote_mode = mode;
             button(j, 20, true);
@@ -1100,6 +1110,9 @@ static void check_wii_remote(void) {
             button(j, 16, false);
             assert(edit(MK8_EDIT_APPLY, 0, 0) == MK8_EDIT_APPLIED);
             assert(!mk8_remote_sideways(0) && mk8_remote_sideways(1));
+            mk8_control_tips(false, &tips);
+            mk8_prompt_label(0,&remote);
+            assert(!remote && !tips.remote);
             test_remote_mode=MK8_REMOTE_RACE;
             button(j, 20, true);
             assert(!guest_buttons(0) && guest_buttons(1) == (1ull << BIND_X));
