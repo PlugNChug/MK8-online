@@ -6,6 +6,7 @@ typedef struct {
     SDL_hid_device *hid;
     Uint64 opened, last;
     Uint32 held;
+    Uint32 minus;
     bool corrected;
     int center[4], candidate[4], stable[4], axis[4];
 } Mk8WiiWake;

@@ -336,6 +336,8 @@ static unsigned camera_mode[4], camera_clicks[4];
 unsigned mk8_camera_menu_choice(unsigned seat) { return camera_mode[seat]; }
 void mk8_camera_menu_click(unsigned seat) { camera_clicks[seat]++; camera_mode[seat]=(camera_mode[seat]+1)%3; }
 static bool camera_sideways;
+static bool remote_pad;
+bool mk8_remote_sideways(unsigned seat) { return remote_pad && seat==0; }
 bool mk8_camera_sideways(unsigned seat) { return camera_sideways; }
 #include "settings_page.c"
 static float pane_float(uint64_t pane,unsigned offset) {
@@ -825,7 +827,12 @@ static void check_shared_race(uint64_t manager) {
     camera_menu_enabled=true;
     // A registered pause page without its native assist layout must not capture input.
     mk8_settings_page_frame(manager); assert(camera_rows==0 && mk8_settings_split_pause());
+    assert(mk8_remote_mode()==MK8_REMOTE_PAUSE);
+    ST32(rules+0x188,1); mk8_settings_page_frame(manager);
+    assert(mk8_remote_mode()==MK8_REMOTE_PAUSE && !mk8_settings_split_pause());
+    ST32(rules+0x188,2);
     ST32(hud+0x124,1); mk8_settings_page_frame(manager); assert(camera_rows==0 && !mk8_settings_split_pause());
+    assert(mk8_remote_mode()==MK8_REMOTE_RACE);
     ST32(hud+0x124,0); ST32(rules+8,3);
     mk8_settings_page_frame(manager); assert(camera_rows==0);
     ST32(scene+0x234,0); ST32(scene+0x238,0); ST32(scene+0x240,0);
@@ -939,13 +946,15 @@ static void check_controller_footer(uint64_t manager) {
     panes->dialog_labels[1]=HEAP_BASE+3700; panes->dialog_labels[2]=HEAP_BASE+3800;
     const uint64_t list=LD64(manager+0xb58), layout=HEAP_BASE+20200, drivers=HEAP_BASE+21200;
     ST32(manager+0xb50,3); ST64(list+8,layout); ST64(list+16,drivers);
-    ST64(layout,0x7001279040ull); ST32(layout+0xe8,0x14); ST32(layout+0x120,4);
+    register_page(manager,layout,0x1279040,0x14); ST32(layout+0x120,4);
     ST64(drivers,0x7001278940ull); ST32(drivers+0xe8,0x2e); ST32(drivers+0x120,4);
     mk8_controller_applet_result(4,4,4);
     int32_t st[4]={0}; const uint64_t plus=1u<<10;
     // Held Plus crossing from solo into multiplayer cannot open until released and pressed again.
     mk8_settings_page_frame(manager); assert(mk8_settings_page_input(plus,st,0)==plus);
+    assert(mk8_remote_mode()==MK8_REMOTE_PARTS);
     ST32(layout+0xe8,0x16); mk8_settings_page_frame(manager);
+    assert(mk8_remote_mode()==MK8_REMOTE_MENU);
     assert(!controller_visible && mk8_settings_page_input(plus,st,0)==plus);
     mk8_settings_page_input(0,st,0);
     ST32(manager+0xb50,2); mk8_settings_page_frame(manager);
@@ -1093,6 +1102,10 @@ static void check_controller_footer(uint64_t manager) {
     }
     mk8_controller_applet_result(4,4,4); mk8_settings_page_frame(manager);
     popup_open(manager);
+    remote_pad=true;
+    popup_key(manager,1); assert(controller_panel==ROW_ACTIONS && action_player==0);
+    popup_key(manager,2); assert(controller_panel==PLAYERS && controller_focus==0);
+    remote_pad=false;
     popup_key(manager,1ull<<15); popup_key(manager,8);
     assert(last_edit==MK8_EDIT_CLEAR && edit_row==1 && controller_visible);
     popup_key(manager,4); popup_key(manager,1ull<<15); popup_key(manager,1);

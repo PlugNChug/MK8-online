@@ -98,6 +98,8 @@ static const char *fixture_serial(SDL_Gamepad *gamepad) {
 #define SDL_GetGamepadSerial fixture_serial
 #define SDL_OpenGamepad count_gamepad_open
 #include "mixed.inc"
+static enum Mk8RemoteMode test_remote_mode;
+enum Mk8RemoteMode mk8_remote_mode(void) { return test_remote_mode; }
 #undef SDL_OpenGamepad
 #undef SDL_GetGamepadSerial
 #include "keyboard_routing.inc"
@@ -1051,10 +1053,61 @@ static void check_wii_remote(void) {
         assert(!strcmp(tips.label[MK8_TIP_CONFIRM], "2") && !strcmp(tips.label[MK8_TIP_BACK], "1"));
         assert(!strcmp(mk8_prompt_label(0), "2") && !strcmp(mk8_prompt_label(1), "1"));
         assert(!strcmp(mk8_prompt_label(3), "Minus") && !strcmp(mk8_prompt_label(5), "B"));
+        assert(mk8_remote_sideways(0) && !mk8_remote_sideways(1));
+        for (int mode = MK8_REMOTE_PARTS; mode <= MK8_REMOTE_RACE; ++mode) {
+            test_remote_mode = mode;
+            button(j, 20, true);
+            assert(guest_buttons(0) == (1ull << BIND_X));
+            test_remote_mode = MK8_REMOTE_PAUSE;
+            button(j, 19, true);
+            assert(!(guest_buttons(0) & (1ull << BIND_Y)));
+            button(j, 19, false);
+            button(j, 20, false);
+            button(j, 20, true);
+            assert(guest_buttons(0) == (1ull << BIND_Y));
+            button(j, 20, false);
+        }
+        check_camera_inputs=true;
+        button(j, 22, true);
+        assert(!guest_buttons(0) && camera_direction == -1);
+        check_camera_inputs=false;
+        assert(guest_buttons(0) == (1ull << BIND_LEFT));
+        button(j, 22, false);
+        test_remote_mode=MK8_REMOTE_RACE;
+        g_bind_pad[BIND_X]=SDL_GAMEPAD_BUTTON_BACK;
+        button(j, 20, true);
+        assert(guest_buttons(0) == (1ull << BIND_Y));
+        button(j, 20, false);
+        g_bind_pad[BIND_X]=SDL_GAMEPAD_BUTTON_NORTH;
+        check_camera_inputs=true;
+        button(j, 23, true);
+        assert(guest_buttons(0) == (1ull << BIND_RIGHT));
+        button(j, 23, false);
+        check_camera_inputs=false;
+        test_remote_mode=MK8_REMOTE_MENU;
         check_motion(0, PRO, true);
         check_pulse(0, 0, DEVICE_COUNT);
         check_pulse(0, 1, DEVICE_COUNT);
+        if (pass) {
+            attach_as(PAIR_L, PRO);
+            pump();
+            assert(edit(MK8_EDIT_BEGIN, 2, 0) == MK8_EDIT_READY);
+            assert(edit(MK8_EDIT_CLEAR_ALL, 0, 0) == MK8_EDIT_LISTEN);
+            shoulders(sticks[PAIR_L]);
+            button(j, 15, true);  // A + B joins the remote as Player 2.
+            button(j, 16, true);
+            button(j, 15, false);
+            button(j, 16, false);
+            assert(edit(MK8_EDIT_APPLY, 0, 0) == MK8_EDIT_APPLIED);
+            assert(!mk8_remote_sideways(0) && mk8_remote_sideways(1));
+            test_remote_mode=MK8_REMOTE_RACE;
+            button(j, 20, true);
+            assert(!guest_buttons(0) && guest_buttons(1) == (1ull << BIND_X));
+            button(j, 20, false);
+        }
         detach_title_pad(PRO);
+        assert(!mk8_remote_sideways(0) && !mk8_remote_sideways(1));
+        if (pass) detach_title_pad(PAIR_L);
     }
 }
 

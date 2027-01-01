@@ -55,7 +55,9 @@ After the physical tests below, Windows build `4afe12abc2ed` extended the correc
 
 Both Wii controllers ignore buttons held during the first 80 ms of a connection until released. The remote already resets sensor history and uses gravity for steering. In a Windows 11 Mario Kart Stadium Time Trial (MK8D 4.0.1, runtime `08b1e6e28a35`), the game detected two reconnections. The player confirmed that waking with 2 held and the remote tilted left kept the game paused. A fresh press resumed play, steering returned to neutral when level and worked both ways, and the motor stayed quiet at 100% intensity.
 
-Use the remote on its own, buttons facing you and D-pad on the left. With default bindings, **2** confirms and accelerates, **1** goes back and brakes, **A** uses an item, the rear **B** trigger hops and drifts, and **+** pauses. Use **−** in pause to switch between tilt and D-pad steering. Home opens settings. There is no dedicated rear-view button or right stick.
+Use the remote on its own, buttons facing you and D-pad on the left. With default bindings, **2** confirms and accelerates, **1** goes back and brakes, **A** uses an item, the rear **B** trigger hops and drifts, and **+** pauses. Home opens settings.
+
+After 0.10.1, the default **−** binding follows the screen where the press started. It sends X for rear view and kart variants, and Y for steering mode in pause. A custom X or Y binding takes precedence. The pause camera accepts fresh horizontal D-pad presses only while its controls are visible. The virtual remote test covers both sides of a pause, remapping and reconnection.
 
 On Windows 11 the classic wizard with a blank PIN connected the remote for one session. Windows remembered the remote without authenticating it. After power-off, pressing 2 flashed the LEDs once and did not reconnect. For the second test we replaced that pairing with a one-time Windows Bluetooth authentication using the red SYNC button and enabled the HID service. The game itself neither pairs nor forgets Bluetooth devices.
 

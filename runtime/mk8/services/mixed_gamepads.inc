@@ -52,6 +52,7 @@ static unsigned mk8_pause_bindings(uint32_t host) {
 }
 
 #include "paired_input.h"
+#include "controller_edit.h"
 #include "ui/menu_language.h"
 
 static void SDLCALL mk8_wii_close(void *unused, void *value) {
@@ -137,18 +138,38 @@ static bool mk8_wii_poll(SDL_Gamepad *device) {
     return true;
 }
 
-static Uint32 mk8_wii_buttons(SDL_Gamepad *device, Uint32 host) {
+static _Atomic bool remote_sideways[1 + EXTRA_PADS];
+bool mk8_remote_sideways(unsigned seat) {
+    return seat < SDL_arraysize(remote_sideways) && remote_sideways[seat];
+}
+
+static Uint32 mk8_wii_buttons(unsigned player, SDL_Gamepad *device, Uint32 host) {
     Mk8WiiWake *wake = mk8_wii_wake(device);
+    bool remote = wake && SDL_GetBooleanProperty(SDL_GetGamepadProperties(device), "mk8.wii.remote", false);
+    if (remote_sideways[player] != remote) remote_sideways[player] = remote;
     if (!wake) return host;
     // Ignore wake presses until released, without swallowing later presses on other buttons.
     if (SDL_GetTicks() - wake->opened < 80) wake->held |= host;
     wake->held &= host;
-    return host & ~wake->held;
+    host &= ~wake->held;
+    const Uint32 minus = 1u << SDL_GAMEPAD_BUTTON_WEST;
+    if (!remote || !(host & minus) || g_bind_pad[BIND_Y] != SDL_GAMEPAD_BUTTON_WEST ||
+        g_bind_pad[BIND_X] != SDL_GAMEPAD_BUTTON_NORTH) {
+        wake->minus = 0;
+        return host;
+    }
+    // Choose once per press. Holding rear view through pause must not toggle tilt.
+    if (!wake->minus) {
+        enum Mk8RemoteMode mode = mk8_remote_mode();
+        wake->minus = mode == MK8_REMOTE_RACE || mode == MK8_REMOTE_PARTS ?
+            1u << SDL_GAMEPAD_BUTTON_NORTH : minus;
+    }
+    return (host & ~minus) | wake->minus;
 }
 
 // SDL still reports held shortcut buttons on every axis event after the menu consumes their press.
 static uint32_t mk8_filter_shortcut(unsigned player, SDL_Gamepad *primary, uint32_t host) {
-    host = mk8_wii_buttons(primary, host);
+    host = mk8_wii_buttons(player, primary, host);
     uint32_t held = mk8_shortcut[player].buttons & host;
     if (held) {
         SDL_JoystickID id = mk8_shortcut[player].device;

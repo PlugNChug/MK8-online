@@ -2,6 +2,10 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+enum Mk8RemoteMode { MK8_REMOTE_MENU, MK8_REMOTE_PARTS, MK8_REMOTE_RACE, MK8_REMOTE_PAUSE };
+enum Mk8RemoteMode mk8_remote_mode(void);
+bool mk8_remote_sideways(unsigned seat);
+
 enum Mk8EditCommand {
     MK8_EDIT_BEGIN, MK8_EDIT_ASSIGN, MK8_EDIT_SWAP, MK8_EDIT_CLEAR, MK8_EDIT_CLEAR_ALL,
     MK8_EDIT_KEYBOARD, MK8_EDIT_APPLY, MK8_EDIT_CANCEL, MK8_EDIT_STOP_LISTEN

@@ -121,6 +121,7 @@ bool padscript_active(void) { return false; }
 bool mk8_settings_shared_race(void) { return false; }
 bool mk8_settings_solo_race(void) { return false; }
 ''' + source + lifecycle + r'''
+enum Mk8RemoteMode mk8_remote_mode(void) { return MK8_REMOTE_MENU; }
 static void mk8_sync_sensors(void) {}
 static void style_changed(void) {}
 static void note_family(void) {}

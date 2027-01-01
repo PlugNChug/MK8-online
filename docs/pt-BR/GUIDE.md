@@ -120,6 +120,8 @@ Pressione **SL** ou **SR** para usar um Joy-Con na horizontal. Com um esquerdo e
 
 **Controles do Wii no Windows.** Pressione o botão vermelho **SYNC** do controle e escolha **Configurações → Configurações do launcher → Parear controle**. A vibração fica desativada no Wii Remote e no Wii U Pro Controller. Solte os botões que estavam pressionados durante a reconexão antes de usá-los de novo. Segure o [Wii Remote Plus](log/controllers.md#wii-remote-plus) na horizontal, com o direcional à esquerda. Pressione **2** para confirmar e **1** para voltar.
 
+Nesta versão em desenvolvimento, segure **−** para olhar para trás na corrida. Solte e pressione de novo durante a pausa para alternar o modo de direção. Use **esquerda/direita** para trocar a câmera quando os controles de câmera aparecerem na pausa. Em uma peça de kart com variantes, **−** abre o seletor. No menu de controles, pressione **2** sobre um jogador para ver as ações disponíveis. Use **A + B** para entrar.
+
 Controles compatíveis com a SDL, teclado e controles do Switch são suportados. A Entrada Steam pode ficar ativada para o Spacewar no solo ou numa sala Steam; um controle virtual inativo da Steam deixa a vaga livre para o controle físico detectado pelo GameInput do Windows.
 
 **Desconexões:** numa corrida local em tela dividida, quem desconecta fica sem comandos e os demais continuam. Um controle identificável volta à mesma vaga ao reconectar.

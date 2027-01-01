@@ -38,6 +38,8 @@ static uint64_t restart_fade_at, controller_fade_at;
 static int controller_press=-1;
 static _Atomic bool from_button;
 static _Atomic bool available, requested, split_pause;
+static _Atomic enum Mk8RemoteMode remote_mode;
+enum Mk8RemoteMode mk8_remote_mode(void) { return remote_mode; }
 static _Atomic unsigned race_players;
 static bool overlay_wrench;
 static unsigned category, focus, offset;
@@ -168,6 +170,7 @@ RT_ON_RESET(settings_page_reset) {
     controller_armed=controller_click=-1; controller_hover=-2;
     top=top_root=restore_nav=panes->scrollbar=0; available=requested=from_button=race_players=overlay_wrench=false;
     split_pause=one_player=false;
+    remote_mode=MK8_REMOTE_MENU;
     panes->dialog=panes->dialog_cursor=panes->cursor_animation=panes->back_animation=0;
     restart_prompt=restart_wait=restart_pressed=exit_pressed=false;
     buttons = suppressed = fixed_buttons = raw_buttons = 0; wheel=0;
@@ -353,7 +356,7 @@ static unsigned race_scene_players(uint64_t manager, bool *camera_supported, uin
             if(!race_heap(p,0x128,end) || LD32(p+0x120)!=4) continue;
             uint64_t type=LD64(p);
             uint32_t id=LD32(p+0xe8);
-            if(id==111 && players>1 && !LD32(p+0x124) && race_pause_page(manager,p,end)) *paused=true;
+            if(id==111 && !LD32(p+0x124) && race_pause_page(manager,p,end)) *paused=true;
             if((id==0x70 && type==MAIN_BASE+0x1288c38) ||
                (id==0x72 && type==MAIN_BASE+0x1288038)) return false;
         }
@@ -1667,7 +1670,10 @@ static void controller_step(Cpu *c,enum Mk8EditState state,int listening) {
             else if(confirm && controller_focus==cancel+1) mk8_edit_command(MK8_EDIT_APPLY,0,0);
             else if(controller_focus<count) {
                 action_player=controller_focus;
-                if(click>=0) { controller_panel=ROW_ACTIONS; controller_focus=0; }
+                // The sideways remote has no dedicated Swap or Clear All button.
+                if(click>=0 || (confirm && mk8_remote_sideways(0) && tips.source!=MK8_TIP_KEYBOARD)) {
+                    controller_panel=ROW_ACTIONS; controller_focus=0;
+                }
                 else if(confirm) staged=mk8_edit_command(MK8_EDIT_ASSIGN,action_player,0);
                 else if(edge&4) controller_panel=SWAP_TARGET;
                 else if(edge&8) staged=mk8_edit_command(MK8_EDIT_CLEAR,action_player,0);
@@ -2672,7 +2678,9 @@ void mk8_settings_page_frame(uint64_t manager) {
     unsigned players=race_scene_players(manager,&camera_supported,&presence,&paused);
     uint64_t menu=players ? 0 : menu_state(manager,end);
     one_player=players==1 || (menu && LD32(menu+0x1fa4)==1);
-    if(paused!=split_pause) split_pause=paused;
+    bool multi_pause=players>1 && paused;
+    if(multi_pause!=split_pause) split_pause=multi_pause;
+    enum Mk8RemoteMode mode=players ? (paused ? MK8_REMOTE_PAUSE : MK8_REMOTE_RACE) : MK8_REMOTE_MENU;
     infinity_race_report(players!=0);
     if (mk8_camera_menu_enabled() && !update_camera_menu(manager,camera_supported ? players : 0,end)) {
         mk8_camera_menu_publish(0);
@@ -2690,6 +2698,7 @@ void mk8_settings_page_frame(uint64_t manager) {
         mk8_menu_request_overlay();
     unsigned joining=mk8_controller_join_players();
     if(!layout && !owner && !top) {
+        if(mode!=remote_mode) remote_mode=mode;
         race_presence(presence,manager,end,false);
         mk8_settings_values_context(false);
         return;
@@ -2716,10 +2725,13 @@ void mk8_settings_page_frame(uint64_t manager) {
             uint64_t type=LD64(p);
             unsigned id=LD32(p+0xe8);
             if(type==MAIN_BASE+0x1279040 && (id==0x15 || id==0x16)) parts=id;
+            if(!players && id>=0x14 && id<=0x16 && registered_page(manager,p,MAIN_BASE+0x1279040,id,end))
+                mode=MK8_REMOTE_PARTS;
             if(type==MAIN_BASE+0x1278648 && id==0x2d) drivers=2;
             if(type==MAIN_BASE+0x1278940 && id==0x2e) drivers=4;
         }
     }
+    if(mode!=remote_mode) remote_mode=mode;
     race_presence(presence,manager,end,main_menu);
     mk8_settings_values_context(main_menu);
     if(!layout && (!owner || !mk8_controller_layout_available())) {
