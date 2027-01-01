@@ -37,22 +37,24 @@ def prepare(runtime):
     text = text.replace(old, 'build_inflight());')
     changes = [
         ('static uint64_t cum_exec, cum_wait, cum_draws, cum_submits;',
-         'static uint64_t cum_prefetch;\nstatic uint64_t cum_exec, cum_wait, cum_draws, cum_submits;'),
+         'static uint64_t cum_prefetch;\nstatic uint64_t cum_exec, cum_draws, cum_submits;'),
         ('    g_prefetch.scan_ns += SDL_GetTicksNS() - t0;',
          '    uint64_t elapsed = SDL_GetTicksNS() - t0;\n    g_prefetch.scan_ns += elapsed;\n    cum_prefetch += elapsed;'),
         ('static uint64_t last_t, l_exec, l_wait, l_draws, l_subs;',
          'static uint64_t last_t, l_exec, l_wait, l_draws, l_subs, l_prefetch;'),
         ('    if (last_t && now - last_t > 50000000) {', '''    static int frame_times = -1;
     if (frame_times < 0) frame_times = getenv("MK8_FRAME_TIMES") != NULL;
+    uint64_t cum_wait = atomic_load_explicit(&mk8_gpu_wait_ns, memory_order_relaxed);
     uint64_t pre = cum_prefetch - l_prefetch;
     if (last_t && frame_times)
         LOG("[frame] %llu %.3f %.3f %.3f %.3f %.3f\\n", (unsigned long long)frame,
             (now - last_t) / 1e6, (cum_exec - l_exec) / 1e6, pre / 1e6, present_ns / 1e6,
             ((double)(now - last_t) - (cum_exec - l_exec) - pre - present_ns) / 1e6);
     if (last_t && now - last_t > 50000000) {'''),
-        ('+ present %.1f + other %.1f; %llu draws, ', '+ prefetch %.1f + present %.1f + other %.1f; %llu draws, '),
-        ('ex / 1e6, wt / 1e6, present_ns / 1e6,', 'ex / 1e6, wt / 1e6, pre / 1e6, present_ns / 1e6,'),
-        ('((double)dt - ex - present_ns) / 1e6,', '((double)dt - ex - pre - present_ns) / 1e6,'),
+        ('(of which GPU waits %.1f) + present %.1f + other %.1f; %llu draws, ',
+         '+ prefetch %.1f + present %.1f + other %.1f; GPU waits %.1f ms (may overlap); %llu draws, '),
+        ('ex / 1e6, wt / 1e6, present_ns / 1e6,', 'ex / 1e6, pre / 1e6, present_ns / 1e6,'),
+        ('((double)dt - ex - present_ns) / 1e6,', '((double)dt - ex - pre - present_ns) / 1e6, wt / 1e6,'),
         ('    last_t = now; l_exec = cum_exec;', '    l_prefetch = cum_prefetch;\n    last_t = now; l_exec = cum_exec;'),
     ]
     for old, new in changes:

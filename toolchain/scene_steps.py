@@ -23,14 +23,27 @@ DECLARATION = ('uint32_t mk8_scene_step(uint64_t view, uint32_t scale);'
 
 WAIT = 'void vk_wait_seq(uint64_t seq) {\n'
 WAIT_NEW = '_Atomic uint64_t mk8_gpu_wait_ns;  // MK8 (toolchain/scene_steps.py): time spent waiting for the GPU, never reset\n' + WAIT
-WAITED = '    stat_wait_ns += SDL_GetTicksNS() - t0;\n'
-WAITED_NEW = WAITED + '    atomic_fetch_add_explicit(&mk8_gpu_wait_ns, SDL_GetTicksNS() - t0, memory_order_relaxed);  // MK8 (toolchain/scene_steps.py)\n'
+WAITED = '''    stat_wait_ns += SDL_GetTicksNS() - t0;
+    cum_wait += SDL_GetTicksNS() - t0;
+    wait_account(SDL_GetTicksNS() - t0);
+'''
+WAITED_NEW = '''    uint64_t waited_ns = SDL_GetTicksNS() - t0;
+    atomic_fetch_add_explicit(&mk8_gpu_wait_ns, waited_ns, memory_order_relaxed);
+    wait_account(waited_ns);
+'''
+STATS = 'const char *renderer_stats(void) {\n'
+STATS_NEW = STATS + '''    static uint64_t last_wait;
+    uint64_t waits = atomic_load_explicit(&mk8_gpu_wait_ns, memory_order_relaxed);
+    stat_wait_ns = waits - last_wait;
+    last_wait = waits;
+'''
 
 
 def prepare(runtime):
     path = runtime/'nvn/vulkan/exec.c'
     text = path.read_text(encoding='utf-8')
-    for old, new in ((WAIT, WAIT_NEW), (WAITED, WAITED_NEW)):
+    # SyncWait also runs on game threads. Only the presenter takes interval snapshots.
+    for old, new in ((WAIT, WAIT_NEW), (WAITED, WAITED_NEW), (STATS, STATS_NEW)):
         if text.count(old) != 1:
             raise ValueError(f'GPU wait boundary changed: {old.strip()}')
         text = text.replace(old, new)
