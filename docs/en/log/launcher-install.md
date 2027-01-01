@@ -1,5 +1,21 @@
 # Technical log — Launcher, installation and tools
 
+## 0.10.1 package checks — 2026-12-31
+
+The rehearsal used the published 0.10.0 files and local 0.10.1 packages with isolated profiles. All four package checksums matched. The Windows ZIP contained the same launcher as setup. The Windows and Linux payloads passed the source, license, importer and private file checks.
+
+- Windows setup completed a fresh install, an upgrade and a silent reinstall. The launcher kept its language after restart. The test uninstaller kept the data folder. The portable ZIP started with the packaged runtime and matching build key.
+- On Ubuntu, both the AppImage and tar.gz started and ran the importer. The Windows portable updater and both Linux updaters switched to 0.10.1. A separate test for each forced a failed start and restored 0.10.0. A sample save, Spanish language and disabled DLC setting survived both paths.
+- A player verified automatic GameBanana server selection and the speed display in the Windows preview. The offline browser test also covered downloading a file and passing it to the mod installer.
+
+On Windows, the 0.10.1 launcher detected the 0.10.0 build as outdated. **Update build** reused the extracted 4.0.1 files and 467 of 483 compiled units, then linked a new game library. Both the upgraded and fresh installations reached the title screen. Each completed a three-lap VS Race on Bob-omb Battlefield in the second slot of a partial cup. The upgrade used the ZIP containing the code patch, which stayed disabled. The fresh installation used the ZIP without it. With sound muted, the logs confirmed reads of the normal and final lap streams and the final lap cue.
+
+On Ubuntu, the tar.gz launcher rebuilt the 0.10.0 installation and reused 467 of 483 compiled units. The fresh build and the upgrade reached the title screen and produced identical 4.0.1 guest libraries. The upgrade preserved the test save, Mii profile and DLC setting. The save checksum remained valid after launch.
+
+The Ubuntu cup test used stock course data in extra slots to check the menus and race order. With two tracks, VS Race showed two blue question marks, rejected an empty cup and an empty slot with the appropriate messages, then loaded the second playable track. Grand Prix rejected the same two-track cup.
+
+With four tracks, the 200cc Grand Prix loaded `TK000` through `TK003` in order, showed the standings and returned to engine class selection.
+
 ## Text selection and saved suggestions — 2026-12-31
 
 In 0.10.0, opening a modal restored text selection in WebView2. GameBanana also allowed selection of its download path. The shared stylesheet now limits selection to editable fields. Windows disables general autofill in the launcher's WebView2 profile. The launcher and setup forms also request `autocomplete="off"`, including fields that inherit it from a form. The launcher's own saved settings still load.
