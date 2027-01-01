@@ -4,6 +4,10 @@
 
 > Translation of the Portuguese file, which remains the reference record. If the two disagree, the Portuguese text and the license files in [docs/licenses](../licenses/) prevail.
 
+## GLib bindings for Linux
+
+The GTK 3 launcher uses [glib 0.18.5](https://crates.io/crates/glib/0.18.5) from gtk-rs under the [MIT license](../licenses/glib-MIT.txt). The [local copy](../../vendor/glib) applies [gtk-rs-core #1343](https://github.com/gtk-rs/gtk-rs-core/pull/1343) to `VariantStrIter` for [RUSTSEC-2024-0429](https://rustsec.org/advisories/RUSTSEC-2024-0429.html). The original crate's SHA-256 is `233daaf6e83ae6a12a52055f568f9d7cf4671dabb78ff9560ab6da230ce00ee5`.
+
 ## Wii Remote Plus
 
 The [SDL 3.4.18 Wii driver](https://github.com/libsdl-org/SDL/blob/release-3.4.18/src/joystick/hidapi/SDL_hidapi_wii.c) and physical input traces informed the sideways mapping. [Dolphin's Windows Bluetooth implementation](https://github.com/dolphin-emu/dolphin/blob/master/Source/Core/Core/HW/WiimoteReal/IOWin.cpp) and [BlueZ's controller identification](https://github.com/bluez/bluez/blob/master/plugins/autopair.c#L31-L62) document the red SYNC protocol. The launcher uses the Windows Bluetooth API through windows-sys. It ships no Dolphin or BlueZ code.

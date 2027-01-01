@@ -13,3 +13,7 @@ serde_json = "1"
 sha2 = "0.10"
 rand = "0.8"
 
+# GTK 3 requires glib 0.18. Remove this backport of gtk-rs/gtk-rs-core#1343 once it accepts 0.20+.
+[patch.crates-io]
+glib = { path = "vendor/glib" }
+
