@@ -1057,9 +1057,30 @@ static void check_nunchuk(SDL_VirtualJoystickDesc d) {
     assert(!strcmp(mk8_prompt_label(2,NULL),"1") && !strcmp(mk8_prompt_label(4,NULL),"Z"));
     mk8_control_tips(true,&tips);
     assert(!strcmp(tips.label[MK8_TIP_CONFIRM],"A") && !strcmp(tips.label[MK8_TIP_BACK],"B"));
+    check_camera_inputs=true;
+    g_settings.dpad_move=true;
+    button(j,25,true);
+    assert(!guest_buttons(0) && camera_direction==1);
+    expect_sticks(0,0,0,0,0);
+    button(j,25,false);
+    check_camera_inputs=false;
+    button(j,24,true);
+    assert(guest_buttons(0) & (1ull<<BIND_LEFT));
+    expect_sticks(0,-32767,0,0,0);
+    button(j,24,false);
+    g_settings.dpad_move=false;
     test_remote_mode=MK8_REMOTE_MENU;
+    uint32_t revision=texpatch_generation();
     detach_title_pad(PRO);
     assert(!mk8_remote_active(0));
+    mk8_control_tips(false,&tips);
+    assert(tips.nunchuk && revision==texpatch_generation());
+    SDL_Event key={.type=SDL_EVENT_KEY_DOWN};
+    key.key.scancode=SDL_SCANCODE_F1;
+    mk8_tip_event(&key,true);
+    mk8_tip_sync();
+    mk8_control_tips(true,&tips);
+    assert(!tips.remote && tips.source==MK8_TIP_KEYBOARD);
 }
 
 static void check_wii_remote(void) {
@@ -1170,7 +1191,15 @@ static void check_wii_remote(void) {
         detach_title_pad(PRO);
         assert(!mk8_remote_active(0) && !mk8_remote_active(1));
         if (pass) detach_title_pad(PAIR_L);
-        else check_nunchuk(d);
+        else {
+            mk8_control_tips(false,&tips);
+            assert(tips.remote && !tips.nunchuk);
+            mk8_remote_tip_until=SDL_GetTicks();
+            mk8_tip_sync();
+            mk8_control_tips(false,&tips);
+            assert(!tips.remote);
+            check_nunchuk(d);
+        }
     }
 }
 

@@ -184,7 +184,7 @@ static void mk8_signal_styles(void) {''')
             text = replace(text, f'menu ? 0 : extra_{axis}[i]', f'menu ? 0 : clamp_axis(keys.{axis} + sticks[{index}])')
         text = replace(text, f'menu ? 0 : key_{axis} + pad_{axis}', f'menu ? 0 : keys.{axis} + sticks[{index}]')
     text = replace(text, 'key_buttons | pad_buttons | touch_b)', 'keys.buttons | pad_buttons | touch_b | mk8_read_pause(0))')
-    text = replace(text, 'key_buttons | pad_buttons | script_buttons;', 'keys.buttons | pad_buttons | script_buttons;')
+    text = replace(text, 'key_buttons | pad_buttons | script_buttons;', 'keys.buttons | pad_buttons | script_buttons;\n        if (mk8_remote_active(id)) d &= b;')
     for indent in ('        ', '    '):
         marker = '\n' + indent + '*(uint64_t *)(s + 8) = b;'
         text = replace(text, marker, '\n' + indent + 'if (!menu && !mk8_settings_page_active()) mk8_title_hid(id, &b, &lx, &ly, &rx, &ry);' + marker)

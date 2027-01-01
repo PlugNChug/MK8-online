@@ -120,7 +120,7 @@ Pressione **SL** ou **SR** para usar um Joy-Con na horizontal. Com um esquerdo e
 
 **Controles do Wii no Windows.** Pressione o botão vermelho **SYNC** do controle e escolha **Configurações → Configurações do launcher → Parear controle**. A vibração fica desativada no Wii Remote e no Wii U Pro Controller. Solte os botões que estavam pressionados durante a reconexão antes de usá-los de novo. **Sem o Nunchuk**, segure o [Wii Remote Plus](log/controllers.md#wii-remote-plus) na horizontal, com o direcional à esquerda. Pressione **2** para confirmar e **1** para voltar.
 
-Nesta versão em desenvolvimento, segure **−** para olhar para trás na corrida. Solte e pressione de novo durante a pausa para alternar o modo de direção. Use **esquerda/direita** para trocar a câmera quando os controles de câmera aparecerem na pausa. Em uma peça de kart com variantes, **−** abre o seletor. No menu de controles, pressione **2** sobre um jogador para ver as ações disponíveis. Use **A + B** para entrar.
+Nesta versão em desenvolvimento, segure **−** para olhar para trás na corrida. Solte e pressione de novo durante a pausa para alternar o modo de direção. Em uma peça de kart com variantes, **−** abre o seletor. No menu de controles, pressione **2** sobre um jogador para ver as ações disponíveis. Use **A + B** para entrar.
 
 **Com o Nunchuk**, deixe o analógico centralizado ao conectar e segure o Wii Remote na vertical. Use **A** para confirmar ou acelerar, **B** para voltar ou frear, **Z** para usar itens e **C** para pular ou derrapar. Pressione **Z + C** para entrar. Segure **1** para olhar para trás ou pressione esse botão para abrir as variantes de kart ou alternar o mapa na pausa. Para dirigir com o analógico, pressione **+** e desative a direção por movimento com **−**.
 
@@ -455,7 +455,7 @@ Antes da corrida, ative **F1 → Ajustes → Interface → Mostrar FPS**. **Por 
 - **No launcher** — Feche o jogo e aguarde o fim da preparação. Abra **Configurações → Configurações do jogo** e escolha **Salvar configurações**. **Recarregar do jogo** lê as alterações feitas no F1.
 - **Para reiniciar** — **Sair → Reiniciar jogo** reinicia no mesmo processo. Se a opção exigir uma nova abertura, escolha **Voltar ao launcher** e abra o jogo de novo. **Sair para a área de trabalho** fecha as duas janelas quando o launcher está aberto.
 
-Para mudar a câmera de um jogador, abra as estatísticas do kart ou pause o jogo e incline o analógico direito para um dos lados. Escolha terceira pessoa (padrão) ou primeira pessoa pelo veículo ou pelo personagem. Clique no painel de câmera do jogador ou pressione o analógico de um Joy-Con na horizontal para alternar as vistas.
+Para mudar a câmera de um jogador, abra as estatísticas do kart ou pause o jogo e incline o analógico direito para um dos lados. No Wii Remote com ou sem Nunchuk, pressione **esquerda/direita** no direcional quando o painel de câmera estiver visível. Feche as estatísticas para voltar a trocar de coluna de peças pelo direcional. Escolha terceira pessoa (padrão) ou primeira pessoa pelo veículo ou pelo personagem. Clique no painel de câmera do jogador ou pressione o analógico de um Joy-Con na horizontal para alternar as vistas.
 
 <details>
 <summary><strong>Áudio, tela e tempo dos quadros</strong></summary>

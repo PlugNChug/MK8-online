@@ -1581,6 +1581,11 @@ static unsigned camera_native_rows(uint64_t content, const CameraRect *rows, uns
         unsigned choice=shown ? mk8_camera_menu_choice(seat) : presentation->mode;
         bool sideways=shown ? mk8_camera_sideways(seat) : presentation->sideways;
         bool remote=shown ? mk8_remote_active(seat) : presentation->remote;
+        if (!seat && shown && !remote && presentation->remote) {
+            struct Mk8ControlTips p1;
+            mk8_control_tips(false,&p1);
+            remote=p1.remote;
+        }
         bool mode_icon=(choice==1 && kart) || (choice==2 && driver);
         if (initial || presentation->mode!=choice) {
             const char *label=choice==0 ? "3rd person" : mode_icon ? "1st person" :

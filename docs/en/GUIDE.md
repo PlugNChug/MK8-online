@@ -120,7 +120,7 @@ Press **SL** or **SR** to play with a single horizontal Joy-Con. With one left a
 
 **Wii controllers on Windows.** Press the controller’s red **SYNC** button, then choose **Settings → Launcher settings → Pair controller**. Rumble is disabled on Wii Remote and Wii U Pro Controller. Release any buttons held during reconnection before pressing them again. **Without a Nunchuk**, hold the [Wii Remote Plus](log/controllers.md#wii-remote-plus) sideways with the D-pad on the left. Press **2** to confirm and **1** to go back.
 
-In this development build, hold **−** to look back during a race. Release it and press it again while paused to switch steering modes. Press **left/right** to change cameras when the pause menu shows the camera controls. On a kart part with variants, **−** opens the picker. In the controller menu, press **2** on a player to see the available actions. Use **A + B** to join.
+In this development build, hold **−** to look back during a race. Release it and press it again while paused to switch steering modes. On a kart part with variants, **−** opens the picker. In the controller menu, press **2** on a player to see the available actions. Use **A + B** to join.
 
 **With a Nunchuk**, leave the stick centered when connecting and hold the remote upright. Use **A** to confirm or accelerate, **B** to go back or brake, **Z** for items and **C** to hop or drift. Press **Z + C** to join. Hold **1** for rear view, or press it to open kart variants or toggle the map while paused. For stick steering, press **+** and turn tilt controls off with **−**.
 
@@ -455,7 +455,7 @@ Before racing, turn on **F1 → Settings → Interface → Show FPS**. **Per pla
 - **In the launcher** — Close the game and wait for preparation to finish. Use **Settings → In-game settings** and select **Save settings**. **Reload from game** reads changes you made in F1.
 - **To restart** — **Quit → Restart Game** restarts in place. If an option needs a new launch, choose **Return to Launcher** and start again. **Quit to Desktop** closes both windows when the launcher is running.
 
-To change the camera for one player, open kart stats or pause, then tilt that player’s right stick left or right. Choose third person (default) or first person from the vehicle or character. Click the player’s camera panel or press the stick on a sideways Joy-Con to cycle through views.
+To change the camera for one player, open kart stats or pause, then tilt that player’s right stick left or right. On a Wii Remote with or without a Nunchuk, use **left/right** on the D-pad when the camera panel is visible. Close kart stats to switch part columns with the D-pad again. Choose third person (default) or first person from the vehicle or character. Click the player’s camera panel or press the stick on a sideways Joy-Con to cycle through views.
 
 <details>
 <summary><strong>Audio, display and frame timing</strong></summary>

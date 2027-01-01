@@ -9,6 +9,7 @@ typedef struct {
 static SDL_SpinLock mk8_tip_lock;
 static Mk8TipSnapshot mk8_tip_snapshot;
 static SDL_JoystickID mk8_tip_p1, mk8_tip_owner;
+static Uint64 mk8_remote_tip_until;
 static _Atomic int mk8_tip_icons;
 static _Atomic uint32_t mk8_prompt_revision;
 static int mk8_prompt_family;
@@ -149,6 +150,11 @@ void mk8_tip_sync(void) {
         }
     }
     atomic_store(&mk8_draft_navigation,navigation);
+    // SDL removes the whole remote when an extension changes. Keep only the artwork
+    // through Windows' one-second rediscovery cycle, never the input or the handle.
+    if (!primary && (mk8_reserved_seats & 1) && mk8_tip_icons==PROMPTS_AUTO &&
+        navigation==UINT64_MAX && SDL_GetTicks()<mk8_remote_tip_until) return;
+    mk8_remote_tip_until=primary && snap.p1.remote && navigation==UINT64_MAX ? SDL_GetTicks()+2000 : 0;
     mk8_tip_bindings(snap.keys,snap.buttons);
     // The kart variant picker uses the common X artwork. Leave X alone in other menus.
     if (snap.p1.remote && !snap.p1.nunchuk && mk8_remote_mode()==MK8_REMOTE_PARTS && mk8_remote_default_minus(snap.buttons))
@@ -215,6 +221,7 @@ void mk8_tip_event(const SDL_Event *e, bool settings) {
     }
     bool owner=id ? device==pad || device==mk8_partner[0] : mk8_assigned_keyboard()==0;
     if (owner) {
+        if (!id) mk8_remote_tip_until=0;
         mk8_tip_owner=pad ? SDL_GetGamepadID(pad) : 0;
         mk8_tip_p1=id;
     }

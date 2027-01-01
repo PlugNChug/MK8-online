@@ -406,6 +406,9 @@ static void check_camera_feedback(void) {
     assert(camera_native_rows(root,rows,1,HEAP_BASE+HEAP_MAX)==1);
     assert(pane_float(label,0x48)>2 && (LD8(label+0x58)&1));
     remote_pad=false;
+    popup_tips.remote=true;
+    assert(camera_native_rows(root,rows,1,HEAP_BASE+HEAP_MAX)==1 && pane_float(label,0x48)>2);
+    popup_tips.remote=false;
     camera_sideways=true;
     assert(camera_native_rows(root,rows,1,HEAP_BASE+HEAP_MAX)==1);
     assert(!(LD8(label+0x58)&1) && (LD8(click+0x58)&1));
