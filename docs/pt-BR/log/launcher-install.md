@@ -1,5 +1,21 @@
 # Registro técnico — Launcher, instalação e ferramentas
 
+## Testes dos pacotes da 0.10.1 — 31/12/2026
+
+O ensaio usou os arquivos publicados da 0.10.0 e os pacotes locais da 0.10.1 em perfis isolados. Os quatro pacotes passaram na verificação de SHA-256. O ZIP do Windows continha o mesmo launcher do instalador. O conteúdo dos pacotes de Windows e Linux passou nas verificações de fontes, licenças, importador e exclusão de arquivos privados.
+
+- No Windows, o instalador concluiu uma instalação nova, uma atualização e uma reinstalação silenciosa. O launcher manteve o idioma após reiniciar. A desinstalação de teste preservou a pasta de dados. O ZIP portátil iniciou com o runtime incluído e a chave de compilação esperada.
+- No Ubuntu, o AppImage e o tar.gz iniciaram e executaram o importador. Os atualizadores do ZIP portátil do Windows e dos dois pacotes do Linux instalaram a 0.10.1. Em um teste separado de cada formato, uma falha de inicialização simulada levou à restauração da 0.10.0. Os dois caminhos preservaram o save de teste, o idioma espanhol e o DLC desativado.
+- Um jogador confirmou a seleção automática de servidor do GameBanana e a exibição da velocidade na prévia do Windows. O teste offline no navegador também cobriu o download de um arquivo e o envio dele ao instalador de mods.
+
+No Windows, o launcher 0.10.1 identificou a build 0.10.0 como desatualizada. A opção **Atualizar a build** reaproveitou os arquivos extraídos da 4.0.1 e 467 das 483 unidades compiladas e gerou uma nova biblioteca do jogo. Tanto a instalação atualizada quanto a nova chegaram à tela de título. Cada uma concluiu uma corrida VS de três voltas em Bob-omb Battlefield na segunda posição de uma taça incompleta. A atualização usou o ZIP com o patch de código, que permaneceu desativado. A instalação nova usou o ZIP sem o patch. Com o som desativado, os logs confirmaram a leitura dos arquivos de música da corrida e da última volta e do aviso de volta final.
+
+No Ubuntu, o launcher do tar.gz recompilou o jogo da instalação 0.10.0 e reaproveitou 467 das 483 unidades compiladas. A instalação nova e a atualizada chegaram à tela de título e produziram bibliotecas idênticas do código recompilado do jogo 4.0.1. A atualização preservou o save de teste, o perfil do Mii e a configuração da DLC. A soma de verificação do save continuou válida após abrir o jogo.
+
+O teste das copas no Ubuntu usou dados de pistas originais em vagas extras para verificar os menus e a ordem das corridas. Com duas pistas, o VS mostrou dois pontos de interrogação azuis, recusou uma copa vazia e uma vaga sem pista com as respectivas mensagens e carregou a segunda pista disponível. O Grand Prix recusou a mesma copa de duas pistas.
+
+Com quatro pistas, o Grand Prix de 200 cc carregou de `TK000` a `TK003` na ordem, exibiu a classificação e voltou à seleção de cilindrada.
+
 ## Seleção de texto e sugestões salvas — 31/12/2026
 
 Na 0.10.0, abrir uma janela modal no WebView2 voltava a permitir a seleção de texto. O GameBanana também permitia selecionar o caminho do download. A folha de estilo compartilhada agora limita a seleção aos campos editáveis. No Windows, o launcher desativa o preenchimento automático geral no próprio perfil do WebView2. Os formulários do launcher e do instalador também usam `autocomplete="off"`, inclusive nos campos que herdam a opção do formulário. As configurações salvas pelo próprio launcher continuam disponíveis.

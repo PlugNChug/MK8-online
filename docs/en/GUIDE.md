@@ -2,9 +2,9 @@
 
 [Home](../../README.md) · **English** · [Português (Brasil)](../pt-BR/GUIDE.md) · [Español](../es/GUIDE.md)
 
-**0.10.0 · Mario Kart 8 Deluxe 4.0.1** · [Download](../../README.md#download) · [Linux and Steam Deck](LINUX.md)
+**0.10.1 · Mario Kart 8 Deluxe 4.0.1** · [Download](../../README.md#download) · [Linux and Steam Deck](LINUX.md)
 
-> **Upgrading from 0.9.3?** Keep your data folder and choose **Install → Update build** before playing. The extra pages for courses and Battle arenas require a full rebuild.
+> **Upgrading from 0.10.0?** Keep your data folder and choose **Install → Update build** before playing. The custom cup fixes require a full rebuild.
 
 - **First race** — [Requirements](#requirements) · [Install and play](#install-and-play) · [Mii](#mii) · [Controls](#controllers)
 - **Play together** — [One screen](#split-screen) · [Connect in the game](#connecting-during-play) · [Online services](#which-server-to-use) · [Steam and LAN](#steam-rooms-with-friends)
@@ -501,7 +501,7 @@ Use **Play → Saves → Open active saves** to locate progress or **Open import
 - **Windows portable** — Keep `portable.txt` and `portable/` beside `Launcher.exe`. For 0.8.1 or earlier, download the portable ZIP, close both windows and replace only `Launcher.exe`. From 0.9.0, use **Update now**.
 - **RecompLauncher** — Update MK8-online in RecompLauncher. The built-in updater is disabled for managed installations.
 
-If prompted, choose **Install → Update build**. Upgrading from 0.9.3 requires a full rebuild. You can play when it finishes.
+If prompted, choose **Install → Update build**. Upgrading from 0.10.0 requires a full rebuild. You can play when it finishes.
 
 <details>
 <summary><strong>Move a Windows portable installation or change drives</strong></summary>

@@ -2,9 +2,9 @@
 
 [Início](../../README.pt-BR.md) · [English](../en/GUIDE.md) · **Português (Brasil)** · [Español](../es/GUIDE.md)
 
-**0.10.0 · Mario Kart 8 Deluxe 4.0.1** · [Download](../../README.pt-BR.md#download) · [Linux e Steam Deck](LINUX.md)
+**0.10.1 · Mario Kart 8 Deluxe 4.0.1** · [Download](../../README.pt-BR.md#download) · [Linux e Steam Deck](LINUX.md)
 
-> **Vai atualizar da versão 0.9.3?** Mantenha a pasta de dados e escolha **Instalar → Atualizar a build** antes de jogar. As novas páginas de pistas e arenas de Batalha exigem uma compilação completa.
+> **Vai atualizar da versão 0.10.0?** Mantenha a pasta de dados e escolha **Instalar → Atualizar a build** antes de jogar. As correções das copas personalizadas exigem recompilar o jogo inteiro.
 
 - **Primeira corrida** — [Requisitos](#requisitos) · [Instalar e jogar](#instalar-e-jogar) · [Mii](#mii) · [Controles](#controles)
 - **Jogar com amigos** — [Tela dividida](#tela-dividida) · [Conectar no jogo](#conexão-durante-o-jogo) · [Serviços online](#qual-servidor-usar) · [Steam e LAN](#salas-steam-com-amigos)
@@ -501,7 +501,7 @@ Em **Jogar → Saves**, use **Abrir saves ativos** para localizar o progresso ou
 - **Portátil do Windows** — Mantenha `portable.txt` e `portable/` ao lado do `Launcher.exe`. Até a 0.8.1, baixe o ZIP portátil, feche as duas janelas e substitua apenas o `Launcher.exe`. A partir da 0.9.0, use **Atualizar agora**.
 - **RecompLauncher** — Atualize o MK8-online pelo RecompLauncher. O atualizador interno fica desativado nessas instalações.
 
-Se o launcher pedir, escolha **Instalar → Atualizar a build**. A atualização a partir da versão 0.9.3 exige recompilar o jogo inteiro. Aguarde o término para jogar.
+Se o launcher pedir, escolha **Instalar → Atualizar a build**. A atualização a partir da versão 0.10.0 exige recompilar o jogo inteiro. Aguarde o término para jogar.
 
 <details>
 <summary><strong>Mover uma instalação portátil do Windows ou trocar de unidade</strong></summary>

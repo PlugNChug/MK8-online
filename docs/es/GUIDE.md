@@ -2,7 +2,7 @@
 
 [Inicio](../../README.es.md) · [English](../en/GUIDE.md) · [Português (Brasil)](../pt-BR/GUIDE.md)
 
-Esta guía cubre la [versión 0.10.0](../../README.es.md#descarga). Si actualizas desde la 0.9.3, conserva la carpeta de datos y elige **Instalar → Actualizar compilación** antes de jugar. Las nuevas páginas de pistas y arenas de Batalla requieren una compilación completa. Los manuales completos están en [inglés](../en/GUIDE.md) y [portugués](../pt-BR/GUIDE.md).
+Esta guía cubre la [versión 0.10.1](../../README.es.md#descarga). Si actualizas desde la 0.10.0, conserva la carpeta de datos y elige **Instalar → Actualizar compilación** antes de jugar. Las correcciones de las copas personalizadas requieren volver a compilar el juego completo. Los manuales completos están en [inglés](../en/GUIDE.md) y [portugués](../pt-BR/GUIDE.md).
 
 - **Empezar** — [Preparar el juego](#preparar-el-juego) · [Mii](#mii) · [Primera carrera](#primera-carrera)
 - **Jugar con amigos** — [Pantalla dividida](#pantalla-dividida) · [Infinity](#infinity) · [Rustendo](#rustendo) · [Steam o LAN](#steam-o-lan)
@@ -94,7 +94,7 @@ El juego conserva la configuración del DLC. CTGP usa una partida independiente 
 
 Cierra el juego y abre **Jugar → Contenido adicional → Mods RomFS**.
 
-1. Descarga un mod compatible con 4.0.1 desde **Explorar GameBanana** o usa un ZIP, RAR o 7Z que ya tengas.
+1. Descarga un mod compatible con 4.0.1 desde **Explorar GameBanana** o usa un ZIP, RAR o 7Z que ya tengas. Para archivos de más de 10 MB, el launcher compara los servidores de GameBanana durante un máximo de tres segundos. La barra de progreso muestra el servidor activo y la velocidad. Si la descarga se detiene, el launcher intenta reanudarla desde otro servidor.
 2. Pulsa **Instalar desde archivo**, selecciona el archivo y confirma la instalación.
 3. Para conservar el piloto o la pieza original, elige **Usar como → Variante** si está disponible. Para conservar las pistas originales, elige [Pistas adicionales](#pistas-y-arenas-adicionales). Activa el mod y abre el juego.
 4. Selecciona al piloto original o pulsa **X** sobre la pieza original. Para ver variantes, desbloquea primero el original y desactiva el modo de 5 a 8 jugadores. CTGP por sí solo desactiva las variantes. Puedes combinarlas con CTGP si usas [pistas adicionales](#pistas-y-arenas-adicionales).
