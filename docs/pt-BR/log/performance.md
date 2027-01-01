@@ -47,6 +47,14 @@ Com `LARECOMP_VK_PROF`, o histograma de passes usa o tamanho final do executor p
 
 Com **Mostrar FPS** ativo, a frequência aparece no contador durante a corrida. O contador deixa espaço para os itens de dois a quatro jogadores e fica entre as telas centrais com sete ou oito. Com cinco ou seis jogadores, a taxa de saída fica em uma linha separada para deixar visíveis os itens do jogador 3 mesmo com a fonte mais larga do Linux. Na pausa do multijogador local, os contadores ficam ocultos para que todos vejam seus controles. Testes com seis jogadores em 768×432 no Windows e no Ubuntu conferiram os itens, a pausa e a retomada. O F1 continua abrindo a pausa normal durante a corrida.
 
+### Salto de quadros com intervalos irregulares a 60 Hz (#513)
+
+Com a opção de pular quadros ligada, a sequência repetida de 19/19/12 ms reduzia a frequência de renderização por dois segundos, embora três atualizações ainda levassem 50 ms. Agora o agendador considera o atraso acumulado no grupo. Quatro atualizações atrasadas que consumam o tempo de pelo menos cinco ainda podem acionar a redução de imediato. A 50 Hz, como na alternância de 23/17 ms, bastam oito amostras. Atrasos menores precisam persistir por dois grupos de oito. O passo da simulação, as imagens em cache e o intervalo de recuperação continuam iguais.
+
+No Windows, o agendador compilado a partir de `ca7c7341` solicitou a redução da renderização em 222 a 224 de 240 ciclos, dependendo do ponto de partida na sequência de 19/19/12 ms. Com a correção, não houve nenhuma solicitação. Medimos as decisões com um relógio simulado. O teste também verifica se desligar e religar o salto de quadros, trocar de agendador ou interromper a sequência apaga o histórico dos tempos.
+
+Em um teste anterior no Ubuntu com uma GTX 1650 SUPER, dois jogadores correram em Mario Kart Stadium no MK8 4.0.1 com cache aquecido e FSR 1 de 576×324 para 1280×720. Entre os quadros 4950 e 8410, cada jogador recebeu 53,1, 50,3 e 53,1 imagens novas por segundo nas execuções com a alteração, sem ela e de novo com ela, respectivamente. Tanto a apresentação quanto a simulação ficaram entre 59,7 e 59,9 Hz em média. Uma execução com a alteração ainda teve uma pausa de 142 ms. O teste cobre o jogo local e não explica as desconexões relatadas.
+
 ## Tela dividida local
 
 ### Escolha do modo de gravação

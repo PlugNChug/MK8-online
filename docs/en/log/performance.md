@@ -47,6 +47,14 @@ With `LARECOMP_VK_PROF`, the pass histogram uses the final length of the prepare
 
 With **Show FPS** on, the rate appears in the corner counter during races. The counter moves clear of the item slots for two to four players and sits between the middle views with seven or eight. With five or six, the output rate moves to a separate line to clear Player 3’s items even with the wider Linux font. During the local multiplayer pause the counters hide so all players can see their controls. Six-player tests at 768×432 on Windows and Ubuntu checked the item slot, pause and resume. F1 still opens the regular pause menu during local multiplayer.
 
+### Frame skipping during uneven 60 Hz updates (#513)
+
+With frame skipping on, a repeating 19/19/12 ms pattern caused two seconds of reduced rendering even though three ticks still took 50 ms. The scheduler now checks the time lost across the group. Four late ticks that cost at least five ticks can still trigger skipping immediately. A 50 Hz pattern such as 23/17 ms takes eight samples, while smaller delays must persist for two groups of eight. The simulation step, cached views and recovery interval are unchanged.
+
+On Windows, the compiled scheduler from `ca7c7341` requested reduced rendering on 222–224 of 240 ticks depending on the starting point in the 19/19/12 ms sequence. With the fix it requested none. These are decisions with a simulated clock. The regression also checks that toggling frame skipping, switching schedulers and pausing clear the timing history.
+
+In an earlier test on Ubuntu with a GTX 1650 SUPER, two players ran Mario Kart Stadium in MK8 4.0.1 with a warm cache and FSR 1 from 576×324 to 1280×720. Across frames 4950–8410 each player got 53.1, 50.3 and 53.1 fresh views per second in the revised, original and revised runs respectively. Both presentation and game ticks averaged 59.7–59.9 Hz. One revised run still had a 142 ms stall. This test covers local play and does not explain the reported disconnects.
+
 ## Local split-screen
 
 ### Choosing a recording mode
