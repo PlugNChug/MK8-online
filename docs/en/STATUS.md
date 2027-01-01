@@ -40,6 +40,8 @@ These results include earlier builds. The full course sweep was not repeated for
 
 ## Latest local validation
 
+**Linux launcher.** Local packages with the `glib` iterator fix passed [installation, update and rollback checks](log/launcher-install.md#linux-string-iterator--2027-01-01) on Ubuntu 24.04. The published 0.10.1 packages predate this fix.
+
 **0.10.1.** In the Windows preview, a player completed a four-track custom Grand Prix and confirmed the GameBanana server and speed display. On Windows, the [launcher](log/launcher-install.md) kept text selection in editable fields and disabled WebView2 form history suggestions. In [Extra courses](log/ctgp-dlc.md#extra-courses-and-arenas), VS Race now locks unused track slots. RomFS cups show the localized **Modded Cup** title when populated and no title when empty. Grand Prix requires a full cup. On Windows, we completed three-lap VS races with additional audio files and both shared and course-specific scenery folders. On Ubuntu, a 200cc Grand Prix with stock tracks in four extra slots returned to the menu after the standings.
 
 The [CTGP Deluxe importer](log/ctgp-dlc.md#offline-launch-in-0100) accepts only 1.1.1 for new imports and replacements. A Windows check matched all 64 courses against an existing pack. Rejected imports kept the installed pack, the enabled setting and the test save intact.

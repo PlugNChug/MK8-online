@@ -20,6 +20,12 @@ The Ubuntu cup test used stock course data in extra slots to check the menus and
 
 With four tracks, the 200cc Grand Prix loaded `TK000` through `TK003` in order, showed the standings and returned to engine class selection.
 
+## Linux string iterator — 2027-01-01
+
+The GTK 3 launcher needs the Rust `glib` 0.18 series. The [backport](../THIRD_PARTY.md) changes the output pointer in `VariantStrIter` to a mutable borrow. The workspace test calls all five affected methods through WebKitGTK. A second check against the optimized library covered empty arrays, UTF-8 strings, out-of-range indexes and exhaustion in both directions. Version-based scanners may still report 0.18.5.
+
+On Ubuntu 24.04, local build `b30db277` passed fresh setup and relaunch for the tarball and the AppImage, including the AppImage extraction fallback. Both packages ran the embedded importer and used the same launcher binary. Activating each over 0.10.1 and forcing a rollback in a separate run preserved the language, DLC setting, port and sample save. These checks used isolated profiles and a virtual display.
+
 ## Text selection and saved suggestions — 2026-12-31
 
 In 0.10.0, opening a modal restored text selection in WebView2. GameBanana also allowed selection of its download path. The shared stylesheet now limits selection to editable fields. Windows disables general autofill in the launcher's WebView2 profile. The launcher and setup forms also request `autocomplete="off"`, including fields that inherit it from a form. The launcher's own saved settings still load.

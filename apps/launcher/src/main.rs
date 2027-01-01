@@ -193,6 +193,19 @@ fn webview_shared_memory(var: impl Fn(&str) -> Option<std::ffi::OsString>) -> bo
 #[cfg(all(test, target_os = "linux"))]
 mod webview_tests {
     #[test]
+    fn glib_variant_reads_borrowed_strings_from_both_ends() {
+        use webkit2gtk::glib::prelude::ToVariant;
+
+        let array = ["", "skip", "ação", "中央", "café", "skip", "end"].to_variant();
+        let mut strings = array.array_iter_str().unwrap();
+        assert_eq!(strings.next(), Some(""));
+        assert_eq!(strings.next_back(), Some("end"));
+        assert_eq!(strings.nth(1), Some("ação"));
+        assert_eq!(strings.nth_back(1), Some("café"));
+        assert_eq!(strings.last(), Some("中央"));
+    }
+
+    #[test]
     fn shared_memory_is_default_and_player_choice_wins() {
         assert!(super::webview_shared_memory(|_| None));
         for key in [

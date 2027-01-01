@@ -2,6 +2,10 @@
 
 [English](../en/THIRD_PARTY.md) · **Português**
 
+## Biblioteca glib para Linux
+
+O launcher com GTK 3 usa [glib 0.18.5](https://crates.io/crates/glib/0.18.5) do projeto gtk-rs sob a [licença MIT](../licenses/glib-MIT.txt). A [cópia local](../../vendor/glib) aplica a correção [gtk-rs-core #1343](https://github.com/gtk-rs/gtk-rs-core/pull/1343) em `VariantStrIter` para o aviso [RUSTSEC-2024-0429](https://rustsec.org/advisories/RUSTSEC-2024-0429.html). O SHA-256 do pacote original é `233daaf6e83ae6a12a52055f568f9d7cf4671dabb78ff9560ab6da230ce00ee5`.
+
 ## Wii Remote Plus
 
 O [driver de Wii da SDL 3.4.18](https://github.com/libsdl-org/SDL/blob/release-3.4.18/src/joystick/hidapi/SDL_hidapi_wii.c) e as leituras do controle físico orientaram o mapeamento horizontal. A [implementação Bluetooth do Dolphin para Windows](https://github.com/dolphin-emu/dolphin/blob/master/Source/Core/Core/HW/WiimoteReal/IOWin.cpp) e a [identificação de controles do BlueZ](https://github.com/bluez/bluez/blob/master/plugins/autopair.c#L31-L62) documentam o protocolo do botão vermelho SYNC. O launcher usa a API Bluetooth do Windows via windows-sys. Não inclui código do Dolphin ou do BlueZ.
