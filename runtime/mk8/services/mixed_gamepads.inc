@@ -61,14 +61,15 @@ static void SDLCALL mk8_wii_close(void *unused, void *value) {
     SDL_free(wake);
 }
 
-static void mk8_wii_begin(SDL_Gamepad *device, bool pro) {
+static void mk8_wii_begin(SDL_Gamepad *device, bool sticks) {
     if (mk8_wii_wake(device)) return;
     Mk8WiiWake *wake = SDL_calloc(1, sizeof *wake);
     if (!wake) return;
-    // SDL's Wii U driver uses the first sample as center even at full lock.
-    if (pro && !SDL_IsJoystickVirtual(SDL_GetGamepadID(device))) {
+    // SDL's Wii driver uses the first sample as center even at full lock.
+    if (sticks && !SDL_IsJoystickVirtual(SDL_GetGamepadID(device))) {
         const char *path = SDL_GetJoystickPathForID(SDL_GetGamepadID(device));
         if (path) wake->hid = SDL_hid_open_path(path);
+        if (!wake->hid) LOG("[input] Wii id=%u raw stick unavailable, using SDL\n", SDL_GetGamepadID(device));
     }
     wake->opened = SDL_GetTicks();
     SDL_SetPointerPropertyWithCleanup(SDL_GetGamepadProperties(device), "mk8.wii.wake", wake, mk8_wii_close, NULL);
@@ -107,6 +108,47 @@ static bool mk8_wii_report(Mk8WiiWake *wake, const Uint8 *report, int size) {
     return true;
 }
 
+// SDL 3.4.18 requests 0x32 without sensors and 0x35 with sensors. MotionPlus
+// interleaves gyro packets in the extension bytes of 0x35.
+static bool mk8_nunchuk_report(Mk8WiiWake *wake, const Uint8 *report, int size) {
+    if (size != 11 && size != 22) return false;
+    const Uint8 *xy;
+    if (report[0] == 0x32) xy = report + 3;
+    else if (report[0] == 0x35 && size == 22) {
+        xy = report + 6;
+        if (wake->motion && (!(xy[4] & 1) || (xy[5] & 3))) return false;
+    } else return false;
+    if ((!xy[0] && !xy[1]) || (xy[0] == 255 && xy[1] == 255)) return false;
+    if (!wake->last)
+        LOG("[input] Nunchuk initial raw=(%u,%u) report=0x%02x\n", xy[0], xy[1], report[0]);
+    if (!wake->center[0]) {
+        if (abs(xy[0]-128)>10 || abs(xy[1]-128)>10) {
+            wake->stable[0]=0;
+            wake->corrected=true;
+        } else {
+            if (abs(xy[0]-wake->candidate[0])>2 || abs(xy[1]-wake->candidate[1])>2) {
+                wake->candidate[0]=xy[0];
+                wake->candidate[1]=xy[1];
+                wake->stable[0]=0;
+            }
+            if (++wake->stable[0]==6) {
+                wake->center[0]=xy[0];
+                wake->center[1]=xy[1];
+                LOG("[input] Nunchuk settled center=(%u,%u)\n", xy[0], xy[1]);
+            }
+        }
+    }
+    // Honor a held turn immediately. Only a stable, released stick can refine the midpoint.
+    for (int i=0;i<2;i++) {
+        int center=wake->center[i] ? wake->center[i] : 128;
+        int delta=xy[i]-center;
+        int travel=(delta<0 ? center-40 : 215-center)-10;
+        int value=SDL_clamp(abs(delta)-10,0,travel)*32767/travel;
+        wake->axis[i]=((delta<0) != (i==1)) ? -value : value;
+    }
+    return true;
+}
+
 static bool mk8_wii_poll(SDL_Gamepad *device) {
     Mk8WiiWake *wake = mk8_wii_wake(device);
     if (!wake || !wake->hid) return false;
@@ -119,21 +161,24 @@ static bool mk8_wii_poll(SDL_Gamepad *device) {
     for (int n = 0; n < 64; ++n) {
         count = SDL_hid_read_timeout(wake->hid, report, sizeof report, 0);
         if (count <= 0) break;
-        if (mk8_wii_report(wake, report, count)) wake->last = now;
+        if (wake->nunchuk ? mk8_nunchuk_report(wake, report, count) : mk8_wii_report(wake, report, count))
+            wake->last = now;
     }
     bool lost = count < 0 || now - (wake->last ? wake->last : wake->opened) > 250;
-    bool settled = wake->last && now - wake->opened >= 80;
+    bool settled = wake->last && now - wake->opened >= 80 && (!wake->nunchuk || wake->center[0]);
     if (!lost && !wake->corrected && settled) {
-        for (int i = 0; i < 4; ++i)
+        for (int i = 0; i < (wake->nunchuk ? 2 : 4); ++i)
             if (abs(SDL_GetGamepadAxis(device, (SDL_GamepadAxis)i)) > 4000)
                 wake->corrected = true;
     }
     if (lost || (!wake->corrected && settled)) {
-        LOG("[input] Wii U Pro sticks: %s\n", lost ? "no raw reports" : "centered");
+        LOG("[input] %s id=%u sticks: %s, using SDL\n", wake->nunchuk ? "Nunchuk" : "Wii U Pro",
+            SDL_GetGamepadID(device), lost ? "raw reports lost" : "centered");
         SDL_hid_close(wake->hid);
         wake->hid = NULL;
     } else if (!was_corrected && wake->corrected)
-        LOG("[input] Wii U Pro sticks: using physical center after displaced start\n");
+        LOG("[input] %s id=%u sticks: using physical center after displaced start\n",
+            wake->nunchuk ? "Nunchuk" : "Wii U Pro", SDL_GetGamepadID(device));
     SDL_UnlockJoysticks();
     return true;
 }
@@ -276,9 +321,6 @@ static bool mk8_wii_remote(SDL_Gamepad *device, bool nunchuk) {
 
 static void mk8_fix_wii_mapping(SDL_Gamepad *device) {
     if (mk8_wii_remote(device, true)) {
-        mk8_wii_begin(device, false);
-        Mk8WiiWake *wake = mk8_wii_wake(device);
-        if (!wake) return;
         SDL_JoystickID id = SDL_GetGamepadID(device);
         char *mapping = SDL_GetGamepadMappingForID(id);
         const char *stock = ",a:b0,b:b1,back:b4,dpdown:b12,dpleft:b13,dpright:b14,dpup:b11,guide:b5,"
@@ -287,13 +329,18 @@ static void mk8_fix_wii_mapping(SDL_Gamepad *device) {
         const char *upright = "*,*,a:b16,b:b15,x:b20,y:b17,back:b18,guide:b5,start:b19,"
                               "leftshoulder:+a4,rightshoulder:b9,leftx:a0,lefty:a1,"
                               "dpup:b22,dpdown:b23,dpleft:b24,dpright:b25,";
-        wake->nunchuk = mapping && strstr(mapping, upright+3);
+        bool nunchuk = mapping && strstr(mapping, upright+3);
         if (mapping && strstr(mapping, stock)) {
-            wake->nunchuk = SDL_SetGamepadMapping(id, upright);
-            if (!wake->nunchuk) LOG("[input] Nunchuk mapping failed: %s\n", SDL_GetError());
+            nunchuk = SDL_SetGamepadMapping(id, upright);
+            if (!nunchuk) LOG("[input] Nunchuk mapping failed: %s\n", SDL_GetError());
         }
-        SDL_SetBooleanProperty(SDL_GetGamepadProperties(device), "mk8.wii.remote", wake->nunchuk);
         SDL_free(mapping);
+        mk8_wii_begin(device, nunchuk);
+        Mk8WiiWake *wake = mk8_wii_wake(device);
+        if (!wake) return;
+        wake->nunchuk = nunchuk;
+        wake->motion = SDL_GamepadHasSensor(device, SDL_SENSOR_GYRO);
+        SDL_SetBooleanProperty(SDL_GetGamepadProperties(device), "mk8.wii.remote", nunchuk);
         return;
     }
     if (mk8_wii_remote(device, false)) {

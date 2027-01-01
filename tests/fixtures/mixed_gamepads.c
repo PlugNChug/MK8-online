@@ -1118,7 +1118,39 @@ static void check_remote_drive(SDL_Joystick *j, bool upright) {
     test_remote_mode=MK8_REMOTE_MENU;
 }
 
+static void check_nunchuk_center(void) {
+    Mk8WiiWake wake={.nunchuk=true,.motion=true};
+    Uint8 report[22]={0x35,0,0,0,0,0,215,128,0,0,1,0};
+    assert(!mk8_nunchuk_report(&wake,report,11));
+    report[11]=2; // Interleaved MotionPlus gyro.
+    assert(!mk8_nunchuk_report(&wake,report,sizeof report));
+    report[11]=0;
+    report[10]=0; // Extension disconnected.
+    assert(!mk8_nunchuk_report(&wake,report,sizeof report));
+    report[10]=1;
+    for (int i=0;i<30;i++) assert(mk8_nunchuk_report(&wake,report,sizeof report));
+    assert(wake.corrected && !wake.center[0] && wake.axis[0]==32767 && !wake.axis[1]);
+    report[6]=125; report[7]=131;
+    for (int i=0;i<6;i++) assert(mk8_nunchuk_report(&wake,report,sizeof report));
+    assert(wake.center[0]==125 && wake.center[1]==131 && !wake.axis[0] && !wake.axis[1]);
+    Uint8 plain[11]={0x32,0,0,40,215,0,0,0,3};
+    assert(mk8_nunchuk_report(&wake,plain,sizeof plain));
+    assert(wake.axis[0]==-32767 && wake.axis[1]==-32767);
+    wake=(Mk8WiiWake){.nunchuk=true};
+    plain[3]=128; plain[4]=128;
+    for (int i=0;i<8;i++) assert(mk8_nunchuk_report(&wake,plain,sizeof plain));
+    assert(!wake.corrected && wake.center[0]==128 && !wake.axis[0] && !wake.axis[1]);
+    wake=(Mk8WiiWake){.nunchuk=true};
+    report[6]=128; report[7]=40; report[11]=3; // C and Z released without MotionPlus.
+    assert(mk8_nunchuk_report(&wake,report,sizeof report));
+    assert(!wake.axis[0] && wake.axis[1]==32767 && !wake.center[1]);
+    assert(!mk8_nunchuk_report(&wake,report,12));
+    assert(mk8_nunchuk_report(&wake,plain,sizeof plain));
+    assert(!wake.axis[0] && !wake.axis[1]);
+}
+
 static void check_nunchuk(SDL_VirtualJoystickDesc d) {
+    check_nunchuk_center();
     d.name = "Nintendo Wii Remote with Nunchuk";
     d.naxes = SDL_GAMEPAD_AXIS_COUNT;
     ids[PRO] = SDL_AttachVirtualJoystick(&d);

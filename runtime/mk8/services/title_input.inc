@@ -216,10 +216,11 @@ void mk8_title_pump(void) {
     // A miscentered SDL axis can stop producing events while the physical stick is moving.
     for (unsigned i = 0; i <= EXTRA_PADS; ++i) {
         SDL_Gamepad *device=*mk8_primary_slot(i);
+        bool polling=mk8_wii_poll(device);
         if (mk8_remote_active(i)) {
             Mk8WiiWake *wake=mk8_wii_wake(device);
             if (wake) mk8_wii_trick(i,wake);
-        } else if (!mk8_wii_poll(device)) continue;
+        } else if (!polling) continue;
         if (i) recompute_extra(i - 1); else recompute_pad();
     }
     int title_state = mk8_title_state;

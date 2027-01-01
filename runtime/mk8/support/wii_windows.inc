@@ -51,11 +51,22 @@ static bool windows_wii_connected(void) {
 
 static void poll_wii_reconnect(void) {
     static Uint64 retry_at;
-    if (InterlockedCompareExchange(&wii_pad_id, 0, 0) != -1) return;
+    static int last_connected = -1;
+    if (InterlockedCompareExchange(&wii_pad_id, 0, 0) != -1) {
+        last_connected = -1;
+        return;
+    }
     Uint64 now = SDL_GetTicks();
     if (now < retry_at) return;
     retry_at = now + 1000;
-    if (!SDL_GetHintBoolean(SDL_HINT_JOYSTICK_HIDAPI_WII, false) || !windows_wii_connected()) return;
+    if (!SDL_GetHintBoolean(SDL_HINT_JOYSTICK_HIDAPI_WII, false)) return;
+    bool connected = windows_wii_connected();
+    if (last_connected != connected) {
+        last_connected = connected;
+        fprintf(stderr, "[input] Wii t=%llu ms waiting for SDL, Windows Bluetooth cache: %s\n",
+                (unsigned long long)now, connected ? "Wii device listed" : "no Wii device listed");
+    }
+    if (!connected) return;
 
     // Windows keeps the HID path across a power cycle. Refresh only the Wii driver,
     // and never detach another player's Wii Remote or Wii U Pro to do so.

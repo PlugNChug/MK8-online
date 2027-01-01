@@ -209,6 +209,9 @@ static void mk8_remember_connected(void) {
             mk8_fix_wii_mapping(g);
             grip->guid = SDL_GetJoystickGUIDForID(grip->attached);
             grip->remote_pid = mk8_wii_remote(g,false) || mk8_wii_remote(g,true) ? SDL_GetGamepadProduct(g) : 0;
+            if (grip->remote_pid)
+                LOG("[input] Wii t=%llu ms P%u assigned id=%u nunchuk=%d\n",
+                    (unsigned long long)SDL_GetTicks(),player+1,grip->attached,mk8_wii_remote(g,true));
             const char *steam_pro = mk8_grip_value(g, MK8_STEAM_PRO);
             if (steam_pro && *steam_pro) {
                 SDL_free(grip->value);
@@ -266,6 +269,9 @@ static void mk8_restore_seat(unsigned p) {
         grips[side].attached = SDL_GetGamepadID(handles[side]);
         mk8_rumble_attach(p + (1+EXTRA_PADS)*side, handles[side]);
     }
+    if (grips[0].remote_pid)
+        LOG("[input] Wii t=%llu ms P%u restored id=%u nunchuk=%d\n",
+            (unsigned long long)SDL_GetTicks(),p+1,grips[0].attached,mk8_wii_remote(handles[0],true));
     mk8_reserved_seats &= ~(1u << p);
     if (!p && mk8_title_keyboard_fallback) {
         mk8_set_assigned_keyboard(-1);
@@ -377,6 +383,9 @@ static void mk8_remove_assigned(SDL_JoystickID id) {
     for (unsigned i = 0; i <= EXTRA_PADS; i++) {
         SDL_Gamepad *primary = *mk8_primary_slot(i), *right = mk8_partner[i];
         if ((primary && SDL_GetGamepadID(primary) == id) || (right && SDL_GetGamepadID(right) == id)) {
+            if (mk8_seat_grips[i][0].remote_pid)
+                LOG("[input] Wii t=%llu ms P%u disconnected id=%u, seat reserved\n",
+                    (unsigned long long)SDL_GetTicks(),i+1,id);
             if (mk8_seat_grips[i][0].attached) mk8_reserved_seats |= 1u << i;
             if (i == 0 && mk8_seat_grips[0][0].attached) {
                 if (mk8_assigned_keyboard() < 0) {
