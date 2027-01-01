@@ -67,7 +67,9 @@ On Mario Circuit, reconnecting with the Nunchuk held right caused a left turn on
 
 On Windows (MK8D 4.0.1, Mario Kart Stadium, runtime `2f8695850dd8`), the player confirmed steering and release after waking with the stick held right. The first sample was (255, 133) and the center settled at (128, 128). During the Power test the LEDs kept blinking. The last raw stream stopped without a corresponding SDL removal before exit.
 
-The log now distinguishes a read error from a 250 ms gap and records continuing SDL input or a return of raw reports. The reader retries once a second. A verified SDL center can keep steering. After a displaced start, steering stays neutral until raw reports return. Windows can refresh the Wii driver once if both feeds go silent for four seconds, gyro delivery was active and remains enabled, Windows lists a connected Wii device and no other Wii controller is using the driver. Power-button recovery still needs a hardware test.
+The log now distinguishes a read error from a 250 ms gap and records continuing SDL input or a return of raw reports. The reader retries once a second. A verified SDL center can keep steering. After a displaced start, steering stays neutral until raw reports return. Windows can refresh the Wii driver once if both feeds go silent for four seconds, gyro delivery was active and remains enabled, Windows lists a connected Wii device and no other Wii controller is using the driver.
+
+On the same course with Windows runtime `10375909c28a`, the player confirmed both reconnects. Waking with 2 restored P1 with the stick held right (255, 130). The center settled at (128, 128). During a separate interruption, SDL sensors kept reporting and steering stayed neutral until raw input resumed 1,035 ms after the timeout. Waking with Power restored P1 with the stick centered. The prolonged stall that would trigger a driver refresh did not recur.
 
 A player confirmed the sideways Wii Remote Plus controls in the menus and a solo race on Sunshine Airport (Windows, MK8D 4.0.1, runtime `4d4ad681c23d`). The game exited normally. This test used no Nunchuk or kart mods.
 
