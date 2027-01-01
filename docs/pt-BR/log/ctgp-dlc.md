@@ -34,13 +34,13 @@ O seletor da 4.0.1 tem 24 emblemas e uma medalha vazia. Para pacotes de RomFS se
 
 No Windows, a fonte padrão do sistema deixou lacunas no diálogo em japonês. Em japonês, coreano e nas duas variantes de chinês, um campo separado usa a fonte do menu do jogo para esses dois avisos. As quatro versões apareceram corretamente sem fontes importadas.
 
-**Bob-omb Battlefield · 4.0.1 · 31/12/2026.** No Windows, o launcher recusava a versão com patch porque os objetos ficavam em `Course/Gu_City/MapObj`. A outra versão usava a pasta compartilhada `MapObj` e parava em `svcBreak` ao carregar a pista. Ao restaurar apenas os 20 arquivos de áudio ausentes, o jogo conseguiu abrir os sons da apresentação e do grid de largada e iniciar a corrida.
+**Arquivos de cenário e áudio das pistas · 4.0.1 · 31/12/2026.** No Windows, testamos duas estruturas de ZIP. O launcher recusava o arquivo com patch de código porque os objetos ficavam em `Course/<pista>/MapObj`. O arquivo sem patch usava a pasta compartilhada `MapObj`. O jogo parava em `svcBreak` ao carregar a pista. Ao restaurar apenas os 20 arquivos de áudio ausentes, o jogo conseguiu abrir os sons da apresentação e do grid de largada e iniciar a corrida.
 
 As duas versões agora preparam os mesmos 13 arquivos de cenário em oito grupos. Quando o mapa usa um grupo, o arquivo da pasta da pista tem prioridade sobre o de mesmo nome no grupo compartilhado. O jogo carrega os objetos existentes sob demanda em `CourseAssets/<vaga>`. O launcher continua recusando subpastas inesperadas na pasta da pista.
 
 O `BGM.bars` compacto mantém as posições dos trechos de áudio que o mod omitiu. O launcher lê os nomes dos eventos e prepara na pasta da pista apenas os arquivos `BGM_*.bfstm` necessários que não existem no jogo original. Se algum deles faltar, o launcher interrompe a preparação e informa o nome do arquivo. As músicas do menu e as rotas separadas para as voltas normais e a última volta permanecem intactas.
 
-Preparar cada ZIP duas vezes produziu o mesmo ID de save. Com Kickflip-Park na primeira vaga, os arquivos de áudio extras acompanharam Bob-omb Battlefield na segunda. O teste compilado do caminho da apresentação falhou em `3d5d4453` e passou com a correção. Com as pistas extras desativadas, as duas versões mantiveram o caminho original.
+Preparar cada ZIP duas vezes produziu o mesmo ID de save. Ao mover a pista para a segunda vaga, os arquivos de áudio extras continuaram associados a ela. O teste compilado do caminho da apresentação falhou em `3d5d4453` e passou com a correção. Com as pistas extras desativadas, as duas versões mantiveram o caminho original.
 
 Cada ZIP concluiu uma corrida de três voltas no VS offline na segunda vaga no Windows. A versão com patch iniciou pelo launcher com `--play`. O runtime abriu os arquivos da apresentação, largada, voltas normais, última volta, chegada e resultados. Como o áudio estava desativado, o teste verificou apenas o carregamento dos arquivos. Nenhum dos testes executou o patch de código do mod.
 

@@ -97,7 +97,8 @@ If you see several folders under `game-data`, let the launcher check for duplica
 
 - For downloads over 10 MB, the launcher compares GameBanana servers. The progress bar shows the selected server and download speed.
 - **Modded Cup** marks custom cups with playable tracks. Blue question marks identify missing tracks. You can choose individual tracks in VS Race. Grand Prix requires four tracks.
-- Both versions of Bob-omb Battlefield work in **Extra courses** mode. Text selection stays inside editable fields, and the launcher disables form history suggestions on Windows.
+- **Extra courses** mode now loads scenery from individual course folders and finds audio files that some tracks were missing.
+- Text selection stays inside editable fields, and the launcher disables form history suggestions on Windows.
 
 </details>
 

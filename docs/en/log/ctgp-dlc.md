@@ -34,13 +34,13 @@ The 4.0.1 cup selector has 24 emblems and an empty medal. For RomFS packs withou
 
 On Windows, the default desktop font left gaps in the Japanese dialog. For Japanese, Korean and both Chinese variants, a separate text pane uses the game's built-in menu font for these two notices. All four displayed correctly without imported fonts.
 
-**Bob-omb Battlefield · 4.0.1 · 2026-12-31.** On Windows, the launcher rejected the patch variant because it stored scenery in `Course/Gu_City/MapObj`. The other variant used the shared `MapObj` folder and reached course loading, then stopped at `svcBreak`. Restoring just the 20 missing streams let the game open the intro and starting grid and enter the race.
+**Course scenery and audio files · 4.0.1 · 2026-12-31.** On Windows, we tested two ZIP layouts. The launcher rejected the archive with a code patch because it stored scenery in `Course/<course>/MapObj`. The archive without the patch used the shared `MapObj` folder. The game stopped at `svcBreak` while loading the track. Restoring just the 20 missing streams let the game open the intro and starting grid and enter the race.
 
 Both variants now prepare the same 13 scenery files in eight groups. When the map references a group, a course-local file takes precedence over the same filename in the shared group. The game loads existing objects on demand from `CourseAssets/<slot>`. The launcher still rejects unexpected course subfolders.
 
 The compact `BGM.bars` retains offsets for omitted prefetch data. The launcher reads its event names and stages only the required non-stock `BGM_*.bfstm` files under the active course. A missing companion stops preparation with its filename. The original menu streams and the separate normal and final lap routes stay intact.
 
-Preparing each ZIP twice produced the same save ID. With Kickflip-Park first, the extra streams followed Bob-omb Battlefield to the second slot. A compiled test of the intro path failed on `3d5d4453` and passed with the fix. With extra courses disabled, both builds kept the original path.
+Preparing each ZIP twice produced the same save ID. Moving the course to the second slot kept its additional audio streams with it. A compiled test of the intro path failed on `3d5d4453` and passed with the fix. With extra courses disabled, both builds kept the original path.
 
 Each ZIP finished a three-lap offline VS race in the second slot on Windows. The patched ZIP started through the launcher's `--play` path. The runtime opened the intro, grid, normal lap, final lap, finish and results files. Audio was muted, so the checks cover file loading only. Neither run executed the mod's code patch.
 

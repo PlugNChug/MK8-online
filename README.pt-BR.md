@@ -97,7 +97,8 @@ Se houver várias pastas em `game-data`, deixe o launcher verificar as duplicata
 
 - Para downloads acima de 10 MB, o launcher compara os servidores do GameBanana. A barra de progresso mostra o servidor escolhido e a velocidade.
 - **Taça modificada** identifica as copas personalizadas com pistas disponíveis. Interrogações azuis indicam as pistas ausentes. No VS, você pode escolher cada pista. O Grand Prix exige quatro pistas.
-- As duas versões de Bob-omb Battlefield funcionam no modo **Pistas extras**. A seleção de texto fica restrita aos campos editáveis e o launcher desativa as sugestões do histórico de formulários no Windows.
+- O modo **Pistas extras** agora carrega objetos de cenário da pasta de cada pista e localiza arquivos de áudio que faltavam em algumas delas.
+- A seleção de texto fica restrita aos campos editáveis e o launcher desativa as sugestões do histórico de formulários no Windows.
 
 </details>
 
