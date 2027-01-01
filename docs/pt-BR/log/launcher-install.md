@@ -1,5 +1,9 @@
 # Registro técnico — Launcher, instalação e ferramentas
 
+## Windows impediu a renomeação final do runtime (#531) — 01/01/2027
+
+Manter `runtime/dispatch.c` aberto após a preparação reproduziu o erro 5 ao renomear `runtime-pending-*` para `runtime`. A build agora usa as mesmas tentativas limitadas dos módulos gerados para os erros 5, 32 e 33 do Windows. Ao liberar o arquivo após 440 ms, a pasta foi publicada sem repetir a preparação. Com o arquivo ainda aberto após 11 segundos, a build informou o erro, preservou os arquivos temporários e não gravou o recibo. A tentativa seguinte passou após a liberação. O relato não identifica o que bloqueou a pasta naquele PC.
+
 ## Testes dos pacotes da 0.10.1 — 31/12/2026
 
 O ensaio usou os arquivos publicados da 0.10.0 e os pacotes locais da 0.10.1 em perfis isolados. Os quatro pacotes passaram na verificação de SHA-256. O ZIP do Windows continha o mesmo launcher do instalador. O conteúdo dos pacotes de Windows e Linux passou nas verificações de fontes, licenças, importador e exclusão de arquivos privados.

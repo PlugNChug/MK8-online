@@ -1,5 +1,9 @@
 # Technical log — Launcher, installation and tools
 
+## Windows blocked the final runtime rename (#531) — 2027-01-01
+
+Holding `runtime/dispatch.c` open after preparation reproduced error 5 when renaming `runtime-pending-*` to `runtime`. The build now uses the same bounded retries as generated modules for Windows errors 5, 32 and 33. A lock released after 440 ms allowed publication without another preparation. With the file still open after 11 seconds, the build reported the error, kept the staged files and wrote no receipt. The next attempt passed after release. The report does not identify what held the folder on that PC.
+
 ## 0.10.1 package checks — 2026-12-31
 
 The rehearsal used the published 0.10.0 files and local 0.10.1 packages with isolated profiles. All four package checksums matched. The Windows ZIP contained the same launcher as setup. The Windows and Linux payloads passed the source, license, importer and private file checks.
