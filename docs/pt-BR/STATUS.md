@@ -52,6 +52,8 @@ Os drivers da Intel para Windows anteriores ao 31.0.101.2145 fechavam o jogo na 
 
 Quando uma tecla no título deixa o jogador 1 no teclado, o próximo botão do controle agora devolve o jogador 1 a ele enquanto você joga sozinho (#422, #480). O teste foi feito no jogo com um controle virtual. [Registro de controles](log/controllers.md#o-controle-volta-a-ser-o-jogador-1-depois-do-título-422-480--27122026)
 
+Com o [Steam Input no Linux](log/controllers.md#steam-input-no-linux-419-500--28122026), o launcher em desenvolvimento manteve o controle virtual da Steam e um controle de Xbox independente sem contar o Steam Controller físico duas vezes. O teste no Ubuntu usou dispositivos simulados. Falta verificar com um Steam Controller real.
+
 A navegação no launcher com dicas automáticas e manuais para Xbox, PlayStation e Switch passou no teste com controle padrão simulado no Edge para Windows. Falta verificar controles físicos e Linux. [Escopo do teste](log/launcher-install.md#navegação-com-controle)
 
 No Windows, o jogo e os resultados agora seguem o mesmo idioma de exibição com **Auto**. O teste dos ajustes compilados cobre espanhol da Espanha e da América Latina, chinês simplificado e tradicional, português e o uso do inglês como alternativa. [Testes de idioma](log/integration.md#idioma-automático-do-jogo-no-windows)

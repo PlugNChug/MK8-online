@@ -52,6 +52,8 @@ Intel's Windows drivers before 31.0.101.2145 closed the game at its first 3D sce
 
 When a key press at the title leaves Player 1 on the keyboard, the next button on the controller now takes Player 1 back while you play alone (#422, #480). This was tested in the game with a virtual controller. [Controller log](log/controllers.md#a-controller-takes-player-1-back-after-the-title-422-480--2026-12-27)
 
+With [Steam Input on Linux](log/controllers.md#steam-input-on-linux-419-500--2026-12-28), the development launcher kept Steam’s virtual pad and an independent Xbox controller without counting the physical Steam Controller twice. The Ubuntu test used simulated devices. A physical Steam Controller still needs verification.
+
 Launcher navigation with automatic and manual Xbox, PlayStation and Switch hints passed a simulated standard gamepad test in Edge on Windows. Physical controllers and Linux still need verification. [Test scope](log/launcher-install.md#controller-navigation)
 
 On Windows, the game and the results screen now use the same display language with **Auto**. The compiled settings test covers Spanish from Spain and Latin America, both Chinese scripts, Portuguese and fallback to English. [Language checks](log/integration.md#automatic-game-language-on-windows)
