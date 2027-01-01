@@ -16,6 +16,12 @@ O teste das copas no Ubuntu usou dados de pistas originais em vagas extras para 
 
 Com quatro pistas, o Grand Prix de 200 cc carregou de `TK000` a `TK003` na ordem, exibiu a classificação e voltou à seleção de cilindrada.
 
+## Iterador de strings no Linux — 01/01/2027
+
+O launcher com GTK 3 depende da série 0.18 do pacote Rust `glib`. A [correção adaptada](../THIRD_PARTY.md) passa uma referência mutável ao ponteiro de saída em `VariantStrIter`. O teste do projeto chama os cinco métodos afetados por meio do WebKitGTK. Outro teste com a biblioteca otimizada cobriu listas vazias, strings UTF-8, índices fora dos limites e o fim da iteração nos dois sentidos. Verificadores que consultam apenas a versão ainda podem sinalizar a 0.18.5.
+
+No Ubuntu 24.04, a instalação limpa e a reabertura da build local `b30db277` funcionaram com o tar.gz e o AppImage, inclusive no modo de extração do AppImage. Ambos executaram o importador embutido e usaram o mesmo binário do launcher. A ativação sobre a 0.10.1 e a reversão forçada em um teste separado preservaram o idioma, a opção de DLC, a porta e o save de teste nos dois formatos. Os testes usaram perfis isolados e uma tela virtual.
+
 ## Seleção de texto e sugestões salvas — 31/12/2026
 
 Na 0.10.0, abrir uma janela modal no WebView2 voltava a permitir a seleção de texto. O GameBanana também permitia selecionar o caminho do download. A folha de estilo compartilhada agora limita a seleção aos campos editáveis. No Windows, o launcher desativa o preenchimento automático geral no próprio perfil do WebView2. Os formulários do launcher e do instalador também usam `autocomplete="off"`, inclusive nos campos que herdam a opção do formulário. As configurações salvas pelo próprio launcher continuam disponíveis.
