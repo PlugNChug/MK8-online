@@ -908,21 +908,33 @@ static bool keycap_tips(Cpu *c,const char *description,const char *const keys_te
         if(widths[i]>columns[i%per_row]) columns[i%per_row]=widths[i];
     }
     for(unsigned i=0;i<per_row;i++) total+=columns[i]+(i ? 40 : 0);
-    float lower_width=0;
+    // The joining player may use a different controller from P1.
+    const float wii_width=360;
+    float chord_width=0;
     if(show_chords) {
-        lower_width=widths[1]+(n==3 ? 88+widths[2] : 0);
-        total=widths[0]>lower_width ? widths[0] : lower_width;
+        chord_width=widths[0]>widths[1] ? widths[0] : widths[1];
+        total=chord_width+40+wii_width+(n==3 ? 40+widths[2] : 0);
     }
     hint_background(c,two_lines,total+44>880 ? total+44 : 880);
-    instruction(c,panes->hint,40,description ? description : "");
-    call(c,0x70008ade74ull,panes->hint_second,mouse_hint!=NULL,0,0,0);
-    if(mouse_hint) text(c,panes->hint_second,mouse_hint);
+    call(c,0x70008ade74ull,panes->hint_second,show_chords || mouse_hint,0,0,0);
+    if(show_chords) {
+        float x=chord_width+40+(wii_width-total)/2;
+        hint_box(c,panes->hint,x,hint_text_y(true,false),wii_width,50);
+        // Both panes center their text. Offset the shorter caption to align A and C.
+        hint_box(c,panes->hint_second,x-16,hint_text_y(true,true),wii_width,50);
+        text(c,panes->hint,"\ue042 + \ue043  Wii Remote");
+        text(c,panes->hint_second,"\ue04a + \ue04b  Nunchuk");
+    } else {
+        instruction(c,panes->hint,40,description ? description : "");
+        if(mouse_hint) text(c,panes->hint_second,mouse_hint);
+    }
     float x=0;
     for(unsigned i=0;i<n;i++) {
         if(i%per_row==0) x=-total/2;
-        if(show_chords && i<2) x=-total/2;
+        if(show_chords) x=i<2 ? -total/2 : total/2-widths[i];
         float start=roster ? x : x+(columns[i%per_row]-widths[i])/2;
         float y=hint_text_y(two_lines,show_chords ? i!=0 : description || i>=per_row);
+        if(show_chords && i==2) y=(hint_text_y(true,false)+hint_text_y(true,true))/2;
         float button_width=roster ? button_columns[i%2] : keys[i];
         float key_center=start+button_width/2;
         if(plain[i]) {
@@ -930,7 +942,7 @@ static bool keycap_tips(Cpu *c,const char *description,const char *const keys_te
             snprintf(label,sizeof label,"%s %s",keys_text[i],verbs_text[i]);
             hint_box(c,panes->action_labels[i],start+widths[i]/2,y,widths[i],50);
             text(c,panes->action_labels[i],label);
-            x+=columns[i%per_row]+(show_chords ? 88 : 40);
+            x+=columns[i%per_row]+40;
             continue;
         }
         // The stock title font's baseline is nine layout units below its pane center.
@@ -953,7 +965,7 @@ static bool keycap_tips(Cpu *c,const char *description,const char *const keys_te
         }
         hint_box(c,panes->action_labels[i],start+button_width+8+verbs[i]/2,y,verbs[i],50);
         text(c,panes->action_labels[i],verbs_text[i]);
-        x+=columns[i%per_row]+(show_chords ? 88 : 40);
+        x+=columns[i%per_row]+40;
     }
     return true;
 }
@@ -1966,8 +1978,7 @@ static void controller_draw(Cpu *c,enum Mk8EditState state,int listening,const u
                 help=mk8_menu_text(lang,"Release both shoulder buttons to join.","Solte os dois botões para entrar.","Suelta ambos botones para unirte."); break;
             case MK8_EDIT_NEED_LEFT: help=mk8_menu_text(lang,"Hold [R]. Press [L] on the left Joy-Con.","Segure [R]. Aperte [L] no Joy-Con (E).","Mantén [R]. Pulsa [L] en Joy-Con izq."); break;
             case MK8_EDIT_NEED_RIGHT: help=mk8_menu_text(lang,"Hold [L]. Press [R] on the right Joy-Con.","Segure [L]. Aperte [R] no Joy-Con (D).","Mantén [L]. Pulsa [R] en Joy-Con der."); break;
-            default: help=paired ? mk8_menu_text(lang,"SL + SR on one Joy-Con splits the pair.","SL + SR em um Joy-Con separa o par.","SL + SR en un Joy-Con separa el par.") :
-                mk8_menu_text(lang,"To pair two Joy-Cons, hold L and R.","Para parear dois Joy-Con, segure L e R.","Mantén L y R para vincular dos Joy-Con."); break;
+            default: help="Wii Remote \ue042 + \ue043    Nunchuk \ue04a + \ue04b"; break;
             }
         } else if(state==MK8_EDIT_FAILED) help=mk8_menu_text(lang,"Assign every player a connected input.","Atribua um controle a cada jogador.","Asigna un mando a cada jugador.");
         else if(state==MK8_EDIT_PENDING) help=mk8_menu_text(lang,"Updating controller assignments...","Atualizando controles...","Actualizando mandos...");
@@ -1989,16 +2000,13 @@ static void controller_draw(Cpu *c,enum Mk8EditState state,int listening,const u
         else if(!help) action_tips(c,NULL,roster,4,mk8_menu_text(lang,"Click a player for assignment options.","Clique no jogador para ver as opções.","Haz clic en un jugador para ver más."));
         else if(controller_panel!=PLAYERS) action_tips(c,help,submenu,2,mk8_menu_text(lang,"Click an action or Back.","Clique em uma ação ou em Voltar.","Haz clic en una acción o en Volver."));
         else if(controller_required && state==MK8_EDIT_READY) action_tips(c,help,&ready,1,mk8_menu_text(lang,"Click OK.","Clique em OK.","Haz clic en OK."));
-        else if(state==MK8_EDIT_LISTEN && tips.remote) {
-            action_tips(c,tips.nunchuk ? "Nunchuk  \ue04b + \ue04a" : "Wii Remote  \ue042 + \ue043",&back_tip,1,"");
-        }
         else if(state==MK8_EDIT_LISTEN && panes->keycaps[0]) {
             const char *key[]={"SL","SR",keyboard ? "Enter" : tips.label[MK8_TIP_BACK]};
             bool chords=panes->join_buttons[0]!=0;
             const char *sideways=paired ? mk8_menu_text(lang,"Join sideways or split pair","Usar de lado ou separar","Usar de lado o separar") : mk8_menu_text(lang,"Sideways Joy-Con","Joy-Con de lado","Joy-Con horizontal");
             const char *verb[]={chords ? mk8_menu_text(lang,"Controller or paired Joy-Cons","Controle ou par de Joy-Con","Mando o par de Joy-Con") : "+",chords ? sideways : mk8_menu_text(lang,"Join sideways","Usar de lado","Usar de lado"),
                                 keyboard ? join_keyboard_label : back_tip.verb};
-            bool third=keyboard || ((panes->symbol_help || tips.source==MK8_TIP_KEYBOARD) && *key[2] && strcmp(key[2],"(none)"));
+            bool third=keyboard || (!tips.remote && (panes->symbol_help || tips.source==MK8_TIP_KEYBOARD) && *key[2] && strcmp(key[2],"(none)"));
             keycap_tips(c,chords ? NULL : help,key,verb,third ? 3 : 2,NULL,chords,keyboard);
         }
         else if(panes->symbol_help && (state==MK8_EDIT_NEED_LEFT || state==MK8_EDIT_NEED_RIGHT)) {
@@ -2015,6 +2023,11 @@ static void controller_draw(Cpu *c,enum Mk8EditState state,int listening,const u
             show_symbol(c,3,state==MK8_EDIT_NEED_LEFT ? 4 : 5,-134,y);
             hint_box(c,panes->hint,77,y,350,50);
             text(c,panes->hint,mk8_menu_text(lang,"on other Joy-Con to pair.","no outro Joy-Con.","en el otro Joy-Con."));
+        }
+        else if(state==MK8_EDIT_LISTEN && keyboard) {
+            instruction(c,panes->hint,40,help);
+            call(c,0x70008ade74ull,panes->hint_second,true,0,0,0);
+            text(c,panes->hint_second,mk8_menu_text(lang,"Enter joins with the keyboard.","Enter para usar o teclado.","Intro para usar el teclado."));
         }
         else if(enrolling && keyboard) {
             const char *key[]={"Enter"}, *verb[]={join_keyboard_label};

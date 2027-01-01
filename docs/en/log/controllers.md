@@ -53,6 +53,8 @@ After the physical tests below, Windows build `4afe12abc2ed` extended the correc
 
 ## Wii Remote Plus
 
+In MK8D 4.0.1, the registration screen used to show Wii buttons only when the menu controller was a Wii Remote. It now shows both combinations beside the shoulder buttons for other controllers. The text fallback lists both too. Muted Windows captures with simulated two- and eight-player rosters confirmed the layout. The player also confirmed that hot-swapping still showed the correct individual prompts in kart stats and pause on the preceding build.
+
 Both Wii controllers ignore buttons held during the first 80 ms of a connection until released. The remote already resets sensor history and uses gravity for steering. In a Windows 11 Mario Kart Stadium Time Trial (MK8D 4.0.1, runtime `08b1e6e28a35`), the game detected two reconnections. The player confirmed that waking with 2 held and the remote tilted left kept the game paused. A fresh press resumed play, steering returned to neutral when level and worked both ways, and the motor stayed quiet at 100% intensity.
 
 See the [current driving controls](../GUIDE.md). The SDL mapping stays the same in menus. With default bindings, the runtime chooses brake or drift when the button goes down and keeps that role until release. It carries directional aim for another 50 ms when releasing an item on the sideways D-pad. A sharp shake after a settled reading sends one 65 ms hop. The button alternative works without motion.

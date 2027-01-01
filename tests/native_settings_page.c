@@ -1294,6 +1294,14 @@ static void check_controller_footer(uint64_t manager) {
     mk8_settings_page_frame(manager);
     assert(controller_visible && controller_rows==4 && controller_focus==1);
     assert(!text16cmp(shown_title,u"Player 2: \ue0a4 + \ue0a5 to join"));
+    assert(!text16cmp(shown_tips[0],u"Wii Remote \ue042 + \ue043    Nunchuk \ue04a + \ue04b"));
+    // Text-only archives must keep the keyboard join instruction as well.
+    panes->keycaps[0]=0; edit_row=2;
+    mk8_settings_page_frame(manager);
+    assert(!text16cmp(shown_tips[0],u"Wii Remote \ue042 + \ue043    Nunchuk \ue04a + \ue04b"));
+    assert(!text16cmp(shown_tips[1],u"Enter joins with the keyboard."));
+    panes->keycaps[0]=prepared_keycap; edit_row=1;
+    mk8_settings_page_frame(manager);
     assert(!text16cmp(shown_cancel,u"\ue001 Cancel"));
     check_keycap(0,"SL","+"); check_keycap(1,"SR","Join sideways");
     check_keycap(2,"Enter","Join keyboard");
@@ -1325,7 +1333,9 @@ static void check_controller_footer(uint64_t manager) {
     assert(controller_focus==3 && open_sounds==opens+1);
     assert(!(LD8(HEAP_BASE+14600+0x58)&1));
     assert(!text16cmp(shown_title,u"Player 4: choose how to join"));
-    assert(!shown_tips[0][0]);
+    assert(!text16cmp(shown_tips[0],u"\ue042 + \ue043  Wii Remote"));
+    assert(!text16cmp(shown_tips[1],u"\ue04a + \ue04b  Nunchuk"));
+    assert(LD8(panes->hint_second+0x58)&1);
     assert(!strcmp(action_strings[0],"Controller or paired Joy-Cons") && !strcmp(action_strings[1],"Sideways Joy-Con"));
     assert(pane_float(panes->action_labels[0],0x34)>pane_float(panes->action_labels[1],0x34));
     assert(pane_float(panes->join_plus[0],0x30)==pane_float(panes->join_plus[1],0x30));
@@ -1341,6 +1351,12 @@ static void check_controller_footer(uint64_t manager) {
     popup_tips=(struct Mk8ControlTips){MK8_TIP_KEYBOARD,{"Return","J"}};
     mk8_settings_page_frame(manager);
     check_keycap(2,"J","Cancel");
+    assert(!text16cmp(shown_tips[0],u"\ue042 + \ue043  Wii Remote"));
+    assert(!text16cmp(shown_tips[1],u"\ue04a + \ue04b  Nunchuk"));
+    assert(pane_float(panes->action_labels[0],0x30)+pane_float(panes->action_labels[0],0x50)/2 <
+           pane_float(panes->hint,0x30)-pane_float(panes->hint,0x50)/2);
+    assert(pane_float(panes->hint,0x30)+pane_float(panes->hint,0x50)/2 <
+           pane_float(panes->keycaps[2],0x30)-pane_float(panes->keycaps[2],0x50)/2);
     assigned_pair=true; mk8_settings_page_frame(manager);
     assert(!strcmp(action_strings[1],"Join sideways or split pair"));
     assert(pane_float(panes->action_labels[1],0x30)+pane_float(panes->action_labels[1],0x50)/2 <
@@ -1446,6 +1462,17 @@ static void check_controller_footer(uint64_t manager) {
     mk8_settings_page_frame(manager);
     assert(controller_visible && controller_rows==8 && controller_focus==4 && cursor_y==-5);
     assert(!text16cmp(shown_title,u"Player 5: choose how to join"));
+    popup_tips.remote=true;
+    for(int attached=0;attached<2;attached++) {
+        popup_tips.nunchuk=attached;
+        mk8_settings_page_frame(manager);
+        assert(!text16cmp(shown_tips[0],u"\ue042 + \ue043  Wii Remote"));
+        assert(!text16cmp(shown_tips[1],u"\ue04a + \ue04b  Nunchuk"));
+        assert((LD8(panes->join_buttons[0]+0x58)&1) && (LD8(panes->join_buttons[2]+0x58)&1));
+        check_keycap(2,"Enter","Join keyboard");
+    }
+    popup_tips.remote=popup_tips.nunchuk=false;
+    mk8_settings_page_frame(manager);
     for(int row=0;row<8;row++) {
         assert(LD8(HEAP_BASE+12400+(row+1)*128+0x58)&1);
         assert(pane_float(HEAP_BASE+12400+(row+1)*128,0x34)==195-row*50);

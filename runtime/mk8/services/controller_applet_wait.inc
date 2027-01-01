@@ -252,7 +252,7 @@ void mk8_edit_pump(void) {
     if (mk8_controller_layout_available() && mk8_applet_row<0 && now<mk8_applet_notice_at) return;
     if (row != mk8_applet_row || now >= mk8_applet_notice_at) {
         char prompt[320];
-        if (row < players) SDL_snprintf(prompt,sizeof prompt,"Player %d of %d: press L + R or SL + SR to join.\n%sEsc or P1 Back: cancel.%s",
+        if (row < players) SDL_snprintf(prompt,sizeof prompt,"Player %d of %d: press L + R or SL + SR to join.\nWii Remote: A + B    Nunchuk: C + Z\n%sEsc or P1 Back: cancel.%s",
             row+1, players, mk8_editor.keyboard < 0 ? "Enter: use keyboard.   " : "",
             mk8_applet_hidden ? "\nSteam Input is hiding controllers from the game. Disable Steam Input for this game in Steam, "
                                 "or play without Steam." : "");

@@ -120,7 +120,7 @@ Press **SL** or **SR** to play with a single horizontal Joy-Con. With one left a
 
 **Wii controllers on Windows.** Press the controller’s red **SYNC** button, then choose **Settings → Launcher settings → Pair controller**. Rumble is disabled on Wii Remote and Wii U Pro Controller. Release any buttons held during reconnection before pressing them again. **Without a Nunchuk**, hold the [Wii Remote Plus](log/controllers.md#wii-remote-plus) sideways with the D-pad on the left. Press **2** to confirm and **1** to go back.
 
-**With a Nunchuk**, center the stick when connecting and hold the remote upright. Confirm with **A** and go back with **B**. To join, press **Z + C** with the Nunchuk or **A + B** without it. Open kart variants with **1** on the Nunchuk layout or **−** sideways. With the Nunchuk attached, **1** also toggles the map during pause. On the sideways remote, press **2** on a player in the controller menu to see the available actions.
+**With a Nunchuk**, center the stick when connecting and hold the remote upright. Confirm with **A** and go back with **B**. To join, press **C + Z** with the Nunchuk or **A + B** without it. Open kart variants with **1** on the Nunchuk layout or **−** sideways. With the Nunchuk attached, **1** also toggles the map during pause. On the sideways remote, press **2** on a player in the controller menu to see the available actions.
 
 The development build uses these race controls with default bindings.
 
