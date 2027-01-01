@@ -193,6 +193,8 @@ static void mk8_edit_finish(void) {
     SDL_JoystickID *ids = SDL_GetGamepads(&count);
     for (int i=0; i<count; ++i) mk8_route_gamepad(ids[i]);
     SDL_free(ids);
+    // Publish a real vacancy only after Apply or Cancel has reconciled the live devices.
+    if (atomic_exchange(&mk8_edit_seats,0) & ~mk8_live_seats()) style_changed();
 }
 
 static void mk8_edit_listen(int row, bool ascending) {
@@ -338,9 +340,11 @@ static void mk8_edit_detach(SDL_JoystickID id) {
     SDL_free(gone);
     if (mk8_editor.first == id || mk8_editor.second == id || mk8_editor.ambiguous)
         mk8_edit_listen(mk8_editor.listening, mk8_editor.ascending);
-    for (int i = 0; i <= EXTRA_PADS; i++)
-        if (mk8_editor.slots[i][0] == id || mk8_editor.slots[i][1] == id)
-            mk8_editor.slots[i][0] = mk8_editor.slots[i][1] = 0;
+    int row = mk8_edit_owner(id);
+    if (row >= 0) {
+        mk8_editor.slots[row][0] = mk8_editor.slots[row][1] = 0;
+        if (mk8_edit_seats && mk8_editor.listening < 0) mk8_edit_listen(row, true);
+    }
 }
 
 void mk8_edit_event(const SDL_Event *e) {
@@ -417,6 +421,8 @@ static void mk8_edit_process(void) {
             mk8_edit_publish(MK8_EDIT_FAILED);
             return;
         }
+        // A missing guest seat would replace the open editor with the mandatory applet.
+        if (other) mk8_edit_seats = mk8_live_seats() & ((1u << row) - 1u);
         mk8_editor.rows = row;
         mk8_editor.keyboard = mk8_assigned_keyboard() < row ? mk8_assigned_keyboard() : -1;
         mk8_editor.focused = mk8_title_focused;

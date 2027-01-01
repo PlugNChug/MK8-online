@@ -1408,8 +1408,48 @@ static void check_wii_remote(void) {
             button(j, 20, true);
             assert(!guest_buttons(0) && guest_buttons(1) == (1ull << BIND_X));
             button(j, 20, false);
-        }
-        detach_title_pad(PRO);
+
+            // The +/- editor owns P2 until Apply. An extension swap must not
+            // start a second assignment applet or rejoin without C + Z.
+            test_remote_mode=MK8_REMOTE_MENU;
+            assert(edit(MK8_EDIT_BEGIN,2,1)==MK8_EDIT_READY);
+            detach_title_pad(PRO);
+            int row=-1;
+            assert(mk8_edit_view(NULL,0,&row)==MK8_EDIT_LISTEN && row==1);
+            assert(!(mk8_live_seats()&2) && guest_connected(1) && !guest_buttons(1));
+            assert(!guest_connected(2) && input_players()==2);
+            SDL_VirtualJoystickDesc extension=d;
+            extension.name="Nintendo Wii Remote with Nunchuk";
+            extension.naxes=SDL_GAMEPAD_AXIS_COUNT;
+            ids[PRO]=SDL_AttachVirtualJoystick(&extension);
+            j=sticks[PRO]=SDL_OpenJoystick(ids[PRO]);
+            assert(j && SDL_SetGamepadMapping(ids[PRO],nunchuk_mapping));
+            assert(SDL_SetJoystickVirtualAxis(j,4,-32768));
+            pump();
+            assert(!mk8_editor.slots[1][0] && !extra_pad[0] && guest_connected(1));
+            Mk8WiiWake *wake=mk8_wii_wake(SDL_GetGamepadFromID(ids[PRO]));
+            assert(wake && wake->nunchuk);
+            wake->opened-=100; // Press C + Z after the wake button guard expires.
+            button(j,9,true);
+            assert(!mk8_editor.slots[1][0]);
+            assert(SDL_SetJoystickVirtualAxis(j,4,32767));
+            pump();
+            assert(mk8_editor.slots[1][0]==ids[PRO] && !extra_pad[0]);
+            uint16_t names[2][80];
+            assert(mk8_edit_view(names,2,NULL)==MK8_EDIT_READY);
+            assert(!memcmp(names[1],u"Wii Remote + Nunchuk",sizeof u"Wii Remote + Nunchuk"));
+            button(j,9,false);
+            assert(SDL_SetJoystickVirtualAxis(j,4,-32768));
+            pump();
+            assert(edit(MK8_EDIT_APPLY,0,0)==MK8_EDIT_APPLIED);
+            assert(!mk8_edit_seats && extra_pad[0] && SDL_GetGamepadID(extra_pad[0])==ids[PRO]);
+
+            assert(edit(MK8_EDIT_BEGIN,2,1)==MK8_EDIT_READY);
+            detach_title_pad(PRO);
+            assert(guest_connected(1) && !guest_buttons(1));
+            assert(edit(MK8_EDIT_CANCEL,0,0)==MK8_EDIT_CLOSED);
+            assert(!guest_connected(1) && !mk8_edit_seats);
+        } else detach_title_pad(PRO);
         assert(!mk8_remote_active(0) && !mk8_remote_active(1));
         if (pass) detach_title_pad(PAIR_L);
         else {

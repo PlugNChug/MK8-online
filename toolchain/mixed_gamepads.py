@@ -58,7 +58,7 @@ static Mk8KeyState mk8_player_keys(int player) {
     if (player != mk8_assigned_keyboard()) return (Mk8KeyState){0};
     return (Mk8KeyState){key_buttons, key_lx, key_ly, key_rx, key_ry};
 }
-static _Atomic unsigned mk8_race_seats;
+static _Atomic unsigned mk8_race_seats, mk8_edit_seats;
 static _Atomic unsigned mk8_live_seat_mask = 1;  // Keyboard starts at P1.
 static unsigned mk8_live_seats(void) { return atomic_load(&mk8_live_seat_mask); }
 static void mk8_publish_connections(void) {
@@ -70,7 +70,7 @@ static void mk8_publish_connections(void) {
     atomic_store(&mk8_live_seat_mask, mask);
 }
 static bool extra_connected(int i) {
-    return ((mk8_live_seats() | atomic_load(&mk8_race_seats)) & (1u << (i+1))) || (i == 0 && script2_on());
+    return ((mk8_live_seats() | atomic_load(&mk8_race_seats) | atomic_load(&mk8_edit_seats)) & (1u << (i+1))) || (i == 0 && script2_on());
 }''')
     text = replace(text, 'static void style_changed(void) {\n    mk8_sync_sensors();'
                    '  // (UI thread: a controller came or went) every bound style set event', '''static void mk8_signal_styles(void);
@@ -193,6 +193,7 @@ static void mk8_signal_styles(void) {''')
     if (atomic_load(&mk8_applet_request)) atomic_store(&mk8_applet_request,MK8_APPLET_ABANDONED);
     atomic_store(&mk8_applet_suppressed,0);
     atomic_store(&mk8_race_seats,0);
+    atomic_store(&mk8_edit_seats,0);
     mk8_lan_input_active(false);
     mk8_lan_chosen = false;
     mk8_title_input_phase(MK8_TITLE_INACTIVE);''')

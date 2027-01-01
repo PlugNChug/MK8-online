@@ -427,6 +427,7 @@ static void mk8_fix_wii_mapping(SDL_Gamepad *device) {
 }
 
 static const char *mk8_attached_name(SDL_Gamepad *gamepad) {
+    if (mk8_wii_remote(gamepad, true)) return "Wii Remote + Nunchuk";
     // SDL can reuse a mapping name across different devices of the same model.
     const char *name = SDL_GetJoystickName(SDL_GetGamepadJoystick(gamepad));
     return name && *name ? name : SDL_GetGamepadName(gamepad);

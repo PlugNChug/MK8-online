@@ -1088,7 +1088,7 @@ static void check_controller_footer(uint64_t manager) {
     popup_tips=(struct Mk8ControlTips){MK8_TIP_NINTENDO,{"A","B","X","Y",""}};
     mk8_settings_page_frame(manager);
     assert(!memcmp(shown_tips[1],u"Click a player for assignment options.",sizeof u"Click a player for assignment options."));
-    assert(last_edit==MK8_EDIT_BEGIN && edit_row==4);
+    assert(last_edit==MK8_EDIT_BEGIN && edit_row==4 && edit_other==1);
     assert(!cursor_mask);
     assert(mk8_settings_page_toggle() && !requested && !active);
     assert(!memcmp(last_name,popup_names[1],sizeof last_name));
@@ -1199,6 +1199,13 @@ static void check_controller_footer(uint64_t manager) {
     assert(mk8_controller_pointer(640,285,1) && mk8_controller_pointer(640,285,2));
     mk8_settings_page_frame(manager); assert(controller_panel==ROW_ACTIONS && action_player==1);
     for(unsigned i=1;i<=4;i++) assert(pane_float(panes->labels[i],0x30)==0);
+    // A disconnect while the actions are open should return to the vacated player.
+    editor_state=MK8_EDIT_LISTEN; edit_row=1;
+    mk8_settings_page_frame(manager);
+    assert(controller_visible && controller_panel==PLAYERS && controller_focus==1);
+    popup_key(manager,2);
+    assert(mk8_controller_pointer(640,285,1) && mk8_controller_pointer(640,285,2));
+    mk8_settings_page_frame(manager); assert(controller_panel==ROW_ACTIONS && action_player==1);
     assert(mk8_controller_pointer(640,285,1) && mk8_controller_pointer(640,285,2));
     mk8_settings_page_frame(manager); assert(last_edit==MK8_EDIT_KEYBOARD && edit_row==1);
     for(unsigned i=1;i<=4;i++) assert(pane_float(panes->labels[i],0x30)==-245);

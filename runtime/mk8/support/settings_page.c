@@ -1836,6 +1836,10 @@ static void controller_step(Cpu *c,enum Mk8EditState state,int listening) {
     controller_previous=held;
     if (atomic_exchange(&controller_resync,false) || !controller_focused) return;
     bool enrolling=controller_listening(state);
+    if(enrolling && controller_panel!=PLAYERS) {
+        controller_panel=PLAYERS;
+        controller_focus=listening;
+    }
     int old=controller_focus, count=controller_count(), cancel=count;
     int hover=atomic_exchange(&controller_hover,-2), click=atomic_exchange(&controller_click,-1);
     if(hover>=0 && hover<count && !enrolling) controller_focus=hover;
@@ -2096,7 +2100,7 @@ static void controller_layout(Cpu *c,bool required) {
         controller_focus=action_player=0; controller_panel=PLAYERS; controller_cancelled=false;
         controller_required=required;
         if(required) { controller_armed=controller_click=-1; controller_hover=-2; }
-        if(!required && !mk8_edit_command(MK8_EDIT_BEGIN,(int)controller_rows,0)) { controller_release(); return; }
+        if(!required && !mk8_edit_command(MK8_EDIT_BEGIN,(int)controller_rows,1)) { controller_release(); return; }
     }
     uint16_t names[CONTROLLER_MAX_ROWS][80]; int listening=-1;
     enum Mk8EditState state=mk8_edit_view(names,CONTROLLER_MAX_ROWS,&listening);
