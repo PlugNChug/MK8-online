@@ -53,7 +53,8 @@ enum Mk8EditState mk8_edit_view(uint16_t names[][80],unsigned capacity,int *row)
     return editor_state;
 }
 bool mk8_edit_has_combined(void) { return false; }
-static bool assigned_pair;
+static bool assigned_pair, remote_available;
+bool mk8_edit_has_remote(void) { return remote_available; }
 bool mk8_edit_has_pair(void) { return assigned_pair; }
 static uint16_t last_name[80],last_footer_unit[80];
 static char last_hint[41];
@@ -1294,6 +1295,9 @@ static void check_controller_footer(uint64_t manager) {
     mk8_settings_page_frame(manager);
     assert(controller_visible && controller_rows==4 && controller_focus==1);
     assert(!text16cmp(shown_title,u"Player 2: \ue0a4 + \ue0a5 to join"));
+    assert(!text16cmp(shown_tips[0],u"To pair two Joy-Cons, hold L and R."));
+    remote_available=true;
+    mk8_settings_page_frame(manager);
     assert(!text16cmp(shown_tips[0],u"Wii Remote \ue042 + \ue043    Nunchuk \ue04a + \ue04b"));
     // Text-only archives must keep the keyboard join instruction as well.
     panes->keycaps[0]=0; edit_row=2;
@@ -1357,6 +1361,16 @@ static void check_controller_footer(uint64_t manager) {
            pane_float(panes->hint,0x30)-pane_float(panes->hint,0x50)/2);
     assert(pane_float(panes->hint,0x30)+pane_float(panes->hint,0x50)/2 <
            pane_float(panes->keycaps[2],0x30)-pane_float(panes->keycaps[2],0x50)/2);
+    // No new row or input source is needed to redraw on hotplug.
+    float expanded=pane_float(panes->hint_plate,0x50);
+    remote_available=false;
+    mk8_settings_page_frame(manager);
+    assert(!shown_tips[0][0] && !(LD8(panes->hint_second+0x58)&1));
+    assert(pane_float(panes->hint_plate,0x50)<expanded);
+    check_keycap(2,"J","Cancel");
+    remote_available=true;
+    mk8_settings_page_frame(manager);
+    assert(!text16cmp(shown_tips[1],u"\ue04a + \ue04b  Nunchuk"));
     assigned_pair=true; mk8_settings_page_frame(manager);
     assert(!strcmp(action_strings[1],"Join sideways or split pair"));
     assert(pane_float(panes->action_labels[1],0x30)+pane_float(panes->action_labels[1],0x50)/2 <

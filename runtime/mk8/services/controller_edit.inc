@@ -9,12 +9,12 @@ typedef struct Mk8JoinDevice {
     SDL_JoystickID id;
     Uint32 buttons, blocked;
     unsigned triggers;
-    bool pause_chord;
+    bool pause_chord, remote;
     int half;  // 1 = left, 2 = right, 0 = full gamepad
 } Mk8JoinDevice;
 
 static struct {
-    int rows, keyboard, listening;
+    int rows, keyboard, listening, remotes;
     bool ascending, focused, ambiguous, retry, chose_keyboard;
     SDL_JoystickID slots[1 + EXTRA_PADS][2], first, second;
     Mk8JoinDevice *devices;
@@ -23,6 +23,13 @@ static struct {
 static bool mk8_title_observing;
 static bool mk8_title_focused = true;
 static void mk8_title_choose(SDL_JoystickID left, SDL_JoystickID right);
+
+// Registration includes unassigned remotes, independently of the menu controller.
+static _Atomic Uint64 mk8_edit_remote_until;
+
+bool mk8_edit_has_remote(void) {
+    return SDL_GetTicks() < atomic_load(&mk8_edit_remote_until);
+}
 
 static SDL_SpinLock mk8_edit_lock;
 static struct {
@@ -152,6 +159,11 @@ static void mk8_edit_observe(SDL_JoystickID id) {
     d->pad = SDL_OpenGamepad(id);
     if (!d->pad) { SDL_free(d); return; }
     mk8_fix_wii_mapping(d->pad);
+    d->remote = SDL_GetBooleanProperty(SDL_GetGamepadProperties(d->pad), "mk8.wii.remote", false);
+    if (d->remote) {
+        ++mk8_editor.remotes;
+        mk8_edit_remote_until = UINT64_MAX;
+    }
     d->id = id;
     if (SDL_GetGamepadVendor(d->pad) == 0x057e) {
         Uint16 pid = SDL_GetGamepadProduct(d->pad);
@@ -169,6 +181,7 @@ static void mk8_edit_end(void) {
         SDL_CloseGamepad(d->pad);
         SDL_free(d);
     }
+    mk8_edit_remote_until = 0;
     memset(&mk8_editor, 0, sizeof mk8_editor);
     mk8_editor.listening = -1;
 }
@@ -319,6 +332,8 @@ static void mk8_edit_detach(SDL_JoystickID id) {
     if (!*link) return;
     Mk8JoinDevice *gone = *link;
     *link = gone->next;
+    // SDL briefly detaches the whole remote when the Nunchuk changes.
+    if (gone->remote && --mk8_editor.remotes == 0) mk8_edit_remote_until = SDL_GetTicks() + 2000;
     SDL_CloseGamepad(gone->pad);
     SDL_free(gone);
     if (mk8_editor.first == id || mk8_editor.second == id || mk8_editor.ambiguous)

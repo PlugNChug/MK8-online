@@ -53,7 +53,7 @@ After the physical tests below, Windows build `4afe12abc2ed` extended the correc
 
 ## Wii Remote Plus
 
-In MK8D 4.0.1, the registration screen used to show Wii buttons only when the menu controller was a Wii Remote. It now shows both combinations beside the shoulder buttons for other controllers. The text fallback lists both too. Muted Windows captures with simulated two- and eight-player rosters confirmed the layout. The player also confirmed that hot-swapping still showed the correct individual prompts in kart stats and pause on the preceding build.
+In MK8D 4.0.1, the registration screen used to show Wii buttons only when the menu controller was a Wii Remote. The screen and text fallback now show both combinations as soon as the game detects a connected Wii Remote, even if it has no player slot. Both hints stay visible for two seconds after the last remote disconnects because SDL briefly removes it when the Nunchuk changes. A Wii U Pro Controller alone keeps the standard prompts. Muted Windows captures with simulated two- and eight-player rosters confirmed the layout. The player also confirmed that hot-swapping still showed the correct individual prompts in kart stats and pause on the preceding build.
 
 Both Wii controllers ignore buttons held during the first 80 ms of a connection until released. The remote already resets sensor history and uses gravity for steering. In a Windows 11 Mario Kart Stadium Time Trial (MK8D 4.0.1, runtime `08b1e6e28a35`), the game detected two reconnections. The player confirmed that waking with 2 held and the remote tilted left kept the game paused. A fresh press resumed play, steering returned to neutral when level and worked both ways, and the motor stayed quiet at 100% intensity.
 

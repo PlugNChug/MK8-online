@@ -250,10 +250,14 @@ void mk8_edit_pump(void) {
         return;
     }
     if (mk8_controller_layout_available() && mk8_applet_row<0 && now<mk8_applet_notice_at) return;
-    if (row != mk8_applet_row || now >= mk8_applet_notice_at) {
+    static bool last_remote;
+    bool remote = mk8_edit_has_remote();
+    if (row != mk8_applet_row || now >= mk8_applet_notice_at || remote != last_remote) {
+        last_remote = remote;
         char prompt[320];
-        if (row < players) SDL_snprintf(prompt,sizeof prompt,"Player %d of %d: press L + R or SL + SR to join.\nWii Remote: A + B    Nunchuk: C + Z\n%sEsc or P1 Back: cancel.%s",
-            row+1, players, mk8_editor.keyboard < 0 ? "Enter: use keyboard.   " : "",
+        if (row < players) SDL_snprintf(prompt,sizeof prompt,"Player %d of %d: press L + R or SL + SR to join.\n%s%sEsc or P1 Back: cancel.%s",
+            row+1, players, remote ? "Wii Remote: A + B    Nunchuk: C + Z\n" : "",
+            mk8_editor.keyboard < 0 ? "Enter: use keyboard.   " : "",
             mk8_applet_hidden ? "\nSteam Input is hiding controllers from the game. Disable Steam Input for this game in Steam, "
                                 "or play without Steam." : "");
         else SDL_snprintf(prompt,sizeof prompt,"%d players ready. P1 Confirm: OK.",players);

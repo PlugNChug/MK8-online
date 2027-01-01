@@ -615,7 +615,13 @@ static SDL_Thread *open_prerace_applet(int players,int row) {
     else {
         char label[24]; SDL_snprintf(label,sizeof label,"Player %d of %d",row+1,players);
         assert(strstr(applet_notice,label));
+        assert(!strstr(applet_notice,"Wii Remote") && !strstr(applet_notice,"Nunchuk"));
+        mk8_edit_remote_until=UINT64_MAX;
+        pump();
         assert(strstr(applet_notice,"Wii Remote: A + B") && strstr(applet_notice,"Nunchuk: C + Z"));
+        mk8_edit_remote_until=0;
+        pump();
+        assert(!strstr(applet_notice,"Wii Remote") && !strstr(applet_notice,"Nunchuk"));
     }
     return worker;
 }

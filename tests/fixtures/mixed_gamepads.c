@@ -1168,14 +1168,16 @@ static void check_nunchuk_center(void) {
     assert(!wake.axis[0] && !wake.axis[1]);
 }
 
+static const char nunchuk_mapping[]="*,*,a:b0,b:b1,back:b4,dpdown:b12,dpleft:b13,dpright:b14,"
+        "dpup:b11,guide:b5,leftshoulder:b9,lefttrigger:a4,leftx:a0,lefty:a1,start:b6,x:b2,y:b3,";
+
 static void check_nunchuk(SDL_VirtualJoystickDesc d) {
     check_nunchuk_center();
     d.name = "Nintendo Wii Remote with Nunchuk";
     d.naxes = SDL_GAMEPAD_AXIS_COUNT;
     ids[PRO] = SDL_AttachVirtualJoystick(&d);
     SDL_Joystick *j = sticks[PRO] = SDL_OpenJoystick(ids[PRO]);
-    assert(j && SDL_SetGamepadMapping(ids[PRO], "*,*,a:b0,b:b1,back:b4,dpdown:b12,dpleft:b13,dpright:b14,"
-        "dpup:b11,guide:b5,leftshoulder:b9,lefttrigger:a4,leftx:a0,lefty:a1,start:b6,x:b2,y:b3,"));
+    assert(j && SDL_SetGamepadMapping(ids[PRO], nunchuk_mapping));
     assert(SDL_SetJoystickVirtualAxis(j,4,-32768));
     pump();
     assert(pad && SDL_GetGamepadID(pad)==ids[PRO] && !mk8_wii_u_pro(pad));
@@ -1269,6 +1271,8 @@ static void check_nunchuk(SDL_VirtualJoystickDesc d) {
     button(j,24,false);
     g_settings.dpad_move=false;
     test_remote_mode=MK8_REMOTE_MENU;
+    assert(edit(MK8_EDIT_BEGIN,2,0)==MK8_EDIT_READY && mk8_edit_has_remote());
+    assert(edit(MK8_EDIT_CANCEL,0,0)==MK8_EDIT_CLOSED && !mk8_edit_has_remote());
     uint32_t revision=texpatch_generation();
     detach_title_pad(PRO);
     assert(!mk8_remote_active(0));
@@ -1385,6 +1389,7 @@ static void check_wii_remote(void) {
             assert(edit(MK8_EDIT_BEGIN, 2, 0) == MK8_EDIT_READY);
             assert(edit(MK8_EDIT_CLEAR_ALL, 0, 0) == MK8_EDIT_LISTEN);
             shoulders(sticks[PAIR_L]);
+            assert(mk8_edit_has_remote() && mk8_edit_owner(ids[PRO])<0);
             button(j, 15, true);  // A + B joins the remote as Player 2.
             button(j, 16, true);
             button(j, 15, false);
@@ -1417,6 +1422,34 @@ static void check_wii_remote(void) {
             check_nunchuk(d);
         }
     }
+    // Hotplug after opening registration, including a second unassigned remote.
+    assert(edit(MK8_EDIT_BEGIN,2,0)==MK8_EDIT_READY && !mk8_edit_has_remote());
+    assert(edit(MK8_EDIT_ASSIGN,1,0)==MK8_EDIT_LISTEN);
+    SDL_JoystickID remotes[2];
+    for(int i=0;i<2;i++) {
+        remotes[i]=SDL_AttachVirtualJoystick(&d);
+        assert(remotes[i] && SDL_SetGamepadMapping(remotes[i],stock));
+        pump();
+        assert(mk8_edit_has_remote() && mk8_edit_owner(remotes[i])<0);
+    }
+    assert(SDL_DetachVirtualJoystick(remotes[0]));
+    pump();
+    assert(mk8_edit_remote_until==UINT64_MAX);
+    assert(SDL_DetachVirtualJoystick(remotes[1]));
+    pump();
+    assert(mk8_edit_has_remote() && mk8_edit_remote_until<=SDL_GetTicks()+2000);
+    d.name="Nintendo Wii Remote with Nunchuk";
+    d.naxes=SDL_GAMEPAD_AXIS_COUNT;
+    SDL_JoystickID attached=SDL_AttachVirtualJoystick(&d);
+    assert(attached && SDL_SetGamepadMapping(attached,nunchuk_mapping));
+    pump();
+    assert(mk8_edit_remote_until==UINT64_MAX);
+    assert(SDL_DetachVirtualJoystick(attached));
+    pump();
+    assert(mk8_edit_has_remote() && mk8_edit_remote_until<=SDL_GetTicks()+2000);
+    mk8_edit_remote_until=SDL_GetTicks();
+    assert(!mk8_edit_has_remote());
+    assert(edit(MK8_EDIT_CANCEL,0,0)==MK8_EDIT_CLOSED);
 }
 
 static void check_wii_u_pro(void) {
@@ -1465,6 +1498,7 @@ static void check_wii_u_pro(void) {
     pump();
     assert(edit(MK8_EDIT_BEGIN, 2, 0) == MK8_EDIT_READY);
     assert(edit(MK8_EDIT_CLEAR_ALL, 0, 0) == MK8_EDIT_LISTEN);
+    assert(!mk8_edit_has_remote()); // Wii U Pro uses the usual shoulders.
     shoulders(j);
     shoulders(sticks[PAIR_L]);
     assert(edit(MK8_EDIT_APPLY, 0, 0) == MK8_EDIT_APPLIED);

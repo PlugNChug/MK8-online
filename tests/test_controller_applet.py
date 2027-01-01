@@ -172,6 +172,7 @@ void kernel_host_wait_end(void) {}
 void menu_notice(const char *text, double seconds) { (void)text; (void)seconds; }
 bool mk8_controller_join_visible(void) { return false; }
 bool mk8_controller_layout_available(void) { return false; }
+bool mk8_edit_has_remote(void) { return false; }
 int mk8_steam_hidden_controllers(int seats) { (void)seats; return 0; }
 static void mk8_applet_hold_inputs(void) {}
 static uint64_t mk8_controller_p1_navigation(void) { return 0; }
