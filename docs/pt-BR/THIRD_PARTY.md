@@ -2,6 +2,10 @@
 
 [English](../en/THIRD_PARTY.md) · **Português**
 
+## Biblioteca glib para Linux
+
+O launcher com GTK 3 usa [glib 0.18.5](https://crates.io/crates/glib/0.18.5) do projeto gtk-rs sob a [licença MIT](../licenses/glib-MIT.txt). A [cópia local](../../vendor/glib) aplica a correção [gtk-rs-core #1343](https://github.com/gtk-rs/gtk-rs-core/pull/1343) em `VariantStrIter` para o aviso [RUSTSEC-2024-0429](https://rustsec.org/advisories/RUSTSEC-2024-0429.html). O SHA-256 do pacote original é `233daaf6e83ae6a12a52055f568f9d7cf4671dabb78ff9560ab6da230ce00ee5`.
+
 ## Wii Remote Plus
 
 As colunas do Wii Remote e do Nunchuk nos guias de controles de [Mario Kart Wii](https://strategywiki.org/wiki/Mario_Kart_Wii/Controls) e [Mario Kart 8](https://strategywiki.org/wiki/Mario_Kart_8/Controls) orientaram os comandos padrão de corrida.
@@ -230,7 +234,7 @@ Referências primárias Valve: [interface C e versionamento](https://partner.ste
 
 ## Controles nativos e Steam — 13/11/2026
 
-A separação dos filtros de controles entre launcher e runtime foi verificada com SDL3 e GameSir pelo receptor USB. Referências primárias: [suporte a gamepads da SDL3](https://wiki.libsdl.org/SDL3/CategoryGamepad), [filtro de dispositivos ignorados](https://wiki.libsdl.org/SDL3/SDL_HINT_GAMECONTROLLER_IGNORE_DEVICES) e [filtro de dispositivos permitidos](https://wiki.libsdl.org/SDL3/SDL_HINT_GAMECONTROLLER_IGNORE_DEVICES_EXCEPT). A Steam permanece responsável pelas salas no launcher; o processo do jogo usa entrada SDL nativa e não herda esses dois filtros. Nenhum código SDL adicional foi copiado.
+A separação dos filtros de controles entre launcher e runtime foi verificada com SDL3 e GameSir pelo receptor USB. Referências primárias: [suporte a gamepads da SDL3](https://wiki.libsdl.org/SDL3/CategoryGamepad), [filtro de dispositivos ignorados](https://wiki.libsdl.org/SDL3/SDL_HINT_GAMECONTROLLER_IGNORE_DEVICES) e [filtro de dispositivos permitidos](https://wiki.libsdl.org/SDL3/SDL_HINT_GAMECONTROLLER_IGNORE_DEVICES_EXCEPT). A Steam cuida das salas no launcher. O jogo só herda os dois filtros no Linux quando a SDL permite [controles virtuais da Steam](https://github.com/libsdl-org/SDL/blob/release-3.4.18/src/joystick/SDL_gamepad.c#L3068-L3093). O launcher segue as [regras da SDL 3.4.18 para valores booleanos](https://github.com/libsdl-org/SDL/blob/release-3.4.18/src/SDL_hints.c#L278-L286) nessa opção. Nenhum código SDL adicional foi copiado.
 
 ## Preparação nativa do Python — 13/11/2026
 

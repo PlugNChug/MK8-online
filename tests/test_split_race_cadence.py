@@ -126,6 +126,15 @@ static unsigned bloom_depth(unsigned available, bool valid_view, bool authored, 
     f_70006b5a20(&c);
     return (unsigned)c.x[0];
 }
+// The first group of mild misses after a reset must not inherit a previous slow group.
+static void expect_fresh_window(uint64_t scheduler, uint64_t gap) {
+    now_ns += gap;
+    assert(mk8_frame_skip_cadence(scheduler, 2, 1) == 0);
+    for (unsigned i = 0; i < 8; ++i) {
+        now_ns += 19000000;
+        assert(mk8_frame_skip_cadence(scheduler, 2, 1) == 0);
+    }
+}
 int main(int argc, char **argv) {
     assert(argc == 2);
     settings_load();
@@ -180,6 +189,31 @@ int main(int argc, char **argv) {
         now_ns += i == 0 ? 60000000 : ((i & 1) ? 13333333 : 20000000);
         assert(mk8_frame_skip_cadence(0x200, 1, 1) == 0);
     }
+    // 19/19/12 ms sustains 60 Hz. Two small misses are made up by the next tick.
+    now_ns += 16666667;
+    assert(mk8_frame_skip_cadence(0x250, 2, 1) == 0);
+    for (unsigned i = 0; i < 24; ++i) {
+        now_ns += i % 3 == 2 ? 12000000 : 19000000;
+        assert(mk8_frame_skip_cadence(0x250, 2, 1) == 0);
+    }
+    // Brief groups of small misses can recover over the next few ticks.
+    for (unsigned i = 0; i < 16; ++i) {
+        now_ns += i < 8 ? 19000000 : 14333333;
+        assert(mk8_frame_skip_cadence(0x250, 2, 1) == 0);
+    }
+    // Sustained smaller misses still lower the rate.
+    for (unsigned i = 0; i < 16; ++i) {
+        now_ns += 19000000;
+        assert(mk8_frame_skip_cadence(0x250, 2, 1) == (i == 15 ? 2 : 0));
+    }
+    // Turning skipping off restores normal rendering before the two-second probe.
+    __atomic_store_n(&g_settings.frame_skipping, false, __ATOMIC_RELAXED);
+    now_ns += 19000000;
+    assert(mk8_frame_skip_cadence(0x250, 2, 1) == 0);
+    __atomic_store_n(&g_settings.frame_skipping, true, __ATOMIC_RELAXED);
+    expect_fresh_window(0x250, 19000000);   // Same scheduler, just re-enabled.
+    expect_fresh_window(0x251, 19000000);   // A new scheduler.
+    expect_fresh_window(0x251, 200000000);  // A pause in the same race.
     // Alternating 23/17 ms averages 50 Hz even though every other frame is on time.
     now_ns += 16666667;
     assert(mk8_frame_skip_cadence(0x300, 1, 1) == 0);

@@ -120,7 +120,7 @@
   "Aperte Escape ou feche esta janela para voltar ao jogo.": "Escape or closing this window also returns to the game.",
   "Já existe outro arquivo em {0}. Escolha outra pasta do programa.": "A different file already exists at {0}. Choose another program folder.",
   "O Launcher não pôde iniciar: {0}": "The launcher could not start: {0}",
-  "Sem permissão para usar a pasta {0}. Se o MK8-online já foi aberto com sudo, ela ficou do administrador: devolva-a ao seu usuário com sudo chown -R e abra de novo sem sudo.": "No permission to use the folder {0}. If MK8-online was ever opened with sudo, that folder now belongs to the administrator: give it back to your user with sudo chown -R and open it again without sudo.",
+  "Sem permissão para usar a pasta {0}. Verifique se sua conta pode criar e substituir arquivos nessa pasta. Se você usou sudo, confira quem é o dono da pasta e dos arquivos. Abra o MK8-online sem sudo.": "No permission to use the folder {0}. Check that your account can create and replace files there. If you used sudo, check who owns the folder and its files. Run MK8-online without sudo.",
   "Não foi possível preparar a pasta {0}: {1}": "Could not prepare the folder {0}: {1}",
   "MK8: verificando entradas e runtime.": "MK8: checking inputs and runtime.",
   "DLL não usada removida: {0}": "Removed unused DLL: {0}",

@@ -29,14 +29,16 @@ class GpuSyncTests(unittest.TestCase):
 #include <assert.h>
 #include <setjmp.h>
 #include <stdbool.h>
+#include <stdatomic.h>
 #include <stdio.h>
 #define MK8_DP_SCOPE(x) ((void)0)
 #define LOG(...) ((void)0)
 #define FATAL(...) longjmp(stopped, 1)
-#define SDL_GetTicksNS() 0
-#define wait_account(ns) ((void)0)
-#define atomic_load(x) 0
-#define atomic_fetch_add_explicit(sum, ns, order) ((void)(ns)) /* The scene size rule reads that sum. */
+static _Atomic uint64_t mk8_gpu_wait_ns;
+static _Atomic int mk8px_phase_live;
+static uint64_t ticks, accounted;
+#define SDL_GetTicksNS() (++ticks)
+#define wait_account(ns) (accounted += (ns))
 static jmp_buf stopped;
 static int timed_out;
 void mk8_fatal_trace(bool recover_mods) {
@@ -46,7 +48,7 @@ void mk8_fatal_trace(bool recover_mods) {
 }
 static struct { VkSemaphore timeline; } g_vk;
 static const char *wait_why;
-static uint64_t submit_seq = 7, stat_wait_ns, cum_wait;
+static uint64_t submit_seq = 7;
 static VkResult results[2];
 static int calls, resolved, retired, fault;
 static void cq_resolve_done(uint64_t seq) { resolved = (int)seq; }
@@ -60,6 +62,7 @@ static VkResult next_wait(const VkSemaphoreWaitInfo *wi) {
 #define vkWaitSemaphores(dev, info, duration) next_wait(info)
 ''' + wait + r'''
 static void check(VkResult first, VkResult second, VkResult expected) {
+    uint64_t previous = accounted;
     calls = resolved = retired = fault = timed_out = 0;
     results[0] = first;
     results[1] = second;
@@ -68,13 +71,14 @@ static void check(VkResult first, VkResult second, VkResult expected) {
         assert(expected == VK_SUCCESS);
     } else assert(expected != VK_SUCCESS);
     assert(calls == (first == VK_TIMEOUT ? 2 : 1));
+    assert(accounted == previous + 1 && mk8_gpu_wait_ns == accounted);
     assert(timed_out == (expected == VK_TIMEOUT));
     assert(resolved == (expected == VK_SUCCESS ? 7 : 0) && retired == resolved);
     assert(fault == (expected == VK_ERROR_DEVICE_LOST ? 2 : 0));
 }
 int main(void) {
     vk_wait_seq(0);
-    assert(!calls);
+    assert(!calls && !accounted && !mk8_gpu_wait_ns);
     check(VK_TIMEOUT, VK_SUCCESS, VK_SUCCESS);
     check(VK_TIMEOUT, VK_TIMEOUT, VK_TIMEOUT);
     check(VK_TIMEOUT, VK_ERROR_DEVICE_LOST, VK_ERROR_DEVICE_LOST);

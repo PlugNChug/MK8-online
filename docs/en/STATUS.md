@@ -42,6 +42,8 @@ These results include earlier builds. The full course sweep was not repeated for
 
 **Development build on Windows.** The [Wii Remote Plus](log/controllers.md#wii-remote-plus) defaults to tilt steering sideways and stick steering with a Nunchuk. The [race controls](GUIDE.md) change with the accelerator and steering mode. Shared prompts follow Player 1. When a Wii Remote connects, the assignment screen shows **A + B** for the sideways remote and **C + Z** for a Nunchuk. After plugging in or unplugging a Nunchuk in the −/+ editor, use the new combination to rejoin. In local multiplayer, kart stats and pause show each player’s own assist shortcuts. A player confirmed the solo controls, multiplayer prompts in both player orders and swapping the Nunchuk. The player also reconnected with 2 while holding the Nunchuk stick right and with Power while the stick was centered. If the LEDs keep blinking after you press Power, try waking the remote with 2.
 
+**Linux launcher.** Local packages with the `glib` iterator fix passed [installation, update and rollback checks](log/launcher-install.md#linux-string-iterator--2027-01-01) on Ubuntu 24.04. The published 0.10.1 packages predate this fix.
+
 **0.10.1.** In the Windows preview, a player completed a four-track custom Grand Prix and confirmed the GameBanana server and speed display. On Windows, the [launcher](log/launcher-install.md) kept text selection in editable fields and disabled WebView2 form history suggestions. In [Extra courses](log/ctgp-dlc.md#extra-courses-and-arenas), VS Race now locks unused track slots. RomFS cups show the localized **Modded Cup** title when populated and no title when empty. Grand Prix requires a full cup. On Windows, we completed three-lap VS races with additional audio files and both shared and course-specific scenery folders. On Ubuntu, a 200cc Grand Prix with stock tracks in four extra slots returned to the menu after the standings.
 
 The [CTGP Deluxe importer](log/ctgp-dlc.md#offline-launch-in-0100) accepts only 1.1.1 for new imports and replacements. A Windows check matched all 64 courses against an existing pack. Rejected imports kept the installed pack, the enabled setting and the test save intact.
@@ -53,6 +55,8 @@ On a laptop with Intel UHD graphics, **Dynamic** resolution held 59–60 FPS on 
 Intel's Windows drivers before 31.0.101.2145 closed the game at its first 3D scene (#340, #426, #503). The fix passed with the driver's fault emulated on a newer one. A PC with one of those drivers still needs to confirm it. [Old Intel drivers](log/graphics.md#old-intel-windows-drivers-closed-the-game-in-its-first-3d-scene-340-426-503--2026-12-27)
 
 When a key press at the title leaves Player 1 on the keyboard, the next button on the controller now takes Player 1 back while you play alone (#422, #480). This was tested in the game with a virtual controller. [Controller log](log/controllers.md#a-controller-takes-player-1-back-after-the-title-422-480--2026-12-27)
+
+With [Steam Input on Linux](log/controllers.md#steam-input-on-linux-419-500--2026-12-28), the development launcher kept Steam’s virtual pad and an independent Xbox controller without counting the physical Steam Controller twice. The Ubuntu test used simulated devices. A physical Steam Controller still needs verification.
 
 Launcher navigation with automatic and manual Xbox, PlayStation and Switch hints passed a simulated standard gamepad test in Edge on Windows. Physical controllers and Linux still need verification. [Test scope](log/launcher-install.md#controller-navigation)
 

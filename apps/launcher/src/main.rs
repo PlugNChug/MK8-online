@@ -49,7 +49,7 @@ mod vulkan;
 #[cfg(windows)]
 mod wii_pair;
 
-use mk8_manifest::{save, Config};
+use mk8_manifest::{save_io, Config};
 use serde_json::json;
 use std::{
     fs,
@@ -127,7 +127,7 @@ pub(crate) fn folder_error(folder: &Path, error: std::io::Error) -> Error {
 fn folder_message(folder: &Path, error: &std::io::Error, linux: bool) -> String {
     let folder = folder.display();
     if linux && error.kind() == std::io::ErrorKind::PermissionDenied {
-        return format!("Sem permissão para usar a pasta {folder}. Se o MK8-online já foi aberto com sudo, ela ficou do administrador: devolva-a ao seu usuário com sudo chown -R e abra de novo sem sudo.");
+        return format!("Sem permissão para usar a pasta {folder}. Verifique se sua conta pode criar e substituir arquivos nessa pasta. Se você usou sudo, confira quem é o dono da pasta e dos arquivos. Abra o MK8-online sem sudo.");
     }
     format!("Não foi possível preparar a pasta {folder}: {error}")
 }
@@ -192,6 +192,19 @@ fn webview_shared_memory(var: impl Fn(&str) -> Option<std::ffi::OsString>) -> bo
 
 #[cfg(all(test, target_os = "linux"))]
 mod webview_tests {
+    #[test]
+    fn glib_variant_reads_borrowed_strings_from_both_ends() {
+        use webkit2gtk::glib::prelude::ToVariant;
+
+        let array = ["", "skip", "ação", "中央", "café", "skip", "end"].to_variant();
+        let mut strings = array.array_iter_str().unwrap();
+        assert_eq!(strings.next(), Some(""));
+        assert_eq!(strings.next_back(), Some("end"));
+        assert_eq!(strings.nth(1), Some("ação"));
+        assert_eq!(strings.nth_back(1), Some("café"));
+        assert_eq!(strings.last(), Some("中央"));
+    }
+
     #[test]
     fn shared_memory_is_default_and_player_choice_wins() {
         assert!(super::webview_shared_memory(|_| None));
@@ -789,17 +802,8 @@ fn launcher_server(
         app.auto_join_steam_lobby(&lobby);
     }
     let state = local.join("launcher.json");
-    save(&state, &json!({"url":url,"pid":std::process::id()})).map_err(|error| {
-        // The first file written here: a data folder of another user ends the start at this point.
-        match fs::OpenOptions::new()
-            .append(true)
-            .create(true)
-            .open(&state)
-        {
-            Ok(_) => error.into(),
-            Err(error) => folder_error(local, error),
-        }
-    })?;
+    save_io(&state, &json!({"url":url,"pid":std::process::id()}))
+        .map_err(|error| folder_error(local, error))?;
     Ok((server, app, authority, url, token))
 }
 
@@ -924,6 +928,25 @@ mod tests {
     }
 
     #[test]
+    fn failed_launcher_state_write_names_the_folder_and_keeps_the_marker() {
+        let folder = std::env::temp_dir().join(format!("mk8-state-{}", std::process::id()));
+        let blocked = folder.join("launcher.json.new");
+        let marker = folder.join("launcher.json");
+        fs::create_dir_all(&blocked).unwrap();
+        fs::write(&marker, b"previous").unwrap();
+        let app = super::launcher_app(folder.clone(), &folder, None).unwrap();
+        let error = super::launcher_server(app, &folder, &[]).err().unwrap();
+        assert_eq!(fs::read(&marker).unwrap(), b"previous");
+        fs::remove_file(marker).unwrap();
+        fs::remove_dir(blocked).unwrap();
+        fs::remove_dir(&folder).unwrap();
+        assert!(
+            error.to_string().contains(&folder.display().to_string()),
+            "{error}"
+        );
+    }
+
+    #[test]
     fn start_errors_name_the_folder_in_the_players_language() {
         let folder = std::path::Path::new("/home/player/.local/share/MK8-online");
         let denied = std::io::Error::from(std::io::ErrorKind::PermissionDenied);
@@ -945,7 +968,7 @@ mod tests {
             english.contains("/home/player/.local/share/MK8-online"),
             "{english}"
         );
-        assert!(say("es", true).contains("sudo chown -R"));
+        assert!(say("es", true).contains("sin sudo"));
         assert!(say("en", false).contains("Could not prepare the folder /home/player"));
     }
 

@@ -8,6 +8,20 @@ Nos registros de outro jogador na versão 0.8.1, o Mario Kart Stadium teve médi
 
 O padrão usa o caminho sem importação somente no Linux quando a placa escolhida informa tanto `1002:731f` quanto `RADV NAVI10`. Para comparar com o padrão anterior, defina `MK8_GMEM_MB=1024` quando houver suporte à importação. As opções explícitas de memória continuam tendo prioridade. Os testes compilados simulam as propriedades da placa. Falta testar a nova build no hardware. O relato original trata de outra placa, a RX 9060 XT.
 
+## Interpretação das travadas no menu (#513) — 28/12/2026
+
+No Windows com GPU Intel, o host da 0.9.3 registrou 91,7 ms de espera pela GPU dentro de 0,9 ms de trabalho do renderizador. As threads do jogo também podem aguardar a GPU. O registro das travadas agora mostra essas esperas à parte, com o mesmo contador atômico acumulado da resolução dinâmica. O renderizador continua aguardando os mesmos envios. Em nova execução, um quadro de 83 ms no menu registrou 1,4 ms de trabalho do renderizador e 81,0 ms de esperas que podem se sobrepor aos tempos do quadro.
+
+No MK8 4.0.1 offline, o perfil Leve usou 576×324 com saída do FSR 1 em 1280×720, salto de quadros ligado e geração de quadros desligada. Com 20 comandos de direção na seleção de personagem, o percentil 99 dos intervalos de apresentação entre os quadros 260 e 3799 foi de 17,11 ms nas duas execuções. O maior intervalo foi de 93,08 ms com cache novo do jogo e 26,49 ms ao reutilizá-lo. As duas execuções chegaram a 118 ms ao entrar em Mario Kart Stadium. Essas duas amostras não estabelecem a causa de travadas persistentes nem de desconexões online.
+
+No VS com dois jogadores em Squeaky Clean Sprint, a versão 0.9.3 do Windows usou o mesmo cache aquecido e dois controles automatizados, com capturas só depois da amostra. Entre os quadros 4950 e 8410, tanto o padrão quanto `MK8_PARALLEL_RECORD=0` apresentaram 59,9 a 60,0 FPS. Em 720p, as telas de cada jogador foram atualizadas a 59,3 e 59,2 Hz, respectivamente. Em 1080p (960×540 internos), as taxas foram de 58,2 e 59,0 Hz. A gravação em série permitiu que a GPU decidisse a visibilidade e eliminou as esperas condicionais medidas. Nenhum dos caminhos reproduziu a lentidão contínua relatada na GTX 1650. Os padrões foram mantidos.
+
+No Ubuntu com uma GTX 1650 SUPER, a mesma sequência nos menus levou até 347 ms por quadro com o cache do jogo vazio. Desse tempo, 346,5 ms foram de trabalho do renderizador, com duas compilações pendentes. Ao reutilizar o cache do jogo, o quadro mais longo levou 75 ms, dos quais 59 ms na apresentação. Os percentis 99 foram de 16,92 e 16,93 ms. Uma compilação pendente por si só não identifica o que bloqueou a thread.
+
+Em Mario Kart Stadium com dois jogadores a 720p nessa máquina, os mesmos modos de gravação tiveram médias de 59,67 e 59,84 FPS. O agendador pediu imagens novas a 51,5 e 42,1 Hz por jogador, respectivamente. O contador de quadros sozinho pode ocultar essa diferença com o salto de quadros ligado.
+
+Em `ca7c7341`, o teste compilado de um quadro de 60 ms indicou 59 ms de espera pela GPU dentro de 1 ms de trabalho do renderizador. O registro corrigido separa essa espera e mostra zero no quadro seguinte. Esse teste usou tempos simulados.
+
 ## Agrupar os envios dos cálculos da GPU: sem ganho — 27/12/2026
 
 O cálculo adiado envia o trabalho à GPU depois de cada despacho, cerca de 14 envios por quadro. Agrupá-los (`MK8_CW_SUBMIT_EVERY=100000`, 2 por quadro) parecia uma economia fácil de processador. Não foi. Wario’s Gold Mine em um i3-10110U com Intel UHD, uma corrida por caso:
@@ -46,6 +60,14 @@ Em Mario Kart Stadium para quatro no Windows, uma amostra a 60 Hz teve 240 image
 Com `LARECOMP_VK_PROF`, o histograma de passes usa o tamanho final do executor preparado e informa os índices fora da faixa separadamente. Windows e Ubuntu registraram fins de passe nas linhas 7307 e 7638, antes fora da tabela. No Windows, um registro de `LARECOMP_GPUPROF_AT` a 60 Hz perdeu 86 marcas após a 511ª. O log sinaliza os registros incompletos e conta as marcas omitidas. Exclua esses registros do cálculo do tempo total da GPU por quadro.
 
 Com **Mostrar FPS** ativo, a frequência aparece no contador durante a corrida. O contador deixa espaço para os itens de dois a quatro jogadores e fica entre as telas centrais com sete ou oito. Com cinco ou seis jogadores, a taxa de saída fica em uma linha separada para deixar visíveis os itens do jogador 3 mesmo com a fonte mais larga do Linux. Na pausa do multijogador local, os contadores ficam ocultos para que todos vejam seus controles. Testes com seis jogadores em 768×432 no Windows e no Ubuntu conferiram os itens, a pausa e a retomada. O F1 continua abrindo a pausa normal durante a corrida.
+
+### Salto de quadros com intervalos irregulares a 60 Hz (#513)
+
+Com a opção de pular quadros ligada, a sequência repetida de 19/19/12 ms reduzia a frequência de renderização por dois segundos, embora três atualizações ainda levassem 50 ms. Agora o agendador considera o atraso acumulado no grupo. Quatro atualizações atrasadas que consumam o tempo de pelo menos cinco ainda podem acionar a redução de imediato. A 50 Hz, como na alternância de 23/17 ms, bastam oito amostras. Atrasos menores precisam persistir por dois grupos de oito. O passo da simulação, as imagens em cache e o intervalo de recuperação continuam iguais.
+
+No Windows, o agendador compilado a partir de `ca7c7341` solicitou a redução da renderização em 222 a 224 de 240 ciclos, dependendo do ponto de partida na sequência de 19/19/12 ms. Com a correção, não houve nenhuma solicitação. Medimos as decisões com um relógio simulado. O teste também verifica se desligar e religar o salto de quadros, trocar de agendador ou interromper a sequência apaga o histórico dos tempos.
+
+Em um teste anterior no Ubuntu com uma GTX 1650 SUPER, dois jogadores correram em Mario Kart Stadium no MK8 4.0.1 com cache aquecido e FSR 1 de 576×324 para 1280×720. Entre os quadros 4950 e 8410, cada jogador recebeu 53,1, 50,3 e 53,1 imagens novas por segundo nas execuções com a alteração, sem ela e de novo com ela, respectivamente. Tanto a apresentação quanto a simulação ficaram entre 59,7 e 59,9 Hz em média. Uma execução com a alteração ainda teve uma pausa de 142 ms. O teste cobre o jogo local e não explica as desconexões relatadas.
 
 ## Tela dividida local
 

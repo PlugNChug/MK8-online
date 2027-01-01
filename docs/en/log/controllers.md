@@ -2,6 +2,14 @@
 
 [Index](README.md) · [Português](../../pt-BR/log/controllers.md)
 
+## Steam Input on Linux (#419, #500) — 2026-12-28
+
+The launcher cleared both SDL controller filters even when Steam requested a virtual gamepad on Linux. Keep the inherited filters in that case so that Steam can hide the physical controller it maps. Other launches still clear the filters to keep native pads visible.
+
+On Ubuntu, a launcher test with SDL 3.4.18 and three simulated devices counted a Steam Controller, its virtual pad and an independent Xbox pad. With Steam's exclusion list preserved, only the virtual and Xbox pads appeared. With Steam Input off, both physical pads appeared. The reports still need confirmation with real Steam Controller hardware.
+
+The first change only recognized `SDL_GAMECONTROLLER_ALLOW_STEAM_VIRTUAL_GAMEPAD=1`. A regression test showed that it still cleared the filters for `true`. The launcher now follows SDL 3.4.18’s interpretation of the flag. A Windows child process confirmed that native launches clear the filters and that the simulated Linux path keeps them for both enabled values. Custom controller mappings stayed intact.
+
 ## A controller takes Player 1 back after the title (#422, #480) — 2026-12-27
 
 Two reports say that only the keyboard works although the controller is recognized. One key press at the title screen has that effect: the keyboard becomes Player 1 and the controller moves to another seat. Nobody plays on that seat with one local player, so the controller looked dead until the player went back to the title. A controller connected after the title had the same problem. The reports have no log that proves they are this case.

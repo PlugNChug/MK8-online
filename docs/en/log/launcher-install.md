@@ -1,5 +1,9 @@
 # Technical log — Launcher, installation and tools
 
+## Windows blocked the final runtime rename (#531) — 2027-01-01
+
+Holding `runtime/dispatch.c` open after preparation reproduced error 5 when renaming `runtime-pending-*` to `runtime`. The build now uses the same bounded retries as generated modules for Windows errors 5, 32 and 33. A lock released after 440 ms allowed publication without another preparation. With the file still open after 11 seconds, the build reported the error, kept the staged files and wrote no receipt. The next attempt passed after release. The report does not identify what held the folder on that PC.
+
 ## 0.10.1 package checks — 2026-12-31
 
 The rehearsal used the published 0.10.0 files and local 0.10.1 packages with isolated profiles. All four package checksums matched. The Windows ZIP contained the same launcher as setup. The Windows and Linux payloads passed the source, license, importer and private file checks.
@@ -15,6 +19,12 @@ On Ubuntu, the tar.gz launcher rebuilt the 0.10.0 installation and reused 467 of
 The Ubuntu cup test used stock course data in extra slots to check the menus and race order. With two tracks, VS Race showed two blue question marks, rejected an empty cup and an empty slot with the appropriate messages, then loaded the second playable track. Grand Prix rejected the same two-track cup.
 
 With four tracks, the 200cc Grand Prix loaded `TK000` through `TK003` in order, showed the standings and returned to engine class selection.
+
+## Linux string iterator — 2027-01-01
+
+The GTK 3 launcher needs the Rust `glib` 0.18 series. The [backport](../THIRD_PARTY.md) changes the output pointer in `VariantStrIter` to a mutable borrow. The workspace test calls all five affected methods through WebKitGTK. A second check against the optimized library covered empty arrays, UTF-8 strings, out-of-range indexes and exhaustion in both directions. Version-based scanners may still report 0.18.5.
+
+On Ubuntu 24.04, local build `b30db277` passed fresh setup and relaunch for the tarball and the AppImage, including the AppImage extraction fallback. Both packages ran the embedded importer and used the same launcher binary. Activating each over 0.10.1 and forcing a rollback in a separate run preserved the language, DLC setting, port and sample save. These checks used isolated profiles and a virtual display.
 
 ## Text selection and saved suggestions — 2026-12-31
 
@@ -63,7 +73,7 @@ Tested with authored packages, and by identifying original base game and 4.0.1 u
 
 **Sign-in link (#507).** On Linux the launcher asked `xdg-open` to open the browser and never looked at the result, so on a system where it fails the **Sign in** button seemed to do nothing. The launcher now tries `gio open` next and, inside Distrobox, the browser of the host. While a Rustendo or Infinity sign-in waits for the browser, the page also shows its address with a **Copy link** button, on Windows too. A Rust test hands the address from a missing and a failing program to the next one. The Linux programs themselves were not run.
 
-**Start-up errors (#499).** A folder of the launcher that cannot be created or written used to end in "Permission denied (os error 13)" and nothing else. The message now names the folder, in the language of the system. On Linux it also explains the usual cause: a launcher opened once with `sudo` leaves the folder to the administrator, and `sudo chown -R` gives it back. The translations are tested. The reporter's folders were not seen.
+**Start-up errors (#499).** On Ubuntu, the 0.9.3 AppImage still gave a bare "Permission denied" when `launcher.json` was writable but its directory blocked creation of `launcher.json.new`. The launcher now uses the original write or rename error and names the data folder. It no longer opens the old marker to guess why the replacement failed. The Linux message asks the player to check write access and ownership and to launch without `sudo`. Tests cover a blocked replacement, preservation of the old marker and the translations. The reporter's Arch installation was unavailable.
 
 **Upscaler list on Linux (#396).** There FSR 3, FSR 4 and DLSS are chosen on the launcher's **FSR** page, and the list under **Image** hid them. WebKitGTK, which draws the launcher on Linux, shows hidden options greyed out, so they looked like features that could not be turned on. They are now left out of the list, and one saved earlier stays only until it is changed. The page was tested in Chromium. What WebKitGTK shows is inferred from the report.
 

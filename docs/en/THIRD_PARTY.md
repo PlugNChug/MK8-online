@@ -4,6 +4,10 @@
 
 > Translation of the Portuguese file, which remains the reference record. If the two disagree, the Portuguese text and the license files in [docs/licenses](../licenses/) prevail.
 
+## GLib bindings for Linux
+
+The GTK 3 launcher uses [glib 0.18.5](https://crates.io/crates/glib/0.18.5) from gtk-rs under the [MIT license](../licenses/glib-MIT.txt). The [local copy](../../vendor/glib) applies [gtk-rs-core #1343](https://github.com/gtk-rs/gtk-rs-core/pull/1343) to `VariantStrIter` for [RUSTSEC-2024-0429](https://rustsec.org/advisories/RUSTSEC-2024-0429.html). The original crate's SHA-256 is `233daaf6e83ae6a12a52055f568f9d7cf4671dabb78ff9560ab6da230ce00ee5`.
+
 ## Wii Remote Plus
 
 The Wii Remote and Nunchuk columns in the control guides for [Mario Kart Wii](https://strategywiki.org/wiki/Mario_Kart_Wii/Controls) and [Mario Kart 8](https://strategywiki.org/wiki/Mario_Kart_8/Controls) informed the race defaults.
@@ -222,7 +226,7 @@ Consulted the README, releases and [source/main.c of SharedFontDumper](https://g
 
 ## Native controllers and Steam — 2026-11-13
 
-The separation of controller filters between launcher and runtime was verified with SDL3 and a GameSir via USB receiver. Primary references: [SDL3 gamepad support](https://wiki.libsdl.org/SDL3/CategoryGamepad), [ignored devices filter](https://wiki.libsdl.org/SDL3/SDL_HINT_GAMECONTROLLER_IGNORE_DEVICES) and [allowed devices filter](https://wiki.libsdl.org/SDL3/SDL_HINT_GAMECONTROLLER_IGNORE_DEVICES_EXCEPT). Steam remains responsible for rooms in the launcher; the game process uses native SDL input and does not inherit those two filters. No additional SDL code was copied.
+The separation of controller filters between launcher and runtime was verified with SDL3 and a GameSir via USB receiver. Primary references: [SDL3 gamepad support](https://wiki.libsdl.org/SDL3/CategoryGamepad), [ignored devices filter](https://wiki.libsdl.org/SDL3/SDL_HINT_GAMECONTROLLER_IGNORE_DEVICES) and [allowed devices filter](https://wiki.libsdl.org/SDL3/SDL_HINT_GAMECONTROLLER_IGNORE_DEVICES_EXCEPT). Steam handles rooms in the launcher. The game inherits both filters only on Linux when SDL allows [Steam virtual gamepads](https://github.com/libsdl-org/SDL/blob/release-3.4.18/src/joystick/SDL_gamepad.c#L3068-L3093). The launcher follows [SDL 3.4.18’s boolean rules](https://github.com/libsdl-org/SDL/blob/release-3.4.18/src/SDL_hints.c#L278-L286) for that setting. No additional SDL code was copied.
 
 ## Native Python preparation — 2026-11-13
 

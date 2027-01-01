@@ -1,5 +1,9 @@
 # Registro técnico — Launcher, instalação e ferramentas
 
+## Windows impediu a renomeação final do runtime (#531) — 01/01/2027
+
+Manter `runtime/dispatch.c` aberto após a preparação reproduziu o erro 5 ao renomear `runtime-pending-*` para `runtime`. A build agora usa as mesmas tentativas limitadas dos módulos gerados para os erros 5, 32 e 33 do Windows. Ao liberar o arquivo após 440 ms, a pasta foi publicada sem repetir a preparação. Com o arquivo ainda aberto após 11 segundos, a build informou o erro, preservou os arquivos temporários e não gravou o recibo. A tentativa seguinte passou após a liberação. O relato não identifica o que bloqueou a pasta naquele PC.
+
 ## Testes dos pacotes da 0.10.1 — 31/12/2026
 
 O ensaio usou os arquivos publicados da 0.10.0 e os pacotes locais da 0.10.1 em perfis isolados. Os quatro pacotes passaram na verificação de SHA-256. O ZIP do Windows continha o mesmo launcher do instalador. O conteúdo dos pacotes de Windows e Linux passou nas verificações de fontes, licenças, importador e exclusão de arquivos privados.
@@ -15,6 +19,12 @@ No Ubuntu, o launcher do tar.gz recompilou o jogo da instalação 0.10.0 e reapr
 O teste das copas no Ubuntu usou dados de pistas originais em vagas extras para verificar os menus e a ordem das corridas. Com duas pistas, o VS mostrou dois pontos de interrogação azuis, recusou uma copa vazia e uma vaga sem pista com as respectivas mensagens e carregou a segunda pista disponível. O Grand Prix recusou a mesma copa de duas pistas.
 
 Com quatro pistas, o Grand Prix de 200 cc carregou de `TK000` a `TK003` na ordem, exibiu a classificação e voltou à seleção de cilindrada.
+
+## Iterador de strings no Linux — 01/01/2027
+
+O launcher com GTK 3 depende da série 0.18 do pacote Rust `glib`. A [correção adaptada](../THIRD_PARTY.md) passa uma referência mutável ao ponteiro de saída em `VariantStrIter`. O teste do projeto chama os cinco métodos afetados por meio do WebKitGTK. Outro teste com a biblioteca otimizada cobriu listas vazias, strings UTF-8, índices fora dos limites e o fim da iteração nos dois sentidos. Verificadores que consultam apenas a versão ainda podem sinalizar a 0.18.5.
+
+No Ubuntu 24.04, a instalação limpa e a reabertura da build local `b30db277` funcionaram com o tar.gz e o AppImage, inclusive no modo de extração do AppImage. Ambos executaram o importador embutido e usaram o mesmo binário do launcher. A ativação sobre a 0.10.1 e a reversão forçada em um teste separado preservaram o idioma, a opção de DLC, a porta e o save de teste nos dois formatos. Os testes usaram perfis isolados e uma tela virtual.
 
 ## Seleção de texto e sugestões salvas — 31/12/2026
 
@@ -63,7 +73,7 @@ Testado com pacotes próprios e identificando pacotes originais do jogo base e d
 
 **Link de login (#507).** No Linux, o launcher pedia ao `xdg-open` para abrir o navegador e não conferia o resultado. Onde ele falha, o botão **Entrar** parecia não fazer nada. Agora o launcher tenta em seguida o `gio open` e, dentro do Distrobox, o navegador do sistema hospedeiro. Enquanto o login da Rustendo ou da Infinity espera pelo navegador, a página também mostra o endereço com o botão **Copiar link**, inclusive no Windows. Um teste em Rust passa o endereço de um programa inexistente e de outro que falha para o seguinte. Os programas do Linux em si não foram executados.
 
-**Erros ao abrir (#499).** Quando o launcher não conseguia criar ou gravar uma de suas pastas, a mensagem era só "Permission denied (os error 13)". Agora ela diz qual é a pasta, no idioma do sistema. No Linux também explica a causa mais comum: abrir o launcher uma vez com `sudo` deixa a pasta com o administrador, e `sudo chown -R` a devolve. As traduções têm teste. As pastas de quem relatou não foram vistas.
+**Erros ao abrir (#499).** No Ubuntu, o AppImage 0.9.3 ainda dizia apenas "Permission denied" quando era possível gravar em `launcher.json`, mas a pasta bloqueava a criação de `launcher.json.new`. O launcher agora usa o erro original de gravação ou renomeação e informa a pasta de dados. Não abre mais o marcador anterior para tentar descobrir a causa. No Linux, a mensagem orienta a conferir a permissão de escrita e a propriedade dos arquivos e abrir o launcher sem `sudo`. Os testes cobrem a substituição bloqueada, a preservação do marcador e as traduções. A instalação Arch de quem relatou não estava disponível.
 
 **Lista de ampliação no Linux (#396).** Lá, FSR 3, FSR 4 e DLSS são escolhidos na página **FSR** do launcher, e a lista em **Imagem** os escondia. O WebKitGTK, que desenha o launcher no Linux, mostra opções escondidas em cinza, então pareciam recursos impossíveis de ligar. Agora elas ficam fora da lista, e uma escolha salva antes só permanece até ser trocada. A página foi testada no Chromium. O que o WebKitGTK mostra foi deduzido do relato.
 

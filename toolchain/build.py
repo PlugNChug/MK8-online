@@ -15,6 +15,7 @@ import time
 
 from repair import cleanup_stale, filesystem_path, remove_owned, unlink_link, unlink_links_on_the_way, is_link
 from build_lock import exclusive_build
+from recompiler.generate import rename_generated_directory
 from storage import require_space, describe_io_error
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -133,7 +134,7 @@ def prepare_runtime(job, upstream, profile_path):
     if not (prepared / "MK8-ADOPTION.json").is_file():
         stage = job / f"runtime-pending-{time.time_ns()}"
         subprocess.run([sys.executable, ROOT / "runtime/prepare.py", "--upstream", upstream, "--output", stage, "--profile", profile_path], check=True)
-        stage.rename(prepared)
+        rename_generated_directory(stage, prepared)
     else:
         print("Runtime preparado anteriormente; verificado.", flush=True)
     runtime_hashes = {str(p.relative_to(prepared)): sha(p) for p in prepared.rglob("*") if p.is_file() and "__pycache__" not in p.parts}
