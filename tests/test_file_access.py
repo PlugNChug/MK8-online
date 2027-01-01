@@ -18,6 +18,24 @@ from windows_file_lock import locked_file
 
 @unittest.skipUnless(os.name == 'nt', 'Windows sharing violations')
 class FileAccessTests(unittest.TestCase):
+    def test_runtime_publishes_after_windows_releases_a_staged_file(self):
+        with tempfile.TemporaryDirectory(prefix='mk8-access-') as temporary, ExitStack() as handles:
+            job = Path(temporary)
+            run = build.subprocess.run
+
+            def prepare_and_lock(args, **kwargs):
+                result = run(args, **kwargs)
+                stage = args[args.index('--output') + 1]
+                handles.enter_context(locked_file(stage/'runtime/dispatch.c'))
+                return result
+
+            with patch.object(build.subprocess, 'run', side_effect=prepare_and_lock) as prepare, \
+                    patch.object(generate.time, 'sleep', side_effect=lambda _: handles.close()) as wait:
+                runtime = build.prepare_runtime(job, ROOT/'upstream/smm2recomp', ROOT/'games/mk8d/profiles/development.json')
+            prepare.assert_called_once()
+            wait.assert_called_once()
+            self.assertTrue(build.runtime_matches(runtime, job/'runtime-hashes.json'))
+
     def test_generated_directory_publishes_after_windows_releases_it(self):
         with tempfile.TemporaryDirectory(prefix='mk8-access-') as temporary:
             stage, target = Path(temporary)/'subsdk0-pending', Path(temporary)/'subsdk0'
