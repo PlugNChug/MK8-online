@@ -2,6 +2,12 @@
 
 [Index](README.md) · [Português](../../pt-BR/log/performance.md)
 
+## Linux on RADV NAVI10 (#445)
+
+In a second player's 0.8.1 logs, Mario Kart Stadium averaged 24.5 and 39.3 FPS (41% and 66% game speed) with a 1024 MiB guest heap import. With `LARECOMP_VK_NO_GMEM=1` the same RX 5700 XT averaged 59.6 FPS (100% speed). Both runs used Mesa 26.3.2. The log with the faster race also records a later crash whose cause is unconfirmed.
+
+The default uses the existing no-import path only on Linux when the selected device reports both `1002:731f` and `RADV NAVI10`. Setting `MK8_GMEM_MB=1024` restores the old default for comparison when import is supported. Explicit memory settings still take precedence. Compiled tests simulate the device properties. The new build needs a hardware retest. The original report concerns a different card, the RX 9060 XT.
+
 ## Grouping the submissions of compute dispatches: no gain — 2026-12-27
 
 Deferred compute sends the GPU its work after every dispatch, about 14 submissions per frame. Grouping them (`MK8_CW_SUBMIT_EVERY=100000`, 2 per frame) looked like free processor time. It was not. Wario's Gold Mine on an i3-10110U with Intel UHD, one run each:
