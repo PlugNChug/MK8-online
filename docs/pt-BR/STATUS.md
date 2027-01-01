@@ -1,6 +1,6 @@
 # Estado do projeto
 
-[English](../en/STATUS.md) · **Português (Brasil)** · 30/12/2026 · [Notas da versão 0.10.0](../releases/0.10.0.md)
+[English](../en/STATUS.md) · **Português (Brasil)** · 31/12/2026 · [Notas da versão 0.10.0](../releases/0.10.0.md)
 
 ## Pendências
 
@@ -39,6 +39,8 @@ Os resultados incluem versões anteriores. A verificação de todas as pistas n�
 Os indicadores `gameplay_verified` e `multiplayer_verified` continuam em `false`. A validação completa exige menu, corrida inteira, reinício com o save, imagem, áudio, controle e velocidade do relógio no mesmo teste. O multijogador exige uma verificação separada em duas máquinas. Veja o [roteiro de testes](ROADMAP.md).
 
 ## Última validação local
+
+**0.10.1 em desenvolvimento.** No Windows, o [launcher](log/launcher-install.md) limitou a seleção de texto aos campos editáveis e desativou as sugestões do histórico de formulários do WebView2. Em [Pistas extras](log/ctgp-dlc.md#pistas-e-arenas-extras), o VS agora bloqueia as vagas sem pista. As copas de RomFS com pistas mostram o título localizado **Taça modificada**. As vazias ficam sem título. O Grand Prix exige copas completas. As duas versões de Bob-omb Battlefield concluíram uma corrida de três voltas no VS. Esses testes usaram perfis isolados e o jogo recompilado.
 
 O [importador do CTGP Deluxe](log/ctgp-dlc.md#inicialização-offline-na-0100) aceita apenas a versão 1.1.1 em novas importações e substituições. No Windows, as 64 pistas conferiram com o pacote já instalado. As importações recusadas preservaram o pacote, a opção de ativação e o save de teste.
 

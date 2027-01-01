@@ -329,7 +329,9 @@ Prepare or update the game with this launcher to add compatible RomFS courses an
 2. Search by cup or course name, or type **Battle arena** to find arenas. Select the courses and arenas you want, edit their names if needed, click **Save** and enable the pack.
 3. Start the game offline. In VS Race and Battle, choose courses or arenas manually. Press **L/R** to switch pages on the cup screen (Grand Prix and VS Race) or the arena screen (Battle).
 
-The game fills empty slots with originals. Courses based on DLC slots need the Booster Course Pass enabled. Time Trials keep the original courses and ghosts. Disable extra course packs before joining a room or going online.
+Each RomFS cup with at least one track is labeled **Modded Cup**. It uses the pack’s artwork or the Grand Prix trophy if the pack has no custom emblem. Empty cups have no title.
+
+In VS Race, you can play any installed track in a partial cup. Blue question marks indicate unavailable tracks. Grand Prix requires all four tracks in a cup. Empty Battle slots still use original arenas. Courses based on DLC slots need the Booster Course Pass enabled. Time Trials keep the original courses and ghosts. Disable extra course packs before joining a room or going online.
 
 Each course lineup starts with a copy of your regular save. Changing the selection or pack order can switch saves. Disable the packs and CTGP to return to your usual progress. Keep the `save-tracks-…` folders under **Open active saves** to reuse a lineup.
 
@@ -339,7 +341,7 @@ Each course lineup starts with a copy of your regular save. Changing the selecti
 - Up to 48 extra cups fit across four pages. CTGP Deluxe uses 16 of those. To use both, import CTGP with the default 16 new cups. Battle has room for eight extra pages.
 - Packs that use the same original slot can coexist in different cups or on different arena pages. A missing thumbnail uses the original picture.
 - If another mod replaces the course menu or object table, the launcher names the mod and file. Disable that replacement and try again.
-- If the launcher reports a missing track object, reinstall the complete pack, including its `Data` and `MapObj` folders. If two packs define the same new object differently, enable one at a time.
+- If the launcher reports a missing object or audio file, reinstall the complete pack. Keep `Data` and `Audio` intact. Scenery can be in `MapObj` or `Course/<slot>/MapObj`. If two packs define the same new object differently, enable one at a time.
 - This mode skips global changes such as menu replacements and trophies. Packs that depend on code patches or a different game version may look wrong or stop loading. Disable the affected course and restart.
 
 </details>

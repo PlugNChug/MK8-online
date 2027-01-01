@@ -90,6 +90,8 @@ If you see several folders under `game-data`, let the launcher check for duplica
 | Add [extra courses and arenas](docs/en/GUIDE.md#extra-courses-and-arenas) for offline play | Play → Additional content → RomFS mods → Use as → Extra courses |
 | Toggle [Discord Rich Presence](docs/en/GUIDE.md#discord-rich-presence) (on by default) | Settings → Launcher settings |
 
+**Development build.** After updating the game build, look for **Modded Cup** on the extra courses page. VS Race lets you play any available track in a partial cup. Blue question marks indicate unavailable tracks. Grand Prix requires all four.
+
 <details>
 <summary><strong>What’s new in 0.10.0?</strong></summary>
 

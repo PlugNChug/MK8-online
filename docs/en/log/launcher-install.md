@@ -1,5 +1,11 @@
 # Technical log — Launcher, installation and tools
 
+## Text selection and saved suggestions — 2026-12-31
+
+In 0.10.0, opening a modal restored text selection in WebView2. GameBanana also allowed selection of its download path. The shared stylesheet now limits selection to editable fields. Windows disables general autofill in the launcher's WebView2 profile. The launcher and setup forms also request `autocomplete="off"`, including fields that inherit it from a form. The launcher's own saved settings still load.
+
+Dragging across the GameBanana heading selected its text before the fix. The Edge regression in `tests/launcher-gamepad.cjs` checks the heading, download path, search selection and form attributes. In Windows WebView2, mouse and keyboard selection worked in text fields and the browser preference was off in both a new test profile and one used by 0.10.0.
+
 ## Upgrading from 0.9.3 to 0.10.0
 
 The extra course pages change the translated game. An upgrade needs a full build from the existing extracted files. A runtime-only update cannot add the missing hooks to a 0.9.3 guest library.

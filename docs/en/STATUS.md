@@ -1,6 +1,6 @@
 # Project status
 
-**English** · [Português (Brasil)](../pt-BR/STATUS.md) · 2026-12-30 · [0.10.0 release notes](../releases/0.10.0.md)
+**English** · [Português (Brasil)](../pt-BR/STATUS.md) · 2026-12-31 · [0.10.0 release notes](../releases/0.10.0.md)
 
 ## Open items
 
@@ -39,6 +39,8 @@ These results include earlier builds. The full course sweep was not repeated for
 `gameplay_verified` and `multiplayer_verified` remain `false`. Full qualification requires the menu, a complete race, restart with saved progress, picture, audio, controller and clock speed in the same test. Multiplayer needs a separate two-machine check. See the [test roadmap](ROADMAP.md).
 
 ## Latest local validation
+
+**0.10.1 in development.** On Windows, the [launcher](log/launcher-install.md) kept text selection in editable fields and disabled WebView2 form history suggestions. In [Extra courses](log/ctgp-dlc.md#extra-courses-and-arenas), VS Race now locks unused track slots. RomFS cups show the localized **Modded Cup** title when populated and no title when empty. Grand Prix requires a full cup. Both Bob-omb Battlefield ZIPs finished a three-lap VS race. These checks used isolated profiles and the rebuilt game.
 
 The [CTGP Deluxe importer](log/ctgp-dlc.md#offline-launch-in-0100) accepts only 1.1.1 for new imports and replacements. A Windows check matched all 64 courses against an existing pack. Rejected imports kept the installed pack, the enabled setting and the test save intact.
 
