@@ -40,7 +40,7 @@ Os indicadores `gameplay_verified` e `multiplayer_verified` continuam em `false`
 
 ## Última validação local
 
-**Versão em desenvolvimento no Windows.** Use o [Wii Remote Plus](log/controllers.md#wii-remote-plus) na horizontal sem acessórios ou na vertical com o Nunchuk para dirigir pelo analógico. Nos dois modos é possível olhar para trás, escolher variantes de kart e usar o menu de pausa. No modo automático, o jogador 1 vê os símbolos do Wii Remote do próprio jogo. O guia da pausa solo acompanha o modo de direção.
+**Versão em desenvolvimento no Windows.** O [Wii Remote Plus](log/controllers.md#wii-remote-plus) usa a inclinação na horizontal e o analógico com o Nunchuk por padrão. Os [comandos de corrida](GUIDE.md) variam com o acelerador e o modo de direção. Os ícones automáticos usam os símbolos do Wii para o jogador 1. Falta testar os novos comandos de corrida no controle físico.
 
 **0.10.1.** Na prévia do Windows, um jogador concluiu um Grand Prix de quatro pistas personalizadas e confirmou a exibição do servidor e da velocidade no GameBanana. No Windows, o [launcher](log/launcher-install.md) limitou a seleção de texto aos campos editáveis e desativou as sugestões do histórico de formulários do WebView2. Em [Pistas extras](log/ctgp-dlc.md#pistas-e-arenas-extras), o VS agora bloqueia as vagas sem pista. As copas de RomFS com pistas mostram o título localizado **Taça modificada**. As vazias ficam sem título. O Grand Prix exige copas completas. No Windows, concluímos corridas de três voltas no VS com arquivos de áudio adicionais e objetos de cenário tanto na pasta compartilhada quanto na pasta da pista. No Ubuntu, um Grand Prix de 200 cc com pistas originais em quatro vagas extras voltou ao menu após a classificação.
 

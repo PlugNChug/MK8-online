@@ -188,10 +188,38 @@ void mk8_title_after_events(void) {
     mk8_title_pending.visit = 0;
 }
 
+// Re-arm only after returning to rest. A slow tilt changes gravity's direction, not its magnitude.
+static void mk8_wii_trick(unsigned seat, Mk8WiiWake *wake) {
+    uint64_t generation, stamp;
+    float a[3], gyro[3];
+    if (mk8_remote_mode()!=MK8_REMOTE_RACE || !mk8_motion_read(seat,&generation,&stamp,a,gyro)) {
+        wake->trick_ready=false;
+        wake->trick_until=0;
+        return;
+    }
+    if (wake->motion_generation!=generation) {
+        wake->motion_generation=generation;
+        wake->trick_ready=false;
+        wake->trick_until=0;
+    }
+    float squared=a[0]*a[0]+a[1]*a[1]+a[2]*a[2];
+    Uint64 now=SDL_GetTicks();
+    if (squared>7*7 && squared<12*12 && (!wake->trick_until || now>=wake->trick_until+220))
+        wake->trick_ready=true;
+    if (wake->trick_ready && squared>19*19) {
+        wake->trick_ready=false;
+        wake->trick_until=now+65;
+    }
+}
+
 void mk8_title_pump(void) {
     // A miscentered SDL axis can stop producing events while the physical stick is moving.
     for (unsigned i = 0; i <= EXTRA_PADS; ++i) {
-        if (!mk8_wii_poll(*mk8_primary_slot(i))) continue;
+        SDL_Gamepad *device=*mk8_primary_slot(i);
+        if (mk8_remote_active(i)) {
+            Mk8WiiWake *wake=mk8_wii_wake(device);
+            if (wake) mk8_wii_trick(i,wake);
+        } else if (!mk8_wii_poll(device)) continue;
         if (i) recompute_extra(i - 1); else recompute_pad();
     }
     int title_state = mk8_title_state;

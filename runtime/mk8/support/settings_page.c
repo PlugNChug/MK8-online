@@ -40,6 +40,10 @@ static _Atomic bool from_button;
 static _Atomic bool available, requested, split_pause;
 static _Atomic enum Mk8RemoteMode remote_mode;
 enum Mk8RemoteMode mk8_remote_mode(void) { return remote_mode; }
+static _Atomic unsigned remote_assists[8];
+unsigned mk8_remote_assists(unsigned seat) {
+    return seat<8 ? remote_assists[seat] : 0;
+}
 static _Atomic unsigned race_players;
 static bool overlay_wrench;
 static unsigned category, focus, offset;
@@ -337,6 +341,60 @@ static void race_presence(uint64_t rules,uint64_t manager,uint64_t end,bool main
     if(!rules && (mode==RPC_FRIEND || mode==RPC_WORLD)) humans=lobby_humans(end);
     if(presence_changed(&last,now,mode,rules ? LD32(rules+0x1a0) : 0u,humans))
         LOG("[mk8:race:v1] %u %u %u\n",last.mode,last.course,last.humans);
+}
+
+// 4.0.1 input service (main+8ace28), local entries and kart devices (main+3fde24).
+static uint64_t remote_entry(unsigned seat,uint64_t end) {
+    uint64_t root=LD64(MAIN_BASE+0x1358c70);
+    if(root!=MAIN_BASE+0x133ebd0) return 0;
+    uint64_t context=LD64(root+0x28);
+    if(!race_heap(context,0x198,end)) return 0;
+    uint64_t game=LD64(context+0x190);
+    if(!race_heap(game,0x808,end)) return 0;
+    uint64_t input=LD64(game+0x800);
+    if(!race_heap(input,0x60,end) || LD32(input+0x50)!=16) return 0;
+    uint64_t pads=LD64(input+0x58);
+    if(!race_heap(pads,16*8,end)) return 0;
+    uint64_t pad=LD64(pads+seat*8);
+    if(!race_heap(pad,0x2b0,end) || LD64(pad)!=MAIN_BASE+0x12cf828 ||
+       LD64(pad+0x38)!=input || LD32(pad+0x48)!=seat) return 0;
+    uint64_t device=LD64(pad+0x200);
+    if(!race_heap(device,0x7b8,end) || LD64(device)!=MAIN_BASE+0x11b8c50) return 0;
+    if(LD8(pad+0x208)>1 || LD8(pad+0x209)>1 || LD8(device+0x394)!=LD8(pad+0x208)) return 0;
+    return pad;
+}
+
+static void remote_controls(enum Mk8RemoteMode mode,unsigned players,uint64_t end) {
+    static enum Mk8RemoteGrip applied[8];
+    static unsigned digital, motion;
+    for(unsigned i=0;i<8;i++) {
+        enum Mk8RemoteGrip grip=mk8_remote_grip(i);
+        if(mode==MK8_REMOTE_MENU || i>=players || grip==MK8_NO_REMOTE || grip==MK8_REMAPPED) {
+            applied[i]=MK8_NO_REMOTE;
+            continue;
+        }
+        uint64_t entry=remote_entry(i,end);
+        if(!entry) continue;
+        uint64_t device=LD64(entry+0x200);
+        bool tilt=LD8(entry+0x208);
+        unsigned bit=1u<<i;
+        // Confirming a character reloads the profile on the same page as the kart assists.
+        bool editing=mode==MK8_REMOTE_PAUSE || (mode==MK8_REMOTE_PARTS &&
+            (mk8_remote_tilt_held(i) || (!i && ((raw_buttons|buttons)&8))));
+        if(applied[i]!=grip || !editing) {
+            bool preferred=grip==MK8_WHEEL ? !(digital&bit) : grip==MK8_NUNCHUK && (motion&bit);
+            if(tilt!=preferred) {
+                tilt=preferred;
+                ST8(entry+0x208,tilt);
+                ST8(device+0x394,tilt); // main+7ce99c
+            }
+            applied[i]=grip;
+        } else if(grip==MK8_WHEEL) digital=tilt ? digital&~bit : digital|bit;
+        else if(grip==MK8_NUNCHUK) motion=tilt ? motion|bit : motion&~bit;
+        unsigned flags=(tilt ? MK8_TILT : 0) | (LD8(entry+0x209) ? MK8_AUTO_ACCEL : 0);
+        if(remote_assists[i]!=flags) remote_assists[i]=flags;
+    }
+    if(mode!=remote_mode) remote_mode=mode;
 }
 
 static bool race_pause_page(uint64_t manager,uint64_t page,uint64_t end) {
@@ -1487,7 +1545,8 @@ static void remote_pause_guide(uint64_t content,uint64_t end) {
     Cpu saved=*c;
     c->sp-=512;
     static uint16_t previous[6];
-    bool changed=memcmp(previous,p1.guide,sizeof previous)!=0;
+    static bool chord;
+    bool changed=chord!=p1.drift_chord || memcmp(previous,p1.guide,sizeof previous)!=0;
     if(shown!=p1.remote || changed) {
         call(c,0x70008ade74ull,stock,!p1.remote,0,0,0);
         call(c,0x70008ade74ull,guide,p1.remote,0,0,0);
@@ -1503,13 +1562,15 @@ static void remote_pause_guide(uint64_t content,uint64_t end) {
         bool steer_visible=pad && (LD8(pad+0x58)&1);
         if(pad && (!shown || changed || steer_visible==tilt)) {
             memcpy(previous,p1.guide,sizeof previous);
+            chord=p1.drift_chord;
             call(c,0x70008ade74ull,pad,!tilt,0,0,0);
             uint64_t left=camera_pane(guide,"P_WiiTiltL",end), right=camera_pane(guide,"P_WiiTiltR",end);
             if(left) call(c,0x70008ade74ull,left,tilt,0,0,0);
             if(right) call(c,0x70008ade74ull,right,tilt,0,0,0);
             Mk8MenuLanguage lang=mk8_menu_language();
             const char *labels[]={mk8_menu_text(lang,"Accelerate","Acelerar","Acelerar"),
-                mk8_menu_text(lang,"Brake","Frear","Frenar"),
+                p1.guide[1]==0xe041 ? mk8_menu_text(lang,"Brake (Down)","Frear (baixo)","Frenar (abajo)") :
+                    mk8_menu_text(lang,"Brake","Frear","Frenar"),
                 tilt ? mk8_menu_text(lang,"Tilt to steer","Incline para virar","Inclina para girar") :
                        mk8_menu_text(lang,"Steer","Virar","Girar"),
                 mk8_menu_text(lang,"Use item","Usar item","Usar objeto"),
@@ -1525,7 +1586,9 @@ static void remote_pause_guide(uint64_t content,uint64_t end) {
                 uint64_t icon=camera_pane(guide,key,end);
                 if(icon) {
                     uint16_t *line=(uint16_t *)(uintptr_t)(c->sp+128);
-                    line[0]=p1.guide[i] ? p1.guide[i] : '-'; line[1]=0;
+                    unsigned n=0;
+                    if(i==4 && chord) { line[n++]=p1.guide[0]; line[n++]='+'; }
+                    line[n++]=p1.guide[i] ? p1.guide[i] : '-'; line[n]=0;
                     call(c,0x70008adc54ull,icon,c->sp+128,0,0,0);
                 }
             }
@@ -2787,7 +2850,7 @@ void mk8_settings_page_frame(uint64_t manager) {
         mk8_menu_request_overlay();
     unsigned joining=mk8_controller_join_players();
     if(!layout && !owner && !top) {
-        if(mode!=remote_mode) remote_mode=mode;
+        remote_controls(mode,players,end);
         race_presence(presence,manager,end,false);
         mk8_settings_values_context(false);
         return;
@@ -2820,7 +2883,7 @@ void mk8_settings_page_frame(uint64_t manager) {
             if(type==MAIN_BASE+0x1278940 && id==0x2e) drivers=4;
         }
     }
-    if(mode!=remote_mode) remote_mode=mode;
+    remote_controls(mode,menu ? LD32(menu+0x1fa4) : players,end);
     race_presence(presence,manager,end,main_menu);
     mk8_settings_values_context(main_menu);
     if(!layout && (!owner || !mk8_controller_layout_available())) {

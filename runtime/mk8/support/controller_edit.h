@@ -5,6 +5,11 @@
 enum Mk8RemoteMode { MK8_REMOTE_MENU, MK8_REMOTE_PARTS, MK8_REMOTE_RACE, MK8_REMOTE_PAUSE };
 enum Mk8RemoteMode mk8_remote_mode(void);
 bool mk8_remote_active(unsigned seat);
+enum Mk8RemoteGrip { MK8_NO_REMOTE, MK8_WHEEL, MK8_NUNCHUK, MK8_DIGITAL, MK8_REMAPPED };
+enum Mk8RemoteGrip mk8_remote_grip(unsigned seat);
+enum { MK8_TILT = 1, MK8_AUTO_ACCEL = 2 };
+unsigned mk8_remote_assists(unsigned seat);
+bool mk8_remote_tilt_held(unsigned seat);
 
 enum Mk8EditCommand {
     MK8_EDIT_BEGIN, MK8_EDIT_ASSIGN, MK8_EDIT_SWAP, MK8_EDIT_CLEAR, MK8_EDIT_CLEAR_ALL,

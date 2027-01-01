@@ -4,10 +4,12 @@
 // The game, F1 navigation and dead-zone meter must agree on the same physical center.
 typedef struct {
     SDL_hid_device *hid;
-    Uint64 opened, last;
+    Uint64 opened, last, motion_generation, trick_until, aim_until;
+    bool trick_ready;
     Uint32 held;
-    Uint32 minus;
-    bool corrected, nunchuk;
+    Uint32 minus, drift, brake, race_held;
+    int steer, pitch;
+    bool corrected, nunchuk, motion;
     int center[4], candidate[4], stable[4], axis[4];
 } Mk8WiiWake;
 

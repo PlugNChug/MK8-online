@@ -279,6 +279,19 @@ void mk8_control_tips(bool settings, struct Mk8ControlTips *out) {
         }
         out->guide[2]=d.nunchuk ? 0xe049 : 0xe041;
         if(!d.nunchuk && mk8_remote_default_minus(snap.buttons)) out->guide[5]=0xe046;
+        enum Mk8RemoteGrip grip=mk8_remote_grip(0);
+        if(grip==MK8_WHEEL || grip==MK8_NUNCHUK || grip==MK8_DIGITAL) {
+            unsigned flags=mk8_remote_assists(0);
+            out->drift_chord=!(flags & MK8_AUTO_ACCEL);
+            out->guide[4]=mk8_remote_glyph("B");
+            if(d.nunchuk) {
+                out->guide[5]=mk8_remote_glyph("C");
+                if(!out->drift_chord) out->guide[1]=0xe041;
+            } else if(grip==MK8_WHEEL && (flags & MK8_TILT)) {
+                out->guide[3]=0xe041;
+                out->guide[5]=mk8_remote_glyph("A");
+            }
+        }
     }
     if(d.source==MK8_TIP_NONE) return;
     static const int slots[MK8_TIP_COUNT]={BIND_A,BIND_B,BIND_X,BIND_Y,BIND_MINUS,BIND_UP,BIND_DOWN,BIND_LEFT,BIND_RIGHT,BIND_PLUS};

@@ -336,6 +336,9 @@ static unsigned camera_mode[4], camera_clicks[4];
 unsigned mk8_camera_menu_choice(unsigned seat) { return camera_mode[seat]; }
 void mk8_camera_menu_click(unsigned seat) { camera_clicks[seat]++; camera_mode[seat]=(camera_mode[seat]+1)%3; }
 static bool camera_sideways;
+static enum Mk8RemoteGrip grip;
+bool mk8_remote_tilt_held(unsigned seat) { return false; }
+enum Mk8RemoteGrip mk8_remote_grip(unsigned seat) { return seat==0 ? grip : MK8_NO_REMOTE; }
 static bool remote_pad;
 bool mk8_remote_active(unsigned seat) { return remote_pad && seat==0; }
 bool mk8_camera_sideways(unsigned seat) { return camera_sideways; }
@@ -1568,7 +1571,55 @@ static void check_presence_pages(void) {
     memset(memory,0,sizeof memory);
 }
 
+static void check_remote_assists(void) {
+    uint64_t game=HEAP_BASE+1024,input=HEAP_BASE+4096,pads=input+1024;
+    uint64_t pad=pads+256,device=pad+1024;
+    game_root=MAIN_BASE+0x133ebd0;
+    root_context=HEAP_BASE+8;
+    ST64(root_context+0x190,game); ST64(game+0x800,input);
+    ST32(input+0x50,16); ST64(input+0x58,pads); ST64(pads,pad);
+    ST64(pad,MAIN_BASE+0x12cf828); ST64(pad+0x38,input); ST64(pad+0x200,device);
+    ST64(device,MAIN_BASE+0x11b8c50);
+    grip=MK8_WHEEL;
+    remote_controls(MK8_REMOTE_PARTS,1,GUEST_HI);
+    assert(mk8_remote_assists(0)==MK8_TILT && LD8(device+0x394));
+    grip=MK8_NUNCHUK;
+    remote_controls(MK8_REMOTE_PARTS,1,GUEST_HI);
+    ST8(device+0x394,1); ST8(pad+0x208,1); // Profile reload on character confirmation.
+    remote_controls(MK8_REMOTE_PARTS,1,GUEST_HI);
+    assert(!LD8(pad+0x208) && !LD8(device+0x394));
+    ST8(device+0x394,1); ST8(pad+0x208,1);
+    remote_controls(MK8_REMOTE_RACE,1,GUEST_HI);
+    assert(!LD8(pad+0x208) && !LD8(device+0x394));
+    raw_buttons=8;
+    ST8(device+0x394,1); ST8(pad+0x208,1);
+    remote_controls(MK8_REMOTE_PARTS,1,GUEST_HI);
+    raw_buttons=0;
+    remote_controls(MK8_REMOTE_RACE,1,GUEST_HI);
+    assert(LD8(device+0x394)); // A manual toggle from kart stats survives the race transition.
+    grip=MK8_WHEEL;
+    remote_controls(MK8_REMOTE_PAUSE,1,GUEST_HI);
+    assert(LD8(device+0x394));
+    ST8(device+0x394,0); ST8(pad+0x208,0); ST8(pad+0x209,1);
+    remote_controls(MK8_REMOTE_PAUSE,1,GUEST_HI);
+    remote_controls(MK8_REMOTE_RACE,1,GUEST_HI);
+    assert(mk8_remote_assists(0)==MK8_AUTO_ACCEL && !LD8(device+0x394));
+    grip=MK8_NUNCHUK;
+    remote_controls(MK8_REMOTE_PAUSE,1,GUEST_HI);
+    assert(LD8(device+0x394));
+    grip=MK8_WHEEL;
+    remote_controls(MK8_REMOTE_RACE,1,GUEST_HI);
+    assert(!LD8(device+0x394));
+    ST64(device,0);
+    assert(!remote_entry(0,GUEST_HI));
+    grip=MK8_NO_REMOTE;
+    remote_controls(MK8_REMOTE_MENU,0,GUEST_HI);
+    game_root=root_context=0;
+    memset(memory,0,sizeof memory);
+}
+
 int main(void) {
+    check_remote_assists();
     check_lobby_humans();
     check_presence_pages();
     uint64_t title_manager=HEAP_BASE+20000,title_page=HEAP_BASE+25000;

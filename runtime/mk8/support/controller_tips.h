@@ -11,7 +11,7 @@ enum Mk8TipSource { MK8_TIP_KEYBOARD, MK8_TIP_NINTENDO, MK8_TIP_XBOX, MK8_TIP_PL
 struct Mk8ControlTips {
     enum Mk8TipSource source;
     char label[MK8_TIP_COUNT][40];
-    bool remote, nunchuk;
+    bool remote, nunchuk, drift_chord;
     uint16_t guide[6];
 };
 void mk8_control_tips(bool settings, struct Mk8ControlTips *out);

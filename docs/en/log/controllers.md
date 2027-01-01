@@ -55,9 +55,11 @@ After the physical tests below, Windows build `4afe12abc2ed` extended the correc
 
 Both Wii controllers ignore buttons held during the first 80 ms of a connection until released. The remote already resets sensor history and uses gravity for steering. In a Windows 11 Mario Kart Stadium Time Trial (MK8D 4.0.1, runtime `08b1e6e28a35`), the game detected two reconnections. The player confirmed that waking with 2 held and the remote tilted left kept the game paused. A fresh press resumed play, steering returned to neutral when level and worked both ways, and the motor stayed quiet at 100% intensity.
 
-Use the remote on its own, buttons facing you and D-pad on the left. With default bindings, **2** confirms and accelerates, **1** goes back and brakes, **A** uses an item, the rear **B** trigger hops and drifts, and **+** pauses. Home opens settings.
+See the [current driving controls](../GUIDE.md). The SDL mapping stays the same in menus. With default bindings, the runtime chooses brake or drift when the button goes down and keeps that role until release. It carries directional aim for another 50 ms when releasing an item on the sideways D-pad. A sharp shake after a settled reading sends one 65 ms hop. The button alternative works without motion.
 
-After 0.10.1, the default **−** binding follows the screen where the press started. It sends X for rear view and kart variants, and Y for steering mode in pause. A custom X or Y binding takes precedence. The pause camera accepts fresh horizontal D-pad presses only while its controls are visible. The virtual remote test covers both sides of a pause, remapping and reconnection.
+MK8D 4.0.1 loads driving assists at main+0x3fdd70. On Windows, toggling tilt in kart stats and again in pause changed entry+0x208 and its device+0x394 together. Auto-accelerate changed entry+0x209 independently. The runtime checks the input service, seat, both object types and flag values before applying a grip’s steering preference. Confirming a driver reloads the profile on the same page. Only a steering input in kart stats or a change in pause updates the preference. Its lifetime is one game session. The game still saves its own assists normally.
+
+Virtual Wii Remote and Nunchuk tests cover the brake-drift combinations, auto-accelerate, directional items, rear view, remapping, shake gating and entering pause with a held trigger. Muted Mario Kart Stadium runs with simulated Player 1 check the native guide. A real controller is still needed to judge shake sensitivity and gliding.
 
 A player confirmed the sideways Wii Remote Plus controls in the menus and a solo race on Sunshine Airport (Windows, MK8D 4.0.1, runtime `4d4ad681c23d`). The game exited normally. This test used no Nunchuk or kart mods.
 

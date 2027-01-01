@@ -138,24 +138,88 @@ static bool mk8_wii_poll(SDL_Gamepad *device) {
     return true;
 }
 
-static _Atomic bool remote_active[1 + EXTRA_PADS];
+static _Atomic enum Mk8RemoteGrip remote_grips[1 + EXTRA_PADS];
+enum Mk8RemoteGrip mk8_remote_grip(unsigned seat) {
+    return seat < SDL_arraysize(remote_grips) ? remote_grips[seat] : MK8_NO_REMOTE;
+}
+
 bool mk8_remote_active(unsigned seat) {
-    return seat < SDL_arraysize(remote_active) && remote_active[seat];
+    return mk8_remote_grip(seat) != MK8_NO_REMOTE;
 }
 
 static bool mk8_remote_default_minus(const int16_t *buttons) {
     return buttons[BIND_Y] == SDL_GAMEPAD_BUTTON_WEST && buttons[BIND_X] == SDL_GAMEPAD_BUTTON_NORTH;
 }
 
+// Synthetic axes belong to game input only. F1 reads the physical axes on another thread.
+static int mk8_drive_axis(SDL_Gamepad *left, SDL_Gamepad *right, SDL_GamepadAxis axis) {
+    Mk8WiiWake *wake = mk8_wii_wake(left);
+    if (wake && axis == SDL_GAMEPAD_AXIS_LEFTX && wake->steer) return wake->steer;
+    if (wake && axis == SDL_GAMEPAD_AXIS_LEFTY && wake->pitch) return wake->pitch;
+    return mk8_gamepad_axis(left, right, axis);
+}
+
+// Keep the role chosen at press time when the driver lifts off the accelerator.
+static Uint32 mk8_wii_drive(Mk8WiiWake *wake, Uint32 host, bool automatic, bool wheel) {
+    const Uint32 gas = 1u << SDL_GAMEPAD_BUTTON_EAST, brake = 1u << SDL_GAMEPAD_BUTTON_SOUTH;
+    const Uint32 drift = 1u << SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER, down = 1u << SDL_GAMEPAD_BUTTON_DPAD_DOWN;
+    const Uint32 item = 1u << SDL_GAMEPAD_BUTTON_LEFT_SHOULDER, rear = 1u << SDL_GAMEPAD_BUTTON_NORTH;
+    const Uint32 up = 1u << SDL_GAMEPAD_BUTTON_DPAD_UP, left = 1u << SDL_GAMEPAD_BUTTON_DPAD_LEFT;
+    const Uint32 right = 1u << SDL_GAMEPAD_BUTTON_DPAD_RIGHT;
+    Uint32 pressed = host & (wake->nunchuk ? brake : brake | drift);
+    Uint32 fresh = pressed & ~(wake->drift | wake->brake);
+    Uint32 hop = host & gas ? fresh : automatic ? fresh & (wake->nunchuk ? brake : drift) : 0;
+    wake->drift = (wake->drift & pressed) | hop;
+    wake->brake = (wake->brake & pressed) | (fresh & ~hop);
+    bool slowing = wake->brake || pressed == (brake | drift) || (wake->nunchuk && (host & down));
+    if (wake->nunchuk) {
+        if (host & drift) host |= rear; // C
+        host &= ~down;
+    } else {
+        // Keep aim through the release of a dragged item. A new neutral press cancels it.
+        int aim = !!(host & down) - !!(host & up);
+        Uint64 now = SDL_GetTicks();
+        if (wheel && aim) wake->aim_until = now + 50;
+        if (!wheel || (host & (up | down | left | right)) || now >= wake->aim_until)
+            wake->pitch = aim * 32767;
+        if (wheel) {
+            if (host & item) host |= rear; // A
+            host &= ~item;
+            if (host & (up | down | left | right)) host |= item;
+        } else {
+            wake->steer = (!!(host & right) - !!(host & left)) * 32767;
+        }
+        host &= ~(up | down | left | right);
+    }
+    host &= ~(brake | drift);
+    if (slowing) host |= brake;
+    if (wake->drift || SDL_GetTicks() < wake->trick_until) host |= drift;
+    return host;
+}
+
 static Uint32 mk8_wii_buttons(unsigned player, SDL_Gamepad *device, Uint32 host) {
     Mk8WiiWake *wake = mk8_wii_wake(device);
     bool remote = wake && SDL_GetBooleanProperty(SDL_GetGamepadProperties(device), "mk8.wii.remote", false);
-    if (remote_active[player] != remote) remote_active[player] = remote;
+    enum Mk8RemoteGrip grip = !remote ? MK8_NO_REMOTE : !bind_is_default(BIND_DEV_PAD) ? MK8_REMAPPED :
+        wake->nunchuk ? MK8_NUNCHUK : wake->motion ? MK8_WHEEL : MK8_DIGITAL;
+    if (remote_grips[player] != grip) remote_grips[player] = grip;
     if (!wake) return host;
     // Ignore wake presses until released, without swallowing later presses on other buttons.
     if (SDL_GetTicks() - wake->opened < 80) wake->held |= host;
+    bool race = remote && grip != MK8_REMAPPED && mk8_remote_mode() == MK8_REMOTE_RACE;
+    // Do not let a held drift or item toggle a driving assist on the first paused frame.
+    if (!race) wake->held |= wake->race_held;
+    wake->race_held = race ? host & ~((1u << SDL_GAMEPAD_BUTTON_START) | (1u << SDL_GAMEPAD_BUTTON_WEST)) : 0;
     wake->held &= host;
     host &= ~wake->held;
+    wake->steer = 0;
+    if (race) {
+        unsigned assists = mk8_remote_assists(player);
+        host = mk8_wii_drive(wake, host, assists & MK8_AUTO_ACCEL, grip == MK8_WHEEL && (assists & MK8_TILT));
+    } else {
+        wake->brake = wake->drift = 0;
+        wake->pitch = 0;
+    }
     const Uint32 minus = 1u << SDL_GAMEPAD_BUTTON_WEST;
     if (!remote || wake->nunchuk || !(host & minus) || !mk8_remote_default_minus(g_bind_pad)) {
         wake->minus = 0;
@@ -234,6 +298,9 @@ static void mk8_fix_wii_mapping(SDL_Gamepad *device) {
     }
     if (mk8_wii_remote(device, false)) {
         mk8_wii_begin(device, false);
+        Mk8WiiWake *wake = mk8_wii_wake(device);
+        if (!wake) return;
+        wake->motion = SDL_GamepadHasSensor(device, SDL_SENSOR_ACCEL) && SDL_GamepadHasSensor(device, SDL_SENSOR_GYRO);
         // SDL's dedicated remote buttons 15–25 remain distinct from extension and hat bindings.
         SDL_JoystickID id = SDL_GetGamepadID(device);
         char *mapping = SDL_GetGamepadMappingForID(id);
@@ -357,6 +424,12 @@ static uint64_t mk8_navigation_axes(uint64_t b, int x, int y) {
     if (y > 16000) b |= 1ull << BTN_UP;
     if (y < -16000) b |= 1ull << BTN_DOWN;
     return b;
+}
+
+bool mk8_remote_tilt_held(unsigned seat) {
+    if (seat > EXTRA_PADS) return false;
+    uint64_t held = seat ? extra_buttons[seat-1] : pad_buttons;
+    return ((held | mk8_player_keys(seat).buttons) & (1ull << BIND_Y)) != 0;
 }
 
 // SDL publishes the draft owner's buttons only while the assignment popup owns navigation.

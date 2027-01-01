@@ -4,6 +4,8 @@
 
 ## Wii Remote Plus
 
+As colunas do Wii Remote e do Nunchuk nos guias de controles de [Mario Kart Wii](https://strategywiki.org/wiki/Mario_Kart_Wii/Controls) e [Mario Kart 8](https://strategywiki.org/wiki/Mario_Kart_8/Controls) orientaram os comandos padrão de corrida.
+
 O [driver de Wii da SDL 3.4.18](https://github.com/libsdl-org/SDL/blob/release-3.4.18/src/joystick/hidapi/SDL_hidapi_wii.c) e as leituras do controle físico orientaram o mapeamento horizontal. A [implementação Bluetooth do Dolphin para Windows](https://github.com/dolphin-emu/dolphin/blob/master/Source/Core/Core/HW/WiimoteReal/IOWin.cpp) e a [identificação de controles do BlueZ](https://github.com/bluez/bluez/blob/master/plugins/autopair.c#L31-L62) documentam o protocolo do botão vermelho SYNC. O launcher usa a API Bluetooth do Windows via windows-sys. Não inclui código do Dolphin ou do BlueZ.
 
 ## Vibração do DualSense via USB (Windows, opcional)

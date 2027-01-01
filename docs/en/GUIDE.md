@@ -120,9 +120,23 @@ Press **SL** or **SR** to play with a single horizontal Joy-Con. With one left a
 
 **Wii controllers on Windows.** Press the controller’s red **SYNC** button, then choose **Settings → Launcher settings → Pair controller**. Rumble is disabled on Wii Remote and Wii U Pro Controller. Release any buttons held during reconnection before pressing them again. **Without a Nunchuk**, hold the [Wii Remote Plus](log/controllers.md#wii-remote-plus) sideways with the D-pad on the left. Press **2** to confirm and **1** to go back.
 
-In this development build, hold **−** to look back during a race. Release it and press it again while paused to switch steering modes. On a kart part with variants, **−** opens the picker. In the controller menu, press **2** on a player to see the available actions. Use **A + B** to join.
+**With a Nunchuk**, center the stick when connecting and hold the remote upright. Confirm with **A** and go back with **B**. To join, press **Z + C** with the Nunchuk or **A + B** without it. Open kart variants with **1** on the Nunchuk layout or **−** sideways. With the Nunchuk attached, **1** also toggles the map during pause. On the sideways remote, press **2** on a player in the controller menu to see the available actions.
 
-**With a Nunchuk**, leave the stick centered when connecting and hold the remote upright. Use **A** to confirm or accelerate, **B** to go back or brake, **Z** for items and **C** to hop or drift. Press **Z + C** to join. Hold **1** for rear view, or press it to open kart variants or toggle the map while paused. For stick steering, press **+** and turn tilt controls off with **−**.
+The development build uses these race controls with default bindings.
+
+| Action | Sideways remote | Remote + Nunchuk |
+| --- | --- | --- |
+| Steer and glide | Tilt | Stick |
+| Accelerate | 2 | A |
+| Brake or reverse | 1 or B | B |
+| Hop or drift | Hold 2, then press B or 1 | Hold A, then press B |
+| Brake while drifting | 2 + B + 1 | A + B + D-pad down |
+| Hold or use an item | D-pad up for forward, down for back, left or right for neutral | Z and aim with the stick |
+| Look back | A | C |
+
+With **auto-accelerate** on, press **B** to drift without holding the accelerator. Brake with **1** sideways or **D-pad down** with a Nunchuk. For a jump trick, shake the remote or use the hop controls at the ramp.
+
+Press **+** to pause and **−** to change steering. With tilt off on a sideways remote, steer with the D-pad, use items with **A** and look back with **−**. The game remembers steering separately for each grip during the session. With custom controller bindings, the normal remapping takes priority.
 
 Set **Controls → Button icons** to **Auto** and use the remote as Player 1 to see Wii Remote symbols. In a solo race, press **+** to see the driving controls. The guide shows tilt arrows, the D-pad or the Nunchuk stick to match your controls.
 

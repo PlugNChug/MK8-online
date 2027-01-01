@@ -117,10 +117,12 @@ int main(void) {
 #define LOG(...) ((void)0)
 Settings g_settings;
 int16_t g_bind_pad[BIND_PAD_COUNT], g_bind_key[BIND_KEY_COUNT];
+bool bind_is_default(int dev) { return true; }
 bool padscript_active(void) { return false; }
 bool mk8_settings_shared_race(void) { return false; }
 bool mk8_settings_solo_race(void) { return false; }
 ''' + source + lifecycle + r'''
+unsigned mk8_remote_assists(unsigned seat) { return 0; }
 enum Mk8RemoteMode mk8_remote_mode(void) { return MK8_REMOTE_MENU; }
 static void mk8_sync_sensors(void) {}
 static void style_changed(void) {}

@@ -218,7 +218,7 @@ def _remote_guide(parts):
     guide = [pane(b'pan1', 'N_WiiHelp', visible=False), BEGIN]
     for i, glyph in enumerate('\ue048\ue047\ue041\ue042\ue043\ue046'):
         x, y = (i % 3 - 1)*290, 88 - (i//3)*110
-        icon = _text(template, f'T_WiiIcon{i}', glyph, x, y, 96, 60)
+        icon = _text(template, f'T_WiiIcon{i}', glyph, x, y, 240 if i == 4 else 96, 60)
         struct.pack_into('<f', icon, 80, 72)
         icon[104:112] = bytes((255, 218, 0, 255))*2
         guide += [icon, _text(template, f'T_WiiText{i}', '', x, y-43, 285, 33)]

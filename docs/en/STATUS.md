@@ -40,7 +40,7 @@ These results include earlier builds. The full course sweep was not repeated for
 
 ## Latest local validation
 
-**Development build on Windows.** Use the [Wii Remote Plus](log/controllers.md#wii-remote-plus) sideways on its own or upright with a Nunchuk for analog steering. Both layouts support rear view, kart variants and the pause menu. Automatic prompts use the game's Wii Remote symbols for Player 1. The solo pause guide follows the steering mode.
+**Development build on Windows.** The [Wii Remote Plus](log/controllers.md#wii-remote-plus) defaults to tilt steering sideways and stick steering with a Nunchuk. The [race controls](GUIDE.md) change with the accelerator and steering mode. Automatic prompts use the game’s Wii symbols for Player 1. Physical testing of the latest driving controls is pending.
 
 **0.10.1.** In the Windows preview, a player completed a four-track custom Grand Prix and confirmed the GameBanana server and speed display. On Windows, the [launcher](log/launcher-install.md) kept text selection in editable fields and disabled WebView2 form history suggestions. In [Extra courses](log/ctgp-dlc.md#extra-courses-and-arenas), VS Race now locks unused track slots. RomFS cups show the localized **Modded Cup** title when populated and no title when empty. Grand Prix requires a full cup. On Windows, we completed three-lap VS races with additional audio files and both shared and course-specific scenery folders. On Ubuntu, a 200cc Grand Prix with stock tracks in four extra slots returned to the menu after the standings.
 

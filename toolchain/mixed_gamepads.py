@@ -121,7 +121,7 @@ static void mk8_signal_styles(void) {''')
     for device, partner in [('pad', 'mk8_partner[0]'), ('g', 'mk8_partner[i+1]')]:
         for axis in ('LEFTX', 'LEFTY', 'RIGHTX', 'RIGHTY'):
             old = f'SDL_GetGamepadAxis({device}, SDL_GAMEPAD_AXIS_{axis})'
-            text = replace(text, old, f'mk8_gamepad_axis({device}, {partner}, SDL_GAMEPAD_AXIS_{axis})')
+            text = replace(text, old, f'mk8_drive_axis({device}, {partner}, SDL_GAMEPAD_AXIS_{axis})')
     start = 'static void scan_gamepads(void) {'
     text = replace(text, start, (SOURCE / 'assign_gamepads.inc').read_text(encoding='utf-8') + '\n' + start)
     text = replace(text, '        for (int i = 0; i < n; i++) mk8_open_gamepad(ids[i]);', '''        static bool tried_layout;
