@@ -61,14 +61,18 @@ static void SDLCALL mk8_wii_close(void *unused, void *value) {
     SDL_free(wake);
 }
 
+static SDL_hid_device *mk8_wii_open_sticks(SDL_Gamepad *device) {
+    const char *path = SDL_GetJoystickPathForID(SDL_GetGamepadID(device));
+    return path ? SDL_hid_open_path(path) : NULL;
+}
+
 static void mk8_wii_begin(SDL_Gamepad *device, bool sticks) {
     if (mk8_wii_wake(device)) return;
     Mk8WiiWake *wake = SDL_calloc(1, sizeof *wake);
     if (!wake) return;
     // SDL's Wii driver uses the first sample as center even at full lock.
     if (sticks && !SDL_IsJoystickVirtual(SDL_GetGamepadID(device))) {
-        const char *path = SDL_GetJoystickPathForID(SDL_GetGamepadID(device));
-        if (path) wake->hid = SDL_hid_open_path(path);
+        wake->hid = mk8_wii_open_sticks(device);
         if (!wake->hid) LOG("[input] Wii id=%u raw stick unavailable, using SDL\n", SDL_GetGamepadID(device));
     }
     wake->opened = SDL_GetTicks();
@@ -151,21 +155,56 @@ static bool mk8_nunchuk_report(Mk8WiiWake *wake, const Uint8 *report, int size) 
 
 static bool mk8_wii_poll(SDL_Gamepad *device) {
     Mk8WiiWake *wake = mk8_wii_wake(device);
-    if (!wake || !wake->hid) return false;
+    if (!wake || (!wake->hid && !wake->lost_at)) return false;
     Uint64 now = SDL_GetTicks();
+    if (!wake->hid && (now < wake->retry_at || !SDL_GamepadConnected(device))) return false;
     bool was_corrected = wake->corrected;
     Uint8 report[64];
     int count = 0;
     // The F1 drift meter reads these axes under the same lock on the render thread.
     SDL_LockJoysticks();
+    if (!wake->hid) {
+        wake->hid = mk8_wii_open_sticks(device);
+        if (!wake->hid) {
+            wake->retry_at = now + 1000;
+            SDL_UnlockJoysticks();
+            return false;
+        }
+        wake->retry_at = now;
+    }
     for (int n = 0; n < 64; ++n) {
         count = SDL_hid_read_timeout(wake->hid, report, sizeof report, 0);
         if (count <= 0) break;
-        if (wake->nunchuk ? mk8_nunchuk_report(wake, report, count) : mk8_wii_report(wake, report, count))
+        if (wake->nunchuk ? mk8_nunchuk_report(wake, report, count) : mk8_wii_report(wake, report, count)) {
+            if (wake->lost_at) {
+                LOG("[input] Nunchuk t=%llu ms id=%u raw reports resumed after %llu ms\n",
+                    (unsigned long long)now, SDL_GetGamepadID(device), (unsigned long long)(now-wake->lost_at));
+                wake->lost_at = wake->retry_at = 0;
+                wake->refresh_attempted = false;
+            }
             wake->last = now;
+        }
     }
-    bool lost = count < 0 || now - (wake->last ? wake->last : wake->opened) > 250;
-    bool settled = wake->last && now - wake->opened >= 80 && (!wake->nunchuk || wake->center[0]);
+    Uint64 since = wake->lost_at ? wake->retry_at : wake->last ? wake->last : wake->opened;
+    bool lost = count < 0 || now - since > 250;
+    if (lost && wake->nunchuk) {
+        if (!wake->lost_at) {
+            wake->lost_at = now;
+            LOG("[input] Nunchuk t=%llu ms id=%u raw %s after %llu ms, SDL last=%llu ms, %s; retrying\n",
+                (unsigned long long)now, SDL_GetGamepadID(device), count<0 ? "read error" : "timeout",
+                (unsigned long long)(now-since), (unsigned long long)wake->last_sdl,
+                wake->corrected ? "stick neutral" : "using SDL");
+        }
+        SDL_hid_close(wake->hid);
+        wake->hid = NULL;
+        wake->retry_at = now + 1000;
+        memset(wake->axis,0,sizeof wake->axis);
+        wake->stable[0] = 0;
+        SDL_UnlockJoysticks();
+        return true;
+    }
+    bool settled = wake->last && !wake->lost_at && !wake->sdl_centered &&
+                   now - wake->opened >= 80 && (!wake->nunchuk || wake->center[0]);
     if (!lost && !wake->corrected && settled) {
         for (int i = 0; i < (wake->nunchuk ? 2 : 4); ++i)
             if (abs(SDL_GetGamepadAxis(device, (SDL_GamepadAxis)i)) > 4000)
@@ -174,8 +213,12 @@ static bool mk8_wii_poll(SDL_Gamepad *device) {
     if (lost || (!wake->corrected && settled)) {
         LOG("[input] %s id=%u sticks: %s, using SDL\n", wake->nunchuk ? "Nunchuk" : "Wii U Pro",
             SDL_GetGamepadID(device), lost ? "raw reports lost" : "centered");
-        SDL_hid_close(wake->hid);
-        wake->hid = NULL;
+        // Keep monitoring both feeds on a centered Nunchuk, even while SDL steers.
+        if (wake->nunchuk) wake->sdl_centered = true;
+        else {
+            SDL_hid_close(wake->hid);
+            wake->hid = NULL;
+        }
     } else if (!was_corrected && wake->corrected)
         LOG("[input] %s id=%u sticks: using physical center after displaced start\n",
             wake->nunchuk ? "Nunchuk" : "Wii U Pro", SDL_GetGamepadID(device));

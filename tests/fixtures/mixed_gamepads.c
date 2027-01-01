@@ -94,7 +94,22 @@ static const char *fixture_serial(SDL_Gamepad *gamepad) {
     if (id == ids[SOLO_R]) return spare_serial_ready ? "other-right" : NULL;
     return NULL;
 }
-// SDL virtual joysticks have no serial field. Only these Bluetooth metadata reads are simulated.
+// Supply a second, independently failing reader for the virtual Nunchuk.
+static int raw_read;
+static Uint8 raw_stick[11]={0x32,0,0,128,128,0,0,0,3};
+static SDL_hid_device *const raw_handle=(SDL_hid_device *)raw_stick;
+static int test_hid_read(SDL_hid_device *handle, unsigned char *data, size_t size, int timeout) {
+    assert(handle==raw_handle && size>=sizeof raw_stick && !timeout);
+    int count=raw_read;
+    if (count>0) memcpy(data,raw_stick,sizeof raw_stick);
+    raw_read=0;
+    return count;
+}
+#define SDL_hid_read_timeout test_hid_read
+#define SDL_hid_close(h) ((h)==raw_handle ? 0 : SDL_hid_close(h))
+#define SDL_hid_open_path(p) (raw_read ? raw_handle : SDL_hid_open_path(p))
+#define SDL_GetJoystickPathForID(id) (raw_read ? "fixture" : SDL_GetJoystickPathForID(id))
+// SDL virtual joysticks have no serial field.
 #define SDL_GetGamepadSerial fixture_serial
 #define SDL_OpenGamepad count_gamepad_open
 #include "mixed.inc"
@@ -102,6 +117,10 @@ static enum Mk8RemoteMode test_remote_mode;
 static unsigned test_assists=MK8_TILT;
 unsigned mk8_remote_assists(unsigned seat) { return test_assists; }
 enum Mk8RemoteMode mk8_remote_mode(void) { return test_remote_mode; }
+#undef SDL_hid_read_timeout
+#undef SDL_hid_close
+#undef SDL_hid_open_path
+#undef SDL_GetJoystickPathForID
 #undef SDL_OpenGamepad
 #undef SDL_GetGamepadSerial
 #include "keyboard_routing.inc"
@@ -1181,9 +1200,49 @@ static void check_nunchuk(SDL_VirtualJoystickDesc d) {
     assert(SDL_SetJoystickVirtualAxis(j,0,24000) && SDL_SetJoystickVirtualAxis(j,1,-16000));
     pump();
     expect_sticks(0,24000,16000,0,0);
+    Mk8WiiWake *wake=mk8_wii_wake(pad);
+    assert(wake && wake->nunchuk);
+    wake->hid=raw_handle;
+    wake->corrected=true;
+    wake->axis[0]=32767;
+    raw_read=-1;
+    assert(mk8_wii_poll(pad) && wake->lost_at && !wake->hid);
+    assert(SDL_GetGamepadAxis(pad,SDL_GAMEPAD_AXIS_LEFTX)==24000);
+    assert(!mk8_stick_axis(pad,SDL_GAMEPAD_AXIS_LEFTX) && !mk8_stick_axis(pad,SDL_GAMEPAD_AXIS_LEFTY));
+    assert(!mk8_wii_poll(pad)); // No busy-loop while waiting for a new handle.
+    mk8_wii_activity(wake,ids[PRO],SDL_MS_TO_NS(wake->lost_at+1),false);
+    assert(wake->last_sdl>wake->lost_at);
+    wake->retry_at=0;
+    raw_read=sizeof raw_stick;
+    assert(mk8_wii_poll(pad) && wake->hid && !wake->lost_at && !mk8_stick_axis(pad,SDL_GAMEPAD_AXIS_LEFTX));
+    wake->last=SDL_GetTicks()-300;
+    assert(mk8_wii_poll(pad) && wake->lost_at && !wake->hid);
+    wake->retry_at=0;
+    raw_stick[3]=215;
+    raw_read=sizeof raw_stick;
+    assert(mk8_wii_poll(pad) && !wake->lost_at && mk8_stick_axis(pad,SDL_GAMEPAD_AXIS_LEFTX)==32767);
+    raw_stick[3]=128;
+    raw_read=sizeof raw_stick;
+    pump();
+    expect_sticks(0,0,0,0,0);
     assert(SDL_SetJoystickVirtualAxis(j,0,0) && SDL_SetJoystickVirtualAxis(j,1,0));
     pump();
     expect_sticks(0,0,0,0,0);
+    // A verified neutral SDL center can still steer when only the second reader fails.
+    wake->corrected=false;
+    wake->opened=SDL_GetTicks()-100;
+    for (int i=0;i<6;++i) {
+        raw_read=sizeof raw_stick;
+        assert(mk8_wii_poll(pad));
+    }
+    assert(wake->sdl_centered && wake->hid);
+    assert(SDL_SetJoystickVirtualAxis(j,0,18000));
+    pump();
+    assert(!wake->corrected && mk8_stick_axis(pad,SDL_GAMEPAD_AXIS_LEFTX)==18000);
+    raw_read=-1;
+    assert(mk8_wii_poll(pad) && wake->lost_at && mk8_stick_axis(pad,SDL_GAMEPAD_AXIS_LEFTX)==18000);
+    assert(SDL_SetJoystickVirtualAxis(j,0,0));
+    pump();
     check_motion(0,PRO,false);
     struct Mk8ControlTips tips;
     test_remote_mode=MK8_REMOTE_PARTS;

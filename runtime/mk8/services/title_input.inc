@@ -212,6 +212,16 @@ static void mk8_wii_trick(unsigned seat, Mk8WiiWake *wake) {
     }
 }
 
+static void mk8_wii_activity(Mk8WiiWake *wake, SDL_JoystickID id, Uint64 stamp, bool sensor) {
+    if (!wake || !wake->nunchuk || !stamp) return;
+    Uint64 ms = SDL_NS_TO_MS(stamp);
+    if (sensor) wake->sensor_seen = true;
+    if (wake->lost_at && wake->last_sdl <= wake->lost_at && ms > wake->lost_at)
+        LOG("[input] Nunchuk t=%llu ms id=%u SDL %s still arriving without raw reports\n",
+            (unsigned long long)ms,id,sensor ? "sensors" : "controls");
+    if (ms > wake->last_sdl) wake->last_sdl = ms;
+}
+
 void mk8_title_pump(void) {
     // A miscentered SDL axis can stop producing events while the physical stick is moving.
     for (unsigned i = 0; i <= EXTRA_PADS; ++i) {
@@ -219,7 +229,12 @@ void mk8_title_pump(void) {
         bool polling=mk8_wii_poll(device);
         if (mk8_remote_active(i)) {
             Mk8WiiWake *wake=mk8_wii_wake(device);
-            if (wake) mk8_wii_trick(i,wake);
+            if (wake) {
+                Mk8SensorPad *slot = &mk8_sensors[i];
+                if (slot->enabled && slot->id == SDL_GetGamepadID(device))
+                    mk8_wii_activity(wake,slot->id,slot->last_received,true);
+                mk8_wii_trick(i,wake);
+            }
         } else if (!polling) continue;
         if (i) recompute_extra(i - 1); else recompute_pad();
     }
@@ -243,9 +258,12 @@ void mk8_title_pump(void) {
 }
 
 bool mk8_title_event(const SDL_Event *e, bool captured) {
+    if (e->type == SDL_EVENT_GAMEPAD_AXIS_MOTION)
+        mk8_wii_activity(mk8_wii_wake(SDL_GetGamepadFromID(e->gaxis.which)),e->gaxis.which,e->gaxis.timestamp,false);
     if ((e->type == SDL_EVENT_GAMEPAD_BUTTON_DOWN || e->type == SDL_EVENT_GAMEPAD_BUTTON_UP) &&
         e->gbutton.button < 32) {
         Mk8WiiWake *wake = mk8_wii_wake(SDL_GetGamepadFromID(e->gbutton.which));
+        mk8_wii_activity(wake,e->gbutton.which,e->gbutton.timestamp,false);
         if (wake && e->type == SDL_EVENT_GAMEPAD_BUTTON_UP)
             wake->held &= ~(1u << e->gbutton.button);
         else if (wake && SDL_GetTicks() - wake->opened < 80) {
