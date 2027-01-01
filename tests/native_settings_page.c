@@ -337,7 +337,7 @@ unsigned mk8_camera_menu_choice(unsigned seat) { return camera_mode[seat]; }
 void mk8_camera_menu_click(unsigned seat) { camera_clicks[seat]++; camera_mode[seat]=(camera_mode[seat]+1)%3; }
 static bool camera_sideways;
 static bool remote_pad;
-bool mk8_remote_sideways(unsigned seat) { return remote_pad && seat==0; }
+bool mk8_remote_active(unsigned seat) { return remote_pad && seat==0; }
 bool mk8_camera_sideways(unsigned seat) { return camera_sideways; }
 #include "settings_page.c"
 static float pane_float(uint64_t pane,unsigned offset) {

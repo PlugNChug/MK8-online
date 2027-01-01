@@ -138,9 +138,9 @@ static bool mk8_wii_poll(SDL_Gamepad *device) {
     return true;
 }
 
-static _Atomic bool remote_sideways[1 + EXTRA_PADS];
-bool mk8_remote_sideways(unsigned seat) {
-    return seat < SDL_arraysize(remote_sideways) && remote_sideways[seat];
+static _Atomic bool remote_active[1 + EXTRA_PADS];
+bool mk8_remote_active(unsigned seat) {
+    return seat < SDL_arraysize(remote_active) && remote_active[seat];
 }
 
 static bool mk8_remote_default_minus(const int16_t *buttons) {
@@ -150,14 +150,14 @@ static bool mk8_remote_default_minus(const int16_t *buttons) {
 static Uint32 mk8_wii_buttons(unsigned player, SDL_Gamepad *device, Uint32 host) {
     Mk8WiiWake *wake = mk8_wii_wake(device);
     bool remote = wake && SDL_GetBooleanProperty(SDL_GetGamepadProperties(device), "mk8.wii.remote", false);
-    if (remote_sideways[player] != remote) remote_sideways[player] = remote;
+    if (remote_active[player] != remote) remote_active[player] = remote;
     if (!wake) return host;
     // Ignore wake presses until released, without swallowing later presses on other buttons.
     if (SDL_GetTicks() - wake->opened < 80) wake->held |= host;
     wake->held &= host;
     host &= ~wake->held;
     const Uint32 minus = 1u << SDL_GAMEPAD_BUTTON_WEST;
-    if (!remote || !(host & minus) || !mk8_remote_default_minus(g_bind_pad)) {
+    if (!remote || wake->nunchuk || !(host & minus) || !mk8_remote_default_minus(g_bind_pad)) {
         wake->minus = 0;
         return host;
     }
@@ -201,17 +201,38 @@ static bool mk8_wii_u_pro(SDL_Gamepad *device) {
     return name && !strcmp(name, "Nintendo Wii U Pro Controller");
 }
 
-static bool mk8_wii_remote(SDL_Gamepad *device) {
+static bool mk8_wii_remote(SDL_Gamepad *device, bool nunchuk) {
     Uint16 pid = SDL_GetGamepadProduct(device);
     if (SDL_GetGamepadVendor(device) != 0x057e || (pid != 0x0306 && pid != 0x0330)) return false;
     SDL_Joystick *j = SDL_GetGamepadJoystick(device);
     const char *name = SDL_GetJoystickName(j);
-    return name && !strcmp(name, "Nintendo Wii Remote") && SDL_GetNumJoystickButtons(j) == 26 &&
-           SDL_GetNumJoystickHats(j) == 0;
+    return name && !strcmp(name, nunchuk ? "Nintendo Wii Remote with Nunchuk" : "Nintendo Wii Remote") &&
+           SDL_GetNumJoystickButtons(j) == 26 && SDL_GetNumJoystickHats(j) == 0;
 }
 
 static void mk8_fix_wii_mapping(SDL_Gamepad *device) {
-    if (mk8_wii_remote(device)) {
+    if (mk8_wii_remote(device, true)) {
+        mk8_wii_begin(device, false);
+        Mk8WiiWake *wake = mk8_wii_wake(device);
+        if (!wake) return;
+        SDL_JoystickID id = SDL_GetGamepadID(device);
+        char *mapping = SDL_GetGamepadMappingForID(id);
+        const char *stock = ",a:b0,b:b1,back:b4,dpdown:b12,dpleft:b13,dpright:b14,dpup:b11,guide:b5,"
+                            "leftshoulder:b9,lefttrigger:a4,leftx:a0,lefty:a1,start:b6,x:b2,y:b3,";
+        // SDL exposes Z as a digital trigger axis. Give Z and C the two shoulder actions.
+        const char *upright = "*,*,a:b16,b:b15,x:b20,y:b17,back:b18,guide:b5,start:b19,"
+                              "leftshoulder:+a4,rightshoulder:b9,leftx:a0,lefty:a1,"
+                              "dpup:b22,dpdown:b23,dpleft:b24,dpright:b25,";
+        wake->nunchuk = mapping && strstr(mapping, upright+3);
+        if (mapping && strstr(mapping, stock)) {
+            wake->nunchuk = SDL_SetGamepadMapping(id, upright);
+            if (!wake->nunchuk) LOG("[input] Nunchuk mapping failed: %s\n", SDL_GetError());
+        }
+        SDL_SetBooleanProperty(SDL_GetGamepadProperties(device), "mk8.wii.remote", wake->nunchuk);
+        SDL_free(mapping);
+        return;
+    }
+    if (mk8_wii_remote(device, false)) {
         mk8_wii_begin(device, false);
         // SDL's dedicated remote buttons 15–25 remain distinct from extension and hat bindings.
         SDL_JoystickID id = SDL_GetGamepadID(device);

@@ -6,9 +6,9 @@
 #include <math.h>
 #include <string.h>
 
-// MK8D 4.0.1, turbo_messageFontOutline_50 U+E042..E048. Only read the
+// MK8D 4.0.1, turbo_messageFontOutline_50 U+E042..E04B. Only read the
 // bottom half of sheet 3, once, when P1 actually requests a remote prompt.
-static uint8_t remote_icons[7][10][160];
+static uint8_t remote_icons[10][10][160];
 static bool remote_icons_ready;
 
 static void load_remote_icons(void) {
@@ -30,7 +30,7 @@ static void load_remote_icons(void) {
         return;
     }
     tegra_deswizzle(data,data+SIZE,256,128,1,8,4,0);
-    for (unsigned icon=0;icon<7;icon++) {
+    for (unsigned icon=0;icon<sizeof remote_icons/sizeof *remote_icons;icon++) {
         // Font cells are 62x77, bottom-up. Decode the aligned 64x64 region around the button.
         unsigned cell=47+icon, cx=62*(cell%16)+31, cy=512-77*(cell/16)-40;
         unsigned x0=(cx-30)&~3u, y0=(cy-30)&~3u;
@@ -69,6 +69,8 @@ static const char *stroke(char c) {
     switch (c) {
     case 'A': return "084088 2666";
     case 'B': return "0800507182735404 547586775808";
+    case 'C': return "802001071888";
+    case 'Z': return "00800888";
     case 'X': return "0088 8008";
     case 'Y': return "004480 4448";
     case 'L': return "000888";
@@ -135,7 +137,7 @@ void texpatch_apply(int id, uint32_t lv, uint8_t *blocks, uint32_t w, uint32_t h
     if (!strcmp(label,"Triangle")) label="^";
     if (!strcmp(label,"Minus")) label="-";
     if (!label[0] || (label[1] ? (label[2] || !strchr("LR",label[0]) || !strchr("BT12",label[1]))
-                              : !strchr("ABXYOS^12-",label[0]))) return;
+                              : !strchr("ABCXYZOS^12-",label[0]))) return;
 
     // BC5 stores ink in red and opacity in green. Keep the original silhouette and border.
     const unsigned margin=w==40?8:12;

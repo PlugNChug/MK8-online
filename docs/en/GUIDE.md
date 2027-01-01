@@ -118,11 +118,13 @@ Press **SL** or **SR** to play with a single horizontal Joy-Con. With one left a
 <details>
 <summary><strong>Wii controllers, Steam Input and reconnecting</strong></summary>
 
-**Wii controllers on Windows.** Press the controller’s red **SYNC** button, then choose **Settings → Launcher settings → Pair controller**. Rumble is disabled on Wii Remote and Wii U Pro Controller. Release any buttons held during reconnection before pressing them again. Hold the [Wii Remote Plus](log/controllers.md#wii-remote-plus) sideways with the D-pad on the left. Press **2** to confirm and **1** to go back.
+**Wii controllers on Windows.** Press the controller’s red **SYNC** button, then choose **Settings → Launcher settings → Pair controller**. Rumble is disabled on Wii Remote and Wii U Pro Controller. Release any buttons held during reconnection before pressing them again. **Without a Nunchuk**, hold the [Wii Remote Plus](log/controllers.md#wii-remote-plus) sideways with the D-pad on the left. Press **2** to confirm and **1** to go back.
 
 In this development build, hold **−** to look back during a race. Release it and press it again while paused to switch steering modes. Press **left/right** to change cameras when the pause menu shows the camera controls. On a kart part with variants, **−** opens the picker. In the controller menu, press **2** on a player to see the available actions. Use **A + B** to join.
 
-Set **Controls → Button icons** to **Auto** and use the remote as Player 1 to see Wii Remote symbols. In a solo race, press **+** to see the driving controls. The guide shows tilt arrows or a D-pad according to the current steering mode.
+**With a Nunchuk**, leave the stick centered when connecting and hold the remote upright. Use **A** to confirm or accelerate, **B** to go back or brake, **Z** for items and **C** to hop or drift. Press **Z + C** to join. Hold **1** for rear view, or press it to open kart variants or toggle the map while paused. For stick steering, press **+** and turn tilt controls off with **−**.
+
+Set **Controls → Button icons** to **Auto** and use the remote as Player 1 to see Wii Remote symbols. In a solo race, press **+** to see the driving controls. The guide shows tilt arrows, the D-pad or the Nunchuk stick to match your controls.
 
 SDL-compatible controllers, the keyboard and Switch controllers are supported. Steam Input can stay enabled for Spacewar when playing solo or in a Steam room; an idle virtual Steam controller leaves the player slot free for a physical controller detected through Windows GameInput.
 

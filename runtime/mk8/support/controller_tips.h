@@ -11,13 +11,15 @@ enum Mk8TipSource { MK8_TIP_KEYBOARD, MK8_TIP_NINTENDO, MK8_TIP_XBOX, MK8_TIP_PL
 struct Mk8ControlTips {
     enum Mk8TipSource source;
     char label[MK8_TIP_COUNT][40];
-    bool remote;
+    bool remote, nunchuk;
     uint16_t guide[6];
 };
 void mk8_control_tips(bool settings, struct Mk8ControlTips *out);
 const char *mk8_prompt_label(unsigned index, bool *remote);
 
 static inline unsigned mk8_remote_glyph(const char *label) {
+    if(!strcmp(label,"C")) return 0xe04a;
+    if(!strcmp(label,"Z")) return 0xe04b;
     static const char *const names[]={"A","B","Home","Plus","Minus","1","2"};
     for(unsigned i=0;i<sizeof names/sizeof *names;i++)
         if(!strcmp(names[i],label)) return 0xe042+i;

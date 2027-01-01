@@ -246,7 +246,7 @@ static void camera_input(unsigned seat, uint64_t *buttons, int32_t *rx, int32_t 
     int direction = abs(*rx) > 16000 && abs(*rx) > abs(*ry) ? (*rx > 0 ? 1 : -1) : 0;
     if (sideways) direction = (*buttons & click) != 0;
     const uint64_t horizontal = (1ull << BTN_LEFT) | (1ull << BTN_RIGHT);
-    bool remote = !direction && mk8_remote_sideways(seat);
+    bool remote = !direction && mk8_remote_active(seat);
     if (remote) direction = (int)((*buttons >> BTN_RIGHT) & 1) - (int)((*buttons >> BTN_LEFT) & 1);
     // Track held steering before pause, but only allow a fresh press there to change the camera.
     if (mk8_camera_menu_move(seat, direction, captured || (remote && mk8_remote_mode() != MK8_REMOTE_PAUSE))) {

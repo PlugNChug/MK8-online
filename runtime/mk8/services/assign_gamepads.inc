@@ -125,6 +125,7 @@ bool mk8_assign_gamepads(const SDL_JoystickID slots[1 + EXTRA_PADS][2]) {
 // Identity belongs to a player for this session; SDL attachment IDs alone do not survive reconnects.
 static struct Mk8Grip {
     SDL_GUID guid;
+    Uint16 remote_pid;
     SDL_JoystickID attached;
     char *value;
     enum { MK8_SERIAL, MK8_PATH, MK8_NAME, MK8_STEAM_PRO } kind;
@@ -158,6 +159,7 @@ static const char *mk8_grip_value(SDL_Gamepad *g, int kind) {
         return "";
 #endif
     }
+    if (mk8_wii_remote(g,true)) return "Nintendo Wii Remote";
     return SDL_GetJoystickName(SDL_GetGamepadJoystick(g));
 }
 
@@ -166,7 +168,11 @@ enum Mk8GripMatch { MK8_OTHER_GRIP, MK8_SAME_GRIP, MK8_ID_NOT_READY };
 static enum Mk8GripMatch mk8_grip_match(const struct Mk8Grip *grip, SDL_Gamepad *g) {
     if (!grip->value || !g) return MK8_OTHER_GRIP;
     SDL_GUID guid = SDL_GetJoystickGUIDForID(SDL_GetGamepadID(g));
-    if (grip->kind != MK8_STEAM_PRO && memcmp(&guid, &grip->guid, sizeof guid)) return MK8_OTHER_GRIP;
+    // The extension changes SDL's GUID and name. Keep the same serial/path and uniqueness checks.
+    if (grip->remote_pid) {
+        if (SDL_GetGamepadProduct(g)!=grip->remote_pid || !(mk8_wii_remote(g,false) || mk8_wii_remote(g,true)))
+            return MK8_OTHER_GRIP;
+    } else if (grip->kind != MK8_STEAM_PRO && memcmp(&guid, &grip->guid, sizeof guid)) return MK8_OTHER_GRIP;
     const char *value = mk8_grip_value(g, grip->kind);
     if (grip->kind == MK8_STEAM_PRO && value && !*value) return MK8_OTHER_GRIP;
     if (!value || !*value) return MK8_ID_NOT_READY;
@@ -180,7 +186,8 @@ static SDL_JoystickID mk8_unique_grip(const struct Mk8Grip *grip) {
     for (int i=0; i<count; ++i) {
         if (!real_gamepad(ids[i])) continue;
         SDL_GUID guid = SDL_GetJoystickGUIDForID(ids[i]);
-        if (grip->kind != MK8_STEAM_PRO && memcmp(&guid, &grip->guid, sizeof guid)) continue;
+        if (grip->remote_pid ? SDL_GetJoystickProductForID(ids[i]) != grip->remote_pid :
+            grip->kind != MK8_STEAM_PRO && memcmp(&guid, &grip->guid, sizeof guid)) continue;
         SDL_Gamepad *g = SDL_OpenGamepad(ids[i]);
         bool same = g && SDL_GamepadConnected(g) && mk8_grip_match(grip, g) == MK8_SAME_GRIP;
         if (g) SDL_CloseGamepad(g);
@@ -201,6 +208,7 @@ static void mk8_remember_connected(void) {
             grip->attached = SDL_GetGamepadID(g);
             mk8_fix_wii_mapping(g);
             grip->guid = SDL_GetJoystickGUIDForID(grip->attached);
+            grip->remote_pid = mk8_wii_remote(g,false) || mk8_wii_remote(g,true) ? SDL_GetGamepadProduct(g) : 0;
             const char *steam_pro = mk8_grip_value(g, MK8_STEAM_PRO);
             if (steam_pro && *steam_pro) {
                 SDL_free(grip->value);

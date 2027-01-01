@@ -1013,6 +1013,55 @@ static void check_wii_wake_button(SDL_Joystick *j, int button) {
     pump();
 }
 
+static void check_nunchuk(SDL_VirtualJoystickDesc d) {
+    d.name = "Nintendo Wii Remote with Nunchuk";
+    d.naxes = SDL_GAMEPAD_AXIS_COUNT;
+    ids[PRO] = SDL_AttachVirtualJoystick(&d);
+    SDL_Joystick *j = sticks[PRO] = SDL_OpenJoystick(ids[PRO]);
+    assert(j && SDL_SetGamepadMapping(ids[PRO], "*,*,a:b0,b:b1,back:b4,dpdown:b12,dpleft:b13,dpright:b14,"
+        "dpup:b11,guide:b5,leftshoulder:b9,lefttrigger:a4,leftx:a0,lefty:a1,start:b6,x:b2,y:b3,"));
+    assert(SDL_SetJoystickVirtualAxis(j,4,-32768));
+    pump();
+    assert(pad && SDL_GetGamepadID(pad)==ids[PRO] && !mk8_wii_u_pro(pad));
+    check_wii_wake_button(j,15);
+    mk8_fix_wii_mapping(pad);
+    test_remote_mode=MK8_REMOTE_RACE;
+    const int buttons[]={15,16,9,17,20,19,18,22,23,24,25};
+    const int actions[]={BIND_A,BIND_B,BIND_R,BIND_X,BIND_Y,BIND_PLUS,BIND_MINUS,
+                        BIND_UP,BIND_DOWN,BIND_LEFT,BIND_RIGHT};
+    for (unsigned i=0;i<SDL_arraysize(buttons);i++) {
+        button(j,buttons[i],true);
+        assert(guest_buttons(0)==(1ull<<actions[i]));
+        button(j,buttons[i],false);
+        assert(!guest_buttons(0));
+    }
+    assert(SDL_SetJoystickVirtualAxis(j,4,32767));
+    button(j,9,true);
+    assert(guest_buttons(0)==((1ull<<BIND_L)|(1ull<<BIND_R)));
+    assert(SDL_SetJoystickVirtualAxis(j,4,-32768));
+    button(j,9,false);
+    assert(!guest_buttons(0));
+    assert(SDL_SetJoystickVirtualAxis(j,0,24000) && SDL_SetJoystickVirtualAxis(j,1,-16000));
+    pump();
+    expect_sticks(0,24000,16000,0,0);
+    assert(SDL_SetJoystickVirtualAxis(j,0,0) && SDL_SetJoystickVirtualAxis(j,1,0));
+    pump();
+    expect_sticks(0,0,0,0,0);
+    check_motion(0,PRO,false);
+    struct Mk8ControlTips tips;
+    test_remote_mode=MK8_REMOTE_PARTS;
+    mk8_tip_sync();
+    mk8_control_tips(false,&tips);
+    assert(tips.remote && tips.nunchuk && mk8_remote_active(0));
+    assert(!memcmp(tips.guide,u"\ue042\ue043\ue049\ue04b\ue04a\ue047",sizeof tips.guide));
+    assert(!strcmp(mk8_prompt_label(2,NULL),"1") && !strcmp(mk8_prompt_label(4,NULL),"Z"));
+    mk8_control_tips(true,&tips);
+    assert(!strcmp(tips.label[MK8_TIP_CONFIRM],"A") && !strcmp(tips.label[MK8_TIP_BACK],"B"));
+    test_remote_mode=MK8_REMOTE_MENU;
+    detach_title_pad(PRO);
+    assert(!mk8_remote_active(0));
+}
+
 static void check_wii_remote(void) {
     SDL_VirtualJoystickDesc d;
     SDL_INIT_INTERFACE(&d);
@@ -1056,7 +1105,7 @@ static void check_wii_remote(void) {
         assert(!memcmp(tips.guide,u"\ue048\ue047\ue041\ue042\ue043\ue046",sizeof tips.guide));
         assert(!strcmp(mk8_prompt_label(1,NULL), "1"));
         assert(!strcmp(mk8_prompt_label(3,NULL), "Minus") && !strcmp(mk8_prompt_label(5,NULL), "B"));
-        assert(mk8_remote_sideways(0) && !mk8_remote_sideways(1));
+        assert(mk8_remote_active(0) && !mk8_remote_active(1));
         uint32_t revision=texpatch_generation();
         test_remote_mode=MK8_REMOTE_PARTS;
         mk8_tip_sync();
@@ -1109,7 +1158,7 @@ static void check_wii_remote(void) {
             button(j, 15, false);
             button(j, 16, false);
             assert(edit(MK8_EDIT_APPLY, 0, 0) == MK8_EDIT_APPLIED);
-            assert(!mk8_remote_sideways(0) && mk8_remote_sideways(1));
+            assert(!mk8_remote_active(0) && mk8_remote_active(1));
             mk8_control_tips(false, &tips);
             mk8_prompt_label(0,&remote);
             assert(!remote && !tips.remote);
@@ -1119,8 +1168,9 @@ static void check_wii_remote(void) {
             button(j, 20, false);
         }
         detach_title_pad(PRO);
-        assert(!mk8_remote_sideways(0) && !mk8_remote_sideways(1));
+        assert(!mk8_remote_active(0) && !mk8_remote_active(1));
         if (pass) detach_title_pad(PAIR_L);
+        else check_nunchuk(d);
     }
 }
 

@@ -8,7 +8,8 @@ static void observe_wii_pad(SDL_JoystickID id, bool added) {
     if (SDL_GetJoystickVendorForID(id) != 0x057e || (pid != 0x0306 && pid != 0x0330) ||
         SDL_IsJoystickVirtual(id)) return;
     const char *name = SDL_GetJoystickNameForID(id);
-    if (!name || (SDL_strcmp(name, "Nintendo Wii U Pro Controller") && SDL_strcmp(name, "Nintendo Wii Remote"))) return;
+    if (!name || (SDL_strcmp(name, "Nintendo Wii U Pro Controller") && SDL_strcmp(name, "Nintendo Wii Remote") &&
+                  SDL_strcmp(name, "Nintendo Wii Remote with Nunchuk"))) return;
     InterlockedExchange(&wii_pad_id, (LONG)id);
     if (!added) return;
 

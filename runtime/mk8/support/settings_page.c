@@ -933,7 +933,7 @@ static bool friend_row_focused(void);
 static bool service_header;
 static void enter_settings_category(Cpu *c,unsigned group);
 static void settings_tips(Cpu *c) {
-    bool stock_back=tips.source==MK8_TIP_NINTENDO && !strcmp(tips.label[MK8_TIP_BACK],tips.remote ? "1" : "B");
+    bool stock_back=tips.source==MK8_TIP_NINTENDO && !strcmp(tips.label[MK8_TIP_BACK],tips.remote && !tips.nunchuk ? "1" : "B");
     call(c,0x70008ade74ull,panes->back_icon,stock_back,0,0,0);
     Mk8MenuLanguage lang=mk8_menu_language();
     const struct TipAction category_tips[]={{MK8_TIP_CONFIRM,mk8_menu_text(lang,"Category","Categoria","Categoría")},{MK8_TIP_DOWN,mk8_menu_text(lang,"Options","Opções","Opciones")},{MK8_TIP_BACK,mk8_menu_text(lang,"Back","Voltar","Volver")}};
@@ -1486,20 +1486,23 @@ static void remote_pause_guide(uint64_t content,uint64_t end) {
     if(!c || c->sp<GUEST_LO+512 || c->sp>=GUEST_HI) return;
     Cpu saved=*c;
     c->sp-=512;
-    if(shown!=p1.remote) {
+    static uint16_t previous[6];
+    bool changed=memcmp(previous,p1.guide,sizeof previous)!=0;
+    if(shown!=p1.remote || changed) {
         call(c,0x70008ade74ull,stock,!p1.remote,0,0,0);
         call(c,0x70008ade74ull,guide,p1.remote,0,0,0);
         uint64_t map=camera_pane(solo,"L_SwitchBtnT_03",end);
         uint64_t icon=camera_pane(camera_pane(map,"N_Btn_00",end),"N_BtnIcon_00",end);
-        if(icon) call(c,0x70008ade74ull,icon,!p1.remote,0,0,0);
+        if(icon) call(c,0x70008ade74ull,icon,!p1.remote || p1.nunchuk,0,0,0);
     }
     if(p1.remote) {
         uint64_t handle=camera_pane(stock,"N_HandleAssist_00",end);
         uint64_t arrow=camera_pane(handle,"P_HandleArrowL_00",end);
         bool tilt=arrow && (LD8(arrow+0x58)&1);
         uint64_t pad=camera_pane(guide,"T_WiiIcon2",end);
-        bool dpad_visible=pad && (LD8(pad+0x58)&1);
-        if(pad && (!shown || dpad_visible==tilt)) {
+        bool steer_visible=pad && (LD8(pad+0x58)&1);
+        if(pad && (!shown || changed || steer_visible==tilt)) {
+            memcpy(previous,p1.guide,sizeof previous);
             call(c,0x70008ade74ull,pad,!tilt,0,0,0);
             uint64_t left=camera_pane(guide,"P_WiiTiltL",end), right=camera_pane(guide,"P_WiiTiltR",end);
             if(left) call(c,0x70008ade74ull,left,tilt,0,0,0);
@@ -1520,7 +1523,7 @@ static void remote_pause_guide(uint64_t content,uint64_t end) {
                 char key[]="T_WiiIcon0";
                 key[9]+=(char)i;
                 uint64_t icon=camera_pane(guide,key,end);
-                if(icon && i!=2) {
+                if(icon) {
                     uint16_t *line=(uint16_t *)(uintptr_t)(c->sp+128);
                     line[0]=p1.guide[i] ? p1.guide[i] : '-'; line[1]=0;
                     call(c,0x70008adc54ull,icon,c->sp+128,0,0,0);
@@ -1577,7 +1580,7 @@ static unsigned camera_native_rows(uint64_t content, const CameraRect *rows, uns
         }
         unsigned choice=shown ? mk8_camera_menu_choice(seat) : presentation->mode;
         bool sideways=shown ? mk8_camera_sideways(seat) : presentation->sideways;
-        bool remote=shown ? mk8_remote_sideways(seat) : presentation->remote;
+        bool remote=shown ? mk8_remote_active(seat) : presentation->remote;
         bool mode_icon=(choice==1 && kart) || (choice==2 && driver);
         if (initial || presentation->mode!=choice) {
             const char *label=choice==0 ? "3rd person" : mode_icon ? "1st person" :
@@ -1745,7 +1748,7 @@ static void controller_step(Cpu *c,enum Mk8EditState state,int listening) {
             else if(controller_focus<count) {
                 action_player=controller_focus;
                 // The sideways remote has no dedicated Swap or Clear All button.
-                if(click>=0 || (confirm && mk8_remote_sideways(0) && tips.source!=MK8_TIP_KEYBOARD)) {
+                if(click>=0 || (confirm && mk8_remote_active(0) && tips.source!=MK8_TIP_KEYBOARD)) {
                     controller_panel=ROW_ACTIONS; controller_focus=0;
                 }
                 else if(confirm) staged=mk8_edit_command(MK8_EDIT_ASSIGN,action_player,0);
@@ -1865,7 +1868,7 @@ static void controller_draw(Cpu *c,enum Mk8EditState state,int listening,const u
         else if(controller_panel!=PLAYERS) action_tips(c,help,submenu,2,mk8_menu_text(lang,"Click an action or Back.","Clique em uma ação ou em Voltar.","Haz clic en una acción o en Volver."));
         else if(controller_required && state==MK8_EDIT_READY) action_tips(c,help,&ready,1,mk8_menu_text(lang,"Click OK.","Clique em OK.","Haz clic en OK."));
         else if(state==MK8_EDIT_LISTEN && tips.remote) {
-            action_tips(c,"Wii Remote  \ue042 + \ue043",&back_tip,1,"");
+            action_tips(c,tips.nunchuk ? "Nunchuk  \ue04b + \ue04a" : "Wii Remote  \ue042 + \ue043",&back_tip,1,"");
         }
         else if(state==MK8_EDIT_LISTEN && panes->keycaps[0]) {
             const char *key[]={"SL","SR",keyboard ? "Enter" : tips.label[MK8_TIP_BACK]};

@@ -118,11 +118,13 @@ Pressione **SL** ou **SR** para usar um Joy-Con na horizontal. Com um esquerdo e
 <details>
 <summary><strong>Controles do Wii, Steam Input e reconexão</strong></summary>
 
-**Controles do Wii no Windows.** Pressione o botão vermelho **SYNC** do controle e escolha **Configurações → Configurações do launcher → Parear controle**. A vibração fica desativada no Wii Remote e no Wii U Pro Controller. Solte os botões que estavam pressionados durante a reconexão antes de usá-los de novo. Segure o [Wii Remote Plus](log/controllers.md#wii-remote-plus) na horizontal, com o direcional à esquerda. Pressione **2** para confirmar e **1** para voltar.
+**Controles do Wii no Windows.** Pressione o botão vermelho **SYNC** do controle e escolha **Configurações → Configurações do launcher → Parear controle**. A vibração fica desativada no Wii Remote e no Wii U Pro Controller. Solte os botões que estavam pressionados durante a reconexão antes de usá-los de novo. **Sem o Nunchuk**, segure o [Wii Remote Plus](log/controllers.md#wii-remote-plus) na horizontal, com o direcional à esquerda. Pressione **2** para confirmar e **1** para voltar.
 
 Nesta versão em desenvolvimento, segure **−** para olhar para trás na corrida. Solte e pressione de novo durante a pausa para alternar o modo de direção. Use **esquerda/direita** para trocar a câmera quando os controles de câmera aparecerem na pausa. Em uma peça de kart com variantes, **−** abre o seletor. No menu de controles, pressione **2** sobre um jogador para ver as ações disponíveis. Use **A + B** para entrar.
 
-Em **Controles**, deixe os ícones dos botões no modo automático e use o Wii Remote como jogador 1 para ver os símbolos do controle. Em uma corrida solo, pressione **+** para ver os comandos. O guia mostra as setas de inclinação ou o direcional conforme o modo de direção.
+**Com o Nunchuk**, deixe o analógico centralizado ao conectar e segure o Wii Remote na vertical. Use **A** para confirmar ou acelerar, **B** para voltar ou frear, **Z** para usar itens e **C** para pular ou derrapar. Pressione **Z + C** para entrar. Segure **1** para olhar para trás ou pressione esse botão para abrir as variantes de kart ou alternar o mapa na pausa. Para dirigir com o analógico, pressione **+** e desative a direção por movimento com **−**.
+
+Em **Controles**, deixe os ícones dos botões no modo automático e use o Wii Remote como jogador 1 para ver os símbolos do controle. Em uma corrida solo, pressione **+** para ver os comandos. O guia mostra as setas de inclinação, o direcional ou o analógico do Nunchuk conforme o modo de direção.
 
 Controles compatíveis com a SDL, teclado e controles do Switch são suportados. A Entrada Steam pode ficar ativada para o Spacewar no solo ou numa sala Steam; um controle virtual inativo da Steam deixa a vaga livre para o controle físico detectado pelo GameInput do Windows.
 

@@ -54,7 +54,7 @@ static void mk8_sync_sensors(void) {
         if (!wanted || !SDL_GamepadHasSensor(device, SDL_SENSOR_ACCEL) || !SDL_GamepadHasSensor(device, SDL_SENSOR_GYRO)) continue;
         if (!SDL_SetGamepadSensorEnabled(device, SDL_SENSOR_ACCEL, true)) continue;
         slot->enabled = SDL_SetGamepadSensorEnabled(device, SDL_SENSOR_GYRO, true);
-        slot->rotate_xz = mk8_partner[i] || mk8_wii_remote(device);
+        slot->rotate_xz = mk8_partner[i] || mk8_wii_remote(device, false);
         if (!slot->enabled) SDL_SetGamepadSensorEnabled(device, SDL_SENSOR_ACCEL, false);
     }
 }

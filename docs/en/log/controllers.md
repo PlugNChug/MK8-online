@@ -65,6 +65,10 @@ With automatic prompts, the active P1 remote uses the game's message font in F1 
 
 The player confirmed the correct glyphs with a physical Wii Remote Plus on Windows (runtime `e11c0de16c3e`). The remote connected after startup. The test included F1 and a solo race on `Gu_City`.
 
+With a Nunchuk attached, SDL 3.4.18 exposes an upright remote, two calibrated stick axes, C as a shoulder button and Z as a trigger axis. The runtime maps only the stock profile. Connecting or removing the extension changes the reported name and GUID. The game now recognizes both layouts as the same model while retaining the serial, path and uniqueness checks for player assignment.
+
+The Windows virtual controller test switches from a bare remote to the Nunchuk and back, checks the player slot, all four D-pad directions, stick travel and centering, simultaneous Z and C, upright motion and updated prompts. A muted Mario Kart Stadium capture with simulated P1 input shows the native stick, C and Z symbols in the solo pause guide.
+
 On Windows 11 the classic wizard with a blank PIN connected the remote for one session. Windows remembered the remote without authenticating it. After power-off, pressing 2 flashed the LEDs once and did not reconnect. For the second test we replaced that pairing with a one-time Windows Bluetooth authentication using the red SYNC button and enabled the HID service. The game itself neither pairs nor forgets Bluetooth devices.
 
 SDL 3.4.18 reported Nintendo 057e:0306, 26 buttons, no hat and both sensors. The stock mapping referenced a missing hat. The runtime uses the dedicated remote buttons, rotates the D-pad and applies the same X/Z rotation to acceleration and angular velocity. The virtual fixture verifies input, motion, hints and reattachment. A player tested menu navigation and both steering modes in a Mario Kart Stadium Time Trial on MK8D 4.0.1 (Windows runtime `1b424fad1df0`). After authenticated pairing, the player powered off, waited ten seconds, woke the remote with 2 and confirmed that controls and tilt returned in the same race. The common 1/2 and minus prompts were added after this driving test.

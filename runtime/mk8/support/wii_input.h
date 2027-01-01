@@ -7,7 +7,7 @@ typedef struct {
     Uint64 opened, last;
     Uint32 held;
     Uint32 minus;
-    bool corrected;
+    bool corrected, nunchuk;
     int center[4], candidate[4], stable[4], axis[4];
 } Mk8WiiWake;
 
