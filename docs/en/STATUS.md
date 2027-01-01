@@ -40,7 +40,7 @@ These results include earlier builds. The full course sweep was not repeated for
 
 ## Latest local validation
 
-**Development build on Windows.** The [Wii Remote Plus](log/controllers.md#wii-remote-plus) defaults to tilt steering sideways and stick steering with a Nunchuk. The [race controls](GUIDE.md) change with the accelerator and steering mode. Shared prompts follow Player 1. When a Wii Remote connects, the assignment screen shows **A + B** for the sideways remote and **C + Z** for a Nunchuk. After plugging in or unplugging a Nunchuk in the −/+ editor, use the new combination to rejoin. In local multiplayer, kart stats and pause show each player’s own assist shortcuts. A player confirmed the solo controls, multiplayer prompts in both player orders and swapping the Nunchuk. The player also reconnected with 2 while holding the Nunchuk stick right and with Power while the stick was centered. If the LEDs keep blinking after you press Power, try waking the remote with 2.
+**Wii Remote Plus on Windows.** The development build supports [sideways and Nunchuk controls](GUIDE.md). A player verified solo driving, per-player prompts with P1 and P2 swapped, reconnecting with **2** and **Power**, and changing grips in both registration screens. [Test details and limits](log/controllers.md#wii-remote-plus)
 
 **Linux launcher.** Local packages with the `glib` iterator fix passed [installation, update and rollback checks](log/launcher-install.md#linux-string-iterator--2027-01-01) on Ubuntu 24.04. The published 0.10.1 packages predate this fix.
 

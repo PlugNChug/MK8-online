@@ -120,7 +120,9 @@ Pressione **SL** ou **SR** para usar um Joy-Con na horizontal. Com um esquerdo e
 
 **Controles do Wii no Windows.** Pressione o botão vermelho **SYNC** do controle e escolha **Configurações → Configurações do launcher → Parear controle**. A vibração fica desativada no Wii Remote e no Wii U Pro Controller. Solte os botões que estavam pressionados durante a reconexão antes de usá-los de novo. **Sem o Nunchuk**, segure o [Wii Remote Plus](log/controllers.md#wii-remote-plus) na horizontal, com o direcional à esquerda. Pressione **2** para confirmar e **1** para voltar.
 
-**Com o Nunchuk**, deixe o analógico centralizado ao conectar e segure o Wii Remote na vertical. Confirme com **A** e volte com **B**. Para entrar, pressione **C + Z** com o Nunchuk ou **A + B** sem ele. Para abrir as variantes de kart, use **1** com o Nunchuk ou **−** sem ele. Com o Nunchuk, **1** também alterna o mapa na pausa. Na horizontal, pressione **2** sobre um jogador no menu de controles para ver as ações disponíveis.
+**Com o Nunchuk**, deixe o analógico centralizado ao conectar e segure o Wii Remote na vertical. Confirme com **A** e volte com **B**. Para abrir as variantes de kart, use **1** com o Nunchuk ou **−** sem ele. Com o Nunchuk, **1** também alterna o mapa na pausa. Na horizontal, pressione **2** sobre um jogador no menu de controles para ver as ações disponíveis.
+
+Para entrar, pressione **C + Z** com o Nunchuk ou **A + B** sem ele. Se conectar ou desconectar o Nunchuk no menu de controles **−/+**, use a nova combinação para voltar a entrar e escolha **Aplicar**. Se os LEDs continuarem piscando após apertar Power, tente ligar o controle com **2**.
 
 Na versão em desenvolvimento, estes são os comandos de corrida com o mapeamento padrão.
 

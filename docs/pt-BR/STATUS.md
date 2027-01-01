@@ -40,7 +40,7 @@ Os indicadores `gameplay_verified` e `multiplayer_verified` continuam em `false`
 
 ## Última validação local
 
-**Versão em desenvolvimento no Windows.** O [Wii Remote Plus](log/controllers.md#wii-remote-plus) usa a inclinação na horizontal e o analógico com o Nunchuk por padrão. Os [comandos de corrida](GUIDE.md) variam com o acelerador e o modo de direção. Os ícones compartilhados seguem o jogador 1. Quando um Wii Remote se conecta, a tela de atribuição mostra **A + B** para o controle na horizontal e **C + Z** para o Nunchuk. Ao conectar ou desconectar o Nunchuk no editor de −/+, use a nova combinação para voltar a entrar. No multijogador local, as estatísticas do kart e a pausa mostram os atalhos de assistência de cada jogador. Um jogador confirmou os comandos no modo solo, os ícones do multijogador nas duas ordens e a troca do Nunchuk. O jogador também reconectou o controle com o botão 2 e o analógico do Nunchuk inclinado para a direita e depois com o botão Power e o analógico centralizado. Se os LEDs continuarem piscando após apertar Power, tente reconectar com o botão 2.
+**Wii Remote Plus no Windows.** A versão em desenvolvimento oferece [controles na horizontal e com o Nunchuk](GUIDE.md). Um jogador verificou a direção no modo solo, os ícones de cada jogador após inverter P1 e P2, a reconexão com **2** e **Power** e a troca do Nunchuk nas duas telas de registro. [Detalhes e limites dos testes](log/controllers.md#wii-remote-plus)
 
 **Launcher no Linux.** Os pacotes locais com a correção do iterador de `glib` passaram nos [testes de instalação, atualização e reversão](log/launcher-install.md#iterador-de-strings-no-linux--01012027) no Ubuntu 24.04. Os pacotes publicados da 0.10.1 são anteriores a essa correção.
 

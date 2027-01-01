@@ -61,6 +61,10 @@ After the physical tests below, Windows build `4afe12abc2ed` extended the correc
 
 ## Wii Remote Plus
 
+A player verified both Nunchuk changes in the −/+ editor on Windows with MK8D 4.0.1, runtime `4f132dfdc4b6`. The same popup stayed open and required a new join combination. The player had already confirmed the mandatory screen.
+
+After integration with `8363d03f`, the muted Windows replay with a simulated P2 repeated both changes. Windows and Ubuntu 24.04.4 each reached Mario Kart Stadium with scripted input and no remote. These were partial races. The Ubuntu checks covered SDL startup, virtual controller discovery and reassignment, and Steam Input device filters. Physical Wii Remote testing was limited to Windows.
+
 In the MK8D 4.0.1 character selector, removing P2’s Nunchuk made the game request mandatory registration two frames after SDL removed the remote. This closed the −/+ editor and let the returning remote reclaim P2. The editor now keeps existing player slots visible to the game with neutral input until Apply or Cancel. The disconnected row waits for a fresh join combination. A muted Windows replay with keyboard P1 and simulated Wii Remote P2 kept the same popup open through both swaps. The SDL test also checks that C alone cannot join and that Cancel releases a vacant slot.
 
 In MK8D 4.0.1, the registration screen used to show Wii buttons only when the menu controller was a Wii Remote. The screen and text fallback now show both combinations as soon as the game detects a connected Wii Remote, even if it has no player slot. Both hints stay visible for two seconds after the last remote disconnects because SDL briefly removes it when the Nunchuk changes. A Wii U Pro Controller alone keeps the standard prompts. Muted Windows captures with simulated two- and eight-player rosters confirmed the layout. The player also confirmed that hot-swapping still showed the correct individual prompts in kart stats and pause on the preceding build.
